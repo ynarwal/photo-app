@@ -99,12 +99,8 @@ export async function emailHostAtLimits(env: Env, eventId: number): Promise<void
 }
 
 async function sendLimitEmail(env: Env, { eventId, subject, content }: HostEmail): Promise<boolean> {
-  try {
-    const cover = await findEmailCover(env, eventId);
-    return await sendHostEmail(env, "guest-limit", eventId, { subject, ...emailBody({ ...content, coverUrl: cover?.url ?? null }) });
-  } catch {
-    return false;
-  }
+  const cover = await findEmailCover(env, eventId);
+  return sendHostEmail(env, "guest-limit", eventId, { subject, ...emailBody({ ...content, cover }) }).catch(() => false);
 }
 
 // What to tell someone adding a photo to an event that has no room for it, or null when it has.

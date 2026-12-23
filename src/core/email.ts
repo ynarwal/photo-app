@@ -10,16 +10,22 @@ const HAIRLINE = "#e4e4e4";
 const GOLD = "#ffba00";
 const CARD_RADIUS = "3px";
 const LOGO_HEIGHT = 32;
+const CARD_WIDTH = 600;
+const WIDE_RATIO = 1.2;
+const UPRIGHT_COVER_HEIGHT = 320;
 
 // A paid company event's emails wear its theme and go out under its app name.
 export type EmailCompany = { theme: Theme; logoUrl: string | null };
+
+export type PhotoSize = { width: number; height: number };
+export type EmailCover = { id: string; url: string; size: PhotoSize };
 
 export type EmailContent = {
   // The event's name, the email's heading. Sign-in has no event and shows the wordmark.
   eventName?: string;
   company?: EmailCompany | null;
   // The event's cover photo, across the top.
-  coverUrl?: string | null;
+  cover?: EmailCover | null;
   // Hidden line that inboxes show as the preview.
   preheader: string;
   paragraphs: string[];
@@ -79,8 +85,17 @@ function headingRow(name: string): string {
   return `<tr><td style="padding:24px 24px 0 24px;font-family:${FONT};font-size:22px;line-height:28px;font-weight:600;color:${INK};">${name}</td></tr>`;
 }
 
-function coverRow(url: string, eventName: string): string {
-  return `<tr><td bgcolor="${HAIRLINE}" style="background:${HAIRLINE};border-radius:2px 2px 0 0;"><img src="${escapeHtml(url)}" width="600" alt="${escapeHtml(`Cover photo of ${eventName}`)}" style="display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;border:0;border-radius:2px 2px 0 0;font-family:${FONT};font-size:16px;line-height:24px;color:${MUTED};"></td></tr>`;
+// The size goes in attributes as well as styles, because Outlook ignores the styles and Gmail can't crop.
+function coverBox({ width, height }: PhotoSize): PhotoSize {
+  const isWide = width >= height * WIDE_RATIO;
+  if (isWide) return { width: CARD_WIDTH, height: Math.max(1, Math.round((CARD_WIDTH * height) / width)) };
+  return { width: Math.max(1, Math.round((UPRIGHT_COVER_HEIGHT * width) / height)), height: UPRIGHT_COVER_HEIGHT };
+}
+
+function coverRow({ url, size }: EmailCover, eventName: string): string {
+  const { width, height } = coverBox(size);
+  const alt = escapeHtml(`Cover photo of ${eventName}`);
+  return `<tr><td align="center" bgcolor="${HAIRLINE}" style="background:${HAIRLINE};border-radius:2px 2px 0 0;"><img src="${escapeHtml(url)}" width="${width}" height="${height}" alt="${alt}" style="display:block;width:100%;max-width:${width}px;height:auto;margin:0 auto;border:0;border-radius:2px 2px 0 0;font-family:${FONT};font-size:16px;line-height:24px;color:${MUTED};"></td></tr>`;
 }
 
 function emailWordmark(): string {
@@ -115,7 +130,7 @@ export function emailHtml(content: EmailContent): string {
   const name = escapeHtml(content.eventName ?? look.sender);
   const heading = content.eventName === undefined ? emailWordmark() : name;
   const band = company ? companyBand(company, name) : headingRow(heading);
-  const cover = content.coverUrl ? coverRow(content.coverUrl, content.eventName ?? look.sender) : "";
+  const cover = content.cover ? coverRow(content.cover, content.eventName ?? look.sender) : "";
   const preheader = `<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;mso-hide:all;">${escapeHtml(content.preheader)}</div>`;
   const rows = content.paragraphs.map((text) => paragraph(text, look)).join("");
   const thumbs = content.thumbUrls && content.thumbUrls.length > 0 ? thumbRow(content.thumbUrls, content.eventName ?? look.sender) : "";
@@ -127,7 +142,7 @@ export function emailHtml(content: EmailContent): string {
     ? ` <a href="${escapeHtml(content.unsubscribeUrl)}" style="color:${look.muted};">Unsubscribe</a>`
     : "";
   const footer = `<tr><td style="padding:16px 24px;border-top:1px solid ${HAIRLINE};font-family:${FONT};font-size:13px;line-height:20px;color:${look.muted};">Sent by ${escapeHtml(look.sender)}.${unsubscribe}</td></tr>`;
-  const card = `<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background:${look.card};border:1px solid ${HAIRLINE};border-radius:${CARD_RADIUS};">${cover}${band}<tr><td height="16" style="height:16px;font-size:0;line-height:0;">&nbsp;</td></tr>${code}${rows}${thumbs}${buttonRow(content.button.label, content.button.url, look)}${secondary}${footer}</table>`;
+  const card = `<table role="presentation" width="${CARD_WIDTH}" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:${CARD_WIDTH}px;background:${look.card};border:1px solid ${HAIRLINE};border-radius:${CARD_RADIUS};">${cover}${band}<tr><td height="16" style="height:16px;font-size:0;line-height:0;">&nbsp;</td></tr>${code}${rows}${thumbs}${buttonRow(content.button.label, content.button.url, look)}${secondary}${footer}</table>`;
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><title>${name}</title></head><body style="margin:0;padding:0;background:${look.page};">${preheader}<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td align="center" style="padding:24px 12px;">${card}</td></tr></table></body></html>`;
 }
 

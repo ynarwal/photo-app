@@ -208,7 +208,7 @@ async function emailDownloadLink(env: Env, event: OwnedEvent): Promise<Response>
       preheader: `Download all photos from ${event.name}`,
       eventName: event.name,
       company: emailCompany(event),
-      coverUrl: cover?.url ?? null,
+      cover,
       paragraphs: [
         `Download every photo from "${event.name}" as a zip:`,
         "The link works until the event expires and its photos are deleted. Anyone with the link can download the photos, so keep it to yourself.",

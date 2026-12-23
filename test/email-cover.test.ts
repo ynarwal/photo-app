@@ -27,7 +27,7 @@ afterEach(() => vi.restoreAllMocks());
 
 async function addPhoto(eventId: number, ageMs: number): Promise<string> {
   const id = crypto.randomUUID();
-  await env.DB.prepare("INSERT INTO photos (id, event_id, guest_name, guest_id, content_type, created_at, starred_at) VALUES (?, ?, 'Ann', 'g1', 'image/jpeg', ?, ?)")
+  await env.DB.prepare("INSERT INTO photos (id, event_id, guest_name, guest_id, content_type, created_at, starred_at, width, height) VALUES (?, ?, 'Ann', 'g1', 'image/jpeg', ?, ?, 4000, 3000)")
     .bind(id, eventId, Date.now() - ageMs, Date.now() - ageMs)
     .run();
   for (const kind of ["original", "thumb", "display"]) await env.PHOTOS.put(`events/${eventId}/${id}/${kind}`, new Uint8Array([1, 2, 3]));
@@ -85,6 +85,15 @@ async function send(kind: string, event: TestEvent, isDelivered = true): Promise
   return emails;
 }
 
+async function resizeCover({ cover }: TestEvent, width: number | null, height: number | null): Promise<void> {
+  await env.DB.prepare("UPDATE photos SET width = ?, height = ? WHERE id = ?").bind(width, height, cover).run();
+}
+
+function coverImage(html: string): { width: string; height: string; style: string } | null {
+  const [, width, height, style] = /<img src="[^"]*\/display" width="(\d+)" height="(\d+)"[^>]*style="([^"]*)"/.exec(html) ?? [];
+  return width !== undefined && height !== undefined && style !== undefined ? { width, height, style } : null;
+}
+
 const photoLinks = (html: string) => [...html.matchAll(/\/photos\/([0-9a-f-]{36})\/(\w+)/g)].map(([, id, kind]) => `${id} ${kind}`);
 
 describe("the cover in emails about an event", () => {
@@ -103,6 +112,36 @@ describe("the cover in emails about an event", () => {
         await response.arrayBuffer();
       }
     }
+  });
+
+  // Outlook goes by the attributes alone. Gmail drops the styles that crop, so there must be none to drop.
+  it.each([
+    ["a wide photo", 4000, 3000, 600, 450],
+    ["a panorama", 9000, 1500, 600, 100],
+    ["a photo just wide enough", 1200, 1000, 600, 500],
+    ["a photo just too narrow for that", 1190, 1000, 381, 320],
+    ["a square photo", 2000, 2000, 320, 320],
+    ["an upright photo", 3000, 4000, 240, 320],
+    ["a very tall photo", 1000, 8000, 40, 320],
+  ])("shows %s whole and never tall", async (_kind, width, height, shownWidth, shownHeight) => {
+    const event = await makeEvent();
+    await resizeCover(event, width, height);
+    const [email] = await send("the summary", event);
+    const image = coverImage(email!.html);
+    expect(image).toMatchObject({ width: String(shownWidth), height: String(shownHeight) });
+    expect(image!.style, "still fits a phone narrower than the photo").toContain(`width:100%;max-width:${shownWidth}px;height:auto;margin:0 auto;`);
+    expect(image!.style).not.toMatch(/aspect-ratio|object-fit/);
+  });
+
+  it.each([
+    ["no size", null, null],
+    ["half a size", 4000, null],
+    ["an empty size", 0, 3000],
+  ])("is left out when the photo has %s, and stays in the row of photos", async (_kind, width, height) => {
+    const event = await makeEvent();
+    await resizeCover(event, width, height);
+    const [email] = await send("new photos", event);
+    expect(photoLinks(email!.html)).toEqual([event.cover, ...event.others.slice(0, 3)].map((id) => `${id} thumb`));
   });
 
   it.each(["new photos", "highlights"])("leaves the cover out of the row of photos in the email about %s", async (kind) => {
@@ -185,17 +224,26 @@ describe("the cover in emails about an event", () => {
 });
 
 describe("when the cover can't be looked up", () => {
-  // The claim that keeps an email from going out twice must be given back, or the host never hears.
-  it.each(["too many guests", "a flagged photo", "nearly out of room"])("the email about %s is sent the next time", async (kind) => {
+  it.each(Object.keys(EMAILS))("the email about %s is sent without it, and the log names the event once", async (kind) => {
     const event = await makeEvent();
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
     const prepare = env.DB.prepare.bind(env.DB);
-    const broken = vi.spyOn(env.DB, "prepare").mockImplementation((sql) => {
+    vi.spyOn(env.DB, "prepare").mockImplementation((sql) => {
       if (sql.includes("JOIN photos ON photos.id = cover_photo_id")) throw new Error("database is busy");
       return prepare(sql);
     });
-    expect(await send(kind, event)).toEqual([]);
-    broken.mockRestore();
-    await env.DB.prepare("DELETE FROM photos WHERE id LIKE 'crowd-%'").run();
-    expect((await send(kind, event)).length).toBe(1);
+    const [email, ...more] = await send(kind, event);
+    expect(email!.html).toContain("Nan’s &#34;big&#34; party</td>");
+    expect(email!.html).not.toContain("Cover photo of");
+    expect(logged.mock.calls).toEqual([email, ...more].map(() => [`email cover for event ${event.id} failed: database is busy`]));
+  });
+
+  it("the same goes for a photo row that makes no sense", async () => {
+    const event = await makeEvent();
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    await env.DB.prepare("UPDATE events SET reveal_at = 'soon' WHERE id = ?").bind(event.id).run();
+    const [email] = await send("the download link", event);
+    expect(email!.html).not.toContain("<img");
+    expect(logged.mock.calls).toEqual([[`email cover for event ${event.id} failed: A cover photo row is malformed`]]);
   });
 });
