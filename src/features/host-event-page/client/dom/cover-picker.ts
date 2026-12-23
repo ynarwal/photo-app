@@ -44,7 +44,10 @@ export function setUpCoverPicker(sheet: HTMLDialogElement, { currentCover, choos
 
   sheet.addEventListener("click", (e) => {
     const button = e.target instanceof Element && e.target.closest<HTMLElement>("#cover-none, [data-cover]");
-    if (button) choose(button.dataset.cover ?? "");
+    if (!button) return;
+    grid().querySelector("[aria-current]")?.removeAttribute("aria-current");
+    if (button.dataset.cover) button.setAttribute("aria-current", "true");
+    choose(button.dataset.cover ?? "");
   });
   sheet.addEventListener(
     "scroll",

@@ -219,34 +219,36 @@ describe("host event header", () => {
     expect(body).toContain(".linkrow .link .link-host { color: var(--faint); }");
   });
 
-  it("rounds the cover, frosts Change cover and makes Open event the primary button", async () => {
+  it("draws the cover as a 40px circle in a 48px tap area, and makes Open event the primary button", async () => {
     const { id, cookie } = await eventWithCover("hdr-studio@example.com", "tok-hdr-studio", false);
     const body = await (await page(id, cookie)).text();
-    expect(body).toContain(".cover-hero img { display: block; width: 100%; height: 100%; border-radius: var(--radius-control); object-fit: cover; }");
-    expect(body).toMatch(/\.cover-hero \.change-cover \{[^}]*background: var\(--toast-material\); -webkit-backdrop-filter: blur\(20px\); backdrop-filter: blur\(20px\);[^}]*color: var\(--fg\); font: 600 14px\/1 var\(--font\); \}/);
-    expect(body).toContain(".cover-hero .cover-empty { display: inline-flex; align-items: center; gap: 6px; width: auto; margin: 0; padding: 0; border: 0; background: transparent; color: var(--fg); font: 400 13px/1.5 var(--font); text-decoration: underline;");
-    expect(body).toContain(".cover-hero:has(img) { aspect-ratio: 16 / 9; background: var(--surface-2); overflow: hidden; }");
-    expect(body).toMatch(/\.event-row \.guest-count \{[^}]*color: var\(--muted\); font: 400 13px\/1\.5 var\(--font\); font-variant-numeric: tabular-nums; \}/);
+    expect(body).toContain("#cover-change-hero img { display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }");
+    expect(body, "a portrait photo must not stretch the circle").toMatch(/#cover-change-hero \{[^}]*grid-template: 100% \/ 100%;/);
+    expect(body).toMatch(/#cover-change-hero \{ position: relative;[^}]*width: 40px; height: 40px;[^}]*border-radius: 50%;/);
+    expect(body).toContain('#cover-change-hero::after { content: ""; position: absolute; inset: -4px; }');
+    expect(body).toMatch(/#cover-change-hero \.badge \{[^}]*width: 20px; height: 20px; border-radius: 50%; background: var\(--fg\); color: var\(--bg\); \}/);
+    expect(body).toMatch(/\.event-header \.guest-count \{[^}]*color: var\(--muted\); font: 400 13px\/1\.5 var\(--font\); font-variant-numeric: tabular-nums; \}/);
     expect(body).toMatch(/#section-nav a\.pill \{[^}]*border-radius: var\(--radius-button\); background: var\(--accent\);/);
     expect(servedStylesheet().css).toContain("body.host a.pill { color: var(--accent-fg); }");
-    expect(body).toMatch(/\.event-row \.extend-soon \{[^}]*min-height: 44px;[^}]*border-radius: var\(--radius-button\); background: var\(--raised\); box-shadow: var\(--shadow-key\); color: var\(--fg\); font: 600 14px\/1 var\(--font\); \}/);
+    expect(body).toMatch(/\.event-header \.extend-soon \{[^}]*min-height: 44px;[^}]*border-radius: var\(--radius-button\); background: var\(--raised\); box-shadow: var\(--shadow-key\); color: var\(--fg\); font: 600 14px\/1 var\(--font\); \}/);
   });
 
-  it("shows the Add a cover photo placeholder when there are photos but no cover", async () => {
+  it("offers to add a cover beside the event's name when there are photos but no cover", async () => {
     const { id, cookie } = await eventWithCover("hdr2@example.com", "tok-hdr-2", false);
     await env.DB.prepare("INSERT INTO photos (id, event_id, guest_name, content_type, created_at) VALUES ('hdr2-photo', ?, 'Ann', 'image/jpeg', ?)").bind(id, Date.now()).run();
     const body = await (await page(id, cookie)).text();
-    expect(body).toContain("Add a cover photo");
-    expect(body).toContain('<div class="cover-hero"><button type="button" class="cover-empty" id="cover-change-hero">');
-    expect(body).not.toContain("Change cover");
+    expect(body).toMatch(/<div id="cover-slot"><button type="button" id="cover-change-hero" class="no-cover" aria-haspopup="dialog" aria-label="Add a cover photo"><svg.*?<\/svg><\/button><\/div><h1>Header<\/h1>/s);
+    expect(body).not.toContain("Change the cover photo");
+    expect(body.match(/<span class="guest-count">([^<]*)</)?.[1]).toBe("Made before pricing · 1 guest");
   });
 
-  it("hides the cover box while there are no photos to pick from", async () => {
+  it("shows no cover button while there are no photos to pick from", async () => {
     const { id, cookie } = await eventWithCover("hdr-nocover@example.com", "tok-hdr-nocover", false);
     const body = await (await page(id, cookie)).text();
-    expect(body).toContain('<div class="cover-hero"></div>');
-    expect(body).toContain(".cover-hero:empty { display: none; }");
+    expect(body).toContain('<div id="cover-slot"></div><h1>Header</h1>');
+    expect(body).toContain("body.host .appbar:has(#cover-change-hero) h1 { padding-left: 52px; }");
     expect(body).not.toContain("Add a cover photo");
+    expect(body).not.toContain("Change the cover photo");
   });
 
   it("keeps the QR downloads and the slideshow QR in sheets, not in the share list", async () => {
@@ -269,12 +271,20 @@ describe("host event header", () => {
     expect(body).not.toMatch(/section\.event form > button:not\(\.action\)/);
   });
 
-  it("shows the cover with a Change cover button when there is one", async () => {
+  it("shows the cover beside the event's name, small, as the button that changes it", async () => {
     const { id, shareToken, cookie } = await eventWithCover("hdr3@example.com", "tok-hdr-3", true);
     const body = await (await page(id, cookie)).text();
-    expect(body).toContain(`src="/e/${shareToken}/photos/cover-1/display"`);
-    expect(body).toContain("Change cover");
+    const button = body.match(/<div id="cover-slot">(.*?)<\/div><h1>Header<\/h1>/s)?.[1];
+    expect(button).toContain('aria-label="Change the cover photo"');
+    expect(button).toContain(`<img src="/e/${shareToken}/photos/cover-1/thumb" alt=""`);
+    expect(button).toMatch(/<span class="badge"><svg/);
+    expect(body).not.toContain("cover-1/display");
     expect(body).not.toContain("Add a cover photo");
+    for (const path of SUBPAGES) {
+      const other = await (await page(id, cookie, path)).text();
+      expect(other, path).not.toContain('id="cover-change-hero"');
+      expect(other, `${path} keeps the welcome note's own cover control`).toContain('id="cover-change"');
+    }
   });
 
   it("keeps row dividers on the line colour and the revoke icon red", async () => {

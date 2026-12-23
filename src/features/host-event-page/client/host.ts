@@ -93,8 +93,12 @@ function refreshSettings(page: Document) {
   const savedChecklist = page.getElementById("checklist");
   if (checklist && savedChecklist) checklist.innerHTML = savedChecklist.innerHTML;
   if (checklist && !savedChecklist) showChecklistDone(checklist);
-  const coverHero = document.querySelector(".cover-hero");
-  if (coverHero) coverHero.innerHTML = find(page, ".cover-hero").innerHTML;
+  const coverSlot = document.getElementById("cover-slot");
+  if (coverSlot) {
+    const hadFocus = coverSlot.contains(document.activeElement);
+    coverSlot.innerHTML = find(page, "#cover-slot").innerHTML;
+    if (hadFocus) coverSlot.querySelector("button")?.focus();
+  }
   settingsSheets.innerHTML = find(page, "#settings-sheets").innerHTML;
   for (const sheet of settingsSheets.querySelectorAll<HTMLDialogElement>("dialog.sheet")) setUpSheet(sheet);
   const reopened = openId ? (document.getElementById(openId) as HTMLDialogElement | null) : null;
