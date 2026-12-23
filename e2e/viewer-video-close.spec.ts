@@ -49,8 +49,9 @@ test.describe("with motion allowed", () => {
     await expect(viewer(page)).not.toHaveClass(/flying/);
     const lift = await drag(page, await middleOfVideo(page), { x: 0, y: 60 }, { staysDown: true });
     await expect(viewer(page)).toHaveClass(/flying/);
-    // Holding still first makes it a slow pull rather than a flick.
-    await page.waitForTimeout(200);
+    // Holding still before letting go makes it a slow pull rather than a flick.
+    const heldFrom = await page.evaluate(() => performance.now());
+    await page.waitForFunction((since) => performance.now() - since > 200, heldFrom);
     await lift();
     await expect(viewer(page)).not.toHaveClass(/flying/);
     await expect(viewer(page)).toBeVisible();
