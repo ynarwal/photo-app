@@ -1,13 +1,14 @@
 import { refocusAfterBusy, whileBusy } from "../../../../client/dom/busy";
 import { byId, closest } from "../../../../client/dom/find";
 import { onTapOutside } from "../../../../client/dom/tap-outside";
-import { deleteQuestion, kindOf } from "../_media-words";
+import { deleteQuestion, kindOf, mayBeGone } from "../_media-words";
 
 type DeleteHost = {
   host: Window["viewerHost"];
   photoUrl(id: string): string;
   current(): HTMLElement | undefined;
   onDeleted(tile: HTMLElement): void;
+  onGone(tile: HTMLElement): void;
 };
 
 const SWIPE_DISTANCE = 50;
@@ -23,13 +24,18 @@ export function removeTiles(tile: HTMLElement): void {
   window.viewerHost.photoDeleted();
 }
 
-export function setUpDelete({ host, photoUrl, current, onDeleted }: DeleteHost): { closeDeleteSheet(): void } {
+function statusOf(url: string, init: RequestInit): Promise<number | null> {
+  return fetch(url, init).then((response) => response.status, () => null);
+}
+
+export function setUpDelete({ host, photoUrl, current, onDeleted, onGone }: DeleteHost): { closeDeleteSheet(): void } {
   const sheet = byId("delete-sheet", HTMLDialogElement);
   const opener = byId("delete");
+  let deleting: HTMLElement | undefined;
   opener.addEventListener("click", () => {
-    const tile = current();
-    if (!tile) return;
-    byId("delete-title").textContent = deleteQuestion(kindOf(tile), host.isHost);
+    deleting = current();
+    if (!deleting) return;
+    byId("delete-title").textContent = deleteQuestion(kindOf(deleting), host.isHost);
     sheet.showModal();
   });
   byId("delete-cancel").addEventListener("click", () => sheet.close());
@@ -54,10 +60,20 @@ export function setUpDelete({ host, photoUrl, current, onDeleted }: DeleteHost):
   });
   const button = byId("delete-confirm", HTMLButtonElement);
   button.addEventListener("click", async () => {
-    const tile = current();
+    const tile = deleting;
     if (!tile) return;
-    const res = await whileBusy(button, () => fetch(`${photoUrl(tile.dataset.id ?? "")}/delete`, { method: "POST" }).catch(() => null));
-    if (!res?.ok) {
+    const url = photoUrl(tile.dataset.id ?? "");
+    const answer = await whileBusy(button, async () => {
+      const status = await statusOf(`${url}/delete`, { method: "POST" });
+      if (status === null || !mayBeGone(status)) return status;
+      return (await statusOf(`${url}/thumb`, { cache: "no-store" })) === 404 ? "gone" : status;
+    });
+    if (!tile.isConnected) return;
+    if (answer === "gone") {
+      onGone(tile);
+      return;
+    }
+    if (answer !== 204) {
       refocusAfterBusy(button);
       host.showToast(`Couldn’t delete the ${kindOf(tile)}.`);
       return;

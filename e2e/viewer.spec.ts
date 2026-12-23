@@ -6,6 +6,7 @@ import { BASE_URL, distinct, runSql } from "./worker";
 import { chooseFromMore } from "./viewer-more";
 
 const RUN = randomBytes(3).toString("hex");
+const PAST_BAR_HIDE_MS = 4_000;
 const PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
   "base64",
@@ -122,11 +123,13 @@ test("guests open photos full size, step through them and download", async ({ br
   await expect(page.locator("button.open").first()).toBeFocused();
   await page.locator("button.open").first().click();
 
-  // Only computers hide the bar.
+  // On a computer the bar has its own strip under the photo, so it stays.
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.locator("#download").focus();
   await page.locator("#download").blur();
-  await expect(page.locator("#viewer-bar")).toBeHidden({ timeout: 6000 });
+  await page.clock.runFor(PAST_BAR_HIDE_MS);
+  await expect(page.locator("#viewer-bar")).toBeVisible();
+  await expect(page.locator("#viewer-bar")).toHaveCSS("opacity", "1");
   await page.locator("#stage").click();
   await expect(page.locator("#viewer-bar")).toBeVisible();
   await page.setViewportSize({ width: 360, height: 640 });

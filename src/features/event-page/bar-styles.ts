@@ -32,6 +32,7 @@ body.event:has(#drop-hint:not([hidden])) #add { outline: 2px solid var(--fg); ou
 @media (prefers-reduced-motion: reduce) { body.event #add { transition: none; } body.event #add:active { transform: none; } }
 #selectbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; overflow-wrap: normal; white-space: nowrap; padding: 8px calc(env(safe-area-inset-right) + max(var(--space-md), calc((100% - var(--column)) / 2))) calc(8px + env(safe-area-inset-bottom)) calc(env(safe-area-inset-left) + max(var(--space-md), calc((100% - var(--column)) / 2))); background: var(--material); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); border-top: 1px solid var(--hairline); }
 #selectbar[hidden] { display: none; }
+body.event.selecting { padding-bottom: calc(160px + env(safe-area-inset-bottom)); }
 #selectbar span { flex-basis: 100%; text-align: center; font: 600 13px/18px var(--font); font-variant-numeric: tabular-nums; }
 #selectbar button { width: auto; min-height: 44px; margin: 0; padding: 8px 16px; }
 #selectbar button.icon { display: inline-flex; align-items: center; justify-content: center; width: 44px; padding: 0; }

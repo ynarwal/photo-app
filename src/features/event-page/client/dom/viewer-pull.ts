@@ -70,7 +70,11 @@ export function setUpPullDown({ areas, flight, reducedMotion, restingBox, isBloc
 
   return {
     cancel: () => {
+      const isUnderWay = pull?.isActive === true;
       pull = null;
+      if (!isUnderWay) return;
+      hasJustPulled = true;
+      void springBack({ x: 0, y: 0 });
     },
     // A mouse button let go after a pull also clicks.
     hasJustPulled: () => hasJustPulled,

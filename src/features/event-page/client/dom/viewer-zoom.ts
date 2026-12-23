@@ -216,7 +216,6 @@ export function setUpZoom({ stage, full, reducedMotion, current, canZoom, photoS
 
   return {
     zoomNow: () => zoom,
-    isPinching: () => pinch !== null,
     resetZoom,
     loadFullSize,
   };

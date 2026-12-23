@@ -133,6 +133,7 @@ export function setUpReactions({ host, photoUrl, current }: ReactionsHost) {
   async function showLikers() {
     const tile = current()!;
     const names = await fetchLikers(tile.dataset.id!);
+    if (current() !== tile) return;
     if (!names) {
       host.showToast(`Couldn’t show who liked the ${kindOf(tile)}.`);
       return;

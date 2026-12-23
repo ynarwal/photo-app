@@ -27,6 +27,11 @@ describe("the photo viewer on phones", () => {
     expect(EVENT_PAGE_CSS.match(/\.label \{ display: (inline|block)/g)).toHaveLength(1);
   });
 
+  it("hides a video without a picture by opacity, since iPhones may report no first frame for one that is not visible", () => {
+    expect(EVENT_PAGE_CSS).toContain("#slide-full video:not(.shown.has-frame) { opacity: 0; }");
+    expect(EVENT_PAGE_CSS).not.toMatch(/#slide-full video[^{]*\{[^}]*(visibility|display):/);
+  });
+
   it("shows the arrows on touch screens, except over a zoomed photo, and leaves their swipes to the page", () => {
     const touch = EVENT_PAGE_CSS.slice(EVENT_PAGE_CSS.indexOf("@media (pointer: coarse) { #viewer .step"));
     const rule = touch.slice(0, touch.indexOf("\n"));

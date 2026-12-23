@@ -16,3 +16,12 @@ export function announcement({ name, clipMs, place, total }: { name: string; cli
 export function deleteQuestion(kind: Kind, isHost: boolean): string {
   return isHost ? `Delete this ${kind} for everyone? This can’t be undone.` : `Delete your ${kind}? This can’t be undone.`;
 }
+
+export function goneNotice(kind: Kind): string {
+  return `This ${kind} has been deleted.`;
+}
+
+// A guest is refused, not told, when their own photo no longer exists.
+export function mayBeGone(status: number): boolean {
+  return status === 403 || status === 404;
+}

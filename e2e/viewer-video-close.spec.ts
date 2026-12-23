@@ -1,6 +1,12 @@
 import { expect, test, type Page } from "./test";
 import { addClips } from "./clips";
-import { DOWN, drag, expectPlaying, isPlaying, joinedEvent, LEFT, swipe, tile, video, viewer } from "./viewer-video";
+import { DOWN, drag, expectPlaying, isPlaying, joinedEvent, LEFT, pullThenAddFinger, swipe, tile, video, viewer } from "./viewer-video";
+import { distinct } from "./worker";
+
+const PNG = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+  "base64",
+);
 
 const stage = (page: Page) => page.locator("#stage");
 const fade = (page: Page) => viewer(page).evaluate((el) => el.style.getPropertyValue("--fade"));
@@ -96,6 +102,52 @@ test.describe("with motion allowed", () => {
     await lift();
     await expect(viewer(page)).toBeHidden();
     await expect(tile(page, id!)).toBeFocused();
+  });
+
+  test("a second finger during a pull lets the video, or a photo, spring back instead of getting stuck", async ({ browser, page }) => {
+    const { path } = await joinedEvent(browser, page, "two-fingers");
+    const [id] = await addClips(page, path, 1);
+    await page.goto(path);
+    await page.locator("#pick").setInputFiles([{ name: "a.png", mimeType: "image/png", buffer: distinct(PNG) }]);
+    await expect(page.locator("#grid figure:not(.uploading) button.open")).toHaveCount(2);
+    for (const opened of [tile(page, id!), page.locator("#grid button.open:not([data-clip])")]) {
+      await opened.click();
+      await expect(viewer(page)).not.toHaveClass(/flying/);
+      const lift = await pullThenAddFinger(page, { x: 200, y: 250 }, 200);
+      await expect(viewer(page)).not.toHaveClass(/flying/);
+      await lift();
+      await expect(viewer(page)).toBeVisible();
+      expect(await fade(page)).toBe("");
+      if (await page.locator("#video-controls").isVisible()) await expectPlaying(page, id!);
+      await page.locator("#close").click();
+      await expect(viewer(page)).toBeHidden();
+    }
+  });
+
+  test("closing while a short pull springs back never starts the video again", async ({ browser, page }) => {
+    const { path } = await joinedEvent(browser, page, "no-sound");
+    const [id] = await addClips(page, path, 1);
+    await page.goto(path);
+    await tile(page, id!).click();
+    await expectPlaying(page, id!);
+    await expect(viewer(page)).not.toHaveClass(/flying/);
+    await page.evaluate(() => {
+      const closeDuringTheSpring = () => {
+        const play = HTMLMediaElement.prototype.play;
+        HTMLMediaElement.prototype.play = function () {
+          document.body.dataset.played = "after closing";
+          return play.call(this);
+        };
+        document.querySelector<HTMLElement>("#close")!.click();
+      };
+      document.querySelector("#stage")!.addEventListener("pointerup", () => setTimeout(closeDuringTheSpring), { once: true });
+    });
+    const lift = await drag(page, await middleOfVideo(page), { x: 0, y: 60 }, { staysDown: true });
+    const heldFrom = await page.evaluate(() => performance.now());
+    await page.waitForFunction((since) => performance.now() - since > 200, heldFrom);
+    await lift();
+    await expect(viewer(page)).toBeHidden();
+    await expect(page.locator("body")).not.toHaveAttribute("data-played");
   });
 
   test("a video whose tile is gone from the grid still closes", async ({ browser, page }) => {

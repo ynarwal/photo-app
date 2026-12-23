@@ -6,7 +6,6 @@
 
 import { byId, closest, find } from "../../../client/dom/find";
 import { recentTime } from "../../../core/comment-format";
-import { refocusAfterBusy, whileBusy } from "../../../client/dom/busy";
 import { setUpStrip } from "../../../client/dom/strip";
 import { loadUntil, neighbour } from "../../../client/dom/tile-order";
 import { containRect, type Point, type Rect } from "./_flight";
@@ -24,6 +23,8 @@ import { placeInGrid } from "./dom/viewer-order";
 import { setUpComments } from "./dom/viewer-comments";
 import { showPlaceholder } from "./dom/placeholder";
 import { setUpSideSlides } from "./dom/side-slides";
+import { setUpCover } from "./dom/viewer-cover";
+import { setUpGone } from "./dom/viewer-gone";
 import { setUpReactions } from "./dom/viewer-reactions";
 import { setUpSave } from "./dom/viewer-save";
 import { DISPLAY_RETRIES, needsFullSize, photosToFetch, pressedFetch, retryAfterFailure, slideFetch, type PhotoFetch } from "./_viewer-loading";
@@ -225,7 +226,7 @@ function shownPicture(): HTMLImageElement | HTMLVideoElement {
   return video.picture() ?? (isFullShown ? full : find(current!, "img", HTMLImageElement));
 }
 
-const video = setUpVideo({ slide: slideFull, photoUrl, reducedMotion, shape: aspectOf, onGone: leaveGone });
+const video = setUpVideo({ slide: slideFull, photoUrl, reducedMotion, shape: aspectOf, onGone: (id) => current?.dataset.id === id && leaveGone(current) });
 
 const flight = setUpFlight({ viewer, tile: () => current, restingBox: restingPhoto, shownBox: zoomedPhoto, shownPicture });
 
@@ -273,7 +274,7 @@ grid.addEventListener("pointerdown", (e) => {
 // The finger is scrolling the grid, so the photo under it won't open.
 grid.addEventListener("pointercancel", () => preloads.touched?.removeAttribute("src"));
 
-const { showCommentCount, loadComments, commentsOpen, closeComments } = setUpComments({ host, photoUrl, current: () => current, viewer, wide });
+const { showCommentCount, loadComments, commentsOpen, closeComments, dropComment } = setUpComments({ host, photoUrl, current: () => current, viewer, wide });
 
 const { revealBar, stopHiding } = setUpBar({ viewer, bar: byId("viewer-bar"), commentsPanel, wide, isZoomed: () => zoomNow().scale > 1, commentsOpen, step: (delta) => byId(delta < 0 ? "prev" : "next").click() });
 
@@ -364,7 +365,7 @@ const pull = setUpPullDown({
   isBlocked: () => zoomNow().scale > 1 || flight.isMoving() || isClosing,
   onStart: video.suspend,
   onTap: revealBar,
-  onBack: video.resume,
+  onBack: () => viewer.open && !isClosing && video.resume(),
   close: (release) => void closeViewer(release),
 });
 
@@ -376,16 +377,9 @@ setUpPhotoLink({ host, grid, viewer, current: () => current, openViewer });
 
 const { showReport } = setUpReport({ host, photoUrl, current: () => current });
 
-// ---- Cover
-document.getElementById("use-as-cover")?.addEventListener("click", async (e) => {
-  const button = e.currentTarget as HTMLButtonElement;
-  const res = await whileBusy(button, () => fetch(`${photoUrl(current!.dataset.id!)}/cover`, { method: "POST" }).catch(() => null));
-  refocusAfterBusy(button);
-  host.showToast(res?.ok ? "Cover photo set" : "Couldn’t set the cover photo.");
-});
-
+setUpCover({ host, photoUrl, current: () => current });
 setUpAlbumPick({ host, photoUrl, current: () => current });
-setUpMore();
+setUpMore(() => current);
 
 // ---- Delete
 
@@ -398,19 +392,22 @@ const { closeDeleteSheet } = setUpDelete({
     removeTiles(tile);
     viewer.close();
   },
+  onGone: (tile) => leaveGone(tile),
 });
 
 function nearest(tile: HTMLElement): HTMLElement | null {
   return neighbour(figureOf(tile), "nextElementSibling") ?? neighbour(figureOf(tile), "previousElementSibling");
 }
 
-// A video deleted by someone else since the page loaded.
-function leaveGone(id: string) {
-  const gone = current;
-  if (!gone || gone.dataset.id !== id) return;
-  const next = nearest(gone);
-  focusAfterDelete = next ? null : byId("add");
-  removeTiles(gone);
-  if (next) show(next);
-  else viewer.close();
-}
+const leaveGone = setUpGone({
+  host,
+  viewer,
+  current: () => current,
+  nearest,
+  dropComment,
+  show: (tile) => show(tile),
+  closeWithNothingLeft: () => {
+    focusAfterDelete = byId("add");
+    viewer.close();
+  },
+});

@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
-import { expect, type Page, type Request } from "./test";
+import { expect, type Page, type Request, test } from "./test";
+import { addClip as sendClip } from "./clips";
 import { joinAs } from "./join";
 import { closeHomeScreenOffer, createEvent, expectAllAdded, fingerprints } from "./photo-journey";
 import { photoFile } from "./photo-formats";
@@ -99,4 +100,41 @@ export async function addPhotoWhileClipWaits(page: Page, server: TestServer): Pr
   await expect(waiting.getByRole("img", { name: "Getting ready" })).toBeVisible();
   release();
   await expectAllAdded(page, 2, ADDED_TIMEOUT_MS);
+}
+
+// Browsers on Linux play WebM only when the system has its decoder, so a browser without one must offer the download instead.
+export async function playThenMoveOnAndClose(page: Page, server: TestServer): Promise<void> {
+  const path = await openAsGuest(page, server);
+  const older = await sendClip(page, path);
+  const newer = await sendClip(page, path);
+  await page.goto(path);
+  await page.locator(`#grid button.open[data-id="${newer}"]`).click();
+  const canPlay = await page.evaluate(() => document.createElement("video").canPlayType('video/webm; codecs="vp9"') !== "");
+  test.info().annotations.push({ type: "video", description: canPlay ? "played" : "offered as a download" });
+
+  const expectShown = async (id: string, place: string) => {
+    await expect(page.locator("#position")).toHaveText(place);
+    if (!canPlay) {
+      await expect(page.getByRole("alert").filter({ hasText: "This device can’t play this video." })).toBeVisible();
+      await expect(page.getByRole("link", { name: "Download video" })).toHaveAttribute("href", new RegExp(`/photos/${id}/`));
+      return;
+    }
+    const video = page.locator(`#slide-full video.shown[src$="/photos/${id}/clip"]`);
+    await expect(video).toHaveCount(1);
+    // A browser may wait for a tap before it plays anything.
+    await expect(async () => {
+      if (await page.locator("#video-stopped").isVisible()) await page.getByRole("button", { name: "Play", exact: true }).click({ timeout: 1_000 });
+      expect(await video.evaluate((el: HTMLVideoElement) => el.currentTime)).toBeGreaterThan(0.2);
+    }).toPass({ timeout: 15_000 });
+    await expect(video).toHaveCSS("opacity", "1");
+    await expect(page.locator("#video-failed")).toBeHidden();
+  };
+  await expect(page.getByRole("dialog", { name: "Video" })).toBeVisible();
+  await expectShown(newer, "1 of 2");
+  // Only Chromium takes scripted fingers, so a scripted scroll stands in for the swipe.
+  await page.locator("#stage").evaluate((el) => el.scrollBy({ left: el.clientWidth, behavior: "instant" }));
+  await expectShown(older, "2 of 2");
+  await page.getByRole("button", { name: "Close", exact: true }).click();
+  await expect(page.locator("#viewer")).toBeHidden();
+  await expect(page.locator("#slide-full video[src]")).toHaveCount(0);
 }

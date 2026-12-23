@@ -482,5 +482,6 @@ test.describe("a video that won't play", () => {
     await expect(video(page, older!)).toHaveCount(1);
     await expect(tile(page, newer!)).toHaveCount(0);
     await expect(position(page)).toHaveText("1 of 1");
+    await expect(page.locator("#toast")).toHaveText("This video has been deleted.");
   });
 });

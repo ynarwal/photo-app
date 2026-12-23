@@ -35,19 +35,45 @@ export async function expectPlaying(page: Page, id: string): Promise<void> {
 }
 
 // A real finger, moving in a straight line and lifting at the end unless told to stay.
+// Each touch says when it happened, or a busy machine would turn a flick into a slow drag.
+const FRAME_S = 1 / 60;
 export async function drag(page: Page, start: Point, moved: Point, { staysDown = false, steps = 10 } = {}): Promise<() => Promise<void>> {
   const cdp = await page.context().newCDPSession(page);
-  await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [start] });
+  let timestamp = Date.now() / 1000;
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [start], timestamp });
   for (let i = 1; i <= steps; i++) {
     const point = { x: start.x + (moved.x * i) / steps, y: start.y + (moved.y * i) / steps };
-    await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [point] });
+    await page.evaluate(() => new Promise(requestAnimationFrame));
+    timestamp += FRAME_S;
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [point], timestamp });
   }
   const lift = async () => {
-    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    const liftedAt = staysDown ? Math.max(timestamp + FRAME_S, Date.now() / 1000) : timestamp + FRAME_S;
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [], timestamp: liftedAt });
     await cdp.detach();
   };
   if (!staysDown) await lift();
   return lift;
+}
+
+// One finger pulls down and stays, then a second one lands beside it. Returns what lifts both.
+export async function pullThenAddFinger(page: Page, start: Point, distance: number): Promise<() => Promise<void>> {
+  const cdp = await page.context().newCDPSession(page);
+  const STEPS = 10;
+  let timestamp = Date.now() / 1000;
+  const send = async (type: "touchStart" | "touchMove" | "touchEnd", touchPoints: (Point & { id: number })[]) => {
+    await cdp.send("Input.dispatchTouchEvent", { type, touchPoints, timestamp });
+    await page.evaluate(() => new Promise(requestAnimationFrame));
+    timestamp += FRAME_S;
+  };
+  await send("touchStart", [{ ...start, id: 1 }]);
+  for (let i = 1; i <= STEPS; i++) await send("touchMove", [{ x: start.x, y: start.y + (distance * i) / STEPS, id: 1 }]);
+  await expect(viewer(page)).toHaveClass(/flying/);
+  await send("touchStart", [{ x: start.x, y: start.y + distance, id: 1 }, { x: start.x + 60, y: start.y + 50, id: 2 }]);
+  return async () => {
+    await send("touchEnd", []);
+    await cdp.detach();
+  };
 }
 
 // A drag across the middle of the screen, by a share of its width and height.

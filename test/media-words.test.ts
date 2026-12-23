@@ -1,7 +1,7 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { expect, it } from "vitest";
-import { announcement, deleteQuestion, kindOf } from "../src/features/event-page/client/_media-words";
+import { announcement, deleteQuestion, goneNotice, kindOf, mayBeGone } from "../src/features/event-page/client/_media-words";
 
 it("says who the photo is from and its position", () => {
   expect(announcement({ name: "Cleo", clipMs: null, place: 3, total: 12 })).toBe("Photo by Cleo, 3 of 12");
@@ -26,6 +26,16 @@ it("says what is deleted and who loses it", () => {
   expect(deleteQuestion("video", false)).toBe("Delete your video? This can’t be undone.");
   expect(deleteQuestion("photo", true)).toBe("Delete this photo for everyone? This can’t be undone.");
   expect(deleteQuestion("photo", false)).toBe("Delete your photo? This can’t be undone.");
+});
+
+it("says what has gone when someone else deleted it", () => {
+  expect(goneNotice("photo")).toBe("This photo has been deleted.");
+  expect(goneNotice("video")).toBe("This video has been deleted.");
+});
+
+it("looks again only when an answer could mean the item is gone", () => {
+  expect([403, 404].map(mayBeGone)).toEqual([true, true]);
+  expect([204, 429, 500].map(mayBeGone)).toEqual([false, false, false]);
 });
 
 it("gives the viewer a status line outside the bar that hides", async () => {

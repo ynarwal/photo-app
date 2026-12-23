@@ -1,7 +1,7 @@
 // The controls sit in the box the video itself fills, the same box a photo's blurred stand-in gets.
 export const VIEWER_VIDEO_CSS = `@media (pointer: fine) { body:not(.selecting) #grid button.open[data-clip] { cursor: pointer; } }
-#slide-full video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; visibility: hidden; }
-#slide-full video.shown.has-frame { visibility: visible; }
+#slide-full video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+#slide-full video:not(.shown.has-frame) { opacity: 0; }
 #video-controls { position: absolute; inset: 0; z-index: 1; margin: auto; width: min(100cqw, calc(100cqh * var(--ar-num, 1))); aspect-ratio: var(--ar-num, 1); min-width: 120px; min-height: 60px; pointer-events: none; }
 #video-controls :is(button, a) { pointer-events: auto; }
 #video-controls svg { width: 22px; height: 22px; }

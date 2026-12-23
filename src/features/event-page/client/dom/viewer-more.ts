@@ -1,10 +1,12 @@
 import { byId, find } from "../../../../client/dom/find";
 
-export function setUpMore(): void {
+export function setUpMore(current: () => HTMLElement | undefined): void {
   const sheet = document.getElementById("more-sheet");
   const opener = document.getElementById("more-btn");
   if (!(sheet instanceof HTMLDialogElement) || !opener) return;
+  let openedFor: HTMLElement | undefined;
   opener.addEventListener("click", () => {
+    openedFor = current();
     // Safari doesn't focus a tapped button, and closing a sheet returns focus to what had it.
     opener.focus();
     sheet.showModal();
@@ -15,7 +17,7 @@ export function setUpMore(): void {
     if (!action) continue;
     choice.addEventListener("click", () => {
       sheet.close();
-      byId(action).click();
+      if (current() === openedFor) byId(action).click();
     });
   }
 }
