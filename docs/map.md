@@ -248,7 +248,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/event-page/bar-styles.ts`: the guest event page's bottom bar: its material and progress line, the shutter's pressed state, the camera button, the upload status, flash and hint, and where they float from 900px and on short screens, and the selection bar that replaces it in select mode.
 - `src/features/event-page/screen-fit-styles.ts`: the guest event page's rules for phones on their side (a portrait phone with its keyboard open is this short but never this wide) and for notches, and the new photos button that stays under the header.
 - `src/features/event-page/viewer-stage-styles.ts`: the photo in the viewer, its blurred stand-in and the photos on either side.
-- `src/features/event-page/viewer-phone-styles.ts`: the photo viewer on phones: the name above the photo, the icon buttons below it, and both at the sides when the phone is on its side.
+- `src/features/event-page/viewer-phone-styles.ts`: the photo viewer on phones: the name above the photo, the icon buttons below it, both at the sides when the phone is on its side, and when a computer window is too small for words.
 - `src/features/event-page/viewer-video-styles.ts`: the video in the viewer, with its play and sound buttons, played line and messages.
 - `src/features/event-page/short-screen.ts`: which screens count as short, such as a phone on its side, and which get the bottom bar or the floating buttons.
 - `src/features/event-page/sheets.tsx`: the guest page's sheets and the name form.
