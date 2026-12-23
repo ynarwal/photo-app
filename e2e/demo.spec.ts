@@ -73,7 +73,7 @@ test("a visitor can open a sample photo, read its comments and like it", async (
   await page.goto("/demo");
   await page.locator("#grid button.open").first().click();
   await expect(page.locator("#viewer")).toBeVisible();
-  await expect(page.locator("#who")).toHaveText("Priya");
+  await expect(page.locator("#who")).toHaveText("John");
   await expect(page.locator("#comments-btn-count")).toHaveText("2");
   const like = page.locator("#like-full");
   await expect(like.locator(".n")).toHaveText("12");

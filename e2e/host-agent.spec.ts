@@ -57,7 +57,7 @@ async function expectSetting(host: Page, sheet: string, value: string) {
 
 test("a host describes an event, and the assistant creates it and carries on there", async ({ browser }) => {
   const host = await signedInHost(browser, "agent-new");
-  const name = `Priya and Tom ${RUN}`;
+  const name = `John and Tom ${RUN}`;
   const requests = await answerWith(host, [
     () => says("", [{ kind: "create", label: `Create ${name}`, path: "/host", fields: { name, date: "2027-03-14", mode: "everyone" } }]),
     (event) => says("", [save("Add the challenge The first dance", `${event}/challenges`, { name: "The first dance" })]),
@@ -65,11 +65,11 @@ test("a host describes an event, and the assistant creates it and carries on the
   ]);
 
   await host.goto("/host");
-  await askFor(host, "Garden wedding for Priya and Tom on 14 March, with a challenge for the first dance");
+  await askFor(host, "Garden wedding for Emma and Tom on 14 March, with a challenge for the first dance");
 
   await expect(host).toHaveURL(/\/host\/events\/\d+$/);
   await expect(host.getByRole("heading", { level: 1, name })).toBeVisible();
-  await expect(host.locator("#assistant-log .asked")).toHaveText("Garden wedding for Priya and Tom on 14 March, with a challenge for the first dance");
+  await expect(host.locator("#assistant-log .asked")).toHaveText("Garden wedding for Emma and Tom on 14 March, with a challenge for the first dance");
   await expect(host.locator('#assistant-log .step[data-state="done"]')).toHaveText("Add the challenge The first dance");
   await expect(host.locator("#assistant-log .reply")).toHaveText("Your event is ready.");
   await goToHostPage(host, "Look");

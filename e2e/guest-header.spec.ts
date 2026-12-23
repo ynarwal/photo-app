@@ -60,7 +60,7 @@ test("the band shows a long name in full, collapses to one short row on scroll a
   await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
   const host = await context.newPage();
   await host.goto("/host/new");
-  await host.getByLabel("Event name").fill(`Priya & Sam's Wedding Reception at the Old Boathouse ${RUN}`);
+  await host.getByLabel("Event name").fill(`John & Sam's Wedding Reception at the Old Boathouse ${RUN}`);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
   const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);

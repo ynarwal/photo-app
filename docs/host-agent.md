@@ -1,6 +1,6 @@
 # The host assistant
 
-With `FEATURE_FLAG_AI` on, a host can run an event by asking for what they want: "Garden wedding for Priya and Tom on 14 March, keep the photos secret until the next morning". An AI model on Workers AI picks the actions, and the host watches each one happen on the page.
+With `FEATURE_FLAG_AI` on, a host can run an event by asking for what they want: "Garden wedding for Emma and Tom on 14 March, keep the photos secret until the next morning". An AI model on Workers AI picks the actions, and the host watches each one happen on the page.
 
 ## Turning it on
 

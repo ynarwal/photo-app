@@ -18,15 +18,15 @@ describe("the landing page's demo of the AI photo check", () => {
   });
 
   it("makes the statue wait again each time it is sent, even when it was on the screen", () => {
-    const { check, news } = sendStatue("Priya");
+    const { check, news } = sendStatue("John");
     expect(check).toEqual(OPENING);
-    expect(news).toBe("Priya’s photo of a statue may show nudity, so it waits for you. Approve it or delete it.");
+    expect(news).toBe("John’s photo of a statue may show nudity, so it waits for you. Approve it or delete it.");
   });
 
   it("shows an ordinary photo straight away and leaves the statue where it was", () => {
     const { check } = decide(OPENING, "approved");
-    expect(sendPhoto(check, "Priya")).toEqual({ check: { statue: "approved", onScreen: "photo" }, news: "Priya’s photo is on the big screen." });
-    expect(sendPhoto(OPENING, "Priya").check.statue).toBe("waiting");
+    expect(sendPhoto(check, "John")).toEqual({ check: { statue: "approved", onScreen: "photo" }, news: "John’s photo is on the big screen." });
+    expect(sendPhoto(OPENING, "John").check.statue).toBe("waiting");
   });
 
   it("shows the statue already waiting before any script runs, with nothing to tap", () => {

@@ -215,11 +215,11 @@ test("slideshow credits the uploader's first name and the host can turn it off",
   test.setTimeout(60_000);
   const host = await signedInHost(browser, `show-name-${RUN}@example.com`);
   const path = await createEvent(host, `Show Name ${RUN}`);
-  await addPhoto(page, path, "Priya Shah");
+  await addPhoto(page, path, "John Shaw");
 
   await host.goto(`${path}/slideshow`);
   const credit = host.locator("#credit");
-  await expect(credit).toHaveText("by Priya");
+  await expect(credit).toHaveText("by John");
 
   await host.mouse.move(100, 100);
   await host.mouse.move(300, 300);

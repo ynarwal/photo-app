@@ -11,7 +11,7 @@ export function newEventTools(sites: MemberSite[]): Tool[] {
       name: "create_event",
       description: "Create the event. Everything else can be set up once it exists.",
       properties: {
-        name: textSchema("What guests see as the event's name, such as 'Priya & Tom's wedding'.", EVENT_NAME_MAX),
+        name: textSchema("What guests see as the event's name, such as 'Emma & Tom's wedding'.", EVENT_NAME_MAX),
         date: { type: "string", description: "The day of the event, as YYYY-MM-DD." },
         who_adds_photos: choiceSchema("Who can add photos. Use everyone unless the host says only they will.", ["everyone", "just-me"]),
         ...(hasCompanies ? { for: forSchema } : {}),

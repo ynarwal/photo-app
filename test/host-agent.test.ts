@@ -220,11 +220,11 @@ describe("what the model is told", () => {
 
 describe("what each tool does", () => {
   it("creates an event", async () => {
-    const [step] = await stepsFor("/host/agent", "create_event", { name: "Priya & Tom", date: "2027-03-14", who_adds_photos: "just-me" });
+    const [step] = await stepsFor("/host/agent", "create_event", { name: "Emma & Tom", date: "2027-03-14", who_adds_photos: "just-me" });
     const response = await run(step!);
     const id = Number(/\/host\/events\/(\d+)$/.exec(response.headers.get("location") ?? "")?.[1]);
     expect(await env.DB.prepare("SELECT name, event_date, just_me, host_email FROM events WHERE id = ?").bind(id).first()).toEqual({
-      name: "Priya & Tom",
+      name: "Emma & Tom",
       event_date: "2027-03-14",
       just_me: 1,
       host_email: HOST_EMAIL,

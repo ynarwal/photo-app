@@ -2,7 +2,7 @@ import { expect, test, type Page } from "./test";
 
 test.use({ viewport: { width: 360, height: 740 }, hasTouch: true });
 
-const NEWS_FIRST = "Priya’s photo is on the big screen. The event has 13 photos.";
+const NEWS_FIRST = "John’s photo is on the big screen. The event has 13 photos.";
 
 function demo(page: Page) {
   const section = page.locator("section.screen-show");
@@ -29,14 +29,14 @@ test("a tap on the phone puts that photo on the big screen with the guest's name
   const thumb = await photo(1).locator("img").getAttribute("src");
   await photo(1).tap();
   await expect(onScreen).toHaveAttribute("src", thumb!.replace("/thumb", "/display"));
-  await expect(section.locator(".slide-credit")).toHaveText("Priya");
+  await expect(section.locator(".slide-credit")).toHaveText("John");
   await expect(count).toHaveText("013");
   await expect(news).toHaveText(NEWS_FIRST);
   await expect(photo(1)).toHaveAttribute("aria-current", "true");
   await expect(photo(4)).toHaveAttribute("aria-current", "false");
   await photo(4).tap();
   await expect(count).toHaveText("013");
-  await expect(news).toHaveText("Priya’s photo is back on the big screen.");
+  await expect(news).toHaveText("John’s photo is back on the big screen.");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
@@ -92,7 +92,7 @@ test.describe("without JavaScript", () => {
     await page.goto("/");
     const { section, count } = demo(page);
     await expect(section.locator(".slides img")).toHaveCount(1);
-    await expect(section.locator(".slide-credit")).toHaveText("Priya");
+    await expect(section.locator(".slide-credit")).toHaveText("John");
     await expect(count).toHaveText("012");
     await expect(section.locator(".sender")).toHaveAttribute("inert");
     await expect(section.locator(".sender-title")).toBeHidden();
