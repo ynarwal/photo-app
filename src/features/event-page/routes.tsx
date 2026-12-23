@@ -14,7 +14,8 @@ import { directStorage } from "../photo-files";
 import { asksForLocation } from "../photo-map";
 import { NameForm } from "./sheets";
 import { EventBody, EventShell } from "./views";
-import { Chips, CompanyLogo } from "./header";
+import { GridFragment } from "./grid-fragment";
+import { CompanyLogo } from "./header";
 import { Tile } from "./tile";
 import { PAGE_SIZE, PAGE_SIZE_MAX, nextCursor, parseCursor, parseLimit, parseSort, parseTab, partsCss, type Cursor, type GridView, type PageProps, type Viewer } from "./page";
 import { loadArrivedPhotos, loadGridPage, loadJoinDetails, loadPage, recordUploadFailure } from "./queries";
@@ -48,20 +49,9 @@ async function namePrompt(request: Request, env: Env, event: OpenEvent, value = 
   return joinScreen({ title: guestTitle(event, event.site_theme), head: guestHead(event, event.site_theme), icon: guestIcon(event.site_theme) }, "Your name shows next to the photos you add.", form, details, status);
 }
 
-// The chips and one page of tiles for a view, for the page to swap in or append to without a reload.
 async function gridFragment(env: Env, event: OpenEvent, isHost: boolean, viewer: Viewer, view: GridView, after: Cursor | null, limit: number): Promise<Response> {
   const { photos, meta } = await loadGridPage(env, event, viewer, view, after, limit);
-  return renderPage(
-    <>
-      <Chips sort={view.sort} by={view.by} />
-      <div id="grid">
-        {photos.map((photo, index) => (
-          <Tile event={event} photo={photo} isHost={isHost} hasLikes={event.likes_enabled === 1} index={index} />
-        ))}
-      </div>
-      <div id="grid-end" data-sort={view.sort} data-total={meta.total} data-highlights={meta.highlights === 1 ? "1" : "0"} data-clips={meta.clips} data-cursor={nextCursor(view.sort, photos, limit)}></div>
-    </>,
-  );
+  return renderPage(<GridFragment event={event} view={view} photos={photos} meta={meta} cursor={nextCursor(view.sort, photos, limit)} isHost={isHost} hasLikes={event.likes_enabled === 1} />);
 }
 
 function parseIds(value: string): string[] {
@@ -128,6 +118,8 @@ async function eventBody(env: Env, { event, parts, isHost, isPreview, revealed, 
     viewOnly: welcome?.just_me === 1 && !isHost,
     shareable: welcome?.shareable === 1 && welcome.just_me !== 1,
     offersNewEvent: !isHost && !isPreview && event.site_id === null,
+    offersDigest: true,
+    offersHomeScreen: true,
     hasHiddenPhotos: !revealed && data.othersCount > 0,
     hasPendingOthers: data.hasPendingOthers,
     download: data.download,

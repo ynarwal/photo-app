@@ -36,10 +36,31 @@ test("a visitor can open the sample as a trip, and its photos load", async ({ pa
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
+const PHOTOS_IN_TAB = { Highlights: "003", Ceremony: "004", Mine: "000", Party: "005", "All photos": "015" };
+
+for (const [device, size] of [["phone", { width: 360, height: 740 }], ["computer", { width: 1280, height: 800 }]] as const) {
+  test(`every tab of the sample opens with its own photos on a ${device}, without a message or a reload`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await page.goto("/demo");
+    await page.evaluate(() => { document.body.dataset.isSamePage = "1"; });
+    const tabs = page.locator("#tabs");
+    await expect(tabs.getByRole("button")).toHaveText(["All photos", "Mine", "Highlights", "Ceremony", "Party"]);
+    for (const [name, count] of Object.entries(PHOTOS_IN_TAB)) {
+      const tab = tabs.getByRole("button", { name, exact: true });
+      await tab.click();
+      await expect(page.locator("#counter")).toHaveText(count);
+      await expect(tab).toHaveAttribute("aria-pressed", "true");
+      await expect(page.locator("#grid figure:visible")).toHaveCount(Number(count));
+      await expect(page.locator("#toast")).toBeHidden();
+    }
+    await expect(page.locator("body")).toHaveAttribute("data-is-same-page", "1");
+  });
+}
+
 test("the sample's shutter opens the picker and shows a pretend upload without sending anything", async ({ page }) => {
   await page.goto("/demo");
   const posts: string[] = [];
-  page.on("request", (request) => { if (request.method() === "POST") posts.push(request.url()); });
+  page.on("request", (request) => { if (request.method() !== "GET") posts.push(request.url()); });
   const counter = page.locator("#counter");
   await expect(counter).toHaveText("015");
   const chooser = page.waitForEvent("filechooser");
@@ -53,11 +74,11 @@ test("the sample's shutter opens the picker and shows a pretend upload without s
   await expect(page.locator("#grid .uploading .ring")).toBeAttached();
   await expect(page.locator("#grid .uploading")).toHaveCount(0);
   await expect(counter).toHaveText("016");
-  await expect(page.locator("#grid figure[data-demo='done']")).toHaveCount(1);
+  await expect(page.locator("#grid figure[data-mine='1']")).toHaveCount(1);
   expect(posts).toEqual([]);
   await page.reload();
   await expect(counter).toHaveText("015");
-  await expect(page.locator("#grid figure[data-demo='done']")).toHaveCount(0);
+  await expect(page.locator("#grid figure[data-mine='1']")).toHaveCount(0);
 });
 
 test("the sample grid ends with a Create an event button that opens sign-in", async ({ page }) => {
