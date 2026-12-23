@@ -417,7 +417,7 @@ test("a phone shares a small video, downloads a big one, and never fetches a fil
   for (let i = 0; i < 2; i++) await page.touchscreen.tap(middle.width / 2, middle.height * 0.4);
   await expect(page.locator("#stage")).toHaveAttribute("data-zoom", "1");
   expect(originals).toEqual([]);
-  await page.getByRole("link", { name: "Download" }).click();
+  await viewer(page).getByRole("link", { name: "Download", exact: true }).click();
   await expect.poll(() => shareCount(page)).toBe(1);
   const [file] = await lastShared(page);
   expect(file!.equals(await (await page.request.get(`${path}/photos/${id}/original`)).body())).toBe(true);
@@ -425,7 +425,7 @@ test("a phone shares a small video, downloads a big one, and never fetches a fil
   runSql(`UPDATE photos SET original_bytes = 90000000 WHERE id = '${id}'`);
   await page.goto(path);
   await tile(page, id).click();
-  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name: "Download" }).click()]);
+  const [download] = await Promise.all([page.waitForEvent("download"), viewer(page).getByRole("link", { name: "Download", exact: true }).click()]);
   expect(download.url()).toContain(`/photos/${id}/original?download=1`);
   expect(await shareCount(page)).toBe(0);
 });

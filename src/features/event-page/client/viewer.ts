@@ -322,7 +322,7 @@ viewer.addEventListener("cancel", (e) => {
 
 full.addEventListener("load", () => byId("slide-full").classList.remove("loading"));
 const arrows = [byId("prev"), byId("next")];
-arrows.forEach((arrow, i) => arrow.addEventListener("click", () => pull.hasJustPulled() || stepTo(i === 0 ? -1 : 1)));
+arrows.forEach((arrow, i) => arrow.addEventListener("click", (e) => (e.detail > 0 && pull.hasJustPulled()) || stepTo(i === 0 ? -1 : 1)));
 byId("close").addEventListener("click", () => closeViewer());
 stage.addEventListener("click", (e) => {
   revealBar();

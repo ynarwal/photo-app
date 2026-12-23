@@ -43,13 +43,18 @@ async function makeParty(browser: Browser, name: string, size: Size): Promise<Pa
   await guest.goto(path);
   await guest.locator("#pick").setInputFiles([{ name: "a.png", mimeType: "image/png", buffer: distinct(PNG) }]);
   await expect(guest.locator("#grid figure:not(.uploading) button.open")).toHaveCount(2);
-  for (const page of [host, guest]) await page.setViewportSize({ width: size.width, height: size.height });
-  return { path, host, guest, hostPage };
+  return { path, hostPage, host: await onDevice(browser, host, size), guest: await onDevice(browser, guest, size) };
+}
+
+// The same person on the device being checked: only a real computer has a mouse and no touch screen.
+async function onDevice(browser: Browser, page: Page, { width, height, isTouch }: Size): Promise<Page> {
+  const context = await browser.newContext({ viewport: { width, height }, hasTouch: isTouch, isMobile: isTouch });
+  await context.addCookies(await page.context().cookies());
+  return context.newPage();
 }
 
 async function expectTappable(page: Page, root: string, state: string, { isTouch }: Size): Promise<void> {
   const controls = await page.evaluate(measureControls, root);
-  expect(controls.length, `controls found in ${state}`).toBeGreaterThan(0);
   expect(tapProblems(controls, { isTouch, known: KNOWN }), state).toEqual([]);
 }
 
@@ -74,6 +79,7 @@ async function expectEverySheetTappable(page: Page, place: "outside the viewer" 
 async function walkEventPage(page: Page, path: string, who: string, size: Size): Promise<void> {
   await page.goto(path);
   await expect(page.locator("#grid button.open")).toHaveCount(2);
+  expect((await page.evaluate(measureControls, "body")).length).toBeGreaterThan(5);
   await expectTappable(page, "body", `the event page for ${who}`, size);
   await expectEverySheetTappable(page, "outside the viewer", `the event page for ${who}`, size);
 
@@ -88,6 +94,7 @@ async function walkEventPage(page: Page, path: string, who: string, size: Size):
 async function walkViewer(page: Page, path: string, who: string, size: Size): Promise<void> {
   await page.goto(path);
   await page.locator("#grid button.open:not([data-clip])").click();
+  await expect(page.locator("#next")).toBeVisible();
   await expectTappable(page, "#viewer", `a photo for ${who}`, size);
   const isPanelBesideThePhoto = size.width >= 900;
   if (!isPanelBesideThePhoto) {
@@ -100,6 +107,7 @@ async function walkViewer(page: Page, path: string, who: string, size: Size): Pr
 
   await page.keyboard.press("ArrowRight");
   await expect(page.locator("#video-stopped")).toBeVisible();
+  await expect(page.locator("#prev")).toBeVisible();
   await expectTappable(page, "#viewer", `a stopped video for ${who}`, size);
   await page.getByRole("button", { name: "Play", exact: true }).click();
   await expect(page.locator("#video-stopped")).toBeHidden();
