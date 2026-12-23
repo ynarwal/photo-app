@@ -142,6 +142,19 @@ test("with reduced motion a video waits for the play button, and the next one pl
   await expectPlaying(page, next);
 });
 
+test("the icons sit in the middle of the view's round buttons", async ({ browser, page }) => {
+  const path = await joinedEvent(browser, page, "icons");
+  const id = await addClip(page, path);
+  await page.goto(path);
+  await tile(page, id).click();
+  for (const button of ["reels-close", "reels-play", "reels-sound"]) {
+    const circle = (await page.locator(`#${button}`).boundingBox())!;
+    const icon = (await page.locator(`#${button} svg`).filter({ visible: true }).boundingBox())!;
+    expect(icon.x + icon.width / 2, button).toBeCloseTo(circle.x + circle.width / 2, 0);
+    expect(icon.y + icon.height / 2, button).toBeCloseTo(circle.y + circle.height / 2, 0);
+  }
+});
+
 test("likes and comments in the view stay in step with the grid", async ({ browser, page }) => {
   const path = await joinedEvent(browser, page, "likes");
   const id = await addClip(page, path);
