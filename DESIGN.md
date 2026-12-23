@@ -390,7 +390,7 @@ Stacks: `"Alumni Sans", "Albert Sans", ui-sans-serif, system-ui, sans-serif`, `"
 - **Event name** (Albert Sans 600, 17px, 1.25): the event's name in the guest page header.
 - **Lead** (400, 17px, 1.5): the first paragraph under a page title. On the landing page it is 18px.
 - **Body** (400, 15px, 1.6): everything else.
-- **Input** (400, 16px): text inside inputs. Never under 16px, so iOS doesn't zoom on focus.
+- **Input** (400, 16px): text inside inputs. Never under 16px, so iOS doesn't zoom on focus. It is 18px on the sign-in page, the "Create your event" page and the sign-in sheet, which older hosts use most.
 - **Button** (600, 15px): button labels. 14px on small buttons, 17px on large ones.
 - **Label** (600, 13px, 1.25): form labels, tab labels and section labels.
 - **Small** (400, 13px, 1.5) and **Caption** (400, 12px, 1.45): hints, meta lines and fine print.

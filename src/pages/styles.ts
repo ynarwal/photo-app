@@ -126,6 +126,7 @@ dialog.sheet button.sheet-close { display: flex; align-items: center; justify-co
 dialog.sheet button.text { width: auto; min-width: 44px; margin: 0; padding: 0 var(--space-sm); background: transparent; border-color: transparent; color: var(--fg); }
 dialog.sheet .error, dialog.sheet .failed-msg { margin: var(--space-sm) 0 0; color: var(--danger-text); }
 dialog.sheet input:not([type="checkbox"]) { height: 52px; padding: 0 var(--space-md); border-radius: var(--radius-control); background: var(--raised); color: var(--fg); border: 1px solid var(--hairline-strong); }
+#signin-sheet input { font-size: 18px; }
 dialog.sheet input:where(:not([type="checkbox"], [type="radio"])):focus { border-color: var(--accent); background: var(--raised); }
 dialog.sheet button { width: 100%; min-height: 52px; margin: var(--space-sm) 0 0; border-radius: var(--radius-button); font-size: 17px; background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
 dialog.sheet button:not(.sheet-close, .text, .secondary, .danger):active { background: color-mix(in srgb, var(--accent) 88%, var(--bg)); border-color: color-mix(in srgb, var(--accent) 88%, var(--bg)) }

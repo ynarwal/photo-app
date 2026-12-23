@@ -14,7 +14,7 @@ export function signInPage(next: string, emailToCorrect = ""): Promise<Response>
   const typed = emailToCorrect ? safeHtml` value="${escapeHtml(emailToCorrect)}" autofocus` : safeHtml``;
   const heading = next === AFTER_SIGN_IN ? "Sign in to your photos" : "Sign in";
   const content = safeHtml`<form method="post" action="/login">${nextField(next)}
-<label>Email <input type="email" name="email" autocapitalize="off" required autocomplete="off"${typed}></label>
+<label>Email <input type="email" name="email" autocapitalize="off" required autocomplete="email"${typed}></label>
 <button type="submit">Email me a sign-in link</button>
 </form>`;
   return renderSignInPage({ step: "asking", title: "Sign in", heading, lead: signInLead(next), content });

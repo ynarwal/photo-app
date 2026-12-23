@@ -155,7 +155,7 @@ describe("on the full sign-in page", () => {
 
   it("leaves the address empty on the first visit", async () => {
     const page = await (await exports.default.fetch(`${ORIGIN}/login`)).text();
-    expect(page).toContain('name="email" autocapitalize="off" required autocomplete="off">');
+    expect(page).toContain('name="email" autocapitalize="off" required autocomplete="email">');
   });
 
   it("asks for a real address when the code form arrives without one", async () => {
