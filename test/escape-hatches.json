@@ -136,7 +136,7 @@
   },
   "src/features/event-page/client/dom/viewer-comments.ts": {
     "as-cast": 3,
-    "non-null-assertion": 10
+    "non-null-assertion": 9
   },
   "src/features/event-page/client/dom/viewer-reactions.ts": {
     "as-cast": 4,

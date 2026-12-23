@@ -193,7 +193,7 @@ export function setUpComments({ host, photoUrl, current, viewer, wide }: Comment
   viewer.addEventListener("keydown", (e) => {
     if (e.key !== "Tab" || wide.matches || !commentsPanel.classList.contains("open")) return;
     const stops = [...commentsPanel.querySelectorAll<HTMLElement>("input, button"), byId("toast-dismiss")].filter((el) => !(el as HTMLButtonElement).disabled && el.offsetParent !== null);
-    const at = stops.indexOf(document.activeElement as HTMLElement);
+    const at = stops.findIndex((el) => el === document.activeElement);
     if (at === -1) return;
     e.preventDefault();
     const step = e.shiftKey ? -1 : 1;
