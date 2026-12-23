@@ -1,4 +1,4 @@
-import { paidTier, TIER_250, type Currency, type Prices, type Tier } from "./tiers";
+import { paidTier, TIER_100, TIER_250, type Currency, type Prices, type Tier } from "./tiers";
 
 export const PACK_COUNTS = [3, 4, 5, 6, 7, 8, 9, 10, 15, 20, 30, 50] as const;
 export const PACK_DISCOUNTS = [
@@ -24,6 +24,8 @@ export function parsePack(events: unknown, plan: unknown): Pack | null {
 export function percentOff(events: PackCount): number {
   return Math.max(...PACK_DISCOUNTS.filter(({ from }) => events >= from).map(({ percent }) => percent));
 }
+
+export const START_PACK: Pack = { events: 5, tier: TIER_100 };
 
 export type PackCost = { each: number; total: number; saved: number };
 

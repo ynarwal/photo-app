@@ -7,9 +7,10 @@ import { PRIVACY_CONTACT } from "./privacy";
 const REFUND_DAYS = 14;
 export const TERMS_UPDATED = "22 Dec 2026";
 
-export function termsPage(company: CompanySite | null = null): Promise<Response> {
+export function termsPage(company: CompanySite | null = null, isHost = false): Promise<Response> {
   return infoPage({
     company,
+    isHost,
     title: "Terms",
     updated: TERMS_UPDATED,
     lead: "By hosting an event or adding to one, you agree to these few rules.",

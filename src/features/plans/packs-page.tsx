@@ -1,16 +1,15 @@
 import { clientScriptUrl } from "../../core/client-scripts";
 import { AppBar, BACK_TO_EVENTS, HostMain } from "../../core/host-layout";
 import { Layout, renderPage } from "../../core/layout";
-import { PACK_COUNTS, PACK_DISCOUNTS, packCost, percentOff, type PackCount } from "./packs";
+import { PackPicker } from "./pack-picker";
+import type { Pack } from "./packs";
 import { PACKS_CSS } from "./packs-styles";
-import { PAID_TIERS, price, type Currency, type PackCredit, type RefundablePack, type Tier } from "./tiers";
-
-const START_EVENTS: PackCount = 5;
-const START_PLAN: Tier["plan"] = "guests_100";
+import type { Currency, PackCredit, RefundablePack } from "./tiers";
 
 type PacksPageProps = {
   email: string;
   currency: Currency;
+  start: Pack;
   credits: PackCredit[];
   refundable: RefundablePack[];
   returning: { arrived: number } | null;
@@ -97,101 +96,12 @@ function PrepaidEventsCard({ credits, refundable }: { credits: PackCredit[]; ref
   );
 }
 
-// Every count is a radio button, so the form works without a script. With one, these controls move between them.
-function CountSlider() {
-  return (
-    <div class="count-slider">
-      <label for="pack-count">How many events?</label>
-      <div class="stepper">
-        <button type="button" class="less" aria-label="Fewer events">
-          −
-        </button>
-        <output for="pack-count">{START_EVENTS}</output>
-        <button type="button" class="more" aria-label="More events">
-          +
-        </button>
-      </div>
-      <input type="range" id="pack-count" min="0" max={PACK_COUNTS.length - 1} value={PACK_COUNTS.indexOf(START_EVENTS)} autocomplete="off" />
-      <div class="ladder" role="group" aria-label="Discounts">
-        {PACK_DISCOUNTS.map(({ from, percent }) => (
-          <button type="button" data-from={from} data-percent={percent} aria-pressed={percent === percentOff(START_EVENTS) ? "true" : "false"}>
-            <b>{percent}% off</b> from {from}
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function CountChoices() {
-  return (
-    <fieldset class="counts">
-      <legend>How many events?</legend>
-      <div class="choices">
-        {PACK_COUNTS.map((events) => (
-          <label>
-            <input type="radio" name="events" value={events} checked={events === START_EVENTS} aria-label={`${events} events, ${percentOff(events)}% off`} />
-            {events}
-          </label>
-        ))}
-      </div>
-    </fieldset>
-  );
-}
-
-function SizeChoices() {
-  return (
-    <fieldset class="guests">
-      <legend>Guests at each event, at most</legend>
-      <div class="choices">
-        {PAID_TIERS.map((tier) => (
-          <label>
-            <input type="radio" name="tier" value={tier.plan} checked={tier.plan === START_PLAN} aria-label={`Up to ${tier.guests} guests`} />
-            {tier.guests}
-          </label>
-        ))}
-      </div>
-    </fieldset>
-  );
-}
-
-function Quote({ events, tier, currency }: { events: PackCount; tier: Tier; currency: Currency }) {
-  const { each, total, saved } = packCost({ events, tier }, currency);
-  return (
-    <p class={`quote of-${tier.plan}`}>
-      <b>{price(total, currency)}</b> <span>once. That’s {price(each, currency)} an event, and you save {price(saved, currency)}.</span>
-    </p>
-  );
-}
-
-function BuyPack({ email, currency }: { email: string; currency: Currency }) {
+function BuyPack({ email, currency, start }: { email: string; currency: Currency; start: Pack }) {
   return (
     <section class="card" aria-labelledby="pack-title">
       <h2 id="pack-title">Buy events ahead, pay less for each</h2>
       <p>For planners, venues and companies. Each event has every paid feature and is kept for a year.</p>
-      <form method="post" action="/host/packs" class="picker">
-        <input type="hidden" name="currency" value={currency} />
-        <CountSlider />
-        <CountChoices />
-        <SizeChoices />
-        <div class="quotes">
-          {PACK_COUNTS.map((events) => (
-            <div class={`count of-${events}`}>
-              {PAID_TIERS.map((tier) => (
-                <Quote events={events} tier={tier} currency={currency} />
-              ))}
-            </div>
-          ))}
-        </div>
-        <p class="settled-quote" role="status"></p>
-        <button type="submit">
-          Buy{" "}
-          {PACK_COUNTS.map((events) => (
-            <span class={`count of-${events}`}>{events}</span>
-          ))}{" "}
-          events
-        </button>
-      </form>
+      <PackPicker currency={currency} start={start} isSignedIn />
       <p class="small">
         Pay once, on Stripe. Unused events never expire, and they belong to {email}. Changed your mind? Get a full refund within 14 days if you haven’t used any.
       </p>
@@ -200,7 +110,7 @@ function BuyPack({ email, currency }: { email: string; currency: Currency }) {
   );
 }
 
-function PacksPage({ email, currency, credits, refundable, returning, isRefunded }: PacksPageProps) {
+function PacksPage({ email, currency, start, credits, refundable, returning, isRefunded }: PacksPageProps) {
   return (
     <Layout title="Event packs" css={PACKS_CSS} bodyClass="host">
       <AppBar title="Event packs" back={BACK_TO_EVENTS} />
@@ -213,7 +123,7 @@ function PacksPage({ email, currency, credits, refundable, returning, isRefunded
             </p>
           ) : null}
           {credits.length ? <PrepaidEventsCard credits={credits} refundable={refundable} /> : null}
-          <BuyPack email={email} currency={currency} />
+          <BuyPack email={email} currency={currency} start={start} />
         </div>
       </HostMain>
     </Layout>

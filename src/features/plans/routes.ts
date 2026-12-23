@@ -12,17 +12,16 @@ import {
   spendPackCredit,
   upgradeEvent,
 } from "./queries";
-import { emailGiftRecipient, giftFormValues, parseGift } from "./gift";
+import { checkoutCurrency, readForm, toCheckout, unknownCurrency } from "./checkout-form";
+import { emailGiftRecipient } from "./gift";
 import { findCreditCheckout, isSignedByStripe, openCheckout, parseFullRefund, parsePurchase, refundCheckout, packMetadata, type GiftPurchase, type PackPurchase, type Payment } from "./stripe";
 import { claimPackRefund, findRefundablePacks, releasePackRefund } from "./pack-refunds/queries";
-import { packCost, parsePack } from "./packs";
-import { currencyFor, PACK_REFUND_DAYS, paidTier, parseCurrency, price, upgradeOffers, type Currency } from "./tiers";
-import { EMPTY_GIFT, giftPage } from "./gift-page";
+import { packCost, parsePack, START_PACK } from "./packs";
+import { currencyFor, PACK_REFUND_DAYS, paidTier, price, upgradeOffers } from "./tiers";
 import { packsPage } from "./packs-page";
 import type { Plan } from "../../core/event";
 
 const PACKS_PATH = "/host/packs";
-const GIFT_PATH = "/gift";
 
 export const routes = new Hono<AppEnv>();
 
@@ -31,32 +30,10 @@ routes.post(`${HOST_EVENT_BASE_PATH}/use-prepaid`, ownedEventGate(), (c) => useP
 routes.get(PACKS_PATH, (c) => showPacks(c.req.raw, c.env));
 routes.post(PACKS_PATH, (c) => buyPack(c.req.raw, c.env));
 routes.post(`${PACKS_PATH}/refund`, (c) => refundPack(c.req.raw, c.env));
-routes.get(GIFT_PATH, (c) => giftPage(c.req.query("sent") === undefined ? EMPTY_GIFT : { kind: "sent" }, currencyFor(requestCountry(c.req.raw))));
-routes.post(GIFT_PATH, (c) => startGiftCheckout(c.req.raw, c.env));
 routes.post("/stripe/webhook", (c) => stripeWebhook(c.req.raw, c.env));
-
-function readForm(request: Request): Promise<FormData | null> {
-  return request.formData().catch(() => null);
-}
 
 async function formField(request: Request, name: string): Promise<unknown> {
   return (await readForm(request))?.get(name);
-}
-
-// A page from before local prices posts no currency, so it gets the one for the visitor's country.
-function checkoutCurrency(form: FormData | null, request: Request): Currency | null {
-  const posted = form?.get("currency") ?? null;
-  if (posted === null) return currencyFor(requestCountry(request));
-  return parseCurrency(posted);
-}
-
-function unknownCurrency(): Response {
-  return badRequest("We can’t take payment in that currency. Please reload the page and try again.");
-}
-
-function toCheckout(checkoutUrl: string | null): Response {
-  if (!checkoutUrl) return badRequest("We couldn’t open the payment page. Please try again.", 502);
-  return new Response(null, { status: 303, headers: { location: checkoutUrl } });
 }
 
 // The plan changes later, when Stripe's signed webhook confirms payment.
@@ -94,12 +71,16 @@ async function usePrepaidEvent(request: Request, env: Env, event: OwnedEvent): P
 async function showPacks(request: Request, env: Env): Promise<Response> {
   const email = await sessionEmail(request, env);
   const url = new URL(request.url);
-  if (!email) return Response.redirect(new URL(`/login?next=${encodeURIComponent(PACKS_PATH)}`, url).href, 302);
+  const picked = parsePack(url.searchParams.get("events"), url.searchParams.get("tier"));
+  if (!email) {
+    const next = picked ? `${PACKS_PATH}?events=${picked.events}&tier=${picked.tier.plan}` : PACKS_PATH;
+    return Response.redirect(new URL(`/login?next=${encodeURIComponent(next)}`, url).href, 302);
+  }
   const boughtSession = url.searchParams.get("bought");
   const [{ sizes: credits, arrived }, refundable] = await Promise.all([findPackCredits(env, email, boughtSession), findRefundablePacks(env, email, Date.now())]);
   const isRefunded = url.searchParams.get("refunded") !== null;
   const returning = boughtSession === null ? null : { arrived };
-  return packsPage({ email, currency: currencyFor(requestCountry(request)), credits, refundable, returning, isRefunded });
+  return packsPage({ email, currency: currencyFor(requestCountry(request)), start: picked ?? START_PACK, credits, refundable, returning, isRefunded });
 }
 
 // The credits come out before Stripe is asked, so none can be spent meanwhile, and go back if Stripe refuses.
@@ -136,29 +117,6 @@ async function buyPack(request: Request, env: Env): Promise<Response> {
     successUrl: `${packsUrl}?bought={CHECKOUT_SESSION_ID}`,
     cancelUrl: packsUrl,
     metadata: packMetadata(pack, email),
-  });
-  return toCheckout(checkoutUrl);
-}
-
-// Anyone can give an event, so there's no session: the gifter types their own email on Stripe.
-async function startGiftCheckout(request: Request, env: Env): Promise<Response> {
-  const form = await readForm(request);
-  const currency = checkoutCurrency(form, request);
-  if (!currency) return unknownCurrency();
-  const gift = parseGift(giftFormValues(form));
-  if (gift.kind === "refused") return giftPage({ kind: "form", values: gift.values, refusal: gift }, currency, 400);
-  const { tier, recipientEmail, fromName, note } = gift.order;
-  const giftUrl = `${new URL(request.url).origin}${GIFT_PATH}`;
-  const metadata: Record<string, string> = { kind: "gift", plan: tier.plan, recipient_email: recipientEmail, from_name: fromName };
-  if (note) metadata.note = note;
-  const checkoutUrl = await openCheckout(env, {
-    email: null,
-    cents: tier.prices[currency],
-    currency,
-    name: `Gift: a photo event for up to ${tier.guests} guests`,
-    successUrl: `${giftUrl}?sent=1`,
-    cancelUrl: giftUrl,
-    metadata,
   });
   return toCheckout(checkoutUrl);
 }

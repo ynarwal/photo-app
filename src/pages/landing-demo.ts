@@ -1,4 +1,5 @@
 import { SHARE_ORIGIN, escapeHtml, formatEventDate, qrSvg } from "../core/html";
+import { START_PACK } from "../features/plans";
 import { HERO_LEAD, KIND_PAGES } from "./landing-copy";
 import { LANDING_SPOTS, SAMPLES, demoPath, isInSample, photoAt, sampleEvent, type LandingSample, type LandingSamples, type SampleKind, type SpotName } from "../features/demo";
 
@@ -25,7 +26,7 @@ export function landingSample(kind: SampleKind): LandingSample {
   const demo = demoPath(kind);
   const { detail: closeUp, ...spots } = LANDING_SPOTS[kind];
   const [visitor = photos[0]] = spots.library.flatMap((index) => photos[index] ?? []);
-  const { ledes, questions } = KIND_PAGES[kind];
+  const { ledes, questions, gift } = KIND_PAGES[kind];
   return {
     kind,
     name: event.name,
@@ -49,6 +50,9 @@ export function landingSample(kind: SampleKind): LandingSample {
       voice: guestbook.voice,
       ...Object.fromEntries(guestbook.notes.flatMap(({ guest, body }, i) => [[`note-${i}-guest`, guest], [`note-${i}`, body]])),
       ...Object.fromEntries(Object.entries(ledes).map(([section, lede]) => [`lede-${section}`, lede])),
+      "gift-from": gift.from,
+      "gift-title": `${gift.from} gave you a photo event for up to ${START_PACK.tier.guests} guests`,
+      "gift-note": gift.note,
       ...Object.fromEntries(questions.flatMap(([question, answer], i) => [[`question-${i}`, question], [`answer-${i}`, answer]])),
     },
     demo,

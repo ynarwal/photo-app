@@ -37,7 +37,7 @@ describe("the drawn sample photos", () => {
 
 describe("the landing page's backgrounds", () => {
   it("are drawings anyone can load, and an unknown one is not found", async () => {
-    for (const name of ["table", "party", "confetti", "guestbook"]) {
+    for (const name of ["table", "party", "confetti", "guestbook", "wrapping", "ribbon", "bow"]) {
       const scene = await get(`/e/demo/scenes/${name}.svg`);
       expect(scene.status, name).toBe(200);
       expect(scene.headers.get("content-type"), name).toBe("image/svg+xml");

@@ -38,7 +38,7 @@ export function packsHref(isHost: boolean): string {
 export function pricingSection(sample: LandingSample, currency: Currency): string {
   const tiers = priceList(currency);
   const stops = guestStops(tiers.map((tier) => tier.guests));
-  const prices = tiers.map((tier, i) => `<li data-guests="${tier.guests}" data-terms="${i === 0 ? FREE_TERMS : PAID_TERMS}"${i === 0 ? ' aria-current="true"' : ""}><span class="title">Up to ${tier.guests} guests</span><span class="price">${tier.label}</span></li>`).join("");
+  const prices = tiers.map((tier, i) => `<li data-guests="${tier.guests}" data-terms="${i === 0 ? FREE_TERMS : PAID_TERMS}"${i === 0 ? ' aria-current="true"' : ""}><span class="title">${tier.guests} guests</span><span class="price">${tier.label}</span></li>`).join("");
   const faces = [0, 1, 2].map((i) => say(sample, `looker-${i}`, "i")).join("");
   return `<section class="pricing" aria-labelledby="pricing-title" data-nearby-script="${clientScriptUrl("price-demo")}">
 ${demoHeading({ name: "pricing", title: PRICING_TITLE, lede: PRICING_TEXT })}

@@ -1,10 +1,11 @@
 import { clientScriptUrl } from "../core/client-scripts";
-import { SHARE_ORIGIN, escapeHtml, homeLink, photoCount, qrSvg, trusted } from "../core/html";
+import { SHARE_ORIGIN, escapeHtml, photoCount, qrSvg, trusted } from "../core/html";
 import { AT_REST, FORMATIONS, SAMPLES, SAMPLE_KINDS, dealPhotos, photoFor, type LandingSample, type Place, type SampleKind } from "../features/demo";
 import { ARROW_ICON, PAUSE_ICON, PLUS_ICON } from "../icons";
 import { HERO_PRICE, HERO_TITLE } from "./landing-copy";
 import { samplesData } from "./landing-demo";
 import { TABLE_SKETCHES } from "./landing-table-sketches";
+import { siteBar } from "./site-menu";
 
 // Same steps as the real counter: 180ms each, at most 5, after a jump. It gives way to a photo that arrives meanwhile.
 const COUNTER_SCRIPT = `<script>${trusted(`
@@ -59,12 +60,12 @@ function yourPhotos(sample: LandingSample): string {
   return `<div class="hand" data-needs-script hidden>${loose.join("")}<div class="own-photo"><button type="button" class="own">Use your own</button><p class="own-note">It stays on your device.</p></div><input class="own-file" type="file" accept="image/*" aria-label="Your own photo" hidden></div>`;
 }
 
-export function heroSection(sample: LandingSample, lead: string, bandHref: string, ctaHref: string, ctaLabel: string, bandLabel: string): string {
+export function heroSection(sample: LandingSample, lead: string, isHost: boolean, ctaHref: string, ctaLabel: string): string {
   const { count } = FORMATIONS[sample.kind];
   const onTable = count - 1;
   return `<div class="hero">
 <header class="band">
-<div class="brand">${homeLink()}<nav aria-label="Site"><a href="/pricing">Pricing</a><a href="${bandHref}">${bandLabel}</a></nav></div>
+${siteBar({ isHost })}
 <div class="hero-text">
 <h1>${HERO_TITLE}</h1>
 <p class="lead">${lead}</p>

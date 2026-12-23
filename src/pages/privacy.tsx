@@ -5,9 +5,10 @@ import { infoPage } from "./info-page";
 export const PRIVACY_UPDATED = "23 Dec 2026";
 export const PRIVACY_CONTACT = EMAIL_FROM;
 
-export function privacyPage(company: CompanySite | null = null): Promise<Response> {
+export function privacyPage(company: CompanySite | null = null, isHost = false): Promise<Response> {
   return infoPage({
     company,
+    isHost,
     title: "Privacy",
     updated: PRIVACY_UPDATED,
     lead: "Hosts trust this app with their guests’ photos. Here is what happens to them.",
