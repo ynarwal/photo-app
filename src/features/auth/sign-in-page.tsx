@@ -23,12 +23,12 @@ export function renderSignInPage({ step, title, heading = title, lead, content, 
   return renderPage(
     <Layout title={title} css={SIGN_IN_CSS} bodyClass="host signin">
       <header>{raw(homeLink())}</header>
-      <PhotoWall step={step} />
       <main>
         <h1>{heading}</h1>
         <p class="lead">{lead}</p>
         {raw(content)}
       </main>
+      <PhotoWall step={step} />
       <NearbyScripts />
     </Layout>,
     status,
@@ -41,7 +41,7 @@ const TILES_BY_TURN = Array.from({ length: TILE_COUNT }, (_, turn) => (turn * 11
 function PhotoWall({ step }: { step: SignInStep }) {
   const { from, to } = DEVELOPED[step];
   return (
-    <div class={step === "sent" ? "wall short" : "wall"} aria-hidden="true" data-from={from} data-to={to} data-nearby-script={clientScriptUrl("sign-in-wall")}>
+    <div class="wall" aria-hidden="true" data-from={from} data-to={to} data-nearby-script={clientScriptUrl("sign-in-wall")}>
       {Array.from({ length: TILE_COUNT }, (_, tile) => {
         const turn = TILES_BY_TURN.indexOf(tile);
         return (
@@ -60,6 +60,7 @@ function photoOn(tile: number) {
   return SAMPLE_PHOTOS[(tile * 7 + run * 4) % SAMPLE_PHOTOS.length] ?? SAMPLE_PHOTOS[0];
 }
 
+// On phones the form comes first, because Safari on an iPhone can leave a field lower down under the keyboard.
 export const SIGN_IN_CSS = `
 body.host.signin { --pad: 0px; display: grid; grid-template: "mark wall" auto "ask wall" 1fr / minmax(420px, 5fr) minmax(0, 7fr); min-height: 100vh; min-height: 100dvh; margin: 0; padding: 0; }
 .signin > header { grid-area: mark; padding: calc(20px + env(safe-area-inset-top)) clamp(20px, 5vw, 72px) 0 calc(clamp(20px, 5vw, 72px) + env(safe-area-inset-left)); }
@@ -86,13 +87,12 @@ body.host.signin > main { grid-area: ask; box-sizing: border-box; width: 100%; m
   .wall[data-scripted] span:not(.developed) img { transform: none; }
 }
 @media (max-width: 899px) {
-  body.host.signin { grid-template: "mark" auto "wall" auto "ask" 1fr / minmax(0, 1fr); }
-  .signin > header { padding: calc(8px + env(safe-area-inset-top)) 20px 8px calc(20px + env(safe-area-inset-left)); }
-  body.host.signin > main { max-width: 440px; margin: 0 auto; padding-top: 28px; padding-bottom: calc(40px + env(safe-area-inset-bottom)); }
+  body.host.signin { grid-template: "mark" auto "ask" auto "wall" 1fr / minmax(0, 1fr); }
+  .signin > header { padding: calc(8px + env(safe-area-inset-top)) 20px 0 calc(20px + env(safe-area-inset-left)); }
+  body.host.signin > main { max-width: 440px; margin: 0 auto; padding-top: 20px; padding-bottom: 32px; }
   .signin form { margin-top: 20px; }
-  .wall { grid-template-columns: repeat(6, 1fr); height: 30vh; height: 30dvh; min-height: 120px; max-height: 260px; }
-  .wall.short { height: 120px; }
-  .wall span:nth-child(n + ${TILES_ON_A_PHONE + 1}), .wall.short span:nth-child(n + ${TILES_ON_A_PHONE / 2 + 1}) { display: none; }
+  .wall { grid-template-columns: repeat(6, 1fr); min-height: 120px; }
+  .wall span:nth-child(n + ${TILES_ON_A_PHONE + 1}) { display: none; }
 }
 @media (max-height: 500px) {
   body.host.signin { grid-template: "mark" auto "ask" 1fr / minmax(0, 1fr); }
