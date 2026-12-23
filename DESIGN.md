@@ -598,7 +598,7 @@ On paper everything is Ink Light on white. The event's name is set large and thi
 ### Landing page
 The landing page is the first thing a host judges the app by. Visitors use the product on the page instead of reading about it, and everything it says is true. `docs/landing-plan.md` has the order of the page and its limits.
 
-**Header.** A row 60px tall at the top of the hero: the wordmark on the left, and "Sign in" (or "Your events" for a signed-in host) as a quiet button on the right. It scrolls away with the hero; on phones the sticky bar below takes over. It links only to pages that exist.
+**Header.** A row 60px tall at the top of the hero: the wordmark on the left, and "Sign in" (or "Your events" for a signed-in host) as a quiet button on the right. "Pricing" sits before it with 8px between their hover boxes, and the last link's words end level with the page's right edge. It scrolls away with the hero; on phones the sticky bar below takes over. It links only to pages that exist.
 
 **Layout.** Content sits in a 12-column grid up to 1280px wide, with 80px side margins (48px under 1200px, 20px under 720px) and 24px gutters (16px under 720px). Everything is left-aligned, headings included. Each section has `clamp(72px, 8vw, 120px)` of space above and below. Its heading is in Headline type across at most eight columns, with a one-or-two-sentence lede in 18px Ink 2 directly under it, at most 60 characters wide, and its demo 48px below.
 

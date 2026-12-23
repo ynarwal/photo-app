@@ -8,8 +8,13 @@ body.landing { --pad: max(80px, calc((100vw - 1280px) / 2)); --section-gap: clam
 @media (max-width: 1199px) { body.landing { --pad: 48px; } }
 @media (max-width: 719px) { body.landing { --pad: 20px; } }
 .landing .brand { display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); height: 60px; }
-.landing .brand nav { display: flex; }
-.landing .brand a:not(.wordmark) { display: inline-flex; align-items: center; min-height: 44px; margin-right: -14px; padding: 0 14px; border-radius: var(--radius-control); color: var(--muted); font: 550 15px/1 var(--font); letter-spacing: -0.011em; text-decoration: none; transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease); }
+.landing .brand nav { display: flex; gap: var(--space-sm); }
+.landing .brand a:not(.wordmark) { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: var(--radius-control); color: var(--muted); font: 550 15px/1 var(--font); letter-spacing: -0.011em; text-decoration: none; white-space: nowrap; transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease); }
+.landing .brand a:last-child { margin-right: -14px; }
+@media (max-width: 359px) {
+  .landing .brand a:not(.wordmark) { padding: 0 var(--space-xs); font-size: 14px; }
+  .landing .brand a:last-child { margin-right: calc(-1 * var(--space-xs)); }
+}
 @media (hover: hover) { .landing .brand a:not(.wordmark):hover { background: var(--surface-2); color: var(--fg); } }
 .landing .brand a:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
 ${LANDING_HERO_CSS}

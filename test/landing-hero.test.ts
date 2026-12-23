@@ -28,6 +28,15 @@ describe("landing hero", () => {
     expect(LANDING_CSS).toContain(".landing .brand a:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }");
   });
 
+  it("keeps the header links apart, and pulls only the last one's padding past the page edge", () => {
+    expect(LANDING_CSS).toContain(".landing .brand nav { display: flex; gap: var(--space-sm); }");
+    const everyLink = /\.landing \.brand a:not\(\.wordmark\) \{([^}]*)\}/.exec(LANDING_CSS)?.[1];
+    expect(everyLink).toContain("padding: 0 14px;");
+    expect(everyLink).toContain("white-space: nowrap;");
+    expect(everyLink).not.toContain("margin");
+    expect(LANDING_CSS).toContain(".landing .brand a:last-child { margin-right: -14px; }");
+  });
+
   it("sets the headline in Display type and the lede in Lead type", () => {
     expect(LANDING_CSS).toContain(".landing .band h1 { margin: 12px 0 var(--space-md); color: var(--fg); font: 200 clamp(52px, 6.2vw, 90px)/1 var(--font-display); letter-spacing: normal; text-transform: none; white-space: pre-line;");
     expect(HERO_TITLE.split("\n")).toEqual(["Everyone’s photos,", "all in one place."]);
