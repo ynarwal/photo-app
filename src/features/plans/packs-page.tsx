@@ -49,7 +49,7 @@ function RefundOnlyPack({ pack }: { pack: RefundablePack }) {
     <form method="post" action="/host/packs/refund" class="refund">
       <input type="hidden" name="pack" value={pack.sessionId} />
       <p class="small">
-        Changed your mind? You haven’t used any events from your pack, so you can get a full refund for {daysLeft(pack)}. Its {contents(pack)} go away.
+        Changed your mind? You haven’t used any events from your pack, so you can get a full refund for {daysLeft(pack)}. Refunding it takes away its {contents(pack)}.
       </p>
       <button type="submit" class="secondary">
         Refund your pack
@@ -64,7 +64,7 @@ function RefundPacks({ packs }: { packs: RefundablePack[] }) {
   if (packs.length === 1) return <RefundOnlyPack pack={only} />;
   return (
     <div class="refund">
-      <p class="small">Changed your mind? You haven’t used any events from these packs, so you can get a full refund for each one. Its events go away.</p>
+      <p class="small">Changed your mind? You haven’t used any events from these packs, so you can get a full refund for each one. Refunding a pack takes away the events in it.</p>
       {packs.map((pack) => (
         <form method="post" action="/host/packs/refund" class="refund-row">
           <input type="hidden" name="pack" value={pack.sessionId} />

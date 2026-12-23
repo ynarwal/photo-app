@@ -147,6 +147,11 @@ test("a host picks how many events and guests, sees the price follow, and sends 
   await expect(total).toContainText("$6.72");
   expect(await host.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 
+  await host.setViewportSize({ width: 320, height: 640 });
+  const labelBox = (await host.locator(".count-slider label").boundingBox())!;
+  expect(labelBox.height, "the question stays on one line on the narrowest phones").toBeLessThan(30);
+  expect(await host.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+
   let posted: string | null = null;
   await host.route("**/host/packs", (route) => {
     posted = route.request().postData();
@@ -197,6 +202,7 @@ test("a host with two sizes of prepaid events spends the one that matches the si
   await expect(host).toHaveURL(/\/host\/events\/\d+$/);
   await expect(host.getByText(`You have ${left}.`)).toBeVisible();
   await host.getByRole("button", { name: /^Upgrade/ }).click();
+  await expect(host.getByRole("button", { name: /^Up to 100 guests/ })).toContainText("Use 1 of 3");
   await host.getByRole("button", { name: /^Up to 100 guests/ }).click();
   await expect(host.locator("#payment-done")).toHaveText("You used a prepaid event. Your event now has room for 100 guests.");
   await host.goto("/host/packs");

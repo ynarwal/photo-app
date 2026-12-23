@@ -27,7 +27,7 @@ Giving works like this:
 
 Spending works like this:
 
-1. A signed-in host with unused credits sees one "use" option per tier they hold that is above the event's plan, such as "Use your gifted event for up to 100 guests". With credits at several tiers, the options are those tiers' own rows in the sheet's list, marked "Gift" or "3 prepaid" where the price would be. When a tier has both a gift and a pack credit, the option offers the gift and using it spends the gift first, so the pack stays refundable for longer. The host home also lists each unused gift: "Aunt Jo gave you an event for up to 100 guests."
+1. A signed-in host with unused credits sees one "use" option per tier they hold that is above the event's plan, such as "Use your gifted event for up to 100 guests". With credits at several tiers, the options are those tiers' own rows in the sheet's list, marked "Use gift" or "Use 1 of 3" where the price would be. When a tier has both a gift and a pack credit, the option offers the gift and using it spends the gift first, so the pack stays refundable for longer. The host home also lists each unused gift: "Aunt Jo gave you an event for up to 100 guests."
 2. Using one moves the event to that credit's tier, in the same D1 batch that marks the credit used. That's how pack credits already work, except the tier comes from the credit, not the pack.
 3. If the event later outgrows the tier, the host pays the difference through the normal upgrade.
 

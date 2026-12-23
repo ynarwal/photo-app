@@ -29,6 +29,7 @@ export const PACKS_CSS = `
 .picker .choices label:has(:checked) { border-color: transparent; background: var(--fg); color: var(--bg); }
 .picker .choices label:has(:focus-visible) { outline: 2px solid var(--fg); outline-offset: 2px; }
 .count-slider { display: none; grid-template-columns: 1fr auto; align-items: center; gap: var(--space-xs) var(--space-md); margin: var(--space-lg) 0 0; }
+@media (max-width: 379px) { .count-slider label, .stepper { grid-column: 1 / -1; } .stepper { justify-content: space-between; } }
 .picker.scripted .count-slider { display: grid; }
 .picker.scripted .counts { display: none; }
 @media (scripting: enabled) { .count-slider { display: grid; } .picker .counts { display: none; } }

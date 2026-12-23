@@ -16,6 +16,7 @@ export const UPGRADE_CSS = `
 #upgrade-sheet .tier .title { grid-area: title; }
 #upgrade-sheet .tier .photos { grid-area: photos; color: var(--muted); font: 400 14px/1.3 var(--font); }
 #upgrade-sheet .tier .price { grid-area: price; font: 500 15px/1.3 var(--mono); font-variant-numeric: tabular-nums; }
+#upgrade-sheet .tier .price.use { font: 600 14px/1.3 var(--font); }
 #upgrade-sheet .tier svg { grid-area: icon; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; color: var(--faint); }
 #upgrade-sheet .tier:focus-visible { outline: 2px solid var(--fg); outline-offset: -2px; }
 .upgrade-card .count { margin: 0; color: var(--faint); font: 400 14px/1.3 var(--font); }
@@ -132,7 +133,7 @@ function spendLabel({ guests, packs, gifts }: PrepaidEvents): string {
 function PrepaidOffer({ eventId, credits }: { eventId: number; credits: PrepaidEvents[] }) {
   const [credit] = credits;
   if (!credit) return null;
-  if (credits.length > 1) return <p class="note">You’ve already paid for some of these sizes. Pick one marked prepaid or gift to use it on this event.</p>;
+  if (credits.length > 1) return <p class="note">You’ve already paid for some of these sizes. Tap one that says “Use” to give it to this event, with nothing more to pay.</p>;
   return (
     <form method="post" action={`/host/events/${eventId}/use-prepaid`} class="prepaid">
       <input type="hidden" name="tier" value={credit.plan} />
@@ -144,24 +145,28 @@ function PrepaidOffer({ eventId, credits }: { eventId: number; credits: PrepaidE
   );
 }
 
-function TierButton({ guests, cost, photos }: { guests: number; cost: string; photos: string }) {
+function TierButton({ guests, cost, photos, isPrepaid = false }: { guests: number; cost: string; photos: string; isPrepaid?: boolean }) {
   return (
     <button type="submit" class="tier">
       <span class="title">Up to {guests} guests</span>
-      <span class="price">{cost}</span>
+      <span class={isPrepaid ? "price use" : "price"}>{cost}</span>
       <span class="photos">{photos}</span>
       {raw(CHEVRON_ICON)}
     </button>
   );
 }
 
+function spendCost({ packs, gifts }: PrepaidEvents): string {
+  if (gifts > 0) return "Use gift";
+  return packs === 1 ? "Use your last" : `Use 1 of ${packs}`;
+}
+
 // A size the host holds spends what they already paid for, so picking it never charges them again.
 function PrepaidTier({ eventId, credit, guests, photos }: { eventId: number; credit: PrepaidEvents; guests: number; photos: string }) {
-  const cost = credit.gifts > 0 ? "Gift" : `${credit.packs} prepaid`;
   return (
     <form method="post" action={`/host/events/${eventId}/use-prepaid`}>
       <input type="hidden" name="tier" value={credit.plan} />
-      <TierButton guests={guests} cost={cost} photos={photos} />
+      <TierButton guests={guests} cost={spendCost(credit)} photos={photos} isPrepaid />
     </form>
   );
 }
