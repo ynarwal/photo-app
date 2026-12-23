@@ -12,7 +12,7 @@ export type Elements = {
   bar?: { style: { setProperty(name: "--sent", value: string): void } };
 };
 
-const SUCCESS_STATUS_MS = 4000;
+const SUCCESS_STATUS_MS = 8000;
 const ANNOUNCE_STEPS = 4;
 
 type Batch = Pick<Counts, "total" | "videos">;

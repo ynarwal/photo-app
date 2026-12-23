@@ -265,7 +265,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/event-page/page.ts`: the props the guest page is built from, the styles its parts add, and the sort options, tabs and paging cursors the photo grid is read with.
 - `src/features/event-page/views.tsx`: the guest event page's document and body, and the selection and photo size limits.
 - `src/features/event-page/header.tsx`: the top of the guest event page: preview and admin bars, the band, welcome note, toolbar and sort chips.
-- `src/features/event-page/bar-styles.ts`: the guest event page's bottom bar: its material and progress line, the shutter's pressed state, the camera button, the upload status, flash and hint, and where they float from 900px and on short screens, and the selection bar that replaces it in select mode.
+- `src/features/event-page/bar-styles.ts`: the guest event page's bottom bar: its material and progress line, the shutter's pressed state, the camera button, its words, the upload status, the flash and where messages sit, and where they float from 900px and on short screens, and the selection bar that replaces it in select mode.
 - `src/features/event-page/screen-fit-styles.ts`: the guest event page's rules for phones on their side (a portrait phone with its keyboard open is this short but never this wide) and for notches, and the new photos button that stays under the header.
 - `src/features/event-page/viewer-stage-styles.ts`: the photo in the viewer, its blurred stand-in and the photos on either side.
 - `src/features/event-page/viewer-phone-styles.ts`: the photo viewer on phones: the name above the photo, the labelled actions below it, and both at the sides when the phone is on its side.
@@ -361,7 +361,6 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/event-page/client/_sheet-swipe.ts`: how far a sheet follows a downward drag and whether the swipe closes it.
 - `src/features/event-page/client/dom/after-upload.ts`: what happens after a guest's uploads: the digest offer, the home screen offer and the first-upload celebration.
 - `src/features/event-page/client/dom/album-sheets.ts`: the album tabs and the sheets to add, rename and delete albums.
-- `src/features/event-page/client/dom/shutter-hint.ts`: the "Tap to add your photos" hint a guest sees once, which starts the upload when tapped.
 - `src/features/event-page/client/_tabs.ts`: which tab the grid belongs to, and what tapping a tab means while another loads.
 - `src/features/event-page/client/dom/tab-bar.ts`: marks a tab as pressed, scrolls it into view and makes the Highlights tab.
 - `src/features/event-page/client/dom/challenges.ts`: starting an upload from a challenge into its album.
@@ -462,7 +461,8 @@ Browser code that several features share, and `offline.ts`, the page script ever
 - `src/client/dom/find.ts`: finds an element the page must have, and throws an error naming it when it is missing or the wrong kind.
 - `src/client/dom/reveal.ts`: shows reveal times in friendly local words and reloads the page when the reveal comes.
 - `src/client/dom/sheets.ts`: opening, closing and wiring up a sheet dialog.
-- `src/client/dom/toast.ts`: shows a short message for a few seconds.
+- `src/client/_toast.ts`: how long a short message stays, when a failure goes away, and which open sheet it sits in.
+- `src/client/dom/toast.ts`: shows a short message on the page or in the sheet that is open, and puts it away when it is dismissed.
 
 ## scripts/
 

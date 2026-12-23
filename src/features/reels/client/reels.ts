@@ -176,7 +176,7 @@ async function loadAround(id: string): Promise<void> {
   const page = await fetchPage(`at=${id}`);
   const isStillShown = askedBy === opening && dialog.open && placeOf(reels, id) !== null;
   if (!isStillShown) return;
-  if (!page) window.viewerHost.showToast("Couldn’t load the other videos.");
+  if (!page) window.viewerHost.showError("Couldn’t load the other videos.");
   else if (page.reels.length > 0) changeList(() => listOf(page));
 }
 

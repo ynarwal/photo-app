@@ -72,7 +72,7 @@ describe("host event page", () => {
       expect(at, path).toEqual([...at].sort((a, b) => a - b));
       expect(body.match(/<h2 class="section-label">/g) ?? [], path).toHaveLength(labels);
       expect(body.match(/class="pill"/g) ?? [], path).toHaveLength(pills);
-      const outsideSheets = body.replace(/<dialog[\s\S]*?<\/dialog>/g, "");
+      const outsideSheets = body.replace(/<dialog[\s\S]*?<\/dialog>/g, "").replace(/<div id="toast"[\s\S]*?<\/div>/, "");
       const buttons = outsideSheets.match(/<button [^>]*>/g) ?? [];
       expect(buttons.filter((b) => !/class="(secondary|copy|share|danger)[ "]/.test(b)), path).toEqual([]);
     }

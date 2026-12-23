@@ -1,14 +1,17 @@
-import { showToast } from "../../../../client/dom/toast";
+import { hideToast, showError } from "../../../../client/dom/toast";
 import { askedZip, type AskedZip } from "../_home-screen-zip";
+
+const CANT_START = "Couldn’t start the download. Try again.";
 
 async function openZip(token: string, { photoIds }: AskedZip): Promise<void> {
   const body = new FormData();
   if (photoIds !== null) body.set("ids", photoIds);
   const response = await fetch(`/e/${token}/zip-link`, { method: "POST", body }).catch(() => null);
   if (!response?.ok) {
-    showToast("Couldn’t start the download. Try again.");
+    showError(CANT_START);
     return;
   }
+  hideToast(CANT_START);
   location.href = await response.text();
 }
 

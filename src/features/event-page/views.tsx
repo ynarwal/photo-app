@@ -173,13 +173,13 @@ export function EventBody({ p }: { p: PageProps }) {
       </p>
       <div id="bar">
         <div id="progress">
-          <p id="shutter-hint" role="status"></p>
           <p id="status" hidden></p>
           <p id="upload-announce" role="status"></p>
         </div>
         <input type="file" id="pick" accept={takesClips ? "image/*,video/*" : "image/*"} multiple hidden data-token={event.share_token} data-max-bytes={PHOTO_MAX_BYTES} data-heic-url={clientScriptUrl("heic")} data-prepare-worker-url={clientScriptUrl("prepare-worker")} data-clips={takesClips ? "1" : undefined} data-clip-max-bytes={takesClips ? CLIP_MAX_BYTES : undefined} data-clip-worker-url={takesClips ? clientScriptUrl("clip-worker") : undefined} data-direct={p.sendsDirect ? "1" : undefined} data-saves-location={p.asksForLocation ? "1" : undefined} />
         <button type="button" id="add" aria-label={takesClips ? "Add photos or videos" : "Add photos"} hidden={p.viewOnly || p.isPreview}>
           {raw(PLUS_ICON)}
+          <span class="add-label">Add photos</span>
         </button>
         <button type="button" id="camera" aria-label="Take a photo" hidden={p.viewOnly || p.isPreview}>
           {raw(CAMERA_ICON)}
@@ -204,7 +204,6 @@ function pageConfig(p: PageProps) {
     by: p.by,
     mine: p.mine,
     welcomeNote: p.welcome.note ?? "",
-    canHintShutter: !p.isHost && !p.viewOnly && p.ownCount === 0,
     pageSize: PAGE_SIZE,
     selectionMax: SELECTION_MAX,
     nameMax: GUEST_NAME_MAX,

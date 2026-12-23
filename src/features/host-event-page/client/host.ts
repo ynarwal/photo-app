@@ -3,7 +3,7 @@ import { openSheet, setUpSheet } from "../../../client/dom/sheets";
 import "../../../client/dom/reveal";
 import { actionFrom, leavesPage, pageAt, pageForOldHash } from "./_host-page";
 import { hostPagePath } from "../../../core/host-pages";
-import { showToast } from "../../../client/dom/toast";
+import { hideToast, showError, showToast } from "../../../client/dom/toast";
 import { setUpReviewDeleteSheet, setUpReviewSheet } from "./dom/review-sheet";
 
 const coverSheet = byId("cover-sheet", HTMLDialogElement);
@@ -50,6 +50,7 @@ const coverChange = document.getElementById("cover-change");
 if (coverChange) {
   const coverGrid = byId("cover-grid");
   const photoBase = `/e/${SHARE_TOKEN}/photos/`;
+  const CANT_LOAD = "Couldn’t load the photos. Close this and try again.";
   let loaded = 0;
   let more = true;
   let loading = false;
@@ -66,9 +67,10 @@ if (coverChange) {
     const res = await fetch(`/host/events/${EVENT_ID}/cover-photos?offset=${loaded}`).catch(() => null);
     loading = false;
     if (!res?.ok) {
-      showToast("Couldn’t load the photos. Close this and try again.");
+      showError(CANT_LOAD);
       return;
     }
+    hideToast(CANT_LOAD);
     const page = (await res.json()) as { more: boolean; ids: string[] };
     more = page.more;
     loaded += page.ids.length;
@@ -128,7 +130,7 @@ async function saveInPlace(form: HTMLFormElement, submitter: HTMLButtonElement |
     showToast("Saved");
   } catch {
     failed = true;
-    showToast("Couldn’t save. Try again.");
+    showError("Couldn’t save. Try again.");
   }
   for (const b of buttons) b.disabled = false;
   if (submitter) {

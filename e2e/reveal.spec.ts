@@ -202,4 +202,5 @@ test("the cover picker says when photos didn't load, and loads them the next tim
   await host.unroute("**/cover-photos?*");
   await host.locator("#cover-change").click();
   await expect(host.locator("#cover-grid .tile")).toHaveCount(1);
+  await expect(host.locator("#toast")).toBeHidden();
 });

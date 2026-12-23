@@ -124,7 +124,9 @@ test("a phone on its side scrolls the header away and floats the add button", as
   const add = await box(guest.getByRole("button", { name: "Add photos" }));
   const camera = await box(guest.getByRole("button", { name: "Take a photo" }));
   expect(LANDSCAPE_PHONE.width - add.right).toBeLessThanOrEqual(24);
-  expect(LANDSCAPE_PHONE.height - add.bottom).toBeLessThanOrEqual(24);
+  const words = await box(guest.locator("#add .add-label"));
+  expect(words.top).toBeGreaterThanOrEqual(add.bottom);
+  expect(LANDSCAPE_PHONE.height - words.bottom).toBeLessThanOrEqual(24);
   expect(camera.right).toBeLessThanOrEqual(add.left);
   await expect(guest.locator("#download-all")).toBeInViewport({ ratio: 1 });
 

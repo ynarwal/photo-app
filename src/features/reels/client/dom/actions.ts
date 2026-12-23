@@ -33,7 +33,7 @@ export function setUpActions({ photoUrl, current, onChange, onDeleted }: Actions
     if (!reel || !(button instanceof HTMLButtonElement)) return;
     const res = await whileBusy(button, () => fetch(`${photoUrl(reel.id)}/report`, { method: "POST" }).catch(() => null));
     if (!res?.ok) {
-      host().showToast("Couldn’t report the video.");
+      host().showError("Couldn’t report the video.");
       return;
     }
     onChange(reel.id, { reported: true });
@@ -55,9 +55,10 @@ export function setUpActions({ photoUrl, current, onChange, onDeleted }: Actions
     const res = await whileBusy(confirm, () => fetch(`${photoUrl(id)}/delete`, { method: "POST" }).catch(() => null));
     if (!res?.ok) {
       refocusAfterBusy(confirm);
-      host().showToast("Couldn’t delete the video.");
+      host().showError("Couldn’t delete the video.");
       return;
     }
+    host().hideToast("Couldn’t delete the video.");
     sheet.close();
     onDeleted(id);
   });

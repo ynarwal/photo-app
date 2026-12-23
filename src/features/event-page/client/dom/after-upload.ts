@@ -1,5 +1,6 @@
 import { byId, closest, find } from "../../../../client/dom/find";
 import { whileBusy } from "../../../../client/dom/busy";
+import { showToast } from "../../../../client/dom/toast";
 import { firstUploadHint, shouldOfferHomeScreen } from "../_after-upload";
 import { readStored, writeStored } from "../_stored";
 
@@ -8,8 +9,6 @@ type FirstUploadHost = {
   gridFigures(): HTMLElement[];
   unloaded(): number;
 };
-
-const FIRST_UPLOAD_MS = 3000;
 
 export function setUpDigest(TOKEN: string): () => void {
   let digestDone = false;
@@ -51,7 +50,6 @@ export function setUpHomeScreenOffer(TOKEN: string): (stillSending: number) => v
 
 export function setUpFirstUploadCelebration({ TOKEN, gridFigures, unloaded }: FirstUploadHost): () => void {
   const firstUploadKey = "first-upload-seen-" + TOKEN;
-  let firstUploadTimer = 0;
   function celebrateFirstUpload(): void {
     if (readStored(() => localStorage, firstUploadKey)) return;
     writeStored(() => localStorage, firstUploadKey, "1");
@@ -59,14 +57,7 @@ export function setUpFirstUploadCelebration({ TOKEN, gridFigures, unloaded }: Fi
     const mine = ready.filter((f) => f.dataset.mine === "1");
     const waitingForHost = mine.some((f) => f.dataset.pending === "1");
     const total = ready.length + unloaded();
-    const hint = byId("shutter-hint");
-    hint.textContent = firstUploadHint({ mineCount: mine.length, total, waitingForHost });
-    hint.classList.add("shown");
-    clearTimeout(firstUploadTimer);
-    firstUploadTimer = window.setTimeout(() => {
-      hint.classList.remove("shown");
-      hint.textContent = "";
-    }, FIRST_UPLOAD_MS);
+    showToast(firstUploadHint({ mineCount: mine.length, total, waitingForHost }));
   }
   return celebrateFirstUpload;
 }

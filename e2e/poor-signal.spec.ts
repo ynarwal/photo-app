@@ -161,6 +161,7 @@ test("switching tabs or sorting with no signal keeps the photos on screen", asyn
   await page.context().setOffline(false);
   await page.getByRole("button", { name: "Mine" }).click();
   await expect(page).toHaveURL(/mine=1/);
+  await expect(page.locator("#toast")).toBeHidden();
 });
 
 test("a tab still leaves for the server's page when the link was revoked", async ({ browser, page }) => {

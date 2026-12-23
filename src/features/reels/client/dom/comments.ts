@@ -55,9 +55,10 @@ export function setUpComments({ commentsUrl, current, onCount }: CommentsHost): 
       const res = await whileBusy(button, () => fetch(`${commentsUrl(id)}/${comment.id}/delete`, { method: "POST" }).catch(() => null));
       if (!res?.ok) {
         refocusAfterBusy(button);
-        host().showToast("Couldn’t delete the comment.");
+        host().showError("Couldn’t delete the comment.");
         return;
       }
+      host().hideToast("Couldn’t delete the comment.");
       row.remove();
       if (shownId === id) count();
       input.focus();
@@ -70,9 +71,10 @@ export function setUpComments({ commentsUrl, current, onCount }: CommentsHost): 
     const comments = parseComments(answer);
     if (shownId !== id) return;
     if (!comments) {
-      host().showToast("Couldn’t load the comments.");
+      host().showError("Couldn’t load the comments.");
       return;
     }
+    host().hideToast("Couldn’t load the comments.");
     // A comment posted while the list was loading may not be in it.
     const loadedIds = new Set(comments.map((comment) => String(comment.id)));
     const postedSince = [...rows.children].filter((row) => row instanceof HTMLElement && !loadedIds.has(row.dataset.comment ?? ""));
@@ -102,9 +104,10 @@ export function setUpComments({ commentsUrl, current, onCount }: CommentsHost): 
     const res = await whileBusy(postButton, () => fetch(commentsUrl(id), { method: "POST", headers: { "content-type": "application/json" }, body }).catch(() => null));
     const posted = res?.ok ? parseComment(await res.json()) : null;
     if (!posted) {
-      host().showToast("Couldn’t post the comment.");
+      host().showError("Couldn’t post the comment.");
       return;
     }
+    host().hideToast("Couldn’t post the comment.");
     input.value = "";
     if (shownId !== id) return;
     rows.append(rowFor(id, posted));

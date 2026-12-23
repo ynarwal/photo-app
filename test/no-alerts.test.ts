@@ -13,6 +13,6 @@ it("guest page has no alert, confirm or prompt calls and has a toast", async () 
   const script = await (await exports.default.fetch(`https://example.com${guestUrl}`)).text();
   expect(html).not.toMatch(/\b(alert|confirm|prompt)\(/);
   expect(script).not.toMatch(/\b(alert|confirm|prompt)\(/);
-  expect(html).toContain('id="toast" role="status" popover="manual"');
+  expect(html).toContain('id="toast" popover="manual"><p id="toast-message" role="status">');
   expect(script).toContain("showPopover()");
 });

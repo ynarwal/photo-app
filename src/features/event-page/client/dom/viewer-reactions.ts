@@ -8,7 +8,8 @@ type ReactionsHost = {
   current(): HTMLElement | undefined;
 };
 
-const HIGHLIGHT_NOTE_MS = 4000;
+const HIGHLIGHT_NOTE_MS = 8000;
+const CANT_LIST_LIKERS = "Couldn’t show who liked the photo.";
 
 function figureOf(button: HTMLElement): HTMLElement {
   return closest(button, "figure");
@@ -60,10 +61,12 @@ export function setUpReactions({ host, photoUrl, current }: ReactionsHost) {
     const id = buttonOf(figure).dataset.id!;
     const starred = figure.dataset.starred !== "1";
     const res = await fetch(`${photoUrl(id)}/star`, { method: starred ? "POST" : "DELETE" }).catch(() => null);
+    const failure = starred ? "Couldn’t add the photo to Highlights." : "Couldn’t remove the photo from Highlights.";
     if (!res?.ok) {
-      host.showToast(starred ? "Couldn’t add the photo to Highlights." : "Couldn’t remove the photo from Highlights.");
+      host.showError(failure);
       return;
     }
+    host.hideToast(failure);
     if (starred) figure.dataset.starred = "1";
     else delete figure.dataset.starred;
     button.setAttribute("aria-pressed", String(starred));
@@ -131,9 +134,10 @@ export function setUpReactions({ host, photoUrl, current }: ReactionsHost) {
   async function showLikers() {
     const names = await fetchLikers(current()!.dataset.id!);
     if (!names) {
-      host.showToast("Couldn’t show who liked the photo.");
+      host.showError(CANT_LIST_LIKERS);
       return;
     }
+    host.hideToast(CANT_LIST_LIKERS);
     byId("likers").replaceChildren(
       ...names.map((name) => {
         const item = document.createElement("li");

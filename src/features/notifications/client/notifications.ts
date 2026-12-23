@@ -1,11 +1,12 @@
 import { byId } from "../../../client/dom/find";
-import { showToast } from "../../../client/dom/toast";
+import { hideToast, showError } from "../../../client/dom/toast";
 import { notifyState, notifyView, parseStatus } from "./_notify-state";
 
 const note = byId("notifications-note");
 const button = byId("notifications-switch", HTMLButtonElement);
 const ROUTE = button.dataset.route ?? "";
 const IS_GUEST = button.dataset.for === "guest";
+const CANT_SAVE = "Couldn’t save. Try again.";
 const HAS_PUSH = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 
 let canPush = HAS_PUSH;
@@ -88,9 +89,10 @@ button.addEventListener("click", async () => {
   button.disabled = true;
   try {
     await (isOn ? turnOff() : turnOn(publicKey));
+    hideToast(CANT_SAVE);
   } catch (error) {
     console.error(error);
-    showToast("Couldn’t save. Try again.");
+    showError(CANT_SAVE);
   }
   button.disabled = false;
   show();

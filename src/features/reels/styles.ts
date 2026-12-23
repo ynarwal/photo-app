@@ -44,6 +44,7 @@ export const REELS_CSS = `
 #reels-progress { height: 100%; background: var(--fg); transform: scaleX(var(--played, 0)); transform-origin: left; }
 @media (prefers-reduced-motion: no-preference) { #reels-progress.moving { transition: transform 260ms linear; } }
 #reels-stopped, #reels-spinner { position: absolute; top: 50%; left: 50%; display: grid; place-items: center; width: 72px; height: 72px; margin: -36px 0 0 -36px; border-radius: 50%; }
+#reels > #toast { top: calc(68px + env(safe-area-inset-top)); bottom: auto; }
 #reels-stopped { background: var(--toast-material); }
 #reels-stopped svg { width: 32px; height: 32px; fill: currentColor; }
 #reels-spinner::before { content: ""; width: 32px; height: 32px; border: 3px solid var(--fg); border-right-color: transparent; border-radius: 50%; opacity: 0; animation: spin 800ms linear infinite, reels-late 1ms linear 500ms forwards; }

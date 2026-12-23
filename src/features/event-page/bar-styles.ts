@@ -7,6 +7,11 @@ export const BAR_CSS = `
 body.event #bar::before { content: ""; display: none; position: absolute; left: 0; top: -1px; width: calc(var(--sent, 0) * 100%); height: 2px; background: var(--gold); transition: width var(--dur-base) var(--ease); }
 body.event #bar:has(#status:not([hidden]))::before { display: block; }
 @media ${FLOATING_BAR_SCREEN} { body.event #bar { left: auto; right: calc(env(safe-area-inset-right) + max(var(--space-lg), calc(50% - var(--photos) / 2 + var(--space-lg)))); bottom: calc(var(--space-lg) + env(safe-area-inset-bottom)); display: block; padding: 0; background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; border-top: 0; } body.event #bar:has(#status:not([hidden]))::before { display: none; } }
+@media not all and ${LAPTOP_SCREEN} { body.event #bar { padding-bottom: calc(26px + env(safe-area-inset-bottom)); } }
+body.event #add { position: relative; }
+.add-label { position: absolute; top: calc(100% + 3px); left: 50%; transform: translateX(-50%); padding: 0 var(--space-sm); color: var(--fg); font: 600 13px/16px var(--font); white-space: nowrap; }
+@media ${SHORT_SCREEN} { .add-label { top: calc(100% + 4px); padding: 3px 10px; border-radius: var(--radius-pill); background: var(--toast-material); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); } }
+@media ${LAPTOP_SCREEN} { .add-label { display: none; } }
 body.event #add:active { transform: scale(0.94); filter: brightness(0.85); }
 body.event #camera { grid-column: 3; grid-row: 1; justify-self: start; display: grid; place-items: center; width: 44px; height: 44px; min-height: 44px; margin: 0; padding: 0; border: 1px solid var(--hairline); border-radius: var(--radius-pill); background: var(--raised); box-shadow: var(--shadow-key); color: var(--fg); transition: transform 0.1s, filter 0.1s; }
 body.event #camera svg { width: 20px; height: 20px; }
@@ -23,10 +28,12 @@ body.event #progress { position: absolute; left: var(--space-md); right: var(--s
 body.event #progress > * { pointer-events: auto; }
 #flash { position: fixed; inset: 0; z-index: 4; background: var(--print-white); opacity: 0; pointer-events: none; }
 #flash.on { opacity: 0.4; }
-body.event #progress > #shutter-hint { display: none; width: max-content; max-width: calc(100vw - 32px); margin: 0; padding: 12px 18px; border-radius: var(--radius-pill); background: var(--toast-material); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); color: var(--fg); font: 600 14px/20px var(--font); text-align: center; pointer-events: none; box-shadow: var(--shadow-2); }
-body.event #progress > #shutter-hint.shown { display: block; }
-body.event #shutter-hint button { width: auto; min-height: 44px; margin: -12px -18px; padding: 12px 18px; border: 0; border-radius: inherit; background: transparent; box-shadow: none; color: inherit; font: inherit; pointer-events: auto; }
-body.event #shutter-hint button:active { background: color-mix(in srgb, var(--fg) 10%, transparent); }
+body.event #toast { bottom: calc(118px + env(safe-area-inset-bottom)); }
+body.event:has(:where(#status:not([hidden]))) #toast { bottom: calc(164px + env(safe-area-inset-bottom)); }
+body.event:has(:where(#status button)) #toast { bottom: calc(192px + env(safe-area-inset-bottom)); }
+#viewer > #toast { top: calc(var(--caption-height, 4px) + 8px); bottom: auto; }
+@media ${SHORT_SCREEN} and (max-width: 899px) { #viewer > #toast { max-width: calc(100vw - 312px); } }
+@media (min-width: 900px) { #viewer:has(#comments-panel) > #toast { left: calc((100vw - 22rem) / 2); max-width: calc(100vw - 22rem - 160px); } }
 #drop-hint { position: fixed; z-index: 5; left: 50%; bottom: calc(112px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: max-content; max-width: calc(100vw - 32px); margin: 0; padding: 12px 18px; border-radius: var(--radius-pill); background: var(--toast-material); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); color: var(--fg); font: 600 14px/20px var(--font); text-align: center; pointer-events: none; box-shadow: var(--shadow-2); }
 body.event:has(#drop-hint:not([hidden])) #add { outline: 2px solid var(--fg); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { body.event #add { transition: none; } body.event #add:active { transform: none; } }

@@ -58,7 +58,7 @@ test("saving a setting keeps the page, the scroll position and shows Saved", asy
   expect(await host.evaluate(() => (window as unknown as { marker: string }).marker)).toBe("same-page");
   await expect(host).toHaveURL(/\/host\/events\/\d+\/guest-page$/);
 
-  await expect(host.locator("#toast")).toBeHidden({ timeout: 8000 });
+  await expect(host.locator("#toast")).toBeHidden({ timeout: 12_000 });
   await goToHostPage(host, "Settings");
   navigations = 0;
   await markPage();
@@ -184,8 +184,8 @@ test("a new event shows a confirmation toast that goes away", async ({ browser }
   await host.getByRole("button", { name: "Create event" }).click();
   const toast = host.locator("#toast");
   await expect(toast).toHaveText("Event created. Share the link or print the kit.");
-  await expect(toast).toHaveAttribute("role", "status");
-  await expect(toast).toBeHidden({ timeout: 8000 });
+  await expect(toast.getByRole("status")).toHaveText("Event created. Share the link or print the kit.");
+  await expect(toast).toBeHidden({ timeout: 12_000 });
   await host.reload();
   await expect(toast).toBeHidden();
   await context.close();

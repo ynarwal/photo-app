@@ -33,7 +33,8 @@ type ViewerHost = {
   guest(): string;
   askName(title: string, then: () => void): void;
   showToast(message: string, ms?: number): void;
-  hideToast(): void;
+  showError(message: string): void;
+  hideToast(message: string): void;
   unloaded(): number;
   activeAlbum(): string;
   loadMore(limit?: number): Promise<void>;
@@ -561,7 +562,7 @@ document.getElementById("report")?.addEventListener("click", async () => {
   const figure = figureOf(current!);
   const res = await fetch(`${photoUrl(current!.dataset.id!)}/report`, { method: "POST" }).catch(() => null);
   if (!res?.ok) {
-    host.showToast("Couldn’t report the photo.");
+    host.showError("Couldn’t report the photo.");
     return;
   }
   figure.dataset.reported = "1";
@@ -574,13 +575,16 @@ document.getElementById("use-as-cover")?.addEventListener("click", async (e) => 
   const button = e.currentTarget as HTMLButtonElement;
   const res = await whileBusy(button, () => fetch(`${photoUrl(current!.dataset.id!)}/cover`, { method: "POST" }).catch(() => null));
   refocusAfterBusy(button);
-  host.showToast(res?.ok ? "Cover photo set" : "Couldn’t set the cover photo.");
+  if (res?.ok) host.showToast("Cover photo set");
+  else host.showError("Couldn’t set the cover photo.");
 });
 
 setUpAlbumPick({ host, photoUrl, current: () => current });
 setUpMore();
 
 // ---- Delete
+
+const CANT_DELETE = "Couldn’t delete the photo.";
 
 byId("delete").addEventListener("click", () => {
   byId("delete-title").textContent = host.isHost ? "Delete this photo for everyone? This can’t be undone." : "Delete your photo? This can’t be undone.";
@@ -611,9 +615,10 @@ byId("delete-confirm", HTMLButtonElement).addEventListener("click", async (e) =>
   const res = await whileBusy(button, () => fetch(`${photoUrl(current!.dataset.id!)}/delete`, { method: "POST" }).catch(() => null));
   if (!res?.ok) {
     refocusAfterBusy(button);
-    host.showToast("Couldn’t delete the photo.");
+    host.showError(CANT_DELETE);
     return;
   }
+  host.hideToast(CANT_DELETE);
   const figure = figureOf(current!);
   focusAfterDelete = neighbour(figure, "nextElementSibling") || neighbour(figure, "previousElementSibling") || byId("add");
   figure.remove();

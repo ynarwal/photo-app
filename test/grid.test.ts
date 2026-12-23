@@ -55,10 +55,14 @@ describe("photo grid", () => {
     const token = "c".repeat(32);
     await addEvent(token);
     const page = await textWithCss(await exports.default.fetch(`${ORIGIN}/e/${token}`, { headers: { cookie: "guest_name=Zoe" } }));
-    expect(page).toMatch(/<div id="progress">\s*<p id="shutter-hint" role="status"><\/p>\s*<p id="status" hidden><\/p>/);
-    const hintRules = page.match(/[^{}]*#shutter-hint[^{]*\{[^}]*\}/g) ?? [];
-    expect(hintRules.length).toBeGreaterThan(0);
-    expect(hintRules.filter((rule) => rule.includes("position: absolute"))).toEqual([]);
+    expect(page).toMatch(/<div id="progress">\s*<p id="status" hidden><\/p>\s*<p id="upload-announce" role="status"><\/p>/);
+    const bottomOf = (selector: string) => Number(page.split(`${selector} { bottom: calc(`)[1]?.split("px")[0]);
+    const aboveBar = bottomOf("body.event #toast");
+    const aboveStatus = bottomOf("body.event:has(:where(#status:not([hidden]))) #toast");
+    const aboveRetry = bottomOf("body.event:has(:where(#status button)) #toast");
+    expect(aboveBar).toBeGreaterThan(107);
+    expect(aboveStatus).toBeGreaterThan(aboveBar + 40);
+    expect(aboveRetry).toBeGreaterThan(aboveStatus);
   });
 
   it("lists thumbnails newest first, with uploader names", async () => {
