@@ -45,6 +45,8 @@ fieldset.mode input { display: block; width: 20px; min-height: 0; height: 20px; 
 fieldset.mode .note { grid-column: 2; margin: 0; color: var(--muted); font-size: 0.875rem; }
 input[type="date"] { appearance: none; -webkit-appearance: none; min-width: 0; text-align: left; }
 input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
+input:is([type="date"], [type="datetime-local"]) { display: flex; align-items: center; appearance: none; -webkit-appearance: none; min-width: 0; }
+input[type="datetime-local"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
 button { cursor: pointer; min-height: 44px; border: 1px solid var(--accent); border-radius: var(--radius-button); background: var(--accent); color: var(--accent-fg); font-size: 15px; font-weight: 600; padding: 0 18px; }
 button.secondary, button.copy, button.share { background: var(--raised); color: var(--fg); border-color: var(--hairline); box-shadow: var(--shadow-key); }
 button.icon { min-width: 44px; padding: 0; }

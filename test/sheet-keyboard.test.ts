@@ -20,6 +20,10 @@ describe("sheetRoom", () => {
     expect(sheetRoom(800, { height: 460, offsetTop: 120, scale: 1 })).toEqual({ keyboard: 220, visibleHeight: 460 });
   });
 
+  it("still fits sheets in what is left once the page has scrolled up by the keyboard's whole height", () => {
+    expect(sheetRoom(659, { height: 391, offsetTop: 268, scale: 1 })).toEqual({ keyboard: 0, visibleHeight: 391 });
+  });
+
   it("rounds fractional viewport sizes", () => {
     expect(sheetRoom(800, { height: 459.6, offsetTop: 0, scale: 1 })).toEqual({ keyboard: 340, visibleHeight: 460 });
   });

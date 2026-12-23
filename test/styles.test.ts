@@ -284,6 +284,14 @@ it("gives pill links the same focus outline as buttons", async () => {
   expect(page).toContain("a.pill:focus-visible");
 });
 
+it("keeps the text of date inputs in the middle of the field on iOS Safari", async () => {
+  const page = await textWithCss(await exports.default.fetch("https://example.com/login"));
+  const everyField = page.indexOf('input:not([type="checkbox"]) { display: block;');
+  const dates = page.indexOf('input:is([type="date"], [type="datetime-local"]) { display: flex; align-items: center; appearance: none; -webkit-appearance: none; min-width: 0; }');
+  expect(everyField).toBeGreaterThan(-1);
+  expect(dates).toBeGreaterThan(everyField);
+});
+
 it("keeps date inputs inside their card and left-aligned on iOS Safari", async () => {
   const page = await textWithCss(await exports.default.fetch("https://example.com/login"));
   expect(page).toContain('input[type="date"] { appearance: none; -webkit-appearance: none; min-width: 0; text-align: left; }');
