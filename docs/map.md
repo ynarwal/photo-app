@@ -129,6 +129,15 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/faces/client/dom/found-download.ts`: the "Photos I'm in" tab's download button: the found photos' ids it posts for one zip, and what it says.
 - `src/features/faces/client/dom/face-checker.ts`: hands the selfie and photos to the face worker and gets the scores back.
 - `src/features/faces/client/dom/event-photos.ts`: the photo ids in the guest's own grid, and the grid's tile for a found photo.
+- `src/features/feedback/index.ts`: the feedback feature: its routes, the job that emails new notes and the nightly clean-up of its limit.
+- `src/features/feedback/routes.ts`: the feedback page, sending a note and answering its follow-up question.
+- `src/features/feedback/note.ts`: the three kinds of note with their words, and the parsing of a note and an answer.
+- `src/features/feedback/digest.ts`: the email with new notes, sent to the site's own address.
+- `src/features/feedback/queries.ts`: the notes in D1, the hourly limit on sending them, and which ones are ready to email.
+- `src/features/feedback/views.tsx`: the feedback page: the form, the thank-you with the camera and follow-up question, and their styles.
+- `src/features/feedback/client/feedback.ts`: the feedback page in the browser: sending without a reload, and telling the crowd when someone writes.
+- `src/features/feedback/client/_crowd.ts`: where each person in the crowd stands, who comes over to listen, and how they walk.
+- `src/features/feedback/client/dom/crowd.ts`: draws the crowd round the feedback form and walks it into the shape of the camera.
 - `src/features/guestbook/index.ts`: the guestbook feature: its routes under the event link, its folder in the host's photos zip, its styles for the site's stylesheet, and its section and tab on the event page.
 - `src/features/guestbook/routes.ts`: the guestbook routes: written notes and voice messages, playing and deleting them, and the host's guestbook zip.
 - `src/features/guestbook/queries.ts`: the guestbook's D1 rows, their count for the event page's batch, and the voice recordings in R2.

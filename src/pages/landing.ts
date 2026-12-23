@@ -65,7 +65,7 @@ observer.observe(document.querySelector(".tent-create"));
 
 export function siteFooter(demoHref: string): SafeHtml {
   const kinds = SAMPLE_KINDS.map((kind) => safeHtml`<a href="${escapeHtml(KIND_PATHS[kind])}">${escapeHtml(KIND_PAGES[kind].link)}</a>`).reduce((all, link) => safeHtml`${all}${link}`);
-  return safeHtml`<footer>${homeLink()}${kinds}<a href="/pricing">Pricing</a><a href="/gift">${escapeHtml(PRICING_GIFT_LINK)}</a><a href="${escapeHtml(demoHref)}">Sample event</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><small>Looking for an event? Open the link or QR code your host shared.</small></footer>`;
+  return safeHtml`<footer>${homeLink()}${kinds}<a href="/pricing">Pricing</a><a href="/gift">${escapeHtml(PRICING_GIFT_LINK)}</a><a href="${escapeHtml(demoHref)}">Sample event</a><a href="/feedback">Feedback</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><small>Looking for an event? Open your host’s link or QR code.</small></footer>`;
 }
 
 export function landingPage(isHost: boolean, origin = SHARE_ORIGIN, shown: LandingShown = "home", currency: Currency = "usd"): string {

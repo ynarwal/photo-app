@@ -54,7 +54,7 @@ import { nightlyFinishedAt, recordNightlyFinished } from "./features/expiry";
 export { formatEventDate } from "./core/html";
 export { expirySheet, formatExpiry, runDigests, runExpiry, runHostSummaries, runRecaps } from "./features/expiry";
 
-const PUBLIC_PATHS = ["/", "/demo", "/privacy", "/terms", ...Object.values(KIND_PATHS), "/pricing", "/gift"];
+const PUBLIC_PATHS = ["/", "/demo", "/privacy", "/terms", ...Object.values(KIND_PATHS), "/pricing", "/gift", "/feedback"];
 const CRAWLABLE_FILES = ["/assets/", "/fonts/", "/icon.svg$", "/icon-180.png$", "/preview.png$"];
 const ZIP_FILES = FEATURES.flatMap((feature) => feature.zipFiles ?? []);
 const HOST_EVENT_PAGE_PARTS = FEATURES.flatMap((feature) => feature.hostEventPage ?? []);

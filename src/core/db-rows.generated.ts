@@ -93,6 +93,22 @@ export type FaceOptinsRow = {
   created_at: number;
 };
 
+export type FeedbackAttemptsRow = {
+  ip: string;
+  attempted_at: number;
+};
+
+export type FeedbackNotesRow = {
+  id: number;
+  token: string;
+  kind: string;
+  message: string;
+  email: string | null;
+  answer: string | null;
+  created_at: number;
+  emailed_at: number | null;
+};
+
 export type GiftsRow = {
   id: number;
   stripe_session_id: string;

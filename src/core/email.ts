@@ -166,7 +166,8 @@ export type EmailKind =
   | "host-summary"
   | "guest-limit"
   | "flagged-photo"
-  | "gift";
+  | "gift"
+  | "feedback";
 
 export type EmailMessage = {
   from?: string;
