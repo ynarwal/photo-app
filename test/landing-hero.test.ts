@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { SAMPLE_KINDS } from "../src/features/demo";
+import { GUEST_LIMITS } from "../src/features/plans";
 import { landingPage } from "../src/pages/landing";
 import { HERO_LEAD, HERO_TITLE } from "../src/pages/landing-copy";
 import { LANDING_CSS } from "../src/pages/landing-styles";
@@ -29,7 +30,7 @@ describe("landing hero", () => {
 
   it("sets the headline in Display type and the lede in Lead type", () => {
     expect(LANDING_CSS).toContain(".landing .band h1 { margin: 12px 0 var(--space-md); color: var(--fg); font: 200 clamp(52px, 6.2vw, 90px)/1 var(--font-display); letter-spacing: normal; text-transform: none; white-space: pre-line;");
-    expect(HERO_TITLE.split("\n")).toEqual(["Everyone’s photos.", "One link."]);
+    expect(HERO_TITLE.split("\n")).toEqual(["Everyone’s photos,", "all in one place."]);
     expect(LANDING_CSS).toContain(".landing .lead { margin: 0; max-width: 27rem; color: var(--muted); font: 400 18px/1.5 var(--font);");
     expect(HERO_LEAD.match(/[.!?]/g)).toHaveLength(1);
   });
@@ -61,6 +62,18 @@ describe("landing hero", () => {
     expect(order).not.toContain(-1);
     expect(order).toEqual([...order].sort((a, b) => a - b));
     expect(page).toContain('".landing :is(.band, .hero-create, .closing)"');
+  });
+
+  it("says what it costs right after the button that starts an event, to visitors and signed-in hosts, on every kind's page", () => {
+    for (const isHost of [false, true]) {
+      for (const shown of ["home", ...SAMPLE_KINDS] as const) {
+        const page = landingPage(isHost, undefined, shown);
+        const start = page.indexOf('<div class="ctas hero-create">');
+        const hero = page.slice(start, page.indexOf('<div class="hero-play">', start)).replace(/<svg.*?<\/svg>|<[^>]*>/gs, "");
+        const button = isHost ? "Your events" : "Create an event";
+        expect(hero.trim(), shown).toBe(`${button}\nFree for up to ${GUEST_LIMITS.free} guests. Pay once for more. Guests never pay.`);
+      }
+    }
   });
 
   it("animates nothing but transform and opacity", () => {

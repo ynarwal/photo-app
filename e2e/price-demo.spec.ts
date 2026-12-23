@@ -6,7 +6,7 @@ function pricing(page: Page) {
   const section = page.locator("section.pricing");
   return {
     section,
-    slider: section.getByRole("slider", { name: "Drag to your number of guests" }),
+    slider: section.getByRole("slider", { name: "How many guests?" }),
     price: section.locator(".now-price"),
     door: section.locator(".door-says"),
     eleventh: section.locator('[data-guest="11"]'),
