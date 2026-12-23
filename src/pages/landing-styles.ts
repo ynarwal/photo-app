@@ -1,4 +1,5 @@
 import { LANDING_HERO_CSS } from "./landing-hero-styles";
+import { LANDING_PICTURES_CSS } from "./landing-pictures-styles";
 import { BIG_SCREEN_CSS } from "./landing-big-screen-styles";
 import { PHOTO_CHECK_CSS } from "./landing-photo-check-styles";
 import { TABLE_TENT_CSS } from "./landing-table-tent-styles";
@@ -33,20 +34,7 @@ a.cta { display: inline-flex; justify-content: center; align-items: center; text
 .landing section.fade.shown :is(h2, .stage, .steps, .tray, .questions) { opacity: 1; transform: none; transition: opacity var(--dur-slow) var(--ease), transform var(--dur-slow) var(--ease); }
 .landing section.fade.shown :is(.stage, .steps, .tray, .questions) { transition-delay: 70ms; }
 @media (prefers-reduced-motion: reduce) { .landing section.fade :is(h2, .stage, .steps, .tray, .questions) { transform: none; } }
-.landing .twins { display: grid; gap: var(--section-gap) 24px; }
-.landing .entries { display: grid; align-content: center; gap: var(--space-md); margin-inline: 0; margin-bottom: 0; padding: var(--space-lg) var(--space-md); }
-.landing .entry { width: fit-content; max-width: min(26rem, 88%); margin: 0; padding: 20px; border-radius: var(--radius-control); background: var(--raised); box-shadow: var(--shadow-1); }
-.landing .entry p { margin: 0; color: var(--fg); font: 400 22px/1.32 var(--font); text-wrap: balance; }
-.landing .entry footer { display: flex; gap: var(--space-md); margin-top: 10px; color: var(--muted); font: 400 13px/1.5 var(--font); }
-.landing .entry.voice { justify-self: end; }
-.landing .entry .wave { display: block; width: 13.5rem; max-width: 100%; color: var(--fg); }
-.landing .voice-time { margin-left: auto; font: 500 13px/1.5 var(--mono); font-variant-numeric: tabular-nums; }
-.landing .originals .tray { padding: var(--space-md); }
-.landing .viewer { display: flex; flex-direction: column; height: 100%; margin: 0; overflow: hidden; border-radius: var(--radius-button); background: var(--photo-ground); color: #e8e8e8; box-shadow: var(--shadow-1); }
-.landing .viewer img { display: block; flex: 1; width: 100%; min-height: 0; aspect-ratio: 4 / 3; object-fit: contain; }
-.landing .viewer-bar { display: flex; align-items: center; justify-content: space-between; min-height: 52px; padding: 0 var(--space-md); font: 600 15px/1.2 var(--font); }
-.landing .viewer-bar b { font-weight: 600; }
-.landing .viewer-bar svg { width: 20px; height: 20px; }
+.landing .twins { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--section-gap) 24px; }
 .landing .price-list { margin: 0; padding: 0; list-style: none; border-radius: var(--radius-control); background: var(--raised); box-shadow: var(--shadow-1); }
 .landing .price-list li { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); min-height: 56px; padding: 16px 20px; color: var(--fg); font: 400 15px/1.2 var(--font); }
 .landing .price-list li + li { border-top: 1px solid var(--hairline); }
@@ -85,12 +73,11 @@ a.cta { display: inline-flex; justify-content: center; align-items: center; text
 @media (min-width: 900px) {
   .landing .twins { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); grid-template-rows: auto auto 1fr; row-gap: 0; padding-inline: var(--pad); }
   .landing .twins section { display: grid; grid-template-rows: subgrid; grid-row: span 3; padding: 0; }
-  .landing .entries { padding: 48px; }
-  .landing .originals .tray { padding: var(--space-lg); }
   .landing .faq { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 24px; align-items: start; }
   .landing .faq h2 { position: sticky; top: 48px; }
   .landing .questions { margin-top: 0; }
 }
+${LANDING_PICTURES_CSS}
 ${BIG_SCREEN_CSS}
 ${PHOTO_CHECK_CSS}
 ${TABLE_TENT_CSS}

@@ -12,8 +12,8 @@ The landing page stops describing the app and lets people use it. A visitor play
 4. **On the tables.** Type a name and watch the table tent change. The code on it opens the sample event.
 5. **Who gets in.** Switch between link only, password and invite-only. One phone belongs to a guest and one to a stranger, and you see which one opens. The last two are paid.
 6. **You see it first.** A guest’s phone, the big screen and the host’s phone. The guest’s party photo goes straight to the screen. Their photo of a marble statue waits on the host’s phone, marked “May show nudity”, until the visitor approves or deletes it. The statue is always a drawing, for every kind of event. Paid.
-7. **The guestbook and a whole photo,** side by side on a wide screen. Two notes and a voice message (paid), and a photo shown uncropped with its download.
-8. **Keep it a surprise.** Drag the clock to the hour the host picked and the hidden photos develop. On a phone the clock sits above the guest's phone so both are in view. Paid.
+7. **The guestbook and a whole photo,** side by side on a wide screen. Two notes and a voice message (paid) that the visitor can move about, with room to add their own, and a photo with a magnifying glass over a small detail.
+8. **Keep it a surprise.** Drag the clock and the sky changes with it, while other guests’ photos pile up face down beside the phone. At the hour the host picked they fly into it. On a phone the clock sits above the guest's phone so both are in view. Paid.
 9. **What it costs.** Drag the number of guests who add photos and the price follows. Past ten guests on a free event, the next guest still gets in and their photos wait for the host. The packs, gifts and what each event includes are on `/pricing`, which a link under the price list opens.
 10. **Questions.** One or two sentences each. Facts with no demo of their own live here.
 11. **Create an event.**

@@ -9,7 +9,7 @@ export const PHOTO_CHECK_CSS = `
 .landing .check-slide { position: relative; aspect-ratio: 16 / 9; border-radius: 8px; background: var(--photo-ground); box-shadow: var(--shadow-2); overflow: hidden; }
 .landing .check-slide > * { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .landing .check-venue { overflow: hidden; }
-.landing .check-venue .crowd { position: relative; z-index: 1; height: 74px; margin-top: -62px; fill: #1b1b1b; }
+.landing .check-venue .crowd { position: relative; z-index: 1; height: 74px; margin-top: -74px; fill: #1b1b1b; }
 .landing .check-venue .crowd .arms { stroke: #1b1b1b; }
 .landing .check-slide .statue { opacity: 0; transform: scale(0.94); }
 .landing [data-on-screen="statue"] .check-slide .statue { opacity: 1; transform: none; transition: opacity var(--dur-develop) var(--ease), transform var(--dur-develop) var(--ease); }

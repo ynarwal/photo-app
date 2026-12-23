@@ -7,6 +7,7 @@ export { demoPath, sampleEvent } from "./views";
 export { AT_REST, FORMATIONS, photoFor, routeLine, SWAGS } from "./formations";
 export type { Place } from "./formations";
 export { doorScene } from "./drawings/door";
+export { eveningSky, photoBack } from "./drawings/evening";
 export { STATUE_SYMBOL, statue } from "./sample-photos";
 export { KIND_PATHS, dealPhotos, dealToScreen, isInSample, photoAt, photoToCheck, photosIn } from "./landing-sample";
 export { LANDING_SPOTS } from "./landing-spots";

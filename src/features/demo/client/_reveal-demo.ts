@@ -10,6 +10,8 @@ export type GuestView = {
   lead: string;
   detail: string;
   count: number;
+  faceDown: number;
+  pile: string;
 };
 
 const MIDNIGHT = 24 * 60;
@@ -36,6 +38,10 @@ function othersSoFar(count: number): string {
   return count === 1 ? " 1 photo from other guests so far." : ` ${count} photos from other guests so far.`;
 }
 
+function pileOf(faceDown: number, revealClock: string): string {
+  return faceDown === 0 ? "Nobody else has added one yet" : `${faceDown} face down until ${revealClock}`;
+}
+
 export function guestView(minutes: number, { revealAt, ownPhotos, othersAddedAt }: Party, day: Date): GuestView {
   const isRevealed = minutes >= revealAt;
   const others = othersAddedAt.filter((addedAt) => addedAt <= minutes).length;
@@ -46,6 +52,8 @@ export function guestView(minutes: number, { revealAt, ownPhotos, othersAddedAt 
     lead: isRevealed ? "" : `Everyone’s photos appear ${friendlyTime(at(revealAt, day), at(minutes, day))}.`,
     detail: isRevealed ? "" : `You’ll see your own here until then.${othersSoFar(others)}`,
     count: isRevealed ? ownPhotos + others : ownPhotos,
+    faceDown: isRevealed ? 0 : others,
+    pile: isRevealed ? "Everyone’s photos are out" : pileOf(others, clockTime(revealAt, day)),
   };
 }
 

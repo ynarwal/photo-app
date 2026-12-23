@@ -13,6 +13,9 @@ function reveal(page: Page) {
     notice: section.locator(".notice"),
     count: section.locator(".counter"),
     news: section.getByRole("status"),
+    pile: section.locator(".pile p"),
+    faceDown: section.locator(".print.in"),
+    night: section.locator(".sky-dark"),
   };
 }
 
@@ -64,6 +67,25 @@ test("the keyboard moves the clock a quarter of an hour at a time, up to the hou
   await expect(clock).toHaveAttribute("aria-valuetext", /^9:00\sAM, the next morning$/i);
 });
 
+test("other guests' photos pile up face down until the hour, and the sky follows the clock", async ({ page }) => {
+  await openSection(page);
+  const { clock, pile, faceDown, night } = reveal(page);
+  await expect(pile).toHaveText(/^4 face down until 9:00\sPM$/i);
+  await expect(faceDown).toHaveCount(4);
+  await expect(night).toHaveAttribute("opacity", "0");
+  await clock.focus();
+  await page.keyboard.press("Home");
+  await expect(pile).toHaveText("Nobody else has added one yet");
+  await expect(faceDown).toHaveCount(0);
+  for (let i = 0; i < 23; i++) await page.keyboard.press("ArrowRight");
+  await expect(faceDown).toHaveCount(9);
+  await page.keyboard.press("ArrowRight");
+  await expect(pile).toHaveText("Everyone’s photos are out");
+  await expect(faceDown).toHaveCount(0);
+  await expect(night).toHaveAttribute("opacity", "1");
+  await expect(page.locator(".landing-flyer")).toHaveCount(0);
+});
+
 test("the clock, its slider and the whole phone fit above the sticky bar on a phone", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 740 });
   await openSection(page);
@@ -104,5 +126,6 @@ test.describe("without JavaScript", () => {
     const explanation = section.locator("noscript p");
     await expect(explanation).toBeVisible();
     await expect(explanation).toContainText("Then everyone’s appear together.");
+    await expect(section.locator(".pile p")).toHaveText("4 face down until 9:00 pm");
   });
 });
