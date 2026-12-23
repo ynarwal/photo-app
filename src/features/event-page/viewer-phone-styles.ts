@@ -1,6 +1,7 @@
 import { BOTTOM_BAR_SCREEN, SHORT_SCREEN } from "./short-screen";
 
 // The stage keeps equal space on opposite sides of the photo, so the photo stays in its centre and the zoom and flight maths hold.
+// A host has more buttons than a guest, and their words need more room beside the comments.
 export const VIEWER_PHONE_CSS = `#viewer #more-btn { display: none; }
 #more-sheet .more-choice { display: flex; align-items: center; gap: 12px; padding: 0 var(--space-md); text-align: left; }
 #more-sheet .more-choice svg { flex: none; width: 22px; height: 22px; }
@@ -37,5 +38,14 @@ export const VIEWER_PHONE_CSS = `#viewer #more-btn { display: none; }
   #viewer .actions { flex: none; width: 128px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   #viewer #next { right: 156px; }
   #viewer #prev { left: 156px; }
+}
+@media (min-width: 900px) {
+  #viewer:has(#more-btn) .pill:has(.label) { padding: 0 12px; }
+}
+@media (max-width: 1099px) {
+  #viewer .pill .label { display: none; }
+}
+@media (max-width: 1279px) {
+  #viewer:has(#more-btn) .pill .label { display: none; }
 }
 `;

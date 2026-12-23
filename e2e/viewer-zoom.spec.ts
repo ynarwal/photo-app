@@ -145,3 +145,16 @@ test("swiping to a photo that has loaded never shows its blurred thumbnail", asy
   await expect(page.locator("#full")).toHaveAttribute("src", /\/display$/);
   await expect(page.locator("#slide-full")).not.toHaveAttribute("data-was-blurred");
 });
+
+test("on a phone the name and buttons make way for a zoomed photo after 3 seconds, and a tap brings them back", async ({ browser, page }) => {
+  await openFirstPhoto(browser, page);
+  const box = (await page.locator("#stage").boundingBox())!;
+  const middle = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  await doubleTap(page, middle.x, middle.y);
+  await expect(page.locator("#stage")).toHaveClass(/zoomed/);
+  await expect(page.locator("#viewer-bar")).toBeVisible();
+  await expect(page.locator("#viewer-bar")).toBeHidden({ timeout: 6_000 });
+  await expect(page.locator("#who")).toBeHidden();
+  await page.touchscreen.tap(middle.x, middle.y);
+  await expect(page.locator("#viewer-bar")).toBeVisible();
+});

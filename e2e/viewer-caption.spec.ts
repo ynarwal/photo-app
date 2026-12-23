@@ -54,7 +54,7 @@ test("on a phone on its side nothing in the viewer covers a wide photo", async (
 test("on a phone the name and the viewer's buttons stay, so the first tap on a button counts", async ({ browser }) => {
   const page = await openPhoto(browser, "caption-stays");
   await page.clock.runFor(PAST_BAR_HIDE_MS);
-  await expect(page.locator("#viewer-bar")).toHaveClass(/away/);
+  await expect(page.locator("#viewer-bar")).toBeVisible();
   await expect(page.locator("#viewer .actions")).toHaveCSS("opacity", "1");
   await expect(page.locator("#who")).toBeVisible();
   await expect(page.locator("#who")).toHaveText("Cleo");
@@ -62,11 +62,17 @@ test("on a phone the name and the viewer's buttons stay, so the first tap on a b
   await expect(page.locator("#more-sheet")).toBeVisible();
 });
 
-test("on a phone every viewer button says what it does", async ({ browser }) => {
+test("on a phone the viewer's buttons are icons with counts, whichever way it is held, and each still has a name", async ({ browser }) => {
   const page = await openPhoto(browser, "caption-labels");
-  for (const label of ["Comment", "Likes", "Highlight", "Download", "More"]) {
-    await expect(page.locator("#viewer .actions").getByText(label, { exact: true }), label).toBeVisible();
+  const actions = page.locator("#viewer .actions");
+  for (const size of [{ width: 375, height: 690 }, { width: 740, height: 360 }, { width: 932, height: 430 }]) {
+    await page.setViewportSize(size);
+    for (const name of ["Like", "Highlight", "Download"]) await expect(actions.getByRole(name === "Download" ? "link" : "button", { name, exact: true }), name).toBeVisible();
+    await expect(actions.locator(".label").filter({ visible: true })).toHaveCount(0);
+    await expect(page.locator("#like-full .n")).toBeVisible();
   }
+  await page.setViewportSize({ width: 375, height: 690 });
+  await expect(page.locator("#comments-btn-count")).toBeVisible();
   await page.locator("#more-btn").click();
   for (const label of ["Use as cover", "Add to album", "Copy link", "Delete"]) {
     await expect(page.locator("#more-sheet").getByText(label, { exact: true }), label).toBeVisible();

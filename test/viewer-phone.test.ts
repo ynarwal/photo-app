@@ -27,6 +27,27 @@ describe("the photo viewer on phones", () => {
     expect(EVENT_PAGE_CSS.match(/\.label \{ display: (inline|block)/g)).toHaveLength(1);
   });
 
+  it("drops the words where a small computer window has no room for them, and a host's row sooner than a guest's", () => {
+    expect(EVENT_PAGE_CSS).toContain("@media (max-width: 1099px) {\n  #viewer .pill .label { display: none; }");
+    expect(EVENT_PAGE_CSS).toContain("@media (max-width: 1279px) {\n  #viewer:has(#more-btn) .pill .label { display: none; }");
+  });
+
+  it("stretches the header's small buttons and the chips to 44px of tappable height", () => {
+    const BUTTON_PX = 36;
+    const BORDERS_PX = 2;
+    for (const selector of ["body.event #top .actions > *::after", "body.event .chip::after"]) {
+      const inset = EVENT_PAGE_CSS.split(`${selector} { content: ""; position: absolute; inset: -`)[1]!;
+      expect(BUTTON_PX - BORDERS_PX + 2 * parseInt(inset, 10), selector).toBeGreaterThanOrEqual(44);
+    }
+  });
+
+  it("leaves the X on a sheet to the script that adds one, so no sheet has two", () => {
+    const views = Object.values(import.meta.glob<string>("../src/**/*.tsx", { query: "?raw", import: "default", eager: true }));
+    const sheets = views.flatMap((view) => [...view.matchAll(/<dialog id="([^"]+)"\s*class="sheet"[\s\S]*?<\/dialog>/g)]);
+    expect(sheets.length).toBeGreaterThan(20);
+    expect(sheets.filter((sheet) => sheet[0].includes('class="sheet-x"')).map((sheet) => sheet[1])).toEqual([]);
+  });
+
   it("asks before a guest reports, and offers a host no report", () => {
     const pageFor = (isHost: boolean) => String(Viewer({ isHost, reactions: { likes: true, comments: true } }));
     const sheet = pageFor(false).match(/<dialog id="report-sheet"[\s\S]*?<\/dialog>/)![0];

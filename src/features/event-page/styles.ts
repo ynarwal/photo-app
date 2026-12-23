@@ -135,7 +135,7 @@ body.event #filter-btn[hidden], .needs-photos[hidden] { display: none; }
 #chips { display: flex; flex-wrap: wrap; gap: var(--space-sm); }
 #chips:has(.chip) { padding-bottom: var(--space-sm); }
 body.event .chip { position: relative; width: auto; min-height: 36px; margin: 0; padding: 0 14px; border: 1px solid var(--hairline); border-radius: var(--radius-pill); background: var(--raised); color: var(--fg); font: 600 13px/1.25 var(--font); }
-body.event .chip::after { content: ""; position: absolute; inset: -4px 0; }
+body.event .chip::after { content: ""; position: absolute; inset: -5px 0; }
 dialog.sheet label.choice { display: flex; align-items: center; gap: var(--space-sm); min-height: 48px; margin: 0; }
 dialog.sheet .choice-count { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
 dialog.sheet #album-tools button { width: 100%; min-height: 48px; margin: var(--space-sm) 0 0; font-size: inherit; }
