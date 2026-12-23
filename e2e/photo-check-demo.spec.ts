@@ -29,7 +29,7 @@ test("the statue waits for the host, and approving it puts it on the big screen"
   await expect(section.getByText("Nothing to review")).toBeVisible();
   await expect(approve).toBeHidden();
   await sendStatue.tap();
-  await expect(section.getByText("May show nudity")).toBeVisible();
+  await expect(section.getByText("May show nudity", { exact: true })).toBeVisible();
   await expect(statueOnScreen).toHaveCSS("opacity", "0");
   await approve.tap();
   await expect(statueOnScreen).toHaveCSS("opacity", "1");
@@ -105,7 +105,7 @@ test.describe("without JavaScript", () => {
   test("the statue is already waiting, and nothing can be tapped", async ({ page }) => {
     await page.goto("/");
     const { section, statueOnScreen } = demo(page);
-    await expect(section.getByText("May show nudity")).toBeVisible();
+    await expect(section.getByText("May show nudity", { exact: true })).toBeVisible();
     const explanation = section.locator("noscript span");
     await expect(explanation).toBeVisible();
     await expect(explanation).toHaveText("One waits for you");

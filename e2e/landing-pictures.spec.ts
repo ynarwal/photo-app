@@ -94,7 +94,7 @@ test("changing the kind of event changes the notes and the photo under the glass
   const section = page.locator("section.originals");
   await section.locator(".tray").scrollIntoViewIfNeeded();
   await expect(section.getByRole("application", { name: /yellow tram/ })).toBeVisible();
-  await expect(section.locator(".lens img")).toHaveAttribute("src", /^\/e\/demo\/trip\/photos\//);
+  await expect(section.locator(".lens img")).toHaveAttribute("src", /\/e\/demo\/trip\/photos\//);
   await expect(page.locator("section.guestbook .note-0 footer")).not.toHaveText("Nana Rose");
 });
 

@@ -44,19 +44,23 @@ test("the arrow keys move between the ways in", async ({ page }) => {
   await expect(stranger.getByText("Link not working")).toBeVisible();
 });
 
-test("the door plays again for each way in, and the labels follow it", async ({ page }) => {
-  await openSection(page);
-  const { section } = access(page);
-  const door = section.locator(".door-view");
-  await door.scrollIntoViewIfNeeded();
-  await expect(door.getByText("Has the link", { exact: true })).toBeVisible();
-  const moving = () => door.locator(".door-guest").evaluate((guest) => guest.getAnimations().length);
-  await expect.poll(moving).toBe(1);
-  await expect.poll(moving).toBe(0);
-  await section.locator("label", { hasText: "Password" }).tap();
-  await expect.poll(moving).toBe(1);
-  await expect(door.getByText("Knows the password")).toBeVisible();
-  await expect(door.getByText("Has the link", { exact: true })).toBeHidden();
+test.describe("with motion", () => {
+  test.use({ reducedMotion: "no-preference" });
+
+  test("the door plays again for each way in, and the labels follow it", async ({ page }) => {
+    await openSection(page);
+    const { section } = access(page);
+    const door = section.locator(".door-view");
+    await door.scrollIntoViewIfNeeded();
+    await expect(door.getByText("Has the link", { exact: true })).toBeVisible();
+    const moving = () => door.locator(".door-guest").evaluate((guest) => guest.getAnimations().length);
+    await expect.poll(moving).toBe(1);
+    await expect.poll(moving).toBe(0);
+    await section.locator("label", { hasText: "Password" }).tap();
+    await expect.poll(moving).toBe(1);
+    await expect(door.getByText("Knows the password")).toBeVisible();
+    await expect(door.getByText("Has the link", { exact: true })).toBeHidden();
+  });
 });
 
 test.describe("with reduced motion", () => {

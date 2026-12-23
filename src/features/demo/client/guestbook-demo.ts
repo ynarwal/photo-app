@@ -70,4 +70,6 @@ pen.addEventListener("submit", (event) => {
   find(section, ".demo-news").textContent = "Your note is in the guestbook.";
 });
 seek.addEventListener("input", listen);
+// The slider may have been moved before this script loaded.
+listen();
 for (const card of section.querySelectorAll<HTMLElement>(".card")) letDrag(card);
