@@ -112,7 +112,6 @@ export function setUpSelectMode({ grid, TOKEN, IS_HOST, SELECTION_MAX, unloaded,
     bulkDeleteSheet.showModal();
   });
   byId("bulk-delete-cancel").addEventListener("click", () => bulkDeleteSheet.close());
-  byId("bulk-delete-x").addEventListener("click", () => bulkDeleteSheet.close());
   onTapOutside(bulkDeleteSheet, () => bulkDeleteSheet.close());
   byId("bulk-delete-confirm", HTMLButtonElement).addEventListener("click", async (e) => {
     const ids = selectedIds();

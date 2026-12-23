@@ -23,7 +23,7 @@ const REVEALS = [
 
 type Visitor = (typeof VISITORS)[number];
 type Photo = { number: number; approved: boolean; held: boolean; owner: (typeof OWNERS)[number] };
-type Seen = { grid: number[]; arrived: number[]; slideshow: number[]; reels: number[]; zip: number[]; chosenZip: number[]; files: number[]; likers: number[]; comments: number[]; canLike: number[]; canComment: number[]; canReport: number[] };
+type Seen = { grid: number[]; arrived: number[]; slideshow: number[]; clips: number[]; zip: number[]; chosenZip: number[]; files: number[]; likers: number[]; comments: number[]; canLike: number[]; canComment: number[]; canReport: number[] };
 
 const PHOTOS: Photo[] = [true, false]
   .flatMap((approved) => [true, false].flatMap((held) => OWNERS.map((owner) => ({ approved, held, owner }))))
@@ -42,7 +42,7 @@ function expected(visitor: Visitor, revealed: boolean): Seen {
   const screen = pick((photo) => photo.approved && (isOwn(photo) || (seesEveryone && !photo.held)));
   // The host reviews waiting and held photos, so their files open for the host even though the grid leaves them out.
   const files = isHost ? pick(() => true) : grid;
-  return { grid, arrived: grid, slideshow: screen, reels: grid, zip: screen, chosenZip: screen, files, likers: files, comments: files, canLike: files, canComment: files, canReport: files };
+  return { grid, arrived: grid, slideshow: screen, clips: files, zip: screen, chosenZip: screen, files, likers: files, comments: files, canLike: files, canComment: files, canReport: files };
 }
 
 async function seen(reveal: number, visitor: Visitor): Promise<Seen> {
@@ -72,7 +72,7 @@ async function seen(reveal: number, visitor: Visitor): Promise<Seen> {
     grid: await listed("?fragment=1"),
     arrived: await listed(`?fragment=1&ids=${ids}`),
     slideshow: await listed("/slideshow/photos"),
-    reels: await listed("/reels"),
+    clips: await found("clip"),
     zip: await listed("/photos.zip"),
     chosenZip: await listed(`/photos.zip?ids=${ids}`),
     files: await found("thumb"),
@@ -96,11 +96,11 @@ beforeAll(async () => {
     for (const photo of PHOTOS) {
       const id = idOf(index, photo.number);
       const guestId = { visitor: VISITOR_ID, "someone else": SOMEONE_ELSE, nobody: null, "someone else, with the visitor": SOMEONE_ELSE }[photo.owner];
-      await env.DB.prepare("INSERT INTO photos (id, event_id, guest_name, guest_id, content_type, created_at, approved, held, duration_ms) VALUES (?, ?, 'Ann', ?, 'image/jpeg', ?, ?, ?, 5000)")
+      await env.DB.prepare("INSERT INTO photos (id, event_id, guest_name, guest_id, content_type, created_at, approved, held, duration_ms) VALUES (?, ?, 'Ann', ?, 'video/mp4', ?, ?, ?, 5000)")
         .bind(id, event!.id, guestId, 1000 + photo.number, photo.approved ? 1 : 0, photo.held ? 1 : 0)
         .run();
       if (photo.owner === "someone else, with the visitor") await env.DB.prepare("INSERT INTO photo_uploaders (photo_id, guest_id) VALUES (?, ?)").bind(id, VISITOR_ID).run();
-      for (const kind of ["thumb", "original"]) await env.PHOTOS.put(`events/${event!.id}/${id}/${kind}`, new Uint8Array([1, 2, 3]));
+      for (const kind of ["thumb", "original", "clip"]) await env.PHOTOS.put(`events/${event!.id}/${id}/${kind}`, new Uint8Array([1, 2, 3]));
     }
   }
 });

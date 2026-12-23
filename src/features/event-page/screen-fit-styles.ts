@@ -5,7 +5,7 @@ body.event #admin-bar ~ #top.compact::after { top: calc(-1 * env(safe-area-inset
 @media ${SHORT_SCREEN} {
   body.event #top, body.event #admin-bar ~ #top { position: relative; top: 0; }
   body.event #top .actions > * { position: relative; }
-  body.event #top .actions > *::after { content: ""; position: absolute; inset: -4px 0; }
+  body.event #top .actions > *::after { content: ""; position: absolute; inset: -5px 0; }
 }
 #new-photos-spot { position: sticky; top: calc(62px + env(safe-area-inset-top)); z-index: 2; display: flex; align-items: flex-start; justify-content: center; height: 0; }
 @media ${SHORT_SCREEN} { #new-photos-spot { top: env(safe-area-inset-top); } }

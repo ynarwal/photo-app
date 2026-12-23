@@ -1,40 +1,41 @@
-// The guest page's photo viewer: opening and closing, the swipe strip, comments, likes, highlights, download and delete.
+// The guest page's viewer for photos and videos: opening and closing, the swipe strip, comments, likes, highlights, download and delete.
 // The inline page script talks to this module in two ways:
 //   window.viewerHost        (in)  what the page knows: who the guest is, the grid's paging state, a few callbacks
-//   "open-photo"             (in)  on document, a tile's button.open was tapped or swiped to from a video; detail is the button
-//   "open-clip"              (out) on document, a video's tile was tapped or swiped to, for the reels feature to open
+//   "open-photo"             (in)  on document, a tile's button.open was tapped; detail is the button
 //   "like-photo"/"star-photo" (in) on document, a tile's like or highlight button was tapped; detail is the figure
 
+import type { Toasts } from "../../../client/_toast";
 import { byId, closest, find } from "../../../client/dom/find";
 import { recentTime } from "../../../core/comment-format";
-import { refocusAfterBusy, whileBusy } from "../../../client/dom/busy";
 import { setUpStrip } from "../../../client/dom/strip";
-import { onTapOutside } from "../../../client/dom/tap-outside";
 import { loadUntil, neighbour } from "../../../client/dom/tile-order";
-import { centreOf, containRect, dragPose, fling, poseCss, poseFor, progressSpeed, REST, spring, type Point, type Pose, type Rect, type Sample } from "./_flight";
-import { ANNOUNCE_WAIT_MS, photoAnnouncement } from "./_photo-announcement";
+import { containRect, type Point, type Rect } from "./_flight";
+import { ANNOUNCE_WAIT_MS, announcement, kindOf } from "./_media-words";
 import { setUpPhotoLink } from "./dom/photo-link";
 import { setUpAlbumPick } from "./dom/viewer-album-pick";
 import { setUpMore } from "./dom/viewer-more";
 import { setUpBar } from "./dom/viewer-bar";
+import { removeTiles, setUpDelete } from "./dom/viewer-delete";
+import { bringTileIntoView, setUpFlight, tileOnScreen } from "./dom/viewer-flight";
+import { setUpPullDown } from "./dom/viewer-pull";
+import { setUpReport } from "./dom/viewer-report";
+import { setUpVideo } from "./dom/viewer-video";
 import { placeInGrid } from "./dom/viewer-order";
 import { setUpComments } from "./dom/viewer-comments";
 import { showPlaceholder } from "./dom/placeholder";
 import { setUpSideSlides } from "./dom/side-slides";
+import { setUpCover } from "./dom/viewer-cover";
+import { setUpGone } from "./dom/viewer-gone";
 import { setUpReactions } from "./dom/viewer-reactions";
 import { setUpSave } from "./dom/viewer-save";
 import { DISPLAY_RETRIES, needsFullSize, photosToFetch, pressedFetch, retryAfterFailure, slideFetch, type PhotoFetch } from "./_viewer-loading";
-import { timingOf } from "./dom/motion";
 import { setUpZoom } from "./dom/viewer-zoom";
 
-type ViewerHost = {
+type ViewerHost = Toasts & {
   isHost: boolean;
   token: string;
   guest(): string;
   askName(title: string, then: () => void): void;
-  showToast(message: string, ms?: number): void;
-  showError(message: string): void;
-  hideToast(message: string): void;
   unloaded(): number;
   activeAlbum(): string;
   loadMore(limit?: number): Promise<void>;
@@ -48,17 +49,6 @@ declare global {
   }
 }
 
-const CLOSE_DRAG_DISTANCE = 120;
-const CLOSE_DRAG_START = 10;
-const MIN_FADE = 0.2;
-const FADE_RANGE = CLOSE_DRAG_DISTANCE * 3;
-const SWIPE_DISTANCE = 50;
-const FLICK_SPEED = 500;
-const DRAG_SHRINK = 0.4;
-const FADE_MS = 250;
-const FADE_EASING = "cubic-bezier(0.2, 0, 0, 1)";
-const LANDING_WAIT_MS = 400;
-
 const host = window.viewerHost;
 const photoUrl = (id: string) => `/e/${host.token}/photos/${id}`;
 const displayUrl = (id: string) => `${photoUrl(id)}/display`;
@@ -68,7 +58,6 @@ const stage = byId("stage");
 const slidePrev = byId("slide-prev");
 const full = byId("full", HTMLImageElement);
 const grid = byId("grid");
-const deleteSheet = byId("delete-sheet", HTMLDialogElement);
 const commentsPanel = document.getElementById("comments-panel");
 const commentsScrim = document.getElementById("comments-scrim");
 const commentsBox = document.getElementById("comments");
@@ -107,7 +96,7 @@ function swapFullWhenDecoded(fetch: PhotoFetch, retriesLeft: number) {
     if (slideFull.classList.contains("loading")) full.src = displayUrl(fetch.id);
     slideFull.classList.remove("loading");
     const screen = { isCoarsePointer: matchMedia("(pointer: coarse)").matches, width: stage.clientWidth, height: stage.clientHeight, pixelRatio: devicePixelRatio };
-    if (needsFullSize(screen)) loadFullSize();
+    if (canZoom() && needsFullSize(screen)) loadFullSize();
   };
   const retry = () => {
     const next = retryAfterFailure(retriesLeft);
@@ -139,7 +128,7 @@ function announceSoon(text: string) {
 
 function show(button: HTMLElement | null, step: -1 | 0 | 1 = 0) {
   if (!button) return;
-  land();
+  flight.land();
   const isGoingBack = !!current && !!(button.compareDocumentPosition(current) & Node.DOCUMENT_POSITION_FOLLOWING);
   current = button;
   const id = button.dataset.id!;
@@ -159,18 +148,19 @@ function show(button: HTMLElement | null, step: -1 | 0 | 1 = 0) {
   if (step === 0) ({ place, total: totalShown } = placeInGrid(figure, host.unloaded()));
   else place += step;
   byId("position").textContent = place > 0 ? `${place} of ${totalShown}` : "";
-  announceSoon(photoAnnouncement(name, place, totalShown));
+  const kind = kindOf(button);
+  announceSoon(announcement({ name, clipMs: kind === "video" ? Number(button.dataset.clip) : null, place, total: totalShown }));
+  showKind(kind);
   byId("delete").hidden = !host.isHost && figure.dataset.mine !== "1";
-  showReport(figure);
-  const saveLink = byId("download", HTMLAnchorElement);
-  saveLink.href = `${photoUrl(id)}/original`;
-  saveLink.download = button.dataset.saveName ?? "";
+  showReport(button);
+  showSave(button);
   const before = neighbour(figure, "previousElementSibling");
   const after = neighbour(figure, "nextElementSibling");
   const beyondBefore = before && neighbour(figureOf(before), "previousElementSibling");
   const beyondAfter = after && neighbour(figureOf(after), "nextElementSibling");
   if (!before) showSlide("prev", null);
   if (!after) showSlide("next", null);
+  video.show(button, isGoingBack ? { ahead: before, behind: after } : { ahead: after, behind: before });
   startFetches(photosToFetch({ centre: id, before: idOf(before), after: idOf(after), beyondBefore: idOf(beyondBefore), beyondAfter: idOf(beyondAfter), isGoingBack }), { prev: before, next: after });
   if (!beyondAfter && host.unloaded() > 0) {
     loadUntil(() => current !== button || neighbour(figure, "nextElementSibling") !== null, host).then(() => {
@@ -178,6 +168,7 @@ function show(button: HTMLElement | null, step: -1 | 0 | 1 = 0) {
       const found = neighbour(figure, "nextElementSibling");
       const id = idOf(found);
       showSlide("next", found && id ? { fetch: slideFetch("next", id), button: found } : null);
+      if (!isGoingBack) video.lookAhead(found);
     });
   }
   if (viewer.open) centerStage();
@@ -188,21 +179,26 @@ function show(button: HTMLElement | null, step: -1 | 0 | 1 = 0) {
   if (commentsOpen() || wide.matches) loadComments();
 }
 
-// ---- The photo flying between its grid tile and the stage
-// While it flies, a lone copy of the photo (the flyer) stands in for the stage's centre slide.
+function canZoom(): boolean {
+  return current?.dataset.clip === undefined;
+}
 
-const flyer = document.createElement("img");
-flyer.id = "flyer";
-flyer.alt = "";
-flyer.hidden = true;
-viewer.prepend(flyer);
+// A host on a phone finds some of the bar's buttons in the More sheet instead.
+function buttonsFor(action: string) {
+  return viewer.querySelectorAll(`#${action}, [data-action="${action}"]`);
+}
+
+function showKind(kind: "photo" | "video") {
+  viewer.setAttribute("aria-label", kind === "photo" ? "Photo" : "Video");
+  for (const button of buttonsFor("use-as-cover")) button.toggleAttribute("hidden", kind === "video");
+  for (const button of buttonsFor("delete")) button.setAttribute("aria-label", `Delete ${kind}`);
+  for (const button of buttonsFor("copy-link")) button.setAttribute("aria-label", `Copy link to ${kind}`);
+}
+
+// ---- The photo or video flying between its grid tile and the stage
+
 const slideFull = byId("slide-full");
-const chrome = find(viewer, ".col");
-
-let flight: Animation | null = null;
-let fades: Animation[] = [];
-let flyingTile: HTMLElement | null = null;
-let closing = false;
+let isClosing = false;
 
 function aspectOf(button: HTMLElement): number {
   const width = Number(button.dataset.w);
@@ -224,170 +220,45 @@ function zoomedPhoto(): Rect {
   return { x: box.x + (box.width - width) / 2 + zoom.x, y: box.y + (box.height - height) / 2 + zoom.y, width, height };
 }
 
-function shownSource(): string {
+function shownPicture(): HTMLImageElement | HTMLVideoElement {
   const isFullShown = !slideFull.classList.contains("loading") && full.currentSrc !== "";
-  return isFullShown ? full.currentSrc : find(current!, "img", HTMLImageElement).currentSrc;
+  return video.picture() ?? (isFullShown ? full : find(current!, "img", HTMLImageElement));
 }
 
-function tileOnScreen(button: HTMLElement | undefined): HTMLImageElement | null {
-  const img = button?.querySelector("img");
-  if (!img || !img.complete || img.naturalWidth === 0) return null;
-  const box = img.getBoundingClientRect();
-  const isOnScreen = box.width > 0 && box.bottom > 0 && box.top < innerHeight;
-  return isOnScreen ? img : null;
-}
+const video = setUpVideo({ slide: slideFull, photoUrl, reducedMotion, shape: aspectOf, onGone: (id) => current?.dataset.id === id && leaveGone(current) });
 
-function bringTileIntoView(button: HTMLElement) {
-  const img = find(button, "img", HTMLImageElement);
-  const headerBottom = Math.max(0, document.getElementById("top")?.getBoundingClientRect().bottom ?? 0);
-  const box = img.getBoundingClientRect();
-  const isFullyShown = box.top >= headerBottom && box.bottom <= innerHeight;
-  if (!isFullyShown) img.scrollIntoView({ block: "center", behavior: "instant" });
-}
-
-function hideTile(tile: HTMLElement | null) {
-  if (flyingTile) flyingTile.style.visibility = "";
-  flyingTile = tile;
-  if (tile) tile.style.visibility = "hidden";
-}
-
-function takeOff(src: string, tile: HTMLElement | null, pose: Pose) {
-  const photo = restingPhoto();
-  flyer.src = src;
-  Object.assign(flyer.style, { left: `${photo.x}px`, top: `${photo.y}px`, width: `${photo.width}px`, height: `${photo.height}px` }, poseCss(pose));
-  flyer.hidden = false;
-  viewer.classList.add("flying");
-  hideTile(tile);
-}
-
-function land() {
-  flight?.cancel();
-  flight = null;
-  replaceFades([]);
-  flyer.hidden = true;
-  flyer.removeAttribute("src");
-  viewer.classList.remove("flying");
-  hideTile(null);
-}
-
-function flyTo(pose: Pose, speed: number): Animation {
-  flight?.commitStyles();
-  flight?.cancel();
-  const from = { transform: flyer.style.transform, clipPath: flyer.style.clipPath };
-  flight = flyer.animate([from, poseCss(pose)], { ...timingOf(spring(speed)), fill: "both" });
-  return flight;
-}
-
-function hasLanded(animation: Animation): Promise<boolean> {
-  return animation.finished.then(
-    () => true,
-    () => false,
-  );
-}
-
-function flyerCentre(photo: Rect): Point {
-  const offset = new DOMMatrixReadOnly(getComputedStyle(flyer).transform);
-  const centre = centreOf(photo);
-  return { x: centre.x + offset.e, y: centre.y + offset.f };
-}
-
-function replaceFades(next: Animation[]) {
-  for (const fade of fades) fade.cancel();
-  fades = next;
-}
-
-// Only the controls show in .col while the flyer stands in for the photo, so fading it fades just the controls.
-function fadeChrome(direction: "in" | "out") {
-  const isIn = direction === "in";
-  const options: KeyframeAnimationOptions = { duration: FADE_MS, easing: FADE_EASING, fill: isIn ? "none" : "forwards" };
-  const backdrop = getComputedStyle(viewer).backgroundColor;
-  const opacity = Number(getComputedStyle(chrome).opacity);
-  replaceFades([
-    viewer.animate({ backgroundColor: isIn ? ["transparent", backdrop] : [backdrop, "transparent"] }, options),
-    chrome.animate({ opacity: isIn ? [0, 1] : [opacity, 0] }, options),
-  ]);
-}
+const flight = setUpFlight({ viewer, tile: () => current, restingBox: restingPhoto, shownBox: zoomedPhoto, shownPicture });
 
 function fullShown(): Promise<void> {
   if (!slideFull.classList.contains("loading")) return Promise.resolve();
   return new Promise((resolve) => full.addEventListener("load", () => resolve(), { once: true }));
 }
 
-// The flyer holds still over the stage a little longer if the sharp photo hasn't arrived, so the blurred placeholder doesn't flash.
-async function flyIn(tile: HTMLImageElement, from: Rect) {
-  takeOff(tile.currentSrc, tile, poseFor(restingPhoto(), from));
-  const animation = flyTo(REST, 0);
-  fadeChrome("in");
-  if (!(await hasLanded(animation))) return;
-  await Promise.race([fullShown(), new Promise((resolve) => setTimeout(resolve, LANDING_WAIT_MS))]);
-  if (flight === animation) land();
-}
-
-async function flyOut(release: Point) {
-  bringTileIntoView(current!);
-  const tile = tileOnScreen(current);
-  if (!tile) {
-    const fade = viewer.animate({ opacity: [1, 0], transform: ["none", "scale(0.92)"] }, { duration: FADE_MS, easing: FADE_EASING, fill: "forwards" });
-    replaceFades([fade]);
-    await hasLanded(fade);
-    return;
-  }
-  const photo = restingPhoto();
-  if (flyer.hidden) takeOff(shownSource(), tile, poseFor(photo, zoomedPhoto()));
-  else hideTile(tile);
-  const to = tile.getBoundingClientRect();
-  const speed = progressSpeed(release, flyerCentre(photo), centreOf(to));
-  const animation = flyTo(poseFor(photo, to), speed);
-  fadeChrome("out");
-  await hasLanded(animation);
-}
-
-function settleBack(release: Point) {
-  const photo = restingPhoto();
-  const speed = progressSpeed(release, flyerCentre(photo), centreOf(photo));
-  const faded = getComputedStyle(viewer).backgroundColor;
-  viewer.style.removeProperty("--fade");
-  const backdrop = getComputedStyle(viewer).backgroundColor;
-  const animation = flyTo(REST, speed);
-  replaceFades([viewer.animate({ backgroundColor: [faded, backdrop] }, { duration: FADE_MS, easing: FADE_EASING })]);
-  hasLanded(animation).then((landed) => {
-    if (landed) land();
-  });
-}
-
-function openClip(button: HTMLElement) {
-  document.dispatchEvent(new CustomEvent("open-clip", { detail: button }));
-}
-
 function openViewer(button: HTMLElement) {
-  if (button.dataset.clip) {
-    openClip(button);
-    return;
-  }
-  const isFromReels = history.state?.reels !== undefined;
-  const isFlying = !isFromReels && !reducedMotion.matches;
-  const tile = isFlying ? tileOnScreen(button) : null;
+  const tile = reducedMotion.matches ? null : tileOnScreen(button);
   const from = tile?.getBoundingClientRect();
+  video.unlock();
   show(button);
-  if (isFromReels) history.replaceState({ viewer: true }, "");
-  else history.pushState({ viewer: true }, "");
+  history.pushState({ viewer: true }, "");
   viewer.showModal();
+  if (button.dataset.clip) video.focusPlay();
   centerStage();
   revealBar();
-  if (tile && from) flyIn(tile, from);
+  if (tile && from) void flight.flyIn(tile, from, fullShown());
 }
 
 async function closeViewer(release: Point = { x: 0, y: 0 }) {
-  if (!viewer.open || closing) return;
+  if (!viewer.open || isClosing) return;
+  video.suspend();
   if (reducedMotion.matches) {
     viewer.close();
     return;
   }
-  closing = true;
+  isClosing = true;
   try {
-    await flyOut(release);
+    await flight.flyOut(release);
   } finally {
-    closing = false;
+    isClosing = false;
     viewer.close();
   }
 }
@@ -396,35 +267,34 @@ async function closeViewer(release: Point = { x: 0, y: 0 }) {
 grid.addEventListener("pointerdown", (e) => {
   const button = (e.target as HTMLElement).closest<HTMLElement>("button.open");
   const isSelecting = document.body.classList.contains("selecting");
-  if (!button || button.dataset.clip || isSelecting) return;
+  if (!button || isSelecting) return;
   preloads.touched = fetchImage(pressedFetch(button.dataset.id!));
 }, { passive: true });
 // The finger is scrolling the grid, so the photo under it won't open.
 grid.addEventListener("pointercancel", () => preloads.touched?.removeAttribute("src"));
 
-const { showCommentCount, loadComments, commentsOpen, closeComments } = setUpComments({ host, photoUrl, current: () => current, viewer, wide });
+const { showCommentCount, loadComments, commentsOpen, closeComments, dropComment } = setUpComments({ host, photoUrl, current: () => current, viewer, wide });
 
-const { revealBar, stopHiding } = setUpBar({ viewer, bar: byId("viewer-bar"), commentsPanel, commentsBox, commentsOpen, step: (delta) => byId(delta < 0 ? "prev" : "next").click() });
+const { revealBar, stopHiding } = setUpBar({ viewer, bar: byId("viewer-bar"), commentsPanel, wide, isZoomed: () => zoomNow().scale > 1, commentsOpen, step: (delta) => byId(delta < 0 ? "prev" : "next").click() });
 
 document.addEventListener("open-photo", (e) => openViewer((e as CustomEvent<HTMLElement>).detail));
 window.addEventListener("popstate", () => {
   if (history.state?.viewer) return;
   // Left open inside the closed viewer, the question would block every tap on the page.
-  deleteSheet.close();
+  closeDeleteSheet();
   closeViewer();
 });
 // A photo opened from the made album closes back into the album.
 let isFromAlbum = new URLSearchParams(location.search).has("from-album");
-let isHandingOver = false;
 viewer.addEventListener("close", () => {
-  if (isHandingOver) return;
   const isOnViewerEntry = history.state?.viewer === true;
   if (isFromAlbum) history.go(isOnViewerEntry ? -2 : -1);
   else if (isOnViewerEntry) history.back();
   isFromAlbum = false;
 });
 viewer.addEventListener("close", () => {
-  land();
+  flight.land();
+  video.stop();
   viewer.style.removeProperty("--fade");
   for (const img of [full, byId("prev-img"), byId("next-img")]) img.removeAttribute("src");
   stopHiding();
@@ -432,10 +302,6 @@ viewer.addEventListener("close", () => {
   resetZoom();
   commentsPanel?.classList.remove("open");
   if (commentsScrim) commentsScrim.hidden = true;
-  if (isHandingOver) {
-    isHandingOver = false;
-    return;
-  }
   if (focusAfterDelete) focusAfterDelete.focus({ preventScroll: true });
   else if (current) {
     bringTileIntoView(current);
@@ -455,10 +321,14 @@ viewer.addEventListener("cancel", (e) => {
 });
 
 full.addEventListener("load", () => byId("slide-full").classList.remove("loading"));
-byId("prev").addEventListener("click", () => stepTo(-1));
-byId("next").addEventListener("click", () => stepTo(1));
+const arrows = [byId("prev"), byId("next")];
+arrows.forEach((arrow, i) => arrow.addEventListener("click", (e) => (e.detail > 0 && pull.hasJustPulled()) || stepTo(i === 0 ? -1 : 1)));
 byId("close").addEventListener("click", () => closeViewer());
-stage.addEventListener("click", revealBar);
+stage.addEventListener("click", (e) => {
+  revealBar();
+  const isOnControl = e.target instanceof Element && e.target.closest("button, a") !== null;
+  if (!isOnControl && !pull.hasJustPulled()) video.tap();
+});
 
 // ---- The swipe strip and drag-down-to-close
 
@@ -468,161 +338,75 @@ function centerStage() {
 
 function stepTo(delta: -1 | 1) {
   const target = neighbour(figureOf(current!), delta < 0 ? "previousElementSibling" : "nextElementSibling");
-  if (target?.dataset.clip) {
-    isHandingOver = true;
-    viewer.close();
-    openClip(target);
-    return;
-  }
   if (target) show(target, delta);
   else centerStage();
   revealBar();
 }
 
-setUpStrip({ stage, hasPrevious: () => !slidePrev.hidden, step: stepTo });
+setUpStrip({ stage, handles: arrows, reducedMotion, hasPrevious: () => !slidePrev.hidden, step: stepTo, onHandleDrag: () => pull.cancel() });
 
-const { zoomNow, isPinching, resetZoom, loadFullSize } = setUpZoom({
+const { zoomNow, resetZoom, loadFullSize } = setUpZoom({
   stage,
   full,
   reducedMotion,
   current: () => current,
+  canZoom,
   photoSize: restingPhoto,
   photoUrl,
-  cancelDrag: () => {
-    drag = null;
-  },
+  cancelDrag: () => pull.cancel(),
 });
 
-let drag: { start: Point; photo: Rect; active: boolean; samples: Sample[] } | null = null;
-stage.addEventListener("pointerdown", (e) => {
-  const isFlightMoving = flight?.playState === "running";
-  const isBusy = zoomNow().scale > 1 || isFlightMoving || closing;
-  if (!e.isPrimary || isBusy) return;
-  drag = { start: { x: e.clientX, y: e.clientY }, photo: restingPhoto(), active: false, samples: [] };
+const pull = setUpPullDown({
+  areas: [stage, ...arrows],
+  flight,
+  reducedMotion,
+  restingBox: restingPhoto,
+  isBlocked: () => zoomNow().scale > 1 || flight.isMoving() || isClosing,
+  onStart: video.suspend,
+  onTap: revealBar,
+  onBack: () => viewer.open && !isClosing && video.resume(),
+  close: (release) => void closeViewer(release),
 });
-stage.addEventListener("pointermove", (e) => {
-  if (!drag || isPinching()) return;
-  const moved = { x: e.clientX - drag.start.x, y: e.clientY - drag.start.y };
-  const isDownward = moved.y > CLOSE_DRAG_START && moved.y > Math.abs(moved.x);
-  if (!drag.active && isDownward) {
-    drag.active = true;
-    stage.setPointerCapture(e.pointerId);
-    if (!reducedMotion.matches) {
-      land();
-      takeOff(shownSource(), current!.querySelector("img"), REST);
-    }
-  }
-  if (!drag.active || reducedMotion.matches) return;
-  drag.samples.push({ x: e.clientX, y: e.clientY, t: e.timeStamp });
-  const scale = 1 - DRAG_SHRINK * Math.min(1, Math.max(0, moved.y) / innerHeight);
-  Object.assign(flyer.style, poseCss(dragPose(drag.photo, drag.start, moved, scale)));
-  viewer.style.setProperty("--fade", String(Math.max(MIN_FADE, 1 - moved.y / FADE_RANGE)));
-});
-
-function endDrag(e: PointerEvent) {
-  if (!drag) return;
-  const { start, active, samples } = drag;
-  drag = null;
-  if (!active) {
-    revealBar();
-    return;
-  }
-  const isLetGo = e.type === "pointerup";
-  const release = fling(isLetGo ? [...samples, { x: e.clientX, y: e.clientY, t: e.timeStamp }] : samples);
-  const isFlickDown = release.y > FLICK_SPEED;
-  const isPulledFar = e.clientY - start.y >= CLOSE_DRAG_DISTANCE && release.y > -FLICK_SPEED;
-  const isClose = isLetGo && (isFlickDown || isPulledFar);
-  if (isClose) closeViewer(release);
-  else if (!reducedMotion.matches) settleBack(release);
-}
-stage.addEventListener("pointerup", endDrag);
-stage.addEventListener("pointercancel", endDrag);
 
 const { syncLike, syncStar } = setUpReactions({ host, photoUrl, current: () => current });
 
-setUpSave(() => current);
+const { showSave } = setUpSave({ photoUrl, zipUrl: (id) => `/e/${host.token}/photos.zip?ids=${id}`, current: () => current });
 
 setUpPhotoLink({ host, grid, viewer, current: () => current, openViewer });
 
-// ---- Report to host
+const { showReport } = setUpReport({ host, photoUrl, current: () => current });
 
-function showReport(figure: HTMLElement) {
-  const button = document.getElementById("report") as HTMLButtonElement | null;
-  if (!button) return;
-  const isOthers = figure.dataset.mine !== "1" && figure.dataset.pending !== "1";
-  const isReported = figure.dataset.reported === "1";
-  button.hidden = !isOthers;
-  button.disabled = isReported;
-  const text = isReported ? "Reported" : "Report to host";
-  find(button, ".label").textContent = text;
-  button.setAttribute("aria-label", text);
-}
-
-document.getElementById("report")?.addEventListener("click", async () => {
-  const figure = figureOf(current!);
-  const res = await fetch(`${photoUrl(current!.dataset.id!)}/report`, { method: "POST" }).catch(() => null);
-  if (!res?.ok) {
-    host.showError("Couldn’t report the photo.");
-    return;
-  }
-  figure.dataset.reported = "1";
-  showReport(figure);
-  host.showToast("Reported. The host will take a look.");
-});
-
-// ---- Cover
-document.getElementById("use-as-cover")?.addEventListener("click", async (e) => {
-  const button = e.currentTarget as HTMLButtonElement;
-  const res = await whileBusy(button, () => fetch(`${photoUrl(current!.dataset.id!)}/cover`, { method: "POST" }).catch(() => null));
-  refocusAfterBusy(button);
-  if (res?.ok) host.showToast("Cover photo set");
-  else host.showError("Couldn’t set the cover photo.");
-});
-
+setUpCover({ host, photoUrl, current: () => current });
 setUpAlbumPick({ host, photoUrl, current: () => current });
-setUpMore();
+setUpMore(() => current);
 
 // ---- Delete
 
-const CANT_DELETE = "Couldn’t delete the photo.";
+const { closeDeleteSheet } = setUpDelete({
+  host,
+  photoUrl,
+  current: () => current,
+  onDeleted: (tile) => {
+    focusAfterDelete = nearest(tile) ?? byId("add");
+    removeTiles(tile);
+    viewer.close();
+  },
+  onGone: (tile) => leaveGone(tile),
+});
 
-byId("delete").addEventListener("click", () => {
-  byId("delete-title").textContent = host.isHost ? "Delete this photo for everyone? This can’t be undone." : "Delete your photo? This can’t be undone.";
-  deleteSheet.showModal();
-});
-byId("delete-cancel").addEventListener("click", () => deleteSheet.close());
-byId("delete-x").addEventListener("click", () => deleteSheet.close());
-onTapOutside(deleteSheet, () => deleteSheet.close());
-deleteSheet.addEventListener("close", () => byId("delete").focus());
-deleteSheet.addEventListener("keydown", (e) => {
-  if (e.key !== "Tab") return;
-  const stops = [...deleteSheet.querySelectorAll("button")];
-  const edge = e.shiftKey ? stops[0] : stops[stops.length - 1];
-  if (document.activeElement !== edge) return;
-  e.preventDefault();
-  (e.shiftKey ? stops[stops.length - 1]! : stops[0]!).focus();
-});
-let sheetStartY: number | null = null;
-deleteSheet.addEventListener("pointerdown", (e) => {
-  sheetStartY = e.clientY;
-});
-deleteSheet.addEventListener("pointerup", (e) => {
-  if (sheetStartY !== null && e.clientY - sheetStartY >= SWIPE_DISTANCE) deleteSheet.close();
-  sheetStartY = null;
-});
-byId("delete-confirm", HTMLButtonElement).addEventListener("click", async (e) => {
-  const button = e.currentTarget as HTMLButtonElement;
-  const res = await whileBusy(button, () => fetch(`${photoUrl(current!.dataset.id!)}/delete`, { method: "POST" }).catch(() => null));
-  if (!res?.ok) {
-    refocusAfterBusy(button);
-    host.showError(CANT_DELETE);
-    return;
-  }
-  host.hideToast(CANT_DELETE);
-  const figure = figureOf(current!);
-  focusAfterDelete = neighbour(figure, "nextElementSibling") || neighbour(figure, "previousElementSibling") || byId("add");
-  figure.remove();
-  deleteSheet.close();
-  viewer.close();
-  host.photoDeleted();
+function nearest(tile: HTMLElement): HTMLElement | null {
+  return neighbour(figureOf(tile), "nextElementSibling") ?? neighbour(figureOf(tile), "previousElementSibling");
+}
+
+const leaveGone = setUpGone({
+  host,
+  viewer,
+  current: () => current,
+  nearest,
+  dropComment,
+  show: (tile) => show(tile),
+  closeWithNothingLeft: () => {
+    focusAfterDelete = byId("add");
+    viewer.close();
+  },
 });

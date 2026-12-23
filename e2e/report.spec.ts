@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test } from "./test";
+import { addClip, createPaidEvent, signedInHost } from "./clips";
 import { joinAs } from "./join";
 import { BASE_URL, distinct, runSql } from "./worker";
 
@@ -37,7 +38,28 @@ test("a guest reports a photo and the host deletes it", async ({ browser }) => {
   await joinAs(dan, "Dan");
   await expect(dan.locator("#grid figure")).toHaveCount(1);
   await dan.locator("#grid button.open").click();
+  const reports: string[] = [];
+  dan.on("request", (request) => {
+    if (request.url().endsWith("/report")) reports.push(request.url());
+  });
+  const ask = dan.getByRole("dialog", { name: "Report this photo?" });
   await dan.getByRole("button", { name: "Report to host" }).click();
+  await expect(ask).toContainText("The host will be told and can take a look.");
+  await ask.getByRole("button", { name: "Cancel" }).click();
+  await expect(ask).toBeHidden();
+  await expect(dan.locator("#viewer")).toBeVisible();
+  await expect(dan.getByRole("button", { name: "Report to host" })).toBeEnabled();
+  expect(reports).toEqual([]);
+
+  await dan.getByRole("button", { name: "Report to host" }).click();
+  await dan.route("**/report", (route) => route.abort());
+  await ask.getByRole("button", { name: "Report", exact: true }).click();
+  await expect(ask.getByRole("alert")).toHaveText("Couldn’t report the photo. Try again.");
+  await expect(ask).toBeVisible();
+  await dan.unroute("**/report");
+  await ask.getByRole("button", { name: "Report", exact: true }).click();
+  await expect(ask).toBeHidden();
+  await expect(dan.locator("#toast")).toHaveText("Reported. The host will take a look.");
   await expect(dan.getByRole("button", { name: "Reported" })).toBeDisabled();
   expect((await dan.request.get(`${path}/photos/${photoId}/thumb`)).status()).toBe(200);
 
@@ -50,4 +72,28 @@ test("a guest reports a photo and the host deletes it", async ({ browser }) => {
   await confirm.getByRole("button", { name: "Delete photo", exact: true }).click();
   await expect(host.getByRole("heading", { name: /Reported by guests/ })).toHaveCount(0);
   expect((await dan.request.get(`${path}/photos/${photoId}/thumb`)).status()).toBe(404);
+});
+
+test("a guest without a name reports a video once they have given one, and the host sees it", async ({ browser }) => {
+  const host = await signedInHost(browser, `report-video-${RUN}@example.com`);
+  const path = await createPaidEvent(host, `Report video ${RUN}`);
+  const hostPage = host.url();
+  const cleo = await (await browser.newContext()).newPage();
+  await cleo.goto(path);
+  await joinAs(cleo, "Cleo");
+  await addClip(cleo, path);
+
+  const dan = await (await browser.newContext()).newPage();
+  await dan.goto(path);
+  await dan.locator("#grid button.open").click();
+  await dan.getByRole("button", { name: "Report to host" }).click();
+  const ask = dan.getByRole("dialog", { name: "Report this video?" });
+  await ask.getByRole("button", { name: "Report", exact: true }).click();
+  await dan.locator("#name-sheet").getByRole("textbox").fill("Dan");
+  await dan.locator("#name-form button[type=submit]").click();
+  await expect(ask).toBeHidden();
+  await expect(dan.getByRole("button", { name: "Reported" })).toBeDisabled();
+
+  await host.goto(hostPage);
+  await expect(host.getByRole("heading", { name: "Reported by guests (1)" })).toBeVisible();
 });

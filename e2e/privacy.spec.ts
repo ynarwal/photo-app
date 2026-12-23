@@ -426,8 +426,11 @@ test("another event's link never plays a video or lists it", async ({ browser, p
 
   expect((await request.get(`${anaPath}/photos/${id}/clip`)).status()).toBe(200);
   expect((await request.get(`${benPath}/photos/${id}/clip`)).status()).toBe(404);
-  expect(await (await request.get(`${anaPath}/reels`)).text()).toContain(id);
-  const other = await request.get(`${benPath}/reels?at=${id}`);
-  expect(await other.json()).toEqual({ reels: [], before: 0, total: 0 });
-  expect((await request.get(`/e/${randomBytes(16).toString("hex")}/reels`)).status()).toBe(404);
+  for (const file of ["thumb", "display", "original"]) {
+    expect((await request.get(`${anaPath}/photos/${id}/${file}`)).status(), file).toBe(200);
+    expect((await request.get(`${benPath}/photos/${id}/${file}`)).status(), file).toBe(404);
+  }
+  expect(await (await request.get(anaPath)).text()).toContain(id);
+  expect(await (await request.get(benPath)).text()).not.toContain(id);
+  expect((await request.get(`/e/${randomBytes(16).toString("hex")}/photos/${id}/clip`)).status()).toBe(404);
 });

@@ -1,41 +1,37 @@
-import { isBarInUse, keyResult, stopsScroll } from "../_viewer-bar";
+import { keyResult, mayHideBar, stopsScroll } from "../_viewer-bar";
 
 type BarHost = {
   viewer: HTMLDialogElement;
   bar: HTMLElement;
   commentsPanel: HTMLElement | null;
-  commentsBox: HTMLElement | null;
+  wide: MediaQueryList;
+  isZoomed(): boolean;
   commentsOpen(): boolean;
   step(delta: -1 | 1): void;
 };
 
 const BAR_HIDE_MS = 3000;
 
-export function setUpBar({ viewer, bar, commentsPanel, commentsBox, commentsOpen, step }: BarHost) {
+export function setUpBar({ viewer, bar, commentsPanel, wide, isZoomed, commentsOpen, step }: BarHost) {
   const isSheetOpen = () => document.querySelector("dialog[open]:not(#viewer)") !== null;
   let hideTimer: ReturnType<typeof setTimeout> | undefined;
   let isHovered = false;
 
   function hasFocus(): boolean {
     const focused = document.activeElement;
-    const isOnArrow = focused !== null && focused.matches(".step:focus-visible");
-    return isOnArrow || bar.contains(focused) || commentsPanel?.contains(focused) === true;
+    return bar.contains(focused) || commentsPanel?.contains(focused) === true;
   }
 
-  function hideUnlessInUse() {
-    if (isBarInUse({ isHovered, hasFocus: hasFocus(), isSheetOpen: isSheetOpen(), isCommentsOpen: commentsOpen() })) {
-      revealBar();
-      return;
-    }
-    viewer.classList.add("bar-away");
-    bar.classList.add("away");
+  function hideIfAllowed() {
+    const mayHide = mayHideBar({ isZoomed: isZoomed(), isWide: wide.matches, isHovered, hasFocus: hasFocus(), isSheetOpen: isSheetOpen(), isCommentsOpen: commentsOpen() });
+    if (mayHide) bar.classList.add("away");
+    else revealBar();
   }
 
   function revealBar() {
-    viewer.classList.remove("bar-away");
     bar.classList.remove("away");
     clearTimeout(hideTimer);
-    hideTimer = setTimeout(hideUnlessInUse, BAR_HIDE_MS);
+    hideTimer = setTimeout(hideIfAllowed, BAR_HIDE_MS);
   }
 
   bar.addEventListener("pointerenter", () => {
@@ -50,7 +46,6 @@ export function setUpBar({ viewer, bar, commentsPanel, commentsBox, commentsOpen
     part?.addEventListener("focusin", revealBar);
     part?.addEventListener("focusout", revealBar);
   }
-  commentsBox?.addEventListener("scroll", revealBar);
   bar.addEventListener("click", revealBar);
   // On document, because focus falls back to the body when the focused button hides or is disabled.
   document.addEventListener("keydown", (e) => {

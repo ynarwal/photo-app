@@ -17,8 +17,8 @@ export function setUpAlbumPick({ host, photoUrl, current }: AlbumPickHost): void
   if (!albumSheet) return;
   const list = find(albumSheet, "#album-pick-list");
   const albumTabs = () => [...document.querySelectorAll<HTMLElement>("#tabs .tab[data-album]")].filter((t) => /^[0-9]+$/.test(t.dataset.album!));
-  const fillAlbumList = () => {
-    const figure = figureOf(current()!);
+  let picking: HTMLElement | undefined;
+  const fillAlbumList = (figure: HTMLElement) => {
     const tabs = albumTabs();
     find(albumSheet, "#album-pick-empty").hidden = tabs.length > 0;
     list.replaceChildren(
@@ -37,19 +37,22 @@ export function setUpAlbumPick({ host, photoUrl, current }: AlbumPickHost): void
     );
   };
   document.getElementById("add-to-album")?.addEventListener("click", () => {
-    fillAlbumList();
+    picking = current();
+    if (!picking) return;
+    fillAlbumList(figureOf(picking));
     albumSheet.showModal();
   });
   find(albumSheet, "#album-pick-close").addEventListener("click", () => albumSheet.close());
   onTapOutside(albumSheet, () => albumSheet.close());
   list.addEventListener("click", async (e) => {
     const button = (e.target as HTMLElement).closest<HTMLButtonElement>("button.album-choice");
-    if (!button) return;
-    const figure = figureOf(current()!);
+    if (!button || !picking) return;
+    const { id } = picking.dataset;
+    const figure = figureOf(picking);
     const isIn = figure.dataset.album === button.dataset.album;
     const album = isIn ? null : Number(button.dataset.album);
     const res = await whileBusy(button, () =>
-      fetch(`${photoUrl(current()!.dataset.id!)}/album`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ album }) }).catch(() => null),
+      fetch(`${photoUrl(id ?? "")}/album`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ album }) }).catch(() => null),
     );
     if (!res?.ok) {
       refocusAfterBusy(button);

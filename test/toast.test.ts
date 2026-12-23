@@ -209,7 +209,7 @@ function wordsPassedTo(name: string, source: string): string[] {
 
 it("clears each failure once the same action works, unless its success shows a message of its own", () => {
   const leftOnScreen = Object.entries(SOURCES)
-    .filter(([path, source]) => source.includes("showError") && !path.includes("/reels/"))
+    .filter(([, source]) => source.includes("showError"))
     .flatMap(([path, source]) => {
       const failures = [...wordsPassedTo("showErrorToast", source), ...wordsPassedTo("showError", source)].filter((words) => !words.includes(", "));
       const cleared = wordsPassedTo("hideToast", source);
@@ -224,8 +224,7 @@ it("clears each failure once the same action works, unless its success shows a m
     'host.ts: TRY_AGAIN',
     'photo-link.ts: "Couldn’t copy the link."',
     'viewer-album-pick.ts: "Couldn’t change the album."',
-    'viewer.ts: "Couldn’t report the photo."',
-    'viewer.ts: "Couldn’t set the cover photo."',
+    'viewer-cover.ts: "Couldn’t set the cover photo."',
   ]);
 });
 

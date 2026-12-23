@@ -1,14 +1,12 @@
 import { pickPlayer, playersToEmpty, mayPreload } from "../_player-pool";
-import { afterRefusedPlay, clipFit, isStopped, whyBroken, type Phase } from "../_playback";
-import { reelAnnouncement } from "../_reel-words";
-import type { Reel } from "../_reel-list";
+import { afterRefusedPlay, isStopped, whyBroken, type Phase } from "../_playback";
 
 const PLAYER_COUNT = 3;
 
-type Player = { video: HTMLVideoElement; reel: Reel | null; canPlayThrough: boolean };
+export type Clip = { id: string; label: string };
+type Player = { video: HTMLVideoElement; clip: Clip | null; canPlayThrough: boolean };
 type PlayersHost = {
-  list: HTMLElement;
-  screen(): { width: number; height: number };
+  slide: HTMLElement;
   clipUrl(id: string): string;
   startsByItself(): boolean;
   onPhase(phase: Phase): void;
@@ -25,7 +23,6 @@ declare global {
 
 function createVideo(): HTMLVideoElement {
   const video = document.createElement("video");
-  video.className = "reel-video";
   video.muted = true;
   video.defaultMuted = true;
   video.playsInline = true;
@@ -42,17 +39,17 @@ function hasNoPicture(video: HTMLVideoElement): boolean {
   return video.readyState >= HTMLMediaElement.HAVE_METADATA && video.videoWidth === 0;
 }
 
-// Three video elements, moved between the slides, so a phone never holds more than three decoders and three downloads.
+// Three video elements, shared by all the videos, so a phone never holds more than three decoders and three downloads.
 export function createPlayers(host: PlayersHost) {
-  const players: Player[] = Array.from({ length: PLAYER_COUNT }, () => ({ video: createVideo(), reel: null, canPlayThrough: false }));
-  host.list.append(...players.map((player) => player.video));
+  const players: Player[] = Array.from({ length: PLAYER_COUNT }, () => ({ video: createVideo(), clip: null, canPlayThrough: false }));
+  host.slide.append(...players.map((player) => player.video));
   let current: Player | null = null;
-  let ahead: Reel | null = null;
+  let ahead: Clip | null = null;
   let phase: Phase = "loading";
   let isMuted = true;
-  let resumesWhenVisible = false;
+  let resumesLater = false;
 
-  const heldIds = () => players.map((player) => player.reel?.id ?? null);
+  const heldIds = () => players.map((player) => player.clip?.id ?? null);
 
   function setPhase(next: Phase): void {
     phase = next;
@@ -60,7 +57,7 @@ export function createPlayers(host: PlayersHost) {
   }
 
   function empty(player: Player): void {
-    player.reel = null;
+    player.clip = null;
     player.canPlayThrough = false;
     player.video.pause();
     player.video.classList.remove("has-frame");
@@ -70,25 +67,25 @@ export function createPlayers(host: PlayersHost) {
     player.video.load();
   }
 
-  function fill(player: Player, reel: Reel): void {
+  function fill(player: Player, clip: Clip): void {
     empty(player);
     const { video } = player;
-    player.reel = reel;
-    video.setAttribute("aria-label", reelAnnouncement(reel));
-    video.dataset.id = reel.id;
+    player.clip = clip;
+    video.setAttribute("aria-label", clip.label);
+    video.dataset.id = clip.id;
     video.preload = "auto";
-    video.src = host.clipUrl(reel.id);
+    video.src = host.clipUrl(clip.id);
     if (!("requestVideoFrameCallback" in video)) return;
     video.requestVideoFrameCallback(() => {
-      if (player.reel?.id === reel.id) video.classList.add("has-frame");
+      if (player.clip?.id === clip.id) video.classList.add("has-frame");
     });
   }
 
-  function playerFor(reel: Reel, keep: string[]): Player | null {
-    const player = players[pickPlayer(heldIds(), reel.id, keep)];
+  function playerFor(clip: Clip, keep: string[]): Player | null {
+    const player = players[pickPlayer(heldIds(), clip.id, keep)];
     if (!player) return null;
-    const isLoaded = player.reel?.id === reel.id && player.video.error === null;
-    if (!isLoaded) fill(player, reel);
+    const isLoaded = player.clip?.id === clip.id && player.video.error === null;
+    if (!isLoaded) fill(player, clip);
     return player;
   }
 
@@ -107,41 +104,28 @@ export function createPlayers(host: PlayersHost) {
   }
 
   function preloadAhead(): void {
-    if (!ahead || !current?.reel || !current.canPlayThrough || !mayPreload(navigator.connection)) return;
-    playerFor(ahead, [current.reel.id, ahead.id]);
-    placeVideos();
+    if (!ahead || !current?.clip || !current.canPlayThrough || !mayPreload(navigator.connection)) return;
+    playerFor(ahead, [current.clip.id, ahead.id]);
   }
 
-  let placeOf: (id: string) => number | null = () => null;
-  function placeVideos(): void {
-    const screen = host.screen();
-    for (const { video, reel } of players) {
-      const place = reel && placeOf(reel.id);
-      video.hidden = place === null;
-      if (!reel || place === null) continue;
-      video.style.setProperty("--place", String(place));
-      video.dataset.fit = clipFit(reel, screen);
-    }
-  }
-
-  async function explainBreak(player: Player, reel: Reel): Promise<void> {
-    const url = host.clipUrl(reel.id);
+  async function explainBreak(player: Player, clip: Clip): Promise<void> {
+    const url = host.clipUrl(clip.id);
     const status = await fetch(url, { headers: { range: "bytes=0-0" }, cache: "no-store" }).then((response) => response.status, () => null);
-    if (player !== current || player.reel?.id !== reel.id) return;
+    if (player !== current || player.clip?.id !== clip.id) return;
     const reason = whyBroken(status);
-    if (reason === "gone") host.onGone(reel.id);
+    if (reason === "gone") host.onGone(clip.id);
     else setPhase(reason === "unplayable" ? "failed" : "blocked");
   }
 
   for (const player of players) {
     const { video } = player;
-    const whenCurrent = (type: keyof HTMLVideoElementEventMap, react: (reel: Reel) => void) => {
+    const whenCurrent = (type: keyof HTMLVideoElementEventMap, react: (clip: Clip) => void) => {
       video.addEventListener(type, () => {
-        if (player === current && player.reel) react(player.reel);
+        if (player === current && player.clip) react(player.clip);
       });
     };
     video.addEventListener("canplaythrough", () => {
-      if (player.reel) player.canPlayThrough = true;
+      if (player.clip) player.canPlayThrough = true;
       if (player === current) preloadAhead();
     });
     whenCurrent("playing", () => {
@@ -159,7 +143,7 @@ export function createPlayers(host: PlayersHost) {
       video.pause();
       setPhase("failed");
     });
-    whenCurrent("error", (reel) => void explainBreak(player, reel));
+    whenCurrent("error", (clip) => void explainBreak(player, clip));
   }
 
   function setMuted(muted: boolean): void {
@@ -178,9 +162,9 @@ export function createPlayers(host: PlayersHost) {
   }
 
   function play(): void {
-    if (!current?.reel) return;
+    if (!current?.clip) return;
     unlock();
-    if (current.video.error) fill(current, current.reel);
+    if (current.video.error) fill(current, current.clip);
     if (phase !== "playing") setPhase("loading");
     void start(current);
   }
@@ -190,13 +174,17 @@ export function createPlayers(host: PlayersHost) {
     setPhase("paused");
   }
 
-  document.addEventListener("visibilitychange", () => {
+  function suspend(): void {
     if (!current) return;
-    if (document.hidden) {
-      resumesWhenVisible = !isStopped(phase) && phase !== "failed";
-      current.video.pause();
-    } else if (resumesWhenVisible) void start(current);
-  });
+    resumesLater = !isStopped(phase) && phase !== "failed";
+    current.video.pause();
+  }
+
+  function resume(): void {
+    if (current && resumesLater && !document.hidden) void start(current);
+  }
+
+  document.addEventListener("visibilitychange", () => (document.hidden ? suspend() : resume()));
 
   return {
     phase: () => phase,
@@ -211,21 +199,21 @@ export function createPlayers(host: PlayersHost) {
       const isMeantToPlay = current !== null && !isStopped(phase) && phase !== "failed";
       if (isMeantToPlay && current) void start(current);
     },
-    show(reel: Reel, neighbours: { ahead: Reel | null; behind: Reel | null }): void {
-      const behindPlayer = players.find((player) => player.reel?.id === neighbours.behind?.id);
+    show(clip: Clip, neighbours: { ahead: Clip | null; behind: Clip | null }): void {
+      const behindPlayer = players.find((player) => player.clip?.id === neighbours.behind?.id);
       // A clip that was still loading when the guest left it would slow this one down.
       const keptBehind = behindPlayer?.canPlayThrough && neighbours.behind ? [neighbours.behind.id] : [];
-      const keep = [reel.id, ...(neighbours.ahead ? [neighbours.ahead.id] : []), ...keptBehind];
-      if (current && current.reel?.id !== reel.id) current.video.pause();
+      const keep = [clip.id, ...(neighbours.ahead ? [neighbours.ahead.id] : []), ...keptBehind];
+      if (current && current.clip?.id !== clip.id) current.video.pause();
       for (const index of playersToEmpty(heldIds(), keep)) {
         const player = players[index];
         if (player) empty(player);
       }
-      current = playerFor(reel, keep);
+      current = playerFor(clip, keep);
+      for (const player of players) player.video.classList.toggle("shown", player === current);
       ahead = neighbours.ahead;
       if (!current) return;
       if (current.video.currentTime > 0) current.video.currentTime = 0;
-      placeVideos();
       host.onProgress(0);
       if (hasNoPicture(current.video)) setPhase("failed");
       else if (host.startsByItself()) {
@@ -234,19 +222,21 @@ export function createPlayers(host: PlayersHost) {
       } else setPhase("blocked");
       preloadAhead();
     },
-    lookAhead(reel: Reel | null): void {
-      ahead = reel;
+    lookAhead(clip: Clip | null): void {
+      ahead = clip;
       preloadAhead();
     },
-    // After the list changes, each element moves to its clip's new place.
-    place(find: (id: string) => number | null): void {
-      placeOf = find;
-      placeVideos();
-    },
+    suspend,
+    resume,
+    // What the guest sees of the clip, once its first frame has been drawn.
+    picture: () => (current?.video.classList.contains("has-frame") ? current.video : null),
     stop(): void {
       current = null;
       ahead = null;
-      for (const player of players) empty(player);
+      for (const player of players) {
+        player.video.classList.remove("shown");
+        empty(player);
+      }
     },
   };
 }

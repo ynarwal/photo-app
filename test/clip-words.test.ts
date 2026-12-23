@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { clipLength, countedMedia, mediaNoun, spokenClipLength } from "../src/core/clip-words";
 import { clipAlt } from "../src/core/comment-format";
 import { waitingLabel } from "../src/features/event-page/client/_new-photo-check";
-import { photosToStepThrough } from "../src/features/event-page/client/_photo-count";
 
 describe("a clip's length", () => {
   it.each([
@@ -49,20 +48,5 @@ describe("counting photos and videos", () => {
     expect(waitingLabel([photo, { ...photo, id: "b" }])).toBe("2 new photos");
     expect(waitingLabel([{ ...photo, ms: 9000 }])).toBe("1 new video");
     expect(waitingLabel([photo, { ...photo, id: "b", ms: 9000 }])).toBe("2 new photos and videos");
-  });
-});
-
-describe("photosToStepThrough", () => {
-  it("counts loaded photos and those still to load, without the videos among them", () => {
-    expect(photosToStepThrough({ shownPhotos: 100, unloaded: 50, clips: 30, loadedClips: 20 })).toBe(140);
-  });
-
-  it("counts every photo when the event has no videos", () => {
-    expect(photosToStepThrough({ shownPhotos: 3, unloaded: 0, clips: 0, loadedClips: 0 })).toBe(3);
-  });
-
-  it("never goes below the photos shown when videos were added or deleted since the page loaded", () => {
-    expect(photosToStepThrough({ shownPhotos: 3, unloaded: 1, clips: 5, loadedClips: 0 })).toBe(3);
-    expect(photosToStepThrough({ shownPhotos: 3, unloaded: 1, clips: 2, loadedClips: 4 })).toBe(4);
   });
 });

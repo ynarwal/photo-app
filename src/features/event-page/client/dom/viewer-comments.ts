@@ -24,7 +24,7 @@ function figureOf(button: HTMLElement): HTMLElement {
   return closest(button, "figure");
 }
 
-const COMMENTS_OFF = { showCommentCount: () => {}, loadComments: async () => {}, commentsOpen: () => false, closeComments: () => {} };
+const COMMENTS_OFF = { showCommentCount: () => {}, loadComments: async () => {}, commentsOpen: () => false, closeComments: () => {}, dropComment: () => {} };
 
 export function setUpComments({ host, photoUrl, current, viewer, wide }: CommentsHost) {
   if (!document.getElementById("comments-panel")) return COMMENTS_OFF;
@@ -255,5 +255,12 @@ export function setUpComments({ host, photoUrl, current, viewer, wide }: Comment
     }
   });
 
-  return { showCommentCount, loadComments, commentsOpen, closeComments };
+  // Words written about a photo or video that is gone must not be posted on the next one.
+  function dropComment() {
+    closeComments();
+    commentInput.value = "";
+    updateCommentCount();
+  }
+
+  return { showCommentCount, loadComments, commentsOpen, closeComments, dropComment };
 }
