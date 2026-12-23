@@ -188,3 +188,56 @@ test("a photo that arrives while the host is editing waits, and is there afterwa
   await expect(toast(host)).toHaveText("Done. Guests see your changes now.");
   await expect(host.locator("#grid figure")).toHaveCount(2);
 });
+
+test("a colour and photo challenges show on the page as they are saved", async ({ browser }) => {
+  const { host, path } = await hostEvent(browser, { name: "Colours", photos: 1 });
+  await host.goto(path);
+  const bandColour = () => host.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--wrapper-cobalt"));
+  const before = await bandColour();
+  await startEditing(host);
+  await host.getByRole("button", { name: "Colour" }).click();
+  await host.getByRole("button", { name: "Forest" }).click();
+  await expect(host.locator("#wrapper-sheet")).toBeHidden();
+  await expect.poll(bandColour).not.toBe(before);
+
+  await host.getByRole("button", { name: /^Add photo challenges/ }).click();
+  const sheet = host.getByRole("dialog", { name: "Photo challenges" });
+  for (const challenge of ["First kiss", "The cake"]) {
+    await sheet.getByLabel("New challenge").fill(challenge);
+    await sheet.getByRole("button", { name: "Add", exact: true }).click();
+    await expect(sheet.getByRole("listitem").filter({ hasText: challenge })).toBeVisible();
+  }
+  await sheet.getByRole("button", { name: "Close" }).click();
+  await expect(host.locator("#challenges")).toContainText("The cake");
+  await expect(host.getByRole("button", { name: "Edit photo challenges" })).toBeFocused();
+});
+
+test("a host whose photos are still uploading leaves Edit event without a reload", async ({ browser }) => {
+  const { host, path } = await hostEvent(browser, { name: "Uploading", photos: 1 });
+  await host.goto(path);
+  // The page sets this while photos upload, so the browser warns before leaving.
+  await host.evaluate(() => {
+    window.onbeforeunload = () => undefined;
+  });
+  await startEditing(host);
+  await host.getByRole("button", { name: "Edit name and date" }).click();
+  await host.getByLabel("Event name").fill("Renamed");
+  await host.getByRole("dialog", { name: "Name and date" }).getByRole("button", { name: "Save" }).click();
+  await expect(host.getByRole("heading", { level: 1 })).toHaveText("Renamed");
+  await doneButton(host).click();
+  await expect(toast(host)).toContainText("Reload the page once your photos are added");
+  await expect(editButton(host)).toBeVisible();
+  expect(await host.evaluate(() => window.onbeforeunload !== null)).toBe(true);
+  await expect(host.getByRole("heading", { level: 1 })).toHaveText("Renamed");
+});
+
+test("Edit event says so when it can't open, and opens on the next try", async ({ browser }) => {
+  const { host, path } = await hostEvent(browser, { name: "No signal", photos: 1 });
+  await host.goto(path);
+  await host.route("**/host/events/*/edit", (route) => route.abort());
+  await editButton(host).click();
+  await expect(toast(host)).toHaveText("Couldn’t open Edit event. Try again.");
+  await expect(doneButton(host)).toHaveCount(0);
+  await host.unroute("**/host/events/*/edit");
+  await startEditing(host);
+});
