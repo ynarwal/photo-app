@@ -70,7 +70,7 @@ test.describe("without JavaScript", () => {
     await page.goto(CREATE);
     await expect(page.getByLabel("Email")).toBeVisible();
     await expect(page.getByLabel("What’s it called?")).toBeHidden();
-    await expect(page.getByText("Type your email.")).toBeVisible();
+    await expect(page.getByText("See your name on the sign")).toBeHidden();
     await expect(page.locator(".sign b")).toHaveText("Your event");
   });
 });

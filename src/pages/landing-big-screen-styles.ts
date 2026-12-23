@@ -1,6 +1,6 @@
 export const BIG_SCREEN_CSS = `
 .landing .screen-show .stage { margin: 48px calc(-1 * var(--pad)) 0; background: var(--photo-ground); color: #e8e8e8; }
-.landing .screen-show .stage { position: relative; padding-top: 20px; overflow: hidden; }
+.landing .screen-show .stage { position: relative; padding-top: 20px; overflow: hidden; overflow: clip; }
 .landing .glow { position: absolute; inset: -20% -10% -10%; opacity: 0.5; filter: blur(60px) saturate(1.3); }
 .landing .glow img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .landing .glow .arriving { animation: slide-arrive var(--dur-develop) var(--ease); }

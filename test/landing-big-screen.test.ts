@@ -4,6 +4,7 @@ import { qrSvg } from "../src/core/html";
 import { SAMPLES, SAMPLE_KINDS, dealToScreen, parseSampleKind } from "../src/features/demo";
 import { openingShow, sendToScreen } from "../src/features/demo/client/_big-screen";
 import { landingPage } from "../src/pages/landing";
+import { BIG_SCREEN_CSS } from "../src/pages/landing-big-screen-styles";
 import { landingSample } from "../src/pages/landing-demo";
 
 const page = landingPage(false);
@@ -90,5 +91,10 @@ describe("the big screen before any script runs", () => {
   it("loads the demo's script only when the section comes near", () => {
     expect(section("screen-show")).toMatch(/data-nearby-script="\/assets\/big-screen\.[0-9a-f]{16}\.js"/);
     expect(page).not.toMatch(/<script[^>]*src="\/assets\/big-screen/);
+  });
+
+  it("clips the room in a way that focus can't scroll", () => {
+    const rules = [...BIG_SCREEN_CSS.matchAll(/\.stage \{([^}]*)\}/g)].map((match) => match[1] ?? "").join(";");
+    expect(rules.match(/overflow: [a-z]+/g)?.at(-1)).toBe("overflow: clip");
   });
 });

@@ -41,6 +41,16 @@ test("a tap on the phone puts that photo on the big screen with the guest's name
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
+test("the room stays put when the phone is scrolled to or focused", async ({ page }) => {
+  const { section, photo } = await openDemo(page);
+  await section.locator(".sender").evaluate((phone) => phone.scrollIntoView({ block: "center" }));
+  await photo(6).focus();
+  const stage = section.locator(".stage");
+  expect(await stage.evaluate((room) => room.scrollTop)).toBe(0);
+  const [room, phone] = [(await stage.boundingBox())!, (await section.locator(".sender").boundingBox())!];
+  expect(phone.y + phone.height).toBeCloseTo(room.y + room.height, 0);
+});
+
 test("the room cheers for a new photo, then settles", async ({ page }) => {
   const { section, photo } = await openDemo(page);
   const arms = section.locator(".crowd .arms").first();

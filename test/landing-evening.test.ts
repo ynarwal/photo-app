@@ -41,6 +41,7 @@ describe("the sky behind the reveal", () => {
   it("has the sun up by day and the moon up by night, never both high", () => {
     expect(skyAt(16 * HOUR).sun.y).toBeLessThan(50);
     expect(skyAt(16 * HOUR).moon.y).toBeGreaterThan(100);
+    expect(skyAt(19.25 * HOUR).moon.y).toBeGreaterThan(100);
     expect(skyAt(24 * HOUR).sun.y).toBeGreaterThan(100);
     expect(skyAt(24 * HOUR).moon.y).toBeLessThan(50);
     expect(skyAt(32 * HOUR).sun.y).toBeLessThan(60);
