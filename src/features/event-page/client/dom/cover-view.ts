@@ -14,7 +14,7 @@ export function setUpCoverView(): void {
   view.addEventListener("touchstart", (e) => {
     const [finger, ...others] = e.touches;
     startY = finger && others.length === 0 ? finger.clientY : null;
-  }, { passive: true, capture: true });
+  }, { passive: true });
   view.addEventListener("touchend", (e) => {
     const finger = e.changedTouches[0];
     if (startY !== null && finger && shouldCloseSheet(finger.clientY - startY, false)) view.close();
