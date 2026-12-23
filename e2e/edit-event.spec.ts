@@ -112,6 +112,7 @@ test("a switch just turned on is as green as one that was already on", async ({ 
   await expect(likes).toBeEnabled();
   await likes.click();
   await expect(likes).toBeChecked();
+  await expect(likes).toBeEnabled();
   await expect(likes).toBeFocused();
   const green = await more.getByRole("switch", { name: "Comments" }).evaluate((el) => getComputedStyle(el).backgroundColor);
   await expect(likes).toHaveCSS("background-color", green);
