@@ -44,25 +44,44 @@ jobs:
               [.[] | select(.context == "factory/review" and .creator.login == $bot)] | sort_by(.id) | last
               | .state // "missing"'
           }
+          running_checks() {
+            gh api "repos/${REPO}/commits/$1/check-runs?per_page=100" --jq '[.check_runs[] | select(.status != "completed")] | length'
+          }
           prs=$(gh pr list --repo "$REPO" --base main --state open --limit 100 \
             --json number,headRefOid,isDraft,isCrossRepository \
-            --jq '.[] | select(.isDraft == false and .isCrossRepository == false) | "\(.number)@\(.headRefOid)"')
+            --jq 'sort_by(.number) | .[] | select(.isDraft == false and .isCrossRepository == false) | "\(.number)@\(.headRefOid)"')
           if [ -z "$prs" ]; then echo "No open pull request into main."; exit 0; fi
           stuck=0
+          testing=""
+          waiting=""
           for pr in $prs; do
             number=${pr%@*}
             head=${pr#*@}
             results="test=$(latest_check test "$head") e2e=$(latest_check e2e "$head") guard=$(latest_check guard "$head") factory/review=$(latest_review "$head")"
-            if [ "$results" != "$ALL_PASSED" ]; then echo "#$number is not ready: $results"; continue; fi
             behind=$(gh api "repos/${REPO}/compare/main...${head}" --jq '.behind_by')
+            if [ "$results" != "$ALL_PASSED" ]; then
+              echo "#$number is not ready: $results"
+              if [ "$behind" != "0" ] || [[ "$results" =~ =(failure|error|cancelled|timed_out) ]]; then continue; fi
+              if [ "$(running_checks "$head")" != "0" ]; then testing="#$number"; fi
+              continue
+            fi
             if [ "$behind" != "0" ]; then
-              echo "#$number passed but is $behind commits behind main; updating it."
-              gh api -X PUT "repos/${REPO}/pulls/${number}/update-branch" -f expected_head_sha="$head" \
-                || echo "::warning::Could not update #$number; it may have a conflict with main."
+              echo "#$number passed but is $behind commits behind main."
+              waiting="$waiting $pr"
               continue
             fi
             echo "#$number passed all four checks on $head; merging."
-            gh pr merge "$number" --repo "$REPO" --squash --delete-branch --match-head-commit "$head" \
+            # A merge puts every other branch behind main, so the one still testing is no longer next.
+            gh pr merge "$number" --repo "$REPO" --squash --delete-branch --match-head-commit "$head" && testing="" \
               || { echo "::error::Could not merge #$number; trying the rest."; stuck=1; }
+          done
+          # One update at a time: each reruns every check, and the next merge makes the others out of date again.
+          if [ -n "$testing" ]; then echo "$testing is up to date and still testing; updating nothing."; exit "$stuck"; fi
+          for pr in $waiting; do
+            number=${pr%@*}
+            head=${pr#*@}
+            echo "Updating #$number."
+            if gh api -X PUT "repos/${REPO}/pulls/${number}/update-branch" -f expected_head_sha="$head"; then break; fi
+            echo "::warning::Could not update #$number; it may have a conflict with main. Trying the next."
           done
           exit "$stuck"
