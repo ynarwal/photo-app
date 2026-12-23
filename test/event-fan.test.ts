@@ -1,18 +1,30 @@
 import { expect, it } from "vitest";
-import { cardsShown, useOf } from "../src/features/demo/client/_event-fan";
+import { cardsShown, useOf, wordsAfterLeft } from "../src/features/demo/client/_event-fan";
 import { START_PACK } from "../src/features/plans";
 import { eventFan } from "../src/pages/event-fan";
+import { FAN_CSS } from "../src/pages/event-fan-styles";
 import { landingPage } from "../src/pages/landing";
 
 const cardsIn = (markup: string) => [...markup.matchAll(/<button type="button" class="event-card"([^>]*)>.*?<\/button>/g)].map(([card, attributes = ""]) => ({ card, isUsed: attributes.includes('aria-pressed="true"'), isDisabled: attributes.includes(" disabled"), isHidden: attributes.includes(" hidden") }));
 
-it("deals the pack the picker starts on, with one event used, before any script runs", () => {
+it("deals the whole pack the picker starts on, with no event used, before any script runs", () => {
   const cards = cardsIn(eventFan());
   expect(cards.filter(({ isHidden }) => !isHidden)).toHaveLength(START_PACK.events);
-  expect(cards.map(({ isUsed }) => isUsed)).toEqual([true, ...cards.slice(1).map(() => false)]);
+  expect(cards.map(({ isUsed }) => isUsed)).toEqual(cards.map(() => false));
   expect(cards.every(({ isDisabled }) => isDisabled)).toBe(true);
   for (const { card, isUsed } of cards) expect(card).toContain(`<small>${useOf(isUsed)}</small>`);
-  expect(eventFan()).toContain('<p class="left-count" role="status"><b>4</b> of 5 left to use</p>');
+  expect(eventFan()).toContain(`<p class="left-count" role="status"><b>5</b>${wordsAfterLeft(5, 0)}</p>`);
+});
+
+it("says a new pack is ready to use, and counts down once an event is used", () => {
+  expect([0, 1, 10].map((used) => `${50 - used}${wordsAfterLeft(50, used)}`)).toEqual(["50 events, ready to use", "49 of 50 left to use", "40 of 50 left to use"]);
+});
+
+it("keeps the events still to use in colour and fades the used ones", () => {
+  const pictureRules = FAN_CSS.split("\n").filter((rule) => /^\.event-card.* img \{/.test(rule));
+  expect(pictureRules).toHaveLength(2);
+  expect(pictureRules[0]).not.toMatch(/grayscale|opacity: 0/);
+  expect(pictureRules[1]).toBe('.event-card[aria-pressed="true"] img { filter: grayscale(1) contrast(0.7) brightness(1.15); opacity: 0.4; }');
 });
 
 it("shows a card for each event bought, up to ten, and fewer where they would be too narrow to tap", () => {

@@ -61,9 +61,9 @@ describe("packs on the organisers page", () => {
 describe("the company version on the organisers page", () => {
   it("asks people to email us, and names no price", async () => {
     const company = sectionOf(await pageFrom(), "company");
-    expect(company).toContain(`<a class="offer-act" href="mailto:${PRIVACY_CONTACT}?subject=Events%20under%20our%20company%E2%80%99s%20name">Ask us to set it up</a>`);
+    expect(company).toContain(`<a class="offer-act" href="mailto:${PRIVACY_CONTACT}?subject=White%20label%20for%20our%20company">Email us about white label</a>`);
     expect(wordsOf(company)).not.toMatch(/[$€£]\s?\d|free/i);
-    expect(wordsOf(company)).toContain("each event is paid for like any other");
+    expect(wordsOf(company)).toContain("We set it up for you. Events cost the same.");
   });
 
   it("tries on made-up companies only, each with a rule that shows its name and address without a script", async () => {

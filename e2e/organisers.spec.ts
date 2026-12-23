@@ -8,11 +8,11 @@ test("the pack picker changes the fan, and the choice is kept when a visitor goe
   const packs = page.locator("section.packs");
   const left = packs.locator(".left-count");
   await packs.getByRole("button", { name: "10% off from 3" }).click();
-  await expect(left).toHaveText("2 of 3 left to use");
+  await expect(left).toHaveText("3 events, ready to use");
   await expect(packs.locator(".event-card:visible")).toHaveCount(3);
   await expect(packs.getByText("$47.22", { exact: true })).toBeVisible();
   await packs.getByRole("button", { name: "30% off from 20" }).click();
-  await expect(left).toHaveText("19 of 20 left to use");
+  await expect(left).toHaveText("20 events, ready to use");
   await packs.getByRole("radio", { name: "Up to 250 guests" }).check();
   await packs.getByRole("button", { name: "Buy 20 events" }).click();
   await expect(page).toHaveURL(/\/login\?next=/);
@@ -34,7 +34,7 @@ test("trying a look changes the company's name, address, colour and button", asy
   await expect(phone).not.toContainText("Harbour Hall", { useInnerText: true });
   await expect(header).not.toHaveCSS("background-color", before);
   await expect(phone.locator(".add")).toHaveCSS("border-radius", "22px");
-  await expect(company.getByRole("link", { name: "Ask us to set it up" })).toHaveAttribute("href", /^mailto:[^?]+\?subject=/);
+  await expect(company.getByRole("link", { name: "Email us about white label" })).toHaveAttribute("href", /^mailto:[^?]+\?subject=/);
 });
 
 test("the page fits every screen width", async ({ page }) => {

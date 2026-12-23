@@ -104,7 +104,8 @@ function openPhoto(print: Print): void {
 }
 
 export function closePhoto(): void {
-  opened?.element.classList.remove("open");
+  if (!opened) return;
+  opened.element.classList.remove("open");
   opened = null;
   keepMoving();
 }
