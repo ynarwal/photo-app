@@ -31,6 +31,9 @@ test("swiping through photos with the comments closed makes no comments request"
     { name: "c.png", mimeType: "image/png", buffer: distinct(PNG) },
   ]);
   await expect(page.locator("button.open")).toHaveCount(3);
+  // Uploads finish in any order, so take the third photo from the server's order, not the picked one.
+  await page.reload();
+  await expect(page.locator("button.open")).toHaveCount(3);
   await page.evaluate(async () => {
     const id = (document.querySelectorAll("button.open")[2] as HTMLElement).dataset.id;
     await fetch(`${location.pathname}/photos/${id}/comments`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ body: "Hello" }) });
