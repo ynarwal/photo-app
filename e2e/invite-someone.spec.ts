@@ -35,7 +35,7 @@ test("a guest copies the event link from the menu and sees a short confirmation"
   await page.getByRole("button", { name: "Invite someone" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Link copied" })).toBeVisible();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(link);
-  await expect(page.locator("#toast")).toBeHidden({ timeout: 4000 });
+  await expect(page.locator("#toast")).toBeHidden({ timeout: 12_000 });
 });
 
 test("a guest of an invite-only event has no Invite someone option", async ({ browser }) => {

@@ -56,7 +56,7 @@ export function setUpAlbumPick({ host, photoUrl, current }: AlbumPickHost): void
     );
     if (!res?.ok) {
       refocusAfterBusy(button);
-      host.showToast("Couldn’t change the album.");
+      host.showError("Couldn’t change the album.");
       return;
     }
     figure.dataset.album = album === null ? "" : String(album);

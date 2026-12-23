@@ -4,7 +4,11 @@ import { onTapOutside } from "../../../../client/dom/tap-outside";
 import { mapFewAtATime } from "../_few-at-a-time";
 import { fetchOriginal } from "./fetch-original";
 import { countedMedia } from "../../../../core/clip-words";
-import { showToast } from "../../../../client/dom/toast";
+import { hideToast, showError, showToast } from "../../../../client/dom/toast";
+
+const CANT_DELETE = "Couldn’t delete the photos. Try again.";
+const CANT_DELETE_SOME = "Some photos couldn’t be deleted.";
+const CANT_SHARE = "Couldn’t share the photos. Try again.";
 
 type SelectModeHost = {
   grid: HTMLElement;
@@ -117,9 +121,11 @@ export function setUpSelectMode({ grid, TOKEN, IS_HOST, SELECTION_MAX, unloaded,
       body: JSON.stringify({ ids }),
     }).catch(() => null));
     if (!res || !res.ok) {
-      showToast("Couldn’t delete the photos. Try again.");
+      showError(CANT_DELETE);
       return;
     }
+    hideToast(CANT_DELETE);
+    hideToast(CANT_DELETE_SOME);
     const { deleted } = (await res.json()) as { deleted: string[] };
     const removed: HTMLElement[] = [];
     for (const f of selectedFigures()) {
@@ -130,7 +136,7 @@ export function setUpSelectMode({ grid, TOKEN, IS_HOST, SELECTION_MAX, unloaded,
     bulkDeleteSheet.close();
     setSelecting(false);
     photosDeleted(removed, deleted.length);
-    if (deleted.length < ids.length) showToast("Some photos couldn’t be deleted.");
+    if (deleted.length < ids.length) showError(CANT_DELETE_SOME);
   });
   shareButton.addEventListener("click", async () => {
     if (shareButton.disabled) return;
@@ -154,9 +160,10 @@ export function setUpSelectMode({ grid, TOKEN, IS_HOST, SELECTION_MAX, unloaded,
         return new File([blob], saveName ?? id.slice(0, 8) + "." + (blob.type.split("/")[1] || "jpg"), { type: blob.type });
       });
       await navigator.share({ files });
+      hideToast(CANT_SHARE);
     } catch (error) {
       if (error instanceof Error && error.name === "AbortError") return;
-      showToast("Couldn’t share the photos. Try again.");
+      showError(CANT_SHARE);
     } finally {
       shareButton.textContent = "Share";
       shareButton.disabled = false;

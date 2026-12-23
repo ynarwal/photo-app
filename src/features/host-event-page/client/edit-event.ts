@@ -1,10 +1,10 @@
 import { refocusAfterBusy, whileBusy } from "../../../client/dom/busy";
 import { byId, closest, find } from "../../../client/dom/find";
 import { fromServer } from "../../../client/dom/server-html";
-import { showToast } from "../../../client/dom/toast";
+import { hideToast, showError as showErrorToast, showToast } from "../../../client/dom/toast";
 import { readStored, writeStored } from "../../../client/_stored";
 import { hasReachedServer, type Field } from "./_drafts";
-import { afterDone, afterSave, isSeenAtOnce, leavesEvent, staysOpen } from "./_edit-event";
+import { afterDone, afterSave, failuresLast, isSeenAtOnce, leavesEvent, staysOpen } from "./_edit-event";
 import { actionFrom } from "./_host-page";
 import { saveQueue } from "./_save-queue";
 import { setUpCoverPicker } from "./dom/cover-picker";
@@ -22,6 +22,7 @@ const STEP_BACK_WAIT_MS = 1000;
 const SAVE_TIMEOUT_MS = 30_000;
 const PAGE_TIMEOUT_MS = 10_000;
 const LIST = "edit-more-sheet";
+const CANT_OPEN = "Couldn’t open Edit event. Try again.";
 const SAVED_KEY = `event-edited-${openButton.dataset.token}`;
 
 let container: HTMLElement | null = null;
@@ -82,7 +83,8 @@ function showParts(served: ParentNode, justSaved = new Set<string>()): void {
 
 async function edit(): Promise<void> {
   const html = await fetchText(EDIT_PARTS);
-  if (html === null) return showToast("Couldn’t open Edit event. Try again.");
+  if (html === null) return showErrorToast(CANT_OPEN);
+  hideToast(CANT_OPEN);
   const served = fromServer(html);
   const scripts = [...served.querySelectorAll("script")].map((script) => script.getAttribute("src") ?? "");
   scrollBefore = scrollY;
@@ -91,7 +93,7 @@ async function edit(): Promise<void> {
   showParts(served);
   byId("edit-done").focus();
   // Imported by address, so one the page already runs doesn't run twice.
-  await Promise.all(scripts.map((src) => import(src))).catch(() => showToast("Some settings didn’t load. Reload the page and try again."));
+  await Promise.all(scripts.map((src) => import(src))).catch(() => showErrorToast("Some settings didn’t load. Reload the page and try again."));
 }
 
 function isUploading(): boolean {
@@ -169,7 +171,7 @@ function onFailed({ form, submitter, action, sheet, control }: Save, message: st
   const next = afterSave({ isSaved: false, isSheetOpen: sheet.open, isInList: sheet.id === LIST, staysOpen: staysOpen(action), hasDrafts: true });
   const shown = form.isConnected ? form : formLike(form, sheet);
   if (next === "say-in-sheet" && shown) showError(shown, message);
-  else showToast(message);
+  else showErrorToast(message);
   if (sheet.open) focusAgain(sheet, control, submitter?.isConnected ? submitter : null);
 }
 
@@ -182,7 +184,7 @@ function showResults(fresh: ParentNode | null): void {
   const saved = results.filter(({ message }) => message === null);
   if (saved.length > 0) hasSaved = true;
   if (parts) showParts(parts, new Set(saved.map(({ save }) => save.sheet.id)));
-  for (const { save, message } of results) {
+  for (const { save, message } of failuresLast(results)) {
     if (message === null) onSaved(save);
     else onFailed(save, message);
   }
@@ -205,7 +207,7 @@ function onBroken(error: unknown): void {
   finished = [];
   failedSaves += 1;
   reportError(error);
-  showToast("Couldn’t show the change. Reload the page.");
+  showErrorToast("Couldn’t show the change. Reload the page.");
 }
 
 function onSubmit(e: SubmitEvent): void {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { hasReachedServer, isDraft, type Field } from "../src/features/host-event-page/client/_drafts";
-import { afterDone, afterSave, spotOnPage } from "../src/features/host-event-page/client/_edit-event";
+import { afterDone, afterSave, failuresLast, spotOnPage } from "../src/features/host-event-page/client/_edit-event";
 import { saveQueue } from "../src/features/host-event-page/client/_save-queue";
 
 const field = (name: string, value: string, saved: string, kind = "text", form = "/host/events/7/welcome"): Field => ({ form, name, kind, value, saved });
@@ -89,6 +89,11 @@ it("Done keeps the host in Edit event when a save failed or a sheet was opened m
   expect(afterDone({ ...done, hasOpenSheet: true })).toBe("stay");
   expect(afterDone({ ...done, isUploading: true })).toBe("close");
   expect(afterDone({ ...done, hasSaved: false })).toBe("close");
+});
+
+it("tells of failures after successes, so the message left on screen is a failure", () => {
+  const results = [{ id: 1, message: "Couldn’t save." }, { id: 2, message: null }, { id: 3, message: "You’re signed out." }, { id: 4, message: null }];
+  expect(failuresLast(results).map(({ id }) => id)).toEqual([2, 4, 1, 3]);
 });
 
 it("a pencil whose part isn't on the page becomes a row above the photos", () => {

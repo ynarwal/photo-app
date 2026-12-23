@@ -124,7 +124,7 @@ dialog.sheet button.sheet-close { display: flex; align-items: center; justify-co
 dialog.sheet button.text { width: auto; min-width: 44px; margin: 0; padding: 0 var(--space-sm); background: transparent; border-color: transparent; color: var(--fg); }
 dialog.sheet .error, dialog.sheet .failed-msg { margin: var(--space-sm) 0 0; color: var(--danger-text); }
 dialog.sheet input:not([type="checkbox"]) { height: 52px; padding: 0 var(--space-md); border-radius: var(--radius-control); background: var(--raised); color: var(--fg); border: 1px solid var(--hairline-strong); }
-dialog.sheet input:focus { border-color: var(--accent); background: var(--raised); }
+dialog.sheet input:where(:not([type="checkbox"], [type="radio"])):focus { border-color: var(--accent); background: var(--raised); }
 dialog.sheet button { width: 100%; min-height: 52px; margin: var(--space-sm) 0 0; border-radius: var(--radius-button); font-size: 17px; background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
 dialog.sheet button:not(.sheet-close, .text, .secondary, .danger):active { background: color-mix(in srgb, var(--accent) 88%, var(--bg)); border-color: color-mix(in srgb, var(--accent) 88%, var(--bg)) }
 dialog.sheet button.secondary { background: var(--raised); color: var(--fg); border-color: var(--hairline); }
@@ -136,7 +136,7 @@ figure.arrived img.loaded { animation: develop var(--dur-develop) var(--ease); }
 @media (prefers-reduced-motion: reduce) { dialog.sheet { animation: none; } figure.arrived img.loaded { animation: arrive 200ms ease-out; } }
 #add { width: 56px; height: 56px; min-height: 56px; padding: 0; margin: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5); }
 #add svg { width: 28px; height: 28px; }
-body.event { max-width: none; padding: 0 0 calc(120px + env(safe-area-inset-bottom)); }
+body.event { max-width: none; padding: 0 0 calc(136px + env(safe-area-inset-bottom)); }
 body.event a { color: var(--fg); }
 .phone #top, body.event #top { --pad: max(var(--space-md), calc((100% - var(--photos)) / 2)); display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin: 0; padding: calc(6px + env(safe-area-inset-top)) var(--pad) 10px; background: none; color: var(--fg); border-top: 4px solid var(--wrapper-cobalt); border-bottom: 1px solid transparent; -webkit-backdrop-filter: none; backdrop-filter: none; }
 /* The blur sits on a layer behind, because a blurred header would trap the fixed bottom-bar buttons inside it. */
@@ -190,7 +190,15 @@ fieldset.mode input[type="radio"]:disabled, dialog.sheet input[type="radio"]:dis
 .phone #add, body.event #add { grid-column: 2; grid-row: 1; width: 72px; height: 72px; min-height: 72px; border: 0; background: var(--gold); color: var(--on-gold); box-shadow: var(--shadow-add); transition: transform 0.1s, filter 0.1s; }
 body.event #add:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
 .phone #add svg, body.event #add svg { width: 28px; height: 28px; stroke-width: 2; }
-#toast { position: fixed; z-index: 5; inset: auto auto calc(112px + env(safe-area-inset-bottom)) 50%; transform: translateX(-50%); max-width: calc(100vw - 32px); width: max-content; margin: 0; border: 0; overflow: visible; min-height: 44px; padding: 12px 18px; border-radius: var(--radius-pill); background: var(--toast-material); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); color: var(--fg); font-size: 14px; font-weight: 600; line-height: 20px; text-align: center; box-shadow: var(--shadow-2); animation: toast-in var(--dur-slow) var(--ease); }
+#toast { position: fixed; z-index: 5; inset: auto auto calc(112px + env(safe-area-inset-bottom)) 50%; transform: translateX(-50%); max-width: calc(100vw - 32px); width: max-content; margin: 0; border: 0; overflow: visible; min-height: 44px; padding: 0 0 0 18px; border-radius: var(--radius-pill); background: var(--toast-material); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); color: var(--fg); font-size: 14px; font-weight: 600; line-height: 20px; text-align: left; box-shadow: var(--shadow-2); animation: toast-in var(--dur-slow) var(--ease); }
+#toast:popover-open { display: flex; align-items: center; }
+#toast:has(#toast-message:empty) { opacity: 0; animation: none; }
+#toast-message { margin: 0; padding: 12px 0; color: inherit; font: inherit; }
+#toast #toast-dismiss { flex: none; display: grid; place-items: center; width: 44px; min-width: 44px; height: 44px; min-height: 44px; margin: 0; padding: 0; border: 0; border-radius: var(--radius-pill); background: transparent; box-shadow: none; color: inherit; }
+#toast #toast-dismiss:active { background: color-mix(in srgb, var(--fg) 10%, transparent); }
+#toast #toast-dismiss:focus-visible { outline: 2px solid var(--fg); outline-offset: -4px; }
+#toast-dismiss svg { width: 20px; height: 20px; }
+:is(dialog.sheet, #delete-sheet) > #toast { top: calc(var(--space-sm) + env(safe-area-inset-top)); bottom: auto; }
 @keyframes toast-in { from { opacity: 0; translate: 0 12px; } }
 @keyframes toast-fade { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { #toast { animation: toast-fade var(--dur-slow) ease-out; } }
@@ -237,7 +245,9 @@ body.host.auth .appbar h1 { margin: 0 0 var(--space-sm); font: 300 40px/1.04 var
 @media (max-width: 599px) { body.host.auth .appbar h1 { font-size: 34px; } }
 body.host.auth > main > p { margin: 0; color: var(--muted); font: 400 17px/1.5 var(--font); letter-spacing: normal; text-wrap: pretty; }
 body.host.auth > main > :is(p, form) + p { margin-top: var(--space-lg); font: 400 15px/1.5 var(--font); }
+body.host.auth > main > p.sent-to { margin-top: var(--space-md); padding: 12px var(--space-md); border-radius: var(--radius-control); background: var(--surface-2); color: var(--fg); font: 500 15px/1.5 var(--mono); overflow-wrap: anywhere; }
 body.host.auth > main > form { margin: var(--space-xl) 0 0; }
+body.host.auth > main > form + form { margin-top: var(--space-sm); }
 body.host.auth > main > form label { margin: 0; }
 body.host.auth > main > form button[type="submit"] { width: 100%; min-height: 52px; margin: var(--space-md) 0 0; border-radius: var(--radius-button); font: 600 17px/1 var(--font); }
 body.host.auth > main a { color: var(--fg); text-decoration: underline; text-decoration-color: var(--hairline-strong); text-decoration-thickness: 1px; text-underline-offset: 3px; }
@@ -257,6 +267,9 @@ dialog.sheet::before, #delete-sheet::before { content: ""; position: absolute; t
   dialog.sheet button.sheet-x, #delete-sheet button.sheet-x { display: flex; align-items: center; justify-content: center; position: absolute; top: var(--space-sm); right: var(--space-sm); width: 44px; min-width: 44px; min-height: 44px; margin: 0; padding: 0; border-radius: var(--radius-pill); background: transparent; border-color: transparent; color: var(--fg); }
   #delete-sheet button.sheet-x { color: var(--print-white); }
 }
+:is(dialog.sheet, #delete-sheet):has(> #toast:popover-open) { max-height: calc(var(--visible-height, 100dvh) - 80px - env(safe-area-inset-top)); }
+@media (min-width: 600px) { :is(dialog.sheet, #delete-sheet):has(> #toast:popover-open) { max-height: calc(100vh - 160px); } }
+@media (min-width: 600px) and (max-height: 480px) { :is(dialog.sheet, #delete-sheet):has(> #toast:popover-open) { top: 80px; bottom: var(--space-sm); max-height: calc(100vh - 88px); } }
 @media (min-width: 600px) and (prefers-reduced-motion: reduce) { dialog.sheet, #delete-sheet { animation: sheet-fade var(--dur-base) ease-out; } }
 @media (forced-colors: active) {
   .phone #add, body.event #add { background: ButtonFace; color: ButtonText; border: 4px solid ButtonText; forced-color-adjust: none; }

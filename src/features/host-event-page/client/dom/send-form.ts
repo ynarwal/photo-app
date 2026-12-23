@@ -1,5 +1,6 @@
 import { NO_SIGNAL, readSaveAnswer } from "../_save-answer";
 import { markNotSaved, markSent } from "./drafts";
+import { showFormState } from "./setting-forms";
 
 export type SentForm = { isSaved: true; page: Document } | { isSaved: false; hasAnswer: boolean; message: string };
 export type HeldForm = { send(): Promise<SentForm>; release(isSaved: boolean): void };
@@ -54,6 +55,7 @@ export function holdForm(form: HTMLFormElement, submitter: HTMLButtonElement | n
     markNotSaved(form);
     const savesOnChoice = form.querySelector('input[type="radio"]') !== null && submitter === null;
     if (savesOnChoice) form.reset();
+    showFormState(form);
   }
 
   return { send: () => post(action, body, giveUp), release };

@@ -8,6 +8,7 @@ type PhotoLinkHost = {
   openViewer(tile: HTMLElement): void;
 };
 
+const OPENING = "Opening the photo…";
 const OPENING_TOAST_MS = 60_000;
 
 export function setUpPhotoLink({ host, grid, viewer, current, openViewer }: PhotoLinkHost): void {
@@ -16,7 +17,8 @@ export function setUpPhotoLink({ host, grid, viewer, current, openViewer }: Phot
     if (id === undefined) return;
     const link = photoLink(`${location.origin}/e/${host.token}`, id);
     const isCopied = await navigator.clipboard.writeText(link).then(() => true, () => false);
-    host.showToast(isCopied ? "Link copied" : "Couldn’t copy the link.");
+    if (isCopied) host.showToast("Link copied");
+    else host.showError("Couldn’t copy the link.");
   });
 
   const tileOf = (id: string) => [...grid.querySelectorAll<HTMLElement>("button.open")].find((b) => b.dataset.id === id);
@@ -38,9 +40,9 @@ export function setUpPhotoLink({ host, grid, viewer, current, openViewer }: Phot
     if (id === null) return;
     history.replaceState(history.state, "", location.pathname + location.search);
     const isLookupNeeded = !tileOf(id) && host.unloaded() > 0;
-    if (isLookupNeeded) host.showToast("Opening the photo…", OPENING_TOAST_MS);
+    if (isLookupNeeded) host.showToast(OPENING, OPENING_TOAST_MS);
     const tile = await loadUntilFound(id).finally(() => {
-      if (isLookupNeeded) host.hideToast();
+      if (isLookupNeeded) host.hideToast(OPENING);
     });
     if (tile && !viewer.open) openViewer(tile);
   }

@@ -27,13 +27,11 @@ import { setUpPhotoPicker } from "./dom/photo-picker";
 import { watchForReveal } from "./dom/reveal-fill";
 import { setUpScrollRestore } from "./dom/scroll-restore";
 import { setUpSelectMode } from "./dom/select-mode";
-import { showShutterHint } from "./dom/shutter-hint";
 import { watchThumbnails } from "./dom/thumbnails";
 import { fetchTiles, labelTiles, setLikeLabel } from "./dom/tiles";
-import { linkedPhotoId } from "./_photo-link";
 import { renderDayHeadings } from "./dom/day-headings";
 import { openZipsOutsideApp } from "./dom/home-screen-zip";
-import { hideToast, showToast } from "../../../client/dom/toast";
+import { hideToast, showError as showErrorToast, showToast } from "../../../client/dom/toast";
 import { readStored, writeStored } from "../../../client/_stored";
 
 type PageConfig = {
@@ -45,7 +43,6 @@ type PageConfig = {
   by: string;
   mine: boolean;
   welcomeNote: string;
-  canHintShutter: boolean;
   pageSize: number;
   selectionMax: number;
   nameMax: number;
@@ -102,15 +99,6 @@ if (welcomeCard) {
     writeStored(() => localStorage, key, config.welcomeNote);
     welcomeCard.hidden = true;
   });
-}
-
-const shutterHintKey = "shutter-hint-seen-" + TOKEN;
-const hasPhotosOnPage = document.querySelector("#grid figure") !== null;
-const isOpeningPhoto = linkedPhotoId(location.hash) !== null;
-const isHintDue = config.canHintShutter && hasPhotosOnPage && !isOpeningPhoto && !readStored(() => localStorage, shutterHintKey);
-if (isHintDue) {
-  writeStored(() => localStorage, shutterHintKey, "1");
-  showShutterHint(byId("add"));
 }
 
 const nameFormTemplate = document.createElement("template");
@@ -204,6 +192,7 @@ function askForTab(url: URL, tab: string): void {
 let viewRequest = 0;
 let viewAbort: AbortController | null = null;
 let loadingTab: string | null = null;
+let viewError = "";
 const VIEW_KEY = "view-" + TOKEN;
 // Resolves true once the grid shows the new view.
 async function setView(changes: Record<string, string>, album = "", isRemembered = true): Promise<boolean> {
@@ -236,9 +225,11 @@ async function setView(changes: Record<string, string>, album = "", isRemembered
     }
     showAlbum(activeAlbum);
     checkViewInputs(SORT, BY);
-    showToast(failure.message);
+    showErrorToast(failure.message);
+    viewError = failure.message;
     return false;
   }
+  hideToast(viewError);
   const view = fromServer(answer.html);
   rememberGrid();
   gridAlbum = album;
@@ -610,7 +601,6 @@ document.addEventListener("visibilitychange", onVisibilityChange);
 
 watchForReveal({ grid, gridFigures, setView, counter });
 
-const LINK_COPIED_MS = 2000;
 document.getElementById("invite-someone")?.addEventListener("click", async (e) => {
   const { link, name } = (e.currentTarget as HTMLElement).dataset;
   if (!link || name === undefined) return;
@@ -621,7 +611,7 @@ document.getElementById("invite-someone")?.addEventListener("click", async (e) =
   const isCopied = await navigator.clipboard.writeText(link).then(() => true, () => false);
   if (!isCopied) return;
   meSheet.close();
-  showToast("Link copied", LINK_COPIED_MS);
+  showToast("Link copied");
 });
 
 const syncSelection = setUpSelectMode({
@@ -648,6 +638,7 @@ window.viewerHost = {
   guest: () => GUEST,
   askName,
   showToast,
+  showError: showErrorToast,
   hideToast,
   unloaded: () => unloaded,
   activeAlbum: () => activeAlbum,

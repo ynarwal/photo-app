@@ -157,7 +157,7 @@ it("serves each feature's rules in the same stylesheet, after the shared rules",
   expect(featureCss).toContain("body.event #me-count {");
   expect(featureCss).toContain("#album-pick-list button {");
   expect(featureCss).toContain(".day-divider[hidden] {");
-  expect(featureCss).toContain("#shutter-hint.shown {");
+  expect(featureCss).toContain(".add-label {");
   expect(featureCss).toContain("#stage #placeholder.sized {");
   expect(featureCss).toContain("dialog.sheet.springing {");
   expect(featureCss).toContain("body.event #add:active {");

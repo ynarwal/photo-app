@@ -1,8 +1,9 @@
 import { find } from "../../../../client/dom/find";
-import { showToast } from "../../../../client/dom/toast";
+import { hideToast, showError } from "../../../../client/dom/toast";
 import { readCoverPage } from "../_cover-page";
 
 const NEAR_END_PX = 200;
+const CANT_LOAD = "Couldn’t load the photos. Close this and try again.";
 
 export function setUpCoverPicker(sheet: HTMLDialogElement, { currentCover, choose }: { currentCover(): string; choose(id: string): void }): () => Promise<void> {
   const grid = () => find(sheet, "#cover-grid");
@@ -34,7 +35,8 @@ export function setUpCoverPicker(sheet: HTMLDialogElement, { currentCover, choos
     const res = await fetch(`/host/events/${sheet.dataset.eventId}/cover-photos?offset=${loaded}`).catch(() => null);
     const page = res?.ok ? readCoverPage(await res.json().catch(() => null)) : null;
     isLoading = false;
-    if (!page) return showToast("Couldn’t load the photos. Close this and try again.");
+    if (!page) return showError(CANT_LOAD);
+    hideToast(CANT_LOAD);
     hasMore = page.more;
     grid().append(...page.ids.map(tileFor));
     if (hasMore && grid().scrollHeight <= grid().clientHeight) await loadCovers();

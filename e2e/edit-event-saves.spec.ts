@@ -104,6 +104,22 @@ test("a save that never gets an answer gives up, and the next one still goes thr
   await expect(host.getByRole("heading", { level: 1 })).toHaveText("Never answered");
 });
 
+test("when one save fails and the next one works, the failure is what stays on screen", async ({ browser }) => {
+  const { host, path } = await hostEvent(browser, { name: "One of two", photos: 1 });
+  await host.goto(path);
+  await startEditing(host);
+  const more = await openMore(host);
+  const held = await holdSaves(host, "**/just-me**");
+  await more.getByRole("switch", { name: "Just me" }).click();
+  await expect.poll(() => held.length).toBe(1);
+  await more.getByRole("switch", { name: "Likes" }).click();
+  await held[0]!.abort();
+  await expect(more.getByRole("switch", { name: "Likes" })).not.toBeChecked();
+  await expect(more.getByRole("switch", { name: "Likes" })).toBeEnabled();
+  await expect(more.getByRole("switch", { name: "Just me" })).not.toBeChecked();
+  await expect(toast(host)).toHaveText(NO_SIGNAL);
+});
+
 test("a switch whose answer got lost shows what the server saved", async ({ browser }) => {
   const { host, path } = await hostEvent(browser, { name: "Lost answer", photos: 1 });
   await host.goto(path);
@@ -202,6 +218,49 @@ test("a password that was never saved doesn't leave its switch on", async ({ bro
   await more.getByRole("button", { name: /^Who can join/ }).click();
   await expect(protect).not.toBeChecked();
   await expect(sheet.getByLabel("Password", { exact: true })).toBeHidden();
+});
+
+test("turning password protection off hides the password box and saves", async ({ browser }) => {
+  const { host, path } = await hostEvent(browser, { name: "Password off", photos: 1 });
+  await host.goto(path);
+  await startEditing(host);
+  const more = await openMore(host);
+  const whoCanJoin = more.getByRole("button", { name: /^Who can join/ });
+  await whoCanJoin.click();
+  const sheet = host.getByRole("dialog", { name: "Who can join" });
+  const protect = sheet.getByRole("switch", { name: "Password protect this event" });
+  const box = sheet.locator('input[name="password"]');
+
+  await protect.click();
+  await expect(box).toBeVisible();
+  await protect.click();
+  await expect(box).toBeHidden();
+  await expect(toast(host)).toHaveText("Saved");
+  await expect(protect).not.toBeChecked();
+
+  await protect.click();
+  await box.fill("hunter22");
+  await sheet.getByRole("button", { name: "Save password" }).click();
+  await expect(sheet.getByRole("button", { name: "Change password" })).toBeVisible();
+
+  await host.route("**/password**", (route) => route.abort());
+  await protect.click();
+  await expect(sheet.getByRole("alert")).toHaveText(NO_SIGNAL);
+  await expect(protect).toBeChecked();
+  await expect(box).toBeVisible();
+
+  await host.unroute("**/password**");
+  const saved = host.waitForResponse("**/password**");
+  await protect.click();
+  await saved;
+  await expect(sheet.getByRole("alert")).toHaveCount(0);
+  await expect(box).toBeHidden();
+  await host.reload();
+  await startEditing(host);
+  await openMore(host);
+  await whoCanJoin.click();
+  await expect(protect).not.toBeChecked();
+  await expect(box).toBeHidden();
 });
 
 test("a note and a challenge added on another phone can be edited on a page that was already open", async ({ browser }) => {

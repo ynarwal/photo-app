@@ -89,7 +89,8 @@ describe("login", () => {
     const { response } = await requestLink("styled@example.com");
     const page = await textWithCss(response);
     expect(page).toContain("<style>");
-    expect(page).toContain('<a href="/login">Use a different email</a>');
+    expect(page).toContain('<form method="post" action="/login"><input type="hidden" name="email" value="styled@example.com">');
+    expect(page).toContain(">Use a different email</button>");
   });
 
   it("stores only a hash of the token", async () => {

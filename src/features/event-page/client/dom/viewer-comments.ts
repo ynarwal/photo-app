@@ -16,6 +16,9 @@ type CommentsHost = {
 const SWIPE_DISTANCE = 50;
 const COMMENT_COUNT_WARNING = 50;
 const SPRING_MS = 200;
+const CANT_LOAD = "Couldn’t load the comments.";
+const CANT_POST = "Couldn’t post the comment.";
+const CANT_DELETE = "Couldn’t delete the comment.";
 
 function figureOf(button: HTMLElement): HTMLElement {
   return closest(button, "figure");
@@ -58,7 +61,7 @@ export function setUpComments({ host, photoUrl, current, viewer, wide }: Comment
 
   let hasSaidLoadFailed = false;
   function sayLoadFailed(isAskedFor: boolean) {
-    if (saysLoadFailed({ isAskedFor, hasSaidSo: hasSaidLoadFailed })) host.showToast("Couldn’t load the comments.");
+    if (saysLoadFailed({ isAskedFor, hasSaidSo: hasSaidLoadFailed })) host.showError(CANT_LOAD);
     hasSaidLoadFailed = true;
   }
 
@@ -72,6 +75,7 @@ export function setUpComments({ host, photoUrl, current, viewer, wide }: Comment
         return;
       }
       hasSaidLoadFailed = false;
+      host.hideToast(CANT_LOAD);
       if (!commentCache.has(id)) commentCache.set(id, withPosted(loaded, postedBeforeLoad.get(id) ?? []));
     }
     if (current()!.dataset.id !== id) return;
@@ -109,9 +113,10 @@ export function setUpComments({ host, photoUrl, current, viewer, wide }: Comment
         const res = await whileBusy(del, () => fetch(`${commentsUrl(photoId)}/${c.id}/delete`, { method: "POST" }).catch(() => null));
         if (!res?.ok) {
           refocusAfterBusy(del);
-          host.showToast("Couldn’t delete the comment.");
+          host.showError(CANT_DELETE);
           return;
         }
+        host.hideToast(CANT_DELETE);
         row.remove();
         postedBeforeLoad.set(photoId, withoutComment(postedBeforeLoad.get(photoId) ?? [], c.id));
         const loaded = commentCache.get(photoId);
@@ -184,18 +189,15 @@ export function setUpComments({ host, photoUrl, current, viewer, wide }: Comment
   });
   window.addEventListener("pointerup", endCommentsDrag);
   window.addEventListener("pointercancel", endCommentsDrag);
-  commentsPanel.addEventListener("keydown", (e) => {
-    if (e.key !== "Tab" || wide.matches) return;
-    const stops = [...commentsPanel.querySelectorAll<HTMLElement>("input, button")].filter((el) => !(el as HTMLButtonElement).disabled);
-    const first = stops[0]!;
-    const last = stops[stops.length - 1]!;
-    if (e.shiftKey && document.activeElement === first) {
-      e.preventDefault();
-      last.focus();
-    } else if (!e.shiftKey && document.activeElement === last) {
-      e.preventDefault();
-      first.focus();
-    }
+  // A message sits outside the panel, so its close button is the last stop while one shows.
+  viewer.addEventListener("keydown", (e) => {
+    if (e.key !== "Tab" || wide.matches || !commentsPanel.classList.contains("open")) return;
+    const stops = [...commentsPanel.querySelectorAll<HTMLElement>("input, button"), byId("toast-dismiss")].filter((el) => !(el as HTMLButtonElement).disabled && el.offsetParent !== null);
+    const at = stops.findIndex((el) => el === document.activeElement);
+    if (at === -1) return;
+    e.preventDefault();
+    const step = e.shiftKey ? -1 : 1;
+    stops[(at + step + stops.length) % stops.length]!.focus();
   });
   wide.addEventListener("change", () => {
     if (!wide.matches) return;
@@ -237,9 +239,10 @@ export function setUpComments({ host, photoUrl, current, viewer, wide }: Comment
       button.textContent = idleLabel;
     }
     if (!res || !res.ok) {
-      host.showToast("Couldn’t post the comment.");
+      host.showError(CANT_POST);
       return;
     }
+    host.hideToast(CANT_POST);
     commentInput.value = "";
     updateCommentCount();
     const posted = (await res.json()) as Comment;

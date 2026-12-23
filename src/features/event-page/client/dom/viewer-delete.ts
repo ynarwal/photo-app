@@ -73,11 +73,13 @@ export function setUpDelete({ host, photoUrl, current, onDeleted, onGone }: Dele
       onGone(tile);
       return;
     }
+    const failure = `Couldn’t delete the ${kindOf(tile)}.`;
     if (answer !== 204) {
       refocusAfterBusy(button);
-      host.showToast(`Couldn’t delete the ${kindOf(tile)}.`);
+      host.showError(failure);
       return;
     }
+    host.hideToast(failure);
     sheet.close();
     onDeleted(tile);
   });

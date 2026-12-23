@@ -14,6 +14,7 @@ export function setUpCover({ host, photoUrl, current }: CoverHost): void {
     if (id === undefined) return;
     const res = await whileBusy(button, () => fetch(`${photoUrl(id)}/cover`, { method: "POST" }).catch(() => null));
     refocusAfterBusy(button);
-    host.showToast(res?.ok ? "Cover photo set" : "Couldn’t set the cover photo.");
+    if (res?.ok) host.showToast("Cover photo set");
+    else host.showError("Couldn’t set the cover photo.");
   });
 }

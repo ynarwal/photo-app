@@ -1,7 +1,7 @@
 import { byId, find } from "../../../client/dom/find";
 import { fillEventName } from "../../../client/dom/event-name-draft";
 import { openSheet } from "../../../client/dom/sheets";
-import { showToast } from "../../../client/dom/toast";
+import { showError, showToast } from "../../../client/dom/toast";
 
 if (document.cookie.split("; ").includes("event_deleted=1")) {
   document.cookie = "event_deleted=; Path=/host; Max-Age=0";
@@ -27,6 +27,7 @@ if (newForm && fillEventName(newForm) === "new") openNewSheet();
 for (const button of document.querySelectorAll<HTMLElement>(".copy-row")) {
   button.addEventListener("click", async () => {
     const isCopied = await navigator.clipboard.writeText(button.dataset.link!).then(() => true, () => false);
-    showToast(isCopied ? "Copied" : "Couldn’t copy the link.");
+    if (isCopied) showToast("Copied");
+    else showError("Couldn’t copy the link.");
   });
 }

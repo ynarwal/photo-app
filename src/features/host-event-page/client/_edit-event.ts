@@ -20,6 +20,11 @@ export function afterSave({ isSaved, isSheetOpen, isInList, staysOpen, hasDrafts
   return isInList || staysOpen || hasDrafts ? "stay-open" : "close-sheet";
 }
 
+// Several saves are answered together and one message shows at a time, so a success must not replace a failure nobody has read.
+export function failuresLast<R extends { message: string | null }>(results: readonly R[]): R[] {
+  return [...results.filter(({ message }) => message === null), ...results.filter(({ message }) => message !== null)];
+}
+
 type Leaving = { hasFailed: boolean; hasOpenSheet: boolean; hasSaved: boolean; isUploading: boolean };
 
 export function afterDone({ hasFailed, hasOpenSheet, hasSaved, isUploading }: Leaving): "stay" | "reload" | "close" {

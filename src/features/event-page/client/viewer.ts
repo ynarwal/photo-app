@@ -4,6 +4,7 @@
 //   "open-photo"             (in)  on document, a tile's button.open was tapped; detail is the button
 //   "like-photo"/"star-photo" (in) on document, a tile's like or highlight button was tapped; detail is the figure
 
+import type { Toasts } from "../../../client/_toast";
 import { byId, closest, find } from "../../../client/dom/find";
 import { recentTime } from "../../../core/comment-format";
 import { setUpStrip } from "../../../client/dom/strip";
@@ -30,13 +31,11 @@ import { setUpSave } from "./dom/viewer-save";
 import { DISPLAY_RETRIES, needsFullSize, photosToFetch, pressedFetch, retryAfterFailure, slideFetch, type PhotoFetch } from "./_viewer-loading";
 import { setUpZoom } from "./dom/viewer-zoom";
 
-type ViewerHost = {
+type ViewerHost = Omit<Toasts, "dismiss"> & {
   isHost: boolean;
   token: string;
   guest(): string;
   askName(title: string, then: () => void): void;
-  showToast(message: string, ms?: number): void;
-  hideToast(): void;
   unloaded(): number;
   activeAlbum(): string;
   loadMore(limit?: number): Promise<void>;

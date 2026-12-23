@@ -46,6 +46,11 @@ it("draws switches as a 46 by 28 sunken track that turns live teal when on", () 
   expect(ruleFor('input[role="switch"]:checked')).toBe(" background: var(--switch-on); ");
 });
 
+it("leaves a focused switch or radio in a sheet its own colour", () => {
+  const sheetFocus = Array.from(STYLESHEET_CSS.matchAll(/([^{}@]+)\{[^}]*background:[^}]*\}/g), (m) => m[1]!.trim()).filter((selector) => /^dialog\.sheet input.*:focus$/.test(selector));
+  expect(sheetFocus).toEqual(['dialog.sheet input:where(:not([type="checkbox"], [type="radio"])):focus']);
+});
+
 it("gives bottom sheets 20px top corners, the sheet shadow and the sheet glide", () => {
   const sheet = ruleFor("dialog.sheet");
   expect(sheet).toContain("border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;");

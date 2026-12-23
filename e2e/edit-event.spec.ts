@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import { expect, test } from "./test";
 import { doneButton, editButton, openMore, startEditing, toast } from "./edit-event";
 import { addPhoto, hostEvent, signedInPage } from "./host-event";
+import { runSql } from "./worker";
 
 test("a host edits the name, the note and a switch on the event page, and a guest sees the changes", async ({ browser }) => {
   const { host, path } = await hostEvent(browser, { name: "Old name", photos: 2 });
@@ -85,6 +86,35 @@ test("a save that fails keeps the sheet open, says why and keeps what was typed"
   await save.click();
   await expect(sheet).toBeHidden();
   await expect(host.getByRole("heading", { level: 1 })).toHaveText("Second try");
+});
+
+test("the words under every outline stay readable while the mouse is over it", async ({ browser }) => {
+  const { host, id, path } = await hostEvent(browser, { name: "Hover", photos: 1, settings: "welcome_note = 'Hello', welcome_signature = 'Maya'" });
+  runSql(`INSERT INTO albums (event_id, name, created_at, challenge_position) VALUES (${id}, 'The cake', 1, 1)`);
+  await host.goto(path);
+  await startEditing(host);
+  const outlines = host.locator("button.edit-part:visible");
+  await expect(outlines).toHaveCount(3);
+  for (const outline of await outlines.all()) {
+    await outline.hover();
+    await expect(outline).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  }
+});
+
+test("a switch just turned on is as green as one that was already on", async ({ browser }) => {
+  const { host, path } = await hostEvent(browser, { name: "Green switch", photos: 1 });
+  await host.goto(path);
+  await startEditing(host);
+  const more = await openMore(host);
+  const likes = more.getByRole("switch", { name: "Likes" });
+  await likes.click();
+  await expect(likes).not.toBeChecked();
+  await expect(likes).toBeEnabled();
+  await likes.click();
+  await expect(likes).toBeChecked();
+  await expect(likes).toBeFocused();
+  const green = await more.getByRole("switch", { name: "Comments" }).evaluate((el) => getComputedStyle(el).backgroundColor);
+  await expect(likes).toHaveCSS("background-color", green);
 });
 
 test("a switch that can't be saved goes back to what it was", async ({ browser }) => {
@@ -234,7 +264,40 @@ test("Edit event says so when it can't open, and opens on the next try", async (
   await expect(doneButton(host)).toHaveCount(0);
   await host.unroute("**/host/events/*/edit");
   await startEditing(host);
+  await expect(toast(host)).toBeHidden();
 });
+
+for (const viewport of [{ width: 320, height: 568 }, { width: 375, height: 667 }, { width: 740, height: 360 }]) {
+  test(`at ${viewport.width} by ${viewport.height} More settings takes the place of the words Add photos, and a failure covers neither it nor a sheet`, async ({ browser }) => {
+    const { host, path } = await hostEvent(browser, { name: "Words", photos: 1, viewport });
+    await host.goto(path);
+    const words = host.locator("#add .add-label");
+    await expect(words).toBeInViewport({ ratio: 1 });
+    await startEditing(host);
+    await expect(words).toBeHidden();
+    const moreButton = host.getByRole("button", { name: /^More settings/ });
+    await expect(moreButton).toBeInViewport({ ratio: 1 });
+
+    const more = await openMore(host);
+    await host.route("**/just-me**", (route) => route.abort());
+    await more.getByRole("switch", { name: "Just me" }).click();
+    await expect(more.locator("#toast")).toHaveText("Couldn’t save. Check your signal and try again.");
+    await expect(more.locator("#toast")).toBeInViewport({ ratio: 1 });
+    const message = (await toast(host).boundingBox())!;
+    expect(message.y + message.height).toBeLessThanOrEqual((await more.boundingBox())!.y);
+
+    await more.getByRole("button", { name: "Close" }).click();
+    await expect(more).toBeHidden();
+    await expect(toast(host)).toBeVisible();
+    await expect.poll(async () => { const box = (await toast(host).boundingBox())!; return box.y + box.height; }).toBeLessThanOrEqual((await moreButton.boundingBox())!.y);
+    await host.keyboard.press("Escape");
+    await expect(toast(host)).toBeHidden();
+    await expect(doneButton(host)).toBeVisible();
+    await doneButton(host).click();
+    await expect(editButton(host)).toBeVisible();
+    await expect(words).toBeInViewport({ ratio: 1 });
+  });
+}
 
 test("extending an event keeps More settings open and shows the new days left", async ({ browser }) => {
   const { host, path } = await hostEvent(browser, { name: "Longer", photos: 1, settings: `expires_at = ${Date.now() + 40 * 86_400_000}` });

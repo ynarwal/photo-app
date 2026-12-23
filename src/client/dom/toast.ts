@@ -1,19 +1,72 @@
+import { createToasts, dialogsInFront } from "../_toast";
 import { byId } from "./find";
 
-export const TOAST_MS = 3000;
+// A screen reader only speaks words that change in a message area it already knows about.
+const SPEAK_AFTER_MS = 100;
 
 const toast = byId("toast");
-let toastTimer: ReturnType<typeof setTimeout> | undefined;
+const words = byId("toast-message");
+const dismissButton = byId("toast-dismiss");
 
-export function showToast(message: string, ms = TOAST_MS): void {
-  toast.textContent = message;
-  if (toast.matches(":popover-open")) toast.hidePopover();
+let openDialogs = dialogsInFront([], [...document.querySelectorAll("dialog")]);
+let speakTimer: ReturnType<typeof setTimeout> | undefined;
+let focusBefore: EventTarget | null = null;
+
+const isShown = () => toast.matches(":popover-open");
+const lastTurn = () => Number(toast.dataset.turn ?? 0);
+
+function noteDialogs(changes: MutationRecord[]): void {
+  const changed = changes.map((change) => change.target).filter((target) => target instanceof HTMLDialogElement);
+  openDialogs = dialogsInFront(openDialogs, changed);
+}
+
+function moveToFront(): void {
+  const front = openDialogs.at(-1) ?? document.body;
+  if (isShown() && toast.parentElement === front) return;
+  front.append(toast);
   toast.showPopover();
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(hideToast, ms);
 }
 
-export function hideToast(): void {
-  clearTimeout(toastTimer);
-  toast.hidePopover();
-}
+const dialogWatch = new MutationObserver((changes) => {
+  noteDialogs(changes);
+  if (isShown()) moveToFront();
+});
+dialogWatch.observe(document, { subtree: true, attributeFilter: ["open"] });
+
+const toasts = createToasts({
+  turn: () => (isShown() ? lastTurn() : null),
+  show(message, kind) {
+    const turn = lastTurn() + 1;
+    toast.dataset.kind = kind;
+    toast.dataset.turn = String(turn);
+    noteDialogs(dialogWatch.takeRecords());
+    moveToFront();
+    words.textContent = "";
+    clearTimeout(speakTimer);
+    speakTimer = setTimeout(() => {
+      if (lastTurn() === turn) words.textContent = message;
+    }, SPEAK_AFTER_MS);
+  },
+  hide() {
+    clearTimeout(speakTimer);
+    const hadFocus = toast.contains(document.activeElement);
+    toast.hidePopover();
+    words.textContent = "";
+    if (hadFocus && focusBefore instanceof HTMLElement) focusBefore.focus();
+    document.body.append(toast);
+  },
+});
+
+dismissButton.addEventListener("focus", (e) => {
+  focusBefore = e.relatedTarget;
+});
+dismissButton.addEventListener("click", toasts.dismiss);
+// Captured, so an Escape that closes a failure does nothing else on the page. A passing message leaves Escape to the page.
+document.addEventListener("keydown", (e) => {
+  const isForMessage = e.key === "Escape" && openDialogs.length === 0 && toast.dataset.kind === "failure";
+  if (isForMessage && toasts.dismiss()) e.stopPropagation();
+}, { capture: true });
+// A drag that starts on the message must not pull the sheet it sits in.
+for (const type of ["pointerdown", "touchstart"]) toast.addEventListener(type, (e) => e.stopPropagation(), { passive: true });
+
+export const { showToast, showError, hideToast } = toasts;

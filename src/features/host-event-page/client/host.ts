@@ -3,7 +3,7 @@ import { openSheet, setUpSheet } from "../../../client/dom/sheets";
 import "../../../client/dom/reveal";
 import { actionFrom, leavesPage, pageAt, pageForOldHash } from "./_host-page";
 import { hostPagePath } from "../../../core/host-pages";
-import { showToast } from "../../../client/dom/toast";
+import { showError, showToast } from "../../../client/dom/toast";
 import { setUpCoverPicker } from "./dom/cover-picker";
 import { askBeforeDiscarding } from "./dom/drafts";
 import { setUpReviewDeleteSheet, setUpReviewSheet } from "./dom/review-sheet";
@@ -70,7 +70,7 @@ setUpReviewDeleteSheet(openSheet);
 
 async function saveInPlace(form: HTMLFormElement, submitter: HTMLButtonElement | null, refresh: (page: Document) => void) {
   const sent = await sendForm(form, submitter);
-  if (!sent.isSaved) return showToast(TRY_AGAIN);
+  if (!sent.isSaved) return showError(TRY_AGAIN);
   refresh(sent.page);
   showToast("Saved");
 }

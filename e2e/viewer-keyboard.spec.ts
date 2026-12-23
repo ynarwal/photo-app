@@ -133,7 +133,7 @@ test("a link to the oldest of 1,200 photos asks for big pages and says the photo
   await page.goto(`${path}#photo-${photoId(1)}`);
   await expect(page.locator("#toast")).toHaveText("Opening the photo…");
   await expect(page.locator("#toast")).toBeVisible();
-  await expect(page.locator("#shutter-hint")).toBeHidden();
+  await expect(page.locator("#toast")).toBeInViewport({ ratio: 1 });
   release();
   await expect(page.locator("#viewer")).toBeVisible({ timeout: 15_000 });
   await expect(page.locator("#toast")).toBeHidden();
@@ -230,6 +230,7 @@ test("a comment deleted before the list loaded stays gone once it loads", async 
   const listed = host.waitForResponse(isList);
   await host.locator("#comments-btn").click();
   await listed;
+  await expect(host.locator("#toast")).toBeHidden();
   await expect(comments).toHaveCount(1);
   await expect(comments).toContainText("Second");
 });

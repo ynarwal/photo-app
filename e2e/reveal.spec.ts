@@ -185,6 +185,7 @@ test("a choice that couldn't be saved goes back to the one guests really have", 
   await host.unroute(saves);
   await host.getByRole("radio", { name: "Only me" }).click();
   await expect(host.locator("#toast")).toHaveText("Saved");
+  await expect(host.locator("dialog[open] #toast")).toBeInViewport({ ratio: 1 });
   await expect(host.getByRole("radio", { name: "Only me" })).toBeChecked();
 });
 
@@ -202,4 +203,5 @@ test("the cover picker says when photos didn't load, and loads them the next tim
   await host.unroute("**/cover-photos?*");
   await host.locator("#cover-change").click();
   await expect(host.locator("#cover-grid .tile")).toHaveCount(1);
+  await expect(host.locator("#toast")).toBeHidden();
 });

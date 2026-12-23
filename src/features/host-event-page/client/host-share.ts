@@ -1,6 +1,7 @@
 import { byId, find } from "../../../client/dom/find";
 import { openSheet } from "../../../client/dom/sheets";
-import { TOAST_MS, showToast } from "../../../client/dom/toast";
+import { TOAST_MS } from "../../../client/_toast";
+import { showToast } from "../../../client/dom/toast";
 import { setUpLinkToggle } from "./dom/link-toggle";
 import { setUpQrPng } from "./dom/qr-png";
 

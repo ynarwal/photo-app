@@ -133,7 +133,7 @@ test("guest taps a round floating Add photos button and uploaded photos appear",
     }
   }
   await expect(add).toBeInViewport();
-  await expect(page.locator("#status")).toBeHidden({ timeout: 8000 });
+  await expect(page.locator("#status")).toBeHidden({ timeout: 12_000 });
 });
 
 for (const scheme of ["light", "dark"] as const) {
