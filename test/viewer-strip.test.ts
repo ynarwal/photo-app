@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type Moment, stripStep } from "../src/features/event-page/client/_strip";
+import { type Moment, stripStep } from "../src/client/_strip";
 
 const WIDTH = 400;
 

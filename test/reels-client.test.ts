@@ -132,6 +132,8 @@ describe("playing a clip", () => {
   it("reads the keys, leaving Space to a focused button", () => {
     expect(keyMeans("ArrowDown", "BUTTON")).toBe("next");
     expect(keyMeans("PageUp", "BODY")).toBe("previous");
+    expect(keyMeans("ArrowRight", "BUTTON")).toBe("step-right");
+    expect(keyMeans("ArrowLeft", "BODY")).toBe("step-left");
     expect(keyMeans("M", "BUTTON")).toBe("toggle-sound");
     expect(keyMeans(" ", "BODY")).toBe("toggle-play");
     expect(keyMeans(" ", "BUTTON")).toBeNull();

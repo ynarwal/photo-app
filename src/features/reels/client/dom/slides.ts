@@ -103,6 +103,12 @@ export function createSlides(host: SlidesHost) {
       if (!still || still.src.endsWith(url)) return;
       const larger = new Image();
       larger.src = url;
+      // Shown before the next paint, so a clip swiped to doesn't turn blurred for a moment.
+      if (larger.complete) {
+        still.decoding = "sync";
+        still.src = url;
+        return;
+      }
       larger.decode().then(() => {
         still.src = url;
       }, () => {});

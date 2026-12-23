@@ -185,23 +185,104 @@ test("a guest deletes their own video and the next one takes its place", async (
   await expect(page.locator("#grid button.open")).toHaveCount(0);
 });
 
-test("the photo viewer steps over videos and doesn't count them", async ({ browser, page }) => {
-  const path = await joinedEvent(browser, page, "photos");
+// Newest first in the grid: a photo, a video, a photo.
+async function photoVideoPhoto(browser: Browser, page: Page, name: string): Promise<{ path: string; clip: string }> {
+  const path = await joinedEvent(browser, page, name);
   const addPhoto = async (count: number) => {
     await page.locator("#pick").setInputFiles({ name: "a.png", mimeType: "image/png", buffer: distinct(PNG) });
     await expect(page.locator("#grid button.open")).toHaveCount(count);
   };
   await addPhoto(1);
-  await addClip(page, path);
+  const clip = await addClip(page, path);
   await page.goto(path);
   await addPhoto(3);
   await page.goto(path);
+  return { path, clip };
+}
+
+const viewer = (page: Page) => page.locator("#viewer");
+const position = (page: Page) => page.locator("#position");
+
+test("the arrow keys go from a photo to a video and on to the next photo, and count only photos", async ({ browser, page }) => {
+  const { clip } = await photoVideoPhoto(browser, page, "photos");
 
   await page.locator("#grid button.open:not([data-clip])").first().click();
-  await expect(page.locator("#viewer")).toBeVisible();
-  await expect(page.locator("#position")).toHaveText("1 of 2");
+  await expect(viewer(page)).toBeVisible();
+  await expect(position(page)).toHaveText("1 of 2");
   await page.keyboard.press("ArrowRight");
-  await expect(page.locator("#position")).toHaveText("2 of 2");
+  await expect(reels(page)).toBeVisible();
+  await expect(viewer(page)).toBeHidden();
+  await expect(video(page, clip)).toHaveCount(1);
   await page.keyboard.press("ArrowRight");
-  await expect(page.locator("#position")).toHaveText("2 of 2");
+  await expect(position(page)).toHaveText("2 of 2");
+  await expect(reels(page)).toBeHidden();
+  await page.keyboard.press("ArrowRight");
+  await expect(position(page)).toHaveText("2 of 2");
+  await page.keyboard.press("ArrowLeft");
+  await expect(reels(page)).toBeVisible();
+});
+
+// A real finger, moving a share of the screen in a straight line.
+async function drag(page: Page, share: { x: number; y: number }) {
+  const cdp = await page.context().newCDPSession(page);
+  const { width, height } = page.viewportSize()!;
+  const start = { x: width * (0.5 - share.x / 2), y: height * (0.5 - share.y / 2) };
+  const STEPS = 10;
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [start] });
+  for (let i = 1; i <= STEPS; i++) {
+    const point = { x: start.x + (width * share.x * i) / STEPS, y: start.y + (height * share.y * i) / STEPS };
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [point] });
+  }
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await cdp.detach();
+}
+const LEFT = { x: -0.7, y: 0 };
+const RIGHT = { x: 0.7, y: 0 };
+const UP = { x: 0, y: -0.7 };
+
+test.describe("swiping with motion allowed", () => {
+  test.use({ reducedMotion: "no-preference" });
+
+  test("a finger swipes from a photo to a video, on to the next photo and back, and one Back returns to the grid", async ({ browser, page }) => {
+    const { path, clip } = await photoVideoPhoto(browser, page, "sideways");
+
+    await page.locator("#grid button.open").first().click();
+    await expect(position(page)).toHaveText("1 of 2");
+    await expect(viewer(page)).not.toHaveClass(/flying/);
+    await drag(page, LEFT);
+    await expect(reels(page)).toBeVisible();
+    await expectPlaying(page, clip);
+    await drag(page, LEFT);
+    await expect(position(page)).toHaveText("2 of 2");
+    await expect(reels(page)).toBeHidden();
+    await drag(page, RIGHT);
+    await expect(reels(page)).toBeVisible();
+    await drag(page, RIGHT);
+    await expect(position(page)).toHaveText("1 of 2");
+    await expect(reels(page)).toBeHidden();
+
+    await page.goBack();
+    await expect(page.locator("dialog[open]")).toHaveCount(0);
+    await expect(page).toHaveURL(new RegExp(`${path}$`));
+  });
+});
+
+test("a finger swipes sideways between two videos, and swiping up still brings the next one", async ({ browser, page }) => {
+  const path = await joinedEvent(browser, page, "two-ways");
+  const [oldest, middle, newest] = await addClips(page, path, 3);
+  await page.goto(path);
+  const onScreen = page.locator("#reels-list .reel-slide").filter({ visible: true });
+  const expectOnScreen = (id: string) => expect(onScreen.and(page.locator(`[data-id="${id}"]`))).toBeInViewport({ ratio: 0.9 });
+
+  await tile(page, newest!).click();
+  await expectOnScreen(newest!);
+  await drag(page, LEFT);
+  await expectOnScreen(middle!);
+  // Until the other videos have loaded there is nothing to swipe up to.
+  await expect(nextButton(page)).toBeEnabled();
+  await drag(page, UP);
+  await expectOnScreen(oldest!);
+  await expect(page.locator("#reels-before img")).toHaveAttribute("src", new RegExp(middle!));
+  await drag(page, RIGHT);
+  await expectOnScreen(middle!);
 });

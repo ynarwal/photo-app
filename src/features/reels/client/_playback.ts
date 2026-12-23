@@ -23,13 +23,15 @@ export function tapMeans(phase: Phase, { isMuted, hadSound }: { isMuted: boolean
   return isMuted && !hadSound ? "turn-sound-on" : "pause";
 }
 
-export type KeyAction = "next" | "previous" | "toggle-play" | "toggle-sound";
+export type KeyAction = "next" | "previous" | "step-right" | "step-left" | "toggle-play" | "toggle-sound";
 
 // Space and Enter belong to a focused button or link.
 export function keyMeans(key: string, focusedTag: string): KeyAction | null {
   const isOnControl = focusedTag === "BUTTON" || focusedTag === "A";
   if (key === "ArrowDown" || key === "PageDown") return "next";
   if (key === "ArrowUp" || key === "PageUp") return "previous";
+  if (key === "ArrowRight") return "step-right";
+  if (key === "ArrowLeft") return "step-left";
   if (key === "m" || key === "M") return "toggle-sound";
   if (key === " " && !isOnControl) return "toggle-play";
   return null;
