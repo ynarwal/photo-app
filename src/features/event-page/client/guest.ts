@@ -8,7 +8,8 @@ import { setUpDigest, setUpFirstUploadCelebration, setUpHomeScreenOffer } from "
 import { countedMedia } from "../../../core/clip-words";
 import { fromServer } from "../../../client/dom/server-html";
 import { answerGridRequests } from "../../../client/dom/show-view";
-import { scrollTabIntoView } from "./dom/tab-bar";
+import { createHighlightsTab, pressTab, scrollTabIntoView } from "./dom/tab-bar";
+import { tabKey, tabTapMeans } from "./_tabs";
 import { setUpAlbumSheets } from "./dom/album-sheets";
 import { whileBusy } from "../../../client/dom/busy";
 import { setUpBand } from "./dom/band";
@@ -162,15 +163,7 @@ function setUploadAlbum(id: string): void {
   uploadAlbum = id;
   document.body.dataset.uploadAlbum = id;
 }
-function isPressed(t: HTMLElement): boolean {
-  if (t.dataset.album === "mine") return activeAlbum === "" && MINE;
-  if (t.dataset.album === "") return activeAlbum === "" && !MINE;
-  return t.dataset.album === activeAlbum;
-}
-function revealPressedTab(): void {
-  const tab = tabs.find(isPressed);
-  if (tab) scrollTabIntoView(tab, byId("tabs"));
-}
+const shownTab = () => tabKey(activeAlbum, MINE);
 // An album's or Highlights' photos come from the server, so the tab never loads the whole event.
 function selectAlbum(id: string): void {
   const known = tabs.some((t) => t.dataset.album === id && id !== "mine") ? id : "";
@@ -184,7 +177,7 @@ function selectAlbum(id: string): void {
 function showAlbum(id: string): void {
   document.getElementById("pre-album")?.remove();
   activeAlbum = id;
-  for (const t of tabs) t.setAttribute("aria-pressed", String(isPressed(t)));
+  pressTab(tabs, shownTab());
   for (const f of gridFigures()) {
     f.hidden = activeAlbum === "starred" ? f.dataset.starred !== "1" : activeAlbum !== "" && f.dataset.album !== activeAlbum;
   }
@@ -199,7 +192,7 @@ function showAlbum(id: string): void {
   history.replaceState(history.state, "", activeAlbum ? "#album-" + activeAlbum : allPhotosUrl);
   updateCount();
   // After the count, which shows or hides the Select button beside the tabs.
-  revealPressedTab();
+  scrollTabIntoView(tabs, shownTab(), byId("tabs"));
   showWaiting();
 }
 
@@ -210,6 +203,7 @@ function askForTab(url: URL, tab: string): void {
 
 let viewRequest = 0;
 let viewAbort: AbortController | null = null;
+let loadingTab: string | null = null;
 const VIEW_KEY = "view-" + TOKEN;
 // Resolves true once the grid shows the new view.
 async function setView(changes: Record<string, string>, album = "", isRemembered = true): Promise<boolean> {
@@ -225,9 +219,12 @@ async function setView(changes: Record<string, string>, album = "", isRemembered
   const request = ++viewRequest;
   viewAbort?.abort();
   viewAbort = new AbortController();
+  loadingTab = tabKey(album, url.searchParams.get("mine") === "1");
+  pressTab(tabs, loadingTab);
   document.body.classList.add("switching");
   const answer = await fetchView(fragmentUrl, viewAbort.signal);
   if (request !== viewRequest) return false;
+  loadingTab = null;
   document.body.classList.remove("switching");
   await afterSheetStepBack();
   if (request !== viewRequest) return false;
@@ -387,18 +384,23 @@ document.body.addEventListener("click", (e) => {
 byId("filter-btn").addEventListener("click", () => filterSheet.showModal());
 byId("filter-close").addEventListener("click", () => filterSheet.close());
 
+function stopLoadingView(): void {
+  viewRequest++;
+  viewAbort?.abort();
+  loadingTab = null;
+  document.body.classList.remove("switching");
+  showAlbum(activeAlbum);
+}
+
 function onTab(t: HTMLElement): void {
-  const wantsMine = t.dataset.album === "mine";
-  const isAll = t.dataset.album === "";
-  if (wantsMine && !MINE) {
-    setView({ mine: "1" });
-    return;
-  }
-  if (isAll && MINE) {
-    setView({ mine: "" });
-    return;
-  }
-  selectAlbum(wantsMine ? "" : t.dataset.album!);
+  const tapped = t.dataset.album ?? "";
+  const meaning = tabTapMeans(tapped, { shown: shownTab(), loading: loadingTab });
+  if (meaning === "stop-loading") stopLoadingView();
+  if (meaning !== "open") return;
+  const wantsMine = tapped === "mine";
+  const isWholeEvent = wantsMine || tapped === "";
+  if (isWholeEvent && wantsMine !== MINE) setView({ mine: wantsMine ? "1" : "" });
+  else selectAlbum(wantsMine ? "" : tapped);
 }
 for (const t of tabs) t.addEventListener("click", () => onTab(t));
 answerGridRequests(({ changes, album }) => setView(changes, album, false));
@@ -408,12 +410,7 @@ function syncStarTab(): void {
   const has = grid.querySelector("figure[data-starred]") !== null || (isPartOfEvent && gridEnd.dataset.highlights === "1");
   const tab = tabs.find((t) => t.dataset.album === "starred");
   if (has && !tab) {
-    const added = document.createElement("button");
-    added.type = "button";
-    added.className = "tab";
-    added.dataset.album = "starred";
-    added.setAttribute("aria-pressed", "false");
-    added.textContent = "Highlights";
+    const added = createHighlightsTab();
     added.addEventListener("click", () => onTab(added));
     (document.getElementById("albums-tab") ?? tabs[1]!).after(added);
     tabs.splice(2, 0, added);
