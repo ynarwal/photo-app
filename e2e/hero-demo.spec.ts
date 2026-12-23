@@ -163,6 +163,25 @@ test("a photo on the table opens large and closes again", async ({ page }) => {
   await expect.poll(async () => (await print.boundingBox())!.width).toBeLessThan(small * 1.2);
 });
 
+test("a tap anywhere outside the open photo closes it, and a tap on another photo opens that one", async ({ page }) => {
+  await page.goto("/");
+  const open = page.locator(".snap.open");
+  const print = (place: number) => page.locator(".table .snap").nth(place);
+  await print(0).tap();
+  await expect(print(0)).toHaveClass(/open/);
+  await page.locator(".hero h1").tap();
+  await expect(open).toHaveCount(0);
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await print(6).click();
+  await expect(print(6)).toHaveClass(/open/);
+  await print(18).click();
+  await expect(print(18)).toHaveClass(/open/);
+  await expect(open).toHaveCount(1);
+  await page.mouse.click(5, 400);
+  await expect(open).toHaveCount(0);
+});
+
 test("a visitor's own photo fills the gap and never leaves the device", async ({ page }) => {
   await page.goto("/");
   const { table, counter, news } = hero(page);
