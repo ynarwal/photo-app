@@ -150,7 +150,8 @@ test("unsaved text is asked about before a sheet closes or Done is tapped, and a
   await host.getByRole("button", { name: "Add a cover" }).click();
   await host.getByRole("button", { name: "Use this photo" }).first().click();
   await expect(host.getByRole("button", { name: "Edit the cover photo" })).toBeVisible();
-  await expect(note).toHaveValue("Half a thought");
+  // The sheet is closed, so its field has no role to find it by.
+  await expect(host.locator("#welcome-sheet textarea")).toHaveValue("Half a thought");
 
   await doneButton(host).click();
   await expect.poll(() => questions.asked.length).toBe(4);
@@ -161,11 +162,28 @@ test("unsaved text is asked about before a sheet closes or Done is tapped, and a
   await expect(host.locator("#welcome")).toHaveCount(0);
 });
 
+test("an old error is gone when its sheet opens again", async ({ browser }) => {
+  const { host, path } = await hostEvent(browser, { name: "Old error", photos: 1 });
+  await host.goto(path);
+  answerQuestions(host).accept = true;
+  await startEditing(host);
+  const sheet = host.getByRole("dialog", { name: "Name and date" });
+  await host.route("**/details**", (route) => route.abort());
+  await host.getByRole("button", { name: "Edit name and date" }).click();
+  await sheet.getByLabel("Event name").fill("Not today");
+  await sheet.getByRole("button", { name: "Save" }).click();
+  await expect(sheet.getByRole("alert")).toHaveText(NO_SIGNAL);
+  await sheet.getByRole("button", { name: "Close" }).click();
+  await expect(sheet).toBeHidden();
+  await host.getByRole("button", { name: "Edit name and date" }).click();
+  await expect(sheet.getByLabel("Event name")).toHaveValue("Old error");
+  await expect(sheet.getByRole("alert")).toHaveCount(0);
+});
+
 test("a password that was never saved doesn't leave its switch on", async ({ browser }) => {
   const { host, path } = await hostEvent(browser, { name: "No password", photos: 1 });
   await host.goto(path);
   const questions = answerQuestions(host);
-  questions.accept = true;
   await startEditing(host);
   const more = await openMore(host);
   const sheet = host.getByRole("dialog", { name: "Who can join" });
@@ -173,8 +191,14 @@ test("a password that was never saved doesn't leave its switch on", async ({ bro
   await more.getByRole("button", { name: /^Who can join/ }).click();
   await protect.click();
   await expect(sheet.getByLabel("Password", { exact: true })).toBeVisible();
+  await host.goBack();
+  await expect(sheet).toBeVisible();
+  await expect(host.locator("#edit-more-sheet")).toHaveAttribute("open");
+  questions.accept = true;
   await sheet.getByRole("button", { name: "Close" }).click();
-  expect(questions.asked).toEqual(["Discard changes?"]);
+  await expect(sheet).toBeHidden();
+  await expect(more).toBeVisible();
+  expect(questions.asked).toEqual(["Discard changes?", "Discard changes?"]);
   await more.getByRole("button", { name: /^Who can join/ }).click();
   await expect(protect).not.toBeChecked();
   await expect(sheet.getByLabel("Password", { exact: true })).toBeHidden();

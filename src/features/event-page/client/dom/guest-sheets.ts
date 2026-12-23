@@ -149,8 +149,10 @@ export function setUpGuestSheets(openerOf: (sheet: HTMLDialogElement) => HTMLEle
       history.pushState({ sheet: true }, "");
       return;
     }
-    for (const sheet of openSheets) {
-      if (mayClose(sheet)) sheet.close();
+    // The one on top first. When it stays, so do those under it.
+    for (const sheet of [...openSheets].reverse()) {
+      if (!mayClose(sheet)) break;
+      sheet.close();
     }
     // Going back already used up the entry of a sheet that stays.
     if (document.querySelector("dialog.sheet[open]")) history.pushState({ sheet: true }, "");
