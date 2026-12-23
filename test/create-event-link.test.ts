@@ -5,6 +5,7 @@ import { hashToken } from "../src/core/host-session";
 import { FREE_LIMIT } from "../src/features/plans";
 
 const ORIGIN = "https://example.com";
+const COMPANY_ORIGIN = "https://photos.acme.test";
 const HOST = "link-host@example.com";
 const LINK = 'href="/host/new"';
 const PERSONAL = "c1".repeat(16);
@@ -25,8 +26,8 @@ async function makeEvent(token: string, siteId: number | null, photos: number): 
   return event!.id;
 }
 
-async function open(path: string, cookie = "guest_name=Ann"): Promise<string> {
-  return (await exports.default.fetch(`${ORIGIN}${path}`, { headers: { cookie } })).text();
+async function open(path: string, cookie = "guest_name=Ann", origin = ORIGIN): Promise<string> {
+  return (await exports.default.fetch(`${origin}${path}`, { headers: { cookie } })).text();
 }
 
 let personalId = 0;
@@ -34,6 +35,7 @@ let personalId = 0;
 beforeAll(async () => {
   await env.DB.prepare("INSERT INTO sessions (token_hash, email, expires_at) VALUES (?, ?, ?)").bind(await hashToken("link-session"), HOST, Date.now() + 3600_000).run();
   const site = await env.DB.prepare("INSERT INTO sites (name, created_at) VALUES ('Acme', ?) RETURNING id").bind(Date.now()).first<{ id: number }>();
+  await env.DB.prepare("INSERT INTO site_hostnames (hostname, site_id, is_primary) VALUES (?, ?, 1)").bind(new URL(COMPANY_ORIGIN).hostname, site!.id).run();
   personalId = await makeEvent(PERSONAL, null, 1);
   await makeEvent(EMPTY, null, 0);
   await makeEvent(COMPANY, site!.id, 1);
@@ -78,9 +80,11 @@ it("shows drawn photos from the sample in the invitation, never the event's own"
 it("never shows the link to the host, in the guest preview or on a company's event", async () => {
   expect(await open(`/e/${PERSONAL}`, "session=link-session")).not.toContain(LINK);
   expect(await open(`/e/${PERSONAL}?preview=1`, "session=link-session")).not.toContain(LINK);
-  expect(await open(`/e/${COMPANY}`)).not.toContain(LINK);
+  const company = await open(`/e/${COMPANY}`, "guest_name=Ann", COMPANY_ORIGIN);
+  expect(company).toContain('id="grid-end"');
+  expect(company).not.toContain(LINK);
   expect(await open(`/e/${PERSONAL}`, "session=link-session")).not.toContain("Planning something too?");
-  expect(await open(`/e/${COMPANY}`)).not.toContain("Planning something too?");
+  expect(company).not.toContain("Planning something too?");
 });
 
 it("says 1 photo, not 1 photos, to guests and the host", async () => {
