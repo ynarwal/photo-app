@@ -52,6 +52,13 @@ describe("a page for each kind of event", () => {
     for (const kind of SAMPLE_KINDS) expect(wordCount(KIND_PAGES[kind].lead), kind).toBeLessThanOrEqual(wordCount(HERO_LEAD));
   });
 
+  it("starts each kind's lead with what the host makes, and says guests install nothing", () => {
+    for (const lead of [HERO_LEAD, ...SAMPLE_KINDS.map((kind) => KIND_PAGES[kind].lead)]) {
+      expect(lead).toMatch(/^Make a page for /);
+      expect(lead).toContain("no app to install");
+    }
+  });
+
   it("gives the browser each kind's lead for a switch in place, and the home page's for the wedding, whose tab goes home", () => {
     expect(landingSample("wedding").lead).toBe(HERO_LEAD);
     for (const kind of SAMPLE_KINDS.filter((other) => other !== "wedding")) expect(landingSample(kind).lead, kind).toBe(KIND_PAGES[kind].lead);
