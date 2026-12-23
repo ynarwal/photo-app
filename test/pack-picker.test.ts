@@ -1,3 +1,4 @@
+import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { movedBy, reachedDiscount, sliderText } from "../src/features/plans/client/_pack-picker";
 import { PACK_COUNTS, PACK_DISCOUNTS, percentOff } from "../src/features/plans/packs";
@@ -23,5 +24,13 @@ describe("the pack picker", () => {
     for (const events of PACK_COUNTS) expect(PACKS_CSS).toContain(`.picker:has(input[name="events"][value="${events}"]:checked) .count.of-${events}`);
     for (const { plan } of PAID_TIERS) expect(PACKS_CSS).toContain(`.picker:has(input[name="tier"][value="${plan}"]:checked) .quote.of-${plan}`);
     expect(PACKS_CSS).toContain(".picker .count, .picker .quote { display: none; }");
+  });
+
+  it("serves the slider's controls disabled, so a tap before its script loads isn't lost", async () => {
+    const page = await (await exports.default.fetch("https://example.com/organisers")).text();
+    const slider = page.match(/<div class="count-slider">[\s\S]*?<fieldset class="counts">/)?.[0] ?? "";
+    const controls = [...slider.matchAll(/<(button|input)\b[^>]*>/g)].map(([tag]) => tag);
+    expect(controls).toHaveLength(2 + 1 + PACK_DISCOUNTS.length);
+    for (const control of controls) expect(control).toMatch(/\sdisabled[\s>=]/);
   });
 });
