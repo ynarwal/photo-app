@@ -3,7 +3,9 @@ import { sheetRoom } from "./_sheet-keyboard";
 const root = document.documentElement.style;
 
 function fitSheetsAboveKeyboard(visible: VisualViewport) {
-  const room = sheetRoom(window.innerHeight, visible);
+  // Safari's innerHeight shrinks as the page slides up behind the keyboard, but the page's own height doesn't.
+  const layoutHeight = Math.max(document.documentElement.clientHeight, window.innerHeight);
+  const room = sheetRoom(layoutHeight, visible);
   if (!room) {
     root.removeProperty("--keyboard");
     root.removeProperty("--visible-height");
