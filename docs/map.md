@@ -451,6 +451,8 @@ Browser code that several features share, and `offline.ts`, the page script ever
 - `src/client/_strip.ts`: whether a strip swiped sideways has moved on to the next or previous photo or video.
 - `src/client/dom/strip.ts`: moves on to the next photo or video once a swipe has carried the strip there and the finger is up.
 - `src/client/dom/tile-order.ts`: the photo or video before or after another in the grid, and loading more of the grid to find one.
+- `src/client/_tap-outside.ts`: whether a tap landed outside a sheet.
+- `src/client/dom/tap-outside.ts`: closes a sheet when the guest or host taps outside it, but not when they just miss a button inside it.
 - `src/client/dom/server-html.ts`: turns HTML the server rendered into page elements.
 - `src/client/dom/show-view.ts`: how the albums view asks the guest page's grid for photos.
 - `src/client/dom/event-name-draft.ts`: keeps that name until the host has signed in, then fills the new event form with it.

@@ -1,4 +1,5 @@
 import { byId, closest, find } from "../../../../client/dom/find";
+import { onTapOutside } from "../../../../client/dom/tap-outside";
 import { readStored, writeStored } from "../_stored";
 
 type ReactionsHost = {
@@ -142,9 +143,7 @@ export function setUpReactions({ host, photoUrl, current }: ReactionsHost) {
     if (!likersSheet.open) likersSheet.showModal();
   }
   byId("likers-close").addEventListener("click", () => likersSheet.close());
-  likersSheet.addEventListener("click", (e) => {
-    if (e.target === likersSheet) likersSheet.close();
-  });
+  onTapOutside(likersSheet, () => likersSheet.close());
   byId("like-full").addEventListener("click", (e) => {
     const tappedCount = (e.target as HTMLElement).closest(".n") !== null;
     if (tappedCount) showLikers();

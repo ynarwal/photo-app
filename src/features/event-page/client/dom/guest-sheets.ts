@@ -1,3 +1,4 @@
+import { onTapOutside } from "../../../../client/dom/tap-outside";
 import { dragOffset, shouldCloseSheet } from "../_sheet-swipe";
 
 const CLOSE_SVG =
@@ -35,13 +36,7 @@ export function setUpGuestSheets(openerOf: (sheet: HTMLDialogElement) => HTMLEle
       x.addEventListener("click", () => sheet.close());
       sheet.prepend(x);
     }
-    // A drag across the sheet also fires a click on the dialog, so check the point is really outside it.
-    sheet.addEventListener("click", (e) => {
-      if (e.target !== sheet) return;
-      const box = sheet.getBoundingClientRect();
-      const isInsideSheet = e.clientX >= box.left && e.clientX <= box.right && e.clientY >= box.top && e.clientY <= box.bottom;
-      if (!isInsideSheet) sheet.close();
-    });
+    onTapOutside(sheet, () => sheet.close());
     const isScrolledInside = (target: Element): boolean => {
       for (let el: Element | null = target; el && el !== sheet.parentNode; el = el.parentElement) {
         if (el.scrollTop > 0) return true;
