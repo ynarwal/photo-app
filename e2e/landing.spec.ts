@@ -495,7 +495,7 @@ function headerLinks(page: Page): Promise<HeaderLink[]> {
   );
 }
 
-for (const width of [320, 375, 1280]) {
+for (const width of [320, 360, 375, 1280]) {
   test(`a signed-in host's header links stay apart, on one line and level with the page edge at ${width}px`, async ({ page, context }) => {
     const token = randomBytes(32).toString("hex");
     runSql(`INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${createHash("sha256").update(token).digest("hex")}', 'header-${width}@example.com', ${Date.now() + 3600_000})`);
