@@ -67,14 +67,12 @@ observer.observe(document.querySelector(".tent-create"));
 
 export function siteFooter(demoHref: string): SafeHtml {
   const kinds = SAMPLE_KINDS.map((kind) => safeHtml`<a href="${escapeHtml(KIND_PATHS[kind])}">${escapeHtml(KIND_PAGES[kind].link)}</a>`).reduce((all, link) => safeHtml`${all}${link}`);
-  return safeHtml`<footer>${homeLink()}${kinds}<a href="/pricing">Pricing</a><a href="/gift">${escapeHtml(PRICING_GIFT_LINK)}</a><a href="${escapeHtml(demoHref)}">Sample event</a><a href="/feedback">Feedback</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><small>Looking for an event? Open your host’s link or QR code.</small></footer>`;
+  return safeHtml`<footer>${homeLink()}${kinds}<a href="/pricing">Pricing</a><a href="/gift">${escapeHtml(PRICING_GIFT_LINK)}</a><a href="/organisers">For organisers</a><a href="${escapeHtml(demoHref)}">Sample event</a><a href="/feedback">Feedback</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><small>Looking for an event? Open your host’s link or QR code.</small></footer>`;
 }
 
 export function landingPage(isHost: boolean, origin = SHARE_ORIGIN, shown: LandingShown = "home", currency: Currency = "usd"): string {
   const kind = shown === "home" ? "wedding" : shown;
   const head = headFor(shown);
-  const bandLabel = isHost ? "Your events" : "Sign in";
-  const bandHref = isHost ? "/host" : "/login";
   const ctaHref = isHost ? "/host" : CREATE_SIGN_IN;
   const ctaLabel = isHost ? "Your events" : "Create an event";
   const sample = landingSample(kind);
@@ -95,7 +93,7 @@ ${stylesheetLink()}
 ${ALBERT_FONT_PRELOAD}${ALUMNI_FONT_PRELOAD}
 </head>
 <body class="landing" data-kind="${kind}">
-${heroSection(sample, head.lead, bandHref, ctaHref, ctaLabel, bandLabel)}
+${heroSection(sample, head.lead, isHost, ctaHref, ctaLabel)}
 <main>
 ${howSection(sample)}
 ${bigScreenSection(sample)}

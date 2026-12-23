@@ -1,8 +1,9 @@
 import { CROWD_DOTS } from "../../app-icon";
 import { clientScriptUrl } from "../../core/client-scripts";
-import { ALBERT_FONT_PRELOAD, ALUMNI_FONT_PRELOAD, SHARE_ORIGIN, escapeHtml, homeLink, previewTags, raw, safeHtml } from "../../core/html";
+import { ALBERT_FONT_PRELOAD, ALUMNI_FONT_PRELOAD, SHARE_ORIGIN, escapeHtml, previewTags, raw, safeHtml } from "../../core/html";
 import { Layout, renderPage } from "../../core/layout";
 import { siteFooter } from "../../pages/landing";
+import { siteBar } from "../../pages/site-menu";
 import { demoPath } from "../demo";
 import { ANSWER_MAX, EMAIL_MAX, KINDS, KIND_NAMES, MESSAGE_MAX, type FeedbackField, type FeedbackValues, type Refusal, type SentNote } from "./note";
 
@@ -71,12 +72,7 @@ const HEAD = safeHtml`<meta name="description" content="${escapeHtml(DESCRIPTION
 export function feedbackPage(view: FeedbackView, isHost: boolean, status = 200): Promise<Response> {
   return renderPage(
     <Layout title={TITLE} head={raw(HEAD)} css={FEEDBACK_CSS} bodyClass="landing feedback">
-      <header class="band">
-        <div class="brand">
-          {raw(homeLink())}
-          <a href={isHost ? "/host" : "/login"}>{isHost ? "Your events" : "Sign in"}</a>
-        </div>
-      </header>
+      <header class="band">{raw(siteBar({ isHost }))}</header>
       <main>
         <div class="intro column">
           <h1>Everyone’s listening</h1>

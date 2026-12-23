@@ -475,6 +475,8 @@ One folder per feature, each listed in the registry. A feature's browser code is
 ## src/pages/
 
 - `src/pages/landing.ts`: the landing page, at `/` and at each kind of event's own page such as `/weddings`, and the footer every marketing page shares.
+- `src/pages/site-menu.ts`: the top row of every marketing page: the name, the links between pages, and the menu sheet that holds them on phones.
+- `src/pages/site-menu-styles.ts`: that row's and the menu's styles.
 - `src/pages/landing-hero.ts`: the landing page's first screen: the headline and the table of photos.
 - `src/pages/landing-table-sketches.ts`: the thin drawings under the photos on the landing page's table.
 - `src/pages/landing-demo.ts`: what the landing page's sections share: the sample of the chosen kind of event and the words and photos that follow it, demo headings, a small event screen, and loading each demo's script when it comes near.

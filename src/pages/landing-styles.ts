@@ -4,22 +4,13 @@ import { BIG_SCREEN_CSS } from "./landing-big-screen-styles";
 import { PHOTO_CHECK_CSS } from "./landing-photo-check-styles";
 import { TABLE_TENT_CSS } from "./landing-table-tent-styles";
 import { PRICING_CSS } from "./pricing-styles";
+import { SITE_MENU_CSS } from "./site-menu-styles";
 
 export const LANDING_CSS = `
 body.landing { --pad: max(80px, calc((100vw - 1280px) / 2)); --section-gap: clamp(72px, 8vw, 120px); --house-curve: cubic-bezier(0.165, 0.84, 0.44, 1); max-width: none; padding: 0; }
 @media (max-width: 1199px) { body.landing { --pad: 48px; } }
 @media (max-width: 719px) { body.landing { --pad: 20px; } }
-.landing .brand { display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); height: 60px; }
-.landing .brand nav { display: flex; gap: var(--space-sm); }
-.landing .brand a:not(.wordmark) { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: var(--radius-control); color: var(--muted); font: 550 15px/1 var(--font); letter-spacing: -0.011em; text-decoration: none; white-space: nowrap; transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease); }
-.landing .brand a:last-child { margin-right: -14px; }
-@media (max-width: 374px) {
-  .landing .brand .wordmark { font-size: 16px; }
-  .landing .brand a:not(.wordmark) { padding: 0 2px; font-size: 14px; }
-  .landing .brand a:last-child { margin-right: -2px; }
-}
-@media (hover: hover) { .landing .brand a:not(.wordmark):hover { background: var(--surface-2); color: var(--fg); } }
-.landing .brand a:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+${SITE_MENU_CSS}
 ${LANDING_HERO_CSS}
 .landing ::selection { background: color-mix(in srgb, var(--gold) 30%, transparent); }
 .landing .ctas { display: flex; flex-wrap: wrap; gap: var(--space-sm); }

@@ -170,8 +170,10 @@ test("a bar with both actions shows after the hero and hides over the closing ca
 
 test("a returning host can tap Sign in", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("link", { name: "Sign in" }).click();
+  await page.getByRole("button", { name: "Menu" }).click();
+  await page.getByRole("dialog", { name: "Menu" }).getByRole("link", { name: "Sign in" }).click();
   await expect(page.getByRole("dialog", { name: "Sign in" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Menu" })).toBeHidden();
 });
 
 test("the Create an event pill is visible without scrolling on a phone", async ({ page }) => {
@@ -258,7 +260,10 @@ for (const width of [360, 1280]) {
     const hero = page.locator(".landing .hero");
     await expect(hero.getByRole("link", { name: "Create an event" })).toBeVisible();
     await expect(hero.getByRole("link", { name: "Try the sample" })).toBeVisible();
-    await expect(band.getByRole("link", { name: "Sign in" })).toBeVisible();
+    const signIn = band.getByRole("link", { name: "Sign in" });
+    const menu = band.getByRole("button", { name: "Menu" });
+    await expect(width < 900 ? menu : signIn).toBeVisible();
+    await expect(width < 900 ? signIn : menu).toBeHidden();
     await expect(band.getByText("Make a page for your wedding, party or trip, and guests add photos from their phones by scanning a code, with no app to install.")).toBeVisible();
     await expect(page.locator(".promises")).toHaveCount(0);
     await expect(page.locator(".appbar")).toHaveCount(0);
@@ -507,8 +512,8 @@ test("the top bar's link takes clicks on a wide screen, where the photo table si
 type HeaderLink = { name: string; left: number; right: number; height: number; wordsEnd: number; lines: number };
 
 function headerLinks(page: Page): Promise<HeaderLink[]> {
-  return page.locator(".landing .brand a").evaluateAll((links) =>
-    links.map((link) => {
+  return page.locator(".landing .brand :is(a, button)").evaluateAll((links) =>
+    links.filter((link) => link.checkVisibility()).map((link) => {
       const range = document.createRange();
       range.selectNodeContents(link);
       const words = range.getBoundingClientRect();
@@ -519,13 +524,14 @@ function headerLinks(page: Page): Promise<HeaderLink[]> {
   );
 }
 
-for (const width of [320, 360, 375, 1280]) {
+for (const width of [320, 360, 375, 900, 1280]) {
   test(`a signed-in host's header links stay apart, on one line and level with the page edge at ${width}px`, async ({ page, context }) => {
     const token = randomBytes(32).toString("hex");
     runSql(`INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${createHash("sha256").update(token).digest("hex")}', 'header-${width}@example.com', ${Date.now() + 3600_000})`);
     await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
     await page.setViewportSize({ width, height: 740 });
-    for (const { path, names } of [{ path: "/", names: ["everyone.camera", "Pricing", "Your events"] }, { path: "/pricing", names: ["everyone.camera", "Your events"] }]) {
+    const names = width < 900 ? ["everyone.camera", "Menu"] : ["everyone.camera", "Pricing", "Gift an event", "For organisers", "Your events"];
+    for (const path of ["/", "/pricing"]) {
       await page.goto(path);
       await page.evaluate(() => document.fonts.ready);
       const links = await headerLinks(page);

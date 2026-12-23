@@ -244,6 +244,7 @@ describe("privacy and terms on a company's address", () => {
       expect(page).toContain('You can also read <a href="https://acme.test/privacy">Acme’s own privacy policy</a>.');
       expect(page).toContain('<span class="wordmark">Acme Photos</span>');
       expect(page).not.toContain('href="/pricing"');
+      for (const ours of ["site-menu", "/gift", "/organisers", "/login"]) expect(page, `${ours} on ${path}`).not.toContain(ours);
     }
   });
 

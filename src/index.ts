@@ -189,10 +189,13 @@ app.get("/sitemap.xml", (c) => {
   const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls}</urlset>\n`;
   return new Response(xml, { headers: { "content-type": "application/xml; charset=utf-8" } });
 });
-app.get("/privacy", async (c) => privacyPage(await companyFor(c.req.raw, c.env)));
-app.get("/terms", async (c) => termsPage(await companyFor(c.req.raw, c.env)));
+async function isSignedIn(request: Request, env: Env): Promise<boolean> {
+  return (await sessionEmail(request, env)) !== null;
+}
+app.get("/privacy", async (c) => privacyPage(await companyFor(c.req.raw, c.env), await isSignedIn(c.req.raw, c.env)));
+app.get("/terms", async (c) => termsPage(await companyFor(c.req.raw, c.env), await isSignedIn(c.req.raw, c.env)));
 async function landingResponse(request: Request, env: Env, shown: LandingShown): Promise<Response> {
-  const isHost = (await sessionEmail(request, env)) !== null;
+  const isHost = await isSignedIn(request, env);
   return html(landingPage(isHost, new URL(request.url).origin, shown, currencyFor(requestCountry(request))));
 }
 app.all("/", async (c) => {
@@ -205,7 +208,7 @@ app.all("/", async (c) => {
 });
 for (const kind of SAMPLE_KINDS) app.get(KIND_PATHS[kind], (c) => landingResponse(c.req.raw, c.env, kind));
 app.get("/pricing", async (c) => {
-  const isHost = (await sessionEmail(c.req.raw, c.env)) !== null;
+  const isHost = await isSignedIn(c.req.raw, c.env);
   return html(pricingPage(isHost, new URL(c.req.url).origin, currencyFor(requestCountry(c.req.raw))));
 });
 for (const feature of FEATURES) {
