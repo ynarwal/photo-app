@@ -1,3 +1,5 @@
+import { onTapOutside } from "./tap-outside";
+
 const SWIPE_CLOSE = 60;
 const CLOSE_SVG =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
@@ -30,7 +32,7 @@ export function setUpSheet(sheet: HTMLDialogElement) {
     x.addEventListener("click", () => closeSheet(sheet));
     sheet.prepend(x);
   }
-  sheet.addEventListener("click", (e) => { if (e.target === sheet) closeSheet(sheet); });
+  onTapOutside(sheet, () => closeSheet(sheet));
   sheet.addEventListener("pointerdown", (e) => { startY = sheet.scrollTop === 0 ? e.clientY : null; });
   sheet.addEventListener("pointerup", (e) => {
     if (startY !== null && e.clientY - startY > SWIPE_CLOSE) closeSheet(sheet);
