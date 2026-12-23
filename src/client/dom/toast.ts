@@ -35,8 +35,9 @@ dialogWatch.observe(document, { subtree: true, attributeFilter: ["open"] });
 
 const toasts = createToasts({
   turn: () => (isShown() ? lastTurn() : null),
-  show(message) {
+  show(message, kind) {
     const turn = lastTurn() + 1;
+    toast.dataset.kind = kind;
     toast.dataset.turn = String(turn);
     noteDialogs(dialogWatch.takeRecords());
     moveToFront();
@@ -60,9 +61,9 @@ dismissButton.addEventListener("focus", (e) => {
   focusBefore = e.relatedTarget;
 });
 dismissButton.addEventListener("click", toasts.dismiss);
-// Captured, so an Escape that closes a message does nothing else on the page.
+// Captured, so an Escape that closes a failure does nothing else on the page. A passing message leaves Escape to the page.
 document.addEventListener("keydown", (e) => {
-  const isForMessage = e.key === "Escape" && openDialogs.length === 0;
+  const isForMessage = e.key === "Escape" && openDialogs.length === 0 && toast.dataset.kind === "failure";
   if (isForMessage && toasts.dismiss()) e.stopPropagation();
 }, { capture: true });
 // A drag that starts on the message must not pull the sheet it sits in.

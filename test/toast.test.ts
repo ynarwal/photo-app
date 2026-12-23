@@ -50,6 +50,14 @@ describe("how long a message stays", () => {
     expect(timesShown).toBe(1);
   });
 
+  it("tells a failure, which Escape closes, from a message that passes by itself", () => {
+    const kinds: string[] = [];
+    const toasts = createToasts({ turn: () => null, show: (message, kind) => void kinds.push(`${message}: ${kind}`), hide() {} });
+    toasts.showToast("Saved");
+    toasts.showError("Couldn’t save");
+    expect(kinds).toEqual(["Saved: passing", "Couldn’t save: failure"]);
+  });
+
   it("keeps a failure until the person dismisses it", () => {
     const toasts = start();
     toasts.showError("Couldn’t save. Try again.");

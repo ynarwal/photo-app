@@ -2,7 +2,8 @@ export const TOAST_MS = 8000;
 
 // Every page script has its own copy of this module, all sharing one message area.
 // So the area numbers each message, and turn() is the number now on screen or null.
-type ToastView = { turn(): number | null; show(message: string): void; hide(): void };
+type Kind = "passing" | "failure";
+type ToastView = { turn(): number | null; show(message: string, kind: Kind): void; hide(): void };
 
 export type Toasts = {
   showToast(message: string, ms?: number): void;
@@ -19,9 +20,9 @@ export function createToasts({ turn, show, hide }: ToastView): Toasts {
 
   const isMineShown = () => mine !== null && mine.turn !== null && mine.turn === turn();
 
-  function showError(message: string): void {
+  function showAs(kind: Kind, message: string): void {
     clearTimeout(timer);
-    show(message);
+    show(message, kind);
     mine = { message, turn: turn() };
   }
   function hideMine(): void {
@@ -29,10 +30,10 @@ export function createToasts({ turn, show, hide }: ToastView): Toasts {
   }
   return {
     showToast(message, ms = TOAST_MS) {
-      showError(message);
+      showAs("passing", message);
       timer = setTimeout(hideMine, ms);
     },
-    showError,
+    showError: (message) => showAs("failure", message),
     hideToast(message) {
       if (mine?.message === message) hideMine();
     },
