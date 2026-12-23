@@ -135,7 +135,6 @@ function CoverForm({ event }: { event: OwnedEvent }) {
   );
 }
 
-// A setting that is a switch in More settings has no sheet to open.
 function opensSheet(setting: Setting | null | undefined): boolean {
   return setting != null && !(setting.edit.in === "more" && setting.edit.switches);
 }

@@ -32,7 +32,6 @@ function outlineHeader(): void {
   for (const control of document.querySelectorAll<HTMLElement>("#top [data-outlines]")) fitOutline(control);
 }
 
-// The photos, tabs and everything else that isn't being edited can't be tapped or reached with the keyboard.
 function switchOffTheRest(): void {
   const main = find(document, "main");
   const covered = [...document.querySelectorAll(".edit-part")].flatMap((control) => control.parentElement ?? []);

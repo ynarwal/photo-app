@@ -48,7 +48,6 @@ function showLikes(page: Document): void {
   }
 }
 
-// Shows what was saved on the page behind the sheets. The photos, counter and tabs stay, since the page's own script keeps those current.
 export function showSavedPage(page: Document): void {
   document.title = page.title;
   showHeader(page);

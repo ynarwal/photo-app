@@ -3,7 +3,6 @@ import { find } from "../../../../client/dom/find";
 const FOCUS_ATTRIBUTES = ["id", "aria-labelledby", "aria-label", "name"];
 const servedHtml = new Map<string, string>();
 
-// Finds the same control again after its sheet is redrawn.
 export function sameControl(element: Element | null): string | null {
   for (const name of FOCUS_ATTRIBUTES) {
     const value = element?.getAttribute(name);
@@ -18,7 +17,7 @@ function redraw(sheet: HTMLDialogElement, served: HTMLDialogElement): void {
   sheet.scrollTop = scrollTop;
 }
 
-// Only the sheets the server drew differently change, so an open sheet stays open and the notifications script keeps its button.
+// The notifications script holds on to its button, so a sheet that didn't change is left alone.
 export function showSheets(container: HTMLElement, served: ParentNode, onNew: (sheet: HTMLDialogElement) => void): void {
   const sheets = [...served.querySelectorAll<HTMLDialogElement>("dialog.sheet")];
   const names = new Set(sheets.map((sheet) => sheet.id));
@@ -45,12 +44,11 @@ export function openSheets(): HTMLDialogElement[] {
   return [...document.querySelectorAll<HTMLDialogElement>("dialog[open]")];
 }
 
-// Back to the control that opened the sheet, which may have been drawn again since.
 export function focusOpener(sheetId: string): void {
   const openers = `[data-sheet="${sheetId}"]`;
   const behind = openSheets().at(-1);
   const opener = behind ? behind.querySelector<HTMLElement>(openers) : document.querySelector<HTMLElement>(`.edit-only${openers}, .edit-only ${openers}`);
-  opener?.focus();
+  (opener ?? behind?.querySelector<HTMLElement>(".sheet-close"))?.focus();
 }
 
 export function showError(form: HTMLFormElement, message: string): void {

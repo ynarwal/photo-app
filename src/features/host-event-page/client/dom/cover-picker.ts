@@ -4,7 +4,6 @@ import { readCoverPage } from "../_cover-page";
 
 const NEAR_END_PX = 200;
 
-// Fills the cover sheet with the event's photos, a page at a time, and hands back the one that is tapped, or "" for no cover.
 export function setUpCoverPicker(sheet: HTMLDialogElement, { currentCover, choose }: { currentCover(): string; choose(id: string): void }): () => Promise<void> {
   const grid = () => find(sheet, "#cover-grid");
   const photoBase = `/e/${sheet.dataset.shareToken}/photos/`;

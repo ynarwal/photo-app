@@ -126,7 +126,6 @@ const DANGER: Setting[] = [
 
 export type EventSettings = { look: Setting[]; settings: Setting[]; danger: Setting[] };
 
-// Every setting of one event, in the order the Look and Settings pages list them. Edit event offers the same list.
 export function eventSettings(event: OwnedEvent, parts: HostEventPageParts[], spots: HostEventPageSpots[]): EventSettings {
   const hasHostControls = hasPaidFeatures(event.plan);
   const canApprove = hasHostControls && event.just_me !== 1;

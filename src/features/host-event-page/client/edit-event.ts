@@ -143,6 +143,8 @@ async function save({ form, submitter, action, sheet }: Save): Promise<void> {
   }
   if (isInList || staysOpen(action)) focusAgain(sheet, control);
   else sheet.close();
+  // Extending an event takes its sheet away, and no close event reaches here from a sheet that is gone.
+  if (!sheet.isConnected) focusOpener(sheet.id);
   showToast(isSeenAtOnce(action) ? "Saved. Guests see it now." : "Saved");
 }
 

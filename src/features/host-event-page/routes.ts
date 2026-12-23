@@ -59,7 +59,7 @@ async function loadSpots(env: Env, event: OwnedEvent, parts: HostEventPageParts[
   return { lastPhotoAt, spots };
 }
 
-// The controls and sheets Edit event adds to the event page. Its script fetches them, so someone who opens the address itself goes to the event.
+// Only a piece of a page, so a host who opens the address itself goes to the event.
 async function editEvent(request: Request, env: Env, event: OwnedEvent, parts: HostEventPageParts[]): Promise<Response> {
   if (request.headers.get("sec-fetch-dest") === "document") return new Response(null, { status: 303, headers: { location: `/e/${event.share_token}` } });
   const { lastPhotoAt, spots } = await loadSpots(env, event, parts);

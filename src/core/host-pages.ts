@@ -5,7 +5,6 @@ export function parseHostPage(name: string | null | undefined): HostPage {
   return HOST_PAGES.find((page) => page === name) ?? "share";
 }
 
-// Where a save was made: one of the host event's pages, or Edit event on the event page.
 export type SavedFrom = HostPage | "edit";
 
 export function hostPagePath(eventId: number | string, page: SavedFrom): string {

@@ -19,7 +19,6 @@ export function updateNoteCount(note: HTMLTextAreaElement): void {
   count.classList.toggle("near-limit", note.value.length >= Number(count.dataset.near));
 }
 
-// How the forms in the settings' sheets behave before they are sent: a switch saves itself, and the note counts its letters.
 export function setUpSettingForms(root: HTMLElement): void {
   root.addEventListener("change", onSwitch);
   root.addEventListener("input", (e) => {
@@ -27,7 +26,6 @@ export function setUpSettingForms(root: HTMLElement): void {
   });
 }
 
-// The colour sheet has one button per colour, and the form sends the one that was tapped.
 export function fillPickedColour(form: HTMLFormElement, submitter: HTMLElement | null): void {
   const picked = submitter?.dataset.wrapper;
   if (picked !== undefined) find(form, 'input[name="wrapper"]', HTMLInputElement).value = picked;

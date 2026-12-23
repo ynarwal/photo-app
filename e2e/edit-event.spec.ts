@@ -133,7 +133,13 @@ test("a paid setting on a free event leads to the plans", async ({ browser }) =>
   await host.goto(path);
   await startEditing(host);
   await host.getByRole("button", { name: /^Colour/ }).click();
-  await expect(host.locator("#upgrade-sheet")).toBeVisible();
+  const plans = host.locator("#upgrade-sheet");
+  await expect(plans).toBeVisible();
+
+  // Stands in for Stripe's page, which the real answer sends the host to.
+  await host.route("**/upgrade", (route) => route.fulfill({ contentType: "text/html", body: `<h1>Checkout for ${route.request().postData()}</h1>` }));
+  await plans.locator('form[action$="/upgrade"] button').first().click();
+  await expect(host.getByRole("heading", { name: /^Checkout for tier=/ })).toBeVisible();
 });
 
 test("Escape closes the sheet, then leaves the page as it was, and photos can't be opened until then", async ({ browser }) => {
@@ -240,4 +246,44 @@ test("Edit event says so when it can't open, and opens on the next try", async (
   await expect(doneButton(host)).toHaveCount(0);
   await host.unroute("**/host/events/*/edit");
   await startEditing(host);
+});
+
+test("extending an event keeps More settings open and shows the new days left", async ({ browser }) => {
+  const { host, path } = await hostEvent(browser, { name: "Longer", photos: 1, settings: `expires_at = ${Date.now() + 40 * 86_400_000}` });
+  await host.goto(path);
+  await startEditing(host);
+  await expect(host.locator("#dateline")).toContainText(/(39|40) days left/);
+  const more = await openMore(host);
+  await more.getByRole("button", { name: /^Extend by 90 days/ }).click();
+  await host.locator("#extend-sheet").getByRole("button", { name: "Extend by 90 days" }).click();
+  await expect(host.locator("#dateline")).toContainText(/(129|130) days left/);
+  await expect(more).toBeVisible();
+  await expect(more.getByRole("button", { name: /^Extend/ })).toHaveCount(0);
+  await expect(more.getByRole("button", { name: "Close" })).toBeFocused();
+});
+
+test("revoking the link asks first, then ends on the host's page while the old link stops working", async ({ browser }) => {
+  const { host, id, path } = await hostEvent(browser, { name: "Revoked", photos: 1 });
+  await host.goto(path);
+  await startEditing(host);
+  const more = await openMore(host);
+  const sheet = host.locator("#revoke-sheet");
+  await more.getByRole("button", { name: /^Revoke link/ }).click();
+  await sheet.getByRole("button", { name: "Cancel" }).click();
+  await expect(sheet).toBeHidden();
+  await expect(more).toBeVisible();
+  await more.getByRole("button", { name: /^Revoke link/ }).click();
+  await sheet.getByRole("button", { name: "Revoke and make a new link" }).click();
+  await expect(host).toHaveURL(new RegExp(`/host/events/${id}$`));
+  expect((await host.request.get(path)).status()).toBe(404);
+});
+
+test("deleting the event asks first, then takes it away", async ({ browser }) => {
+  const { host, path } = await hostEvent(browser, { name: "Deleted", photos: 1 });
+  await host.goto(path);
+  await startEditing(host);
+  await (await openMore(host)).getByRole("button", { name: /^Delete event/ }).click();
+  await host.locator("#delete-event-sheet").getByRole("button", { name: "Delete event and photos" }).click();
+  await expect(host).toHaveURL(/\/host$/);
+  expect((await host.request.get(path)).status()).toBe(404);
 });
