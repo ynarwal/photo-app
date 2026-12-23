@@ -175,6 +175,7 @@ test.describe("with motion allowed", () => {
     await host.locator("#more-btn").click();
     const sheet = host.locator("#more-sheet");
     await expect(sheet).toBeVisible();
+    await sheet.evaluate((el) => Promise.all(el.getAnimations().map((animation) => animation.finished)));
     const title = (await sheet.locator("#more-title").boundingBox())!;
     await drag(host, { x: title.x + 60, y: title.y + title.height / 2 }, { x: 0, y: 200 });
     await expect(sheet).toBeHidden();
