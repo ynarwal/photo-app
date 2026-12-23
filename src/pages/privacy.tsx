@@ -2,7 +2,7 @@ import type { CompanySite } from "../core/queries";
 import { DAY_MS, EVENT_LIFETIME_MS, KEPT_AFTER_DATE_DAYS, PAID_EVENT_LIFETIME_MS } from "../core/event";
 import { infoPage } from "./info-page";
 
-export const PRIVACY_UPDATED = "22 Dec 2026";
+export const PRIVACY_UPDATED = "23 Dec 2026";
 export const PRIVACY_CONTACT = EMAIL_FROM;
 
 export function privacyPage(company: CompanySite | null = null): Promise<Response> {
@@ -32,6 +32,7 @@ export function privacyPage(company: CompanySite | null = null): Promise<Respons
             For each event given as a gift: the email address of the person it’s for, the giver’s name and note, and which event it was used on. We keep this after that event is deleted. Stripe holds
             the giver’s email address and card details, not us.
           </li>
+          <li>Feedback you send us from the feedback page, and your email address if you leave it for a reply.</li>
         </ul>
 
         <h2>Who can see your photos</h2>
@@ -77,7 +78,7 @@ export function privacyPage(company: CompanySite | null = null): Promise<Respons
         </p>
 
         <h2>Email</h2>
-        <p>We send sign-in links and event emails through Resend. Resend sees the address it is sending to and the message.</p>
+        <p>We send sign-in links and event emails through Resend. Resend sees the address it is sending to and the message. Feedback you send us reaches our inbox the same way.</p>
 
         <h2>Notifications</h2>
         <p>
@@ -89,7 +90,7 @@ export function privacyPage(company: CompanySite | null = null): Promise<Respons
         <h2>How long we keep things</h2>
         <p>
           Events and their photos are deleted for good {EVENT_LIFETIME_MS / DAY_MS} days after the event is created, or {PAID_EVENT_LIFETIME_MS / DAY_MS} days after for a paid event. An event dated up to two
-          years ahead is kept until at least {KEPT_AFTER_DATE_DAYS} days after its date. All of these are later if the host extends it. Our record of a payment is deleted with its event. Records of packs and gifts are kept, so a used one stays used. Stripe keeps its own. Hosts get warning emails first, so
+          years ahead is kept until at least {KEPT_AFTER_DATE_DAYS} days after its date. All of these are later if the host extends it. Our record of a payment is deleted with its event. Records of packs and gifts are kept, so a used one stays used. Feedback is kept until you ask us to delete it. Stripe keeps its own. Hosts get warning emails first, so
           they can download everything.
         </p>
 
