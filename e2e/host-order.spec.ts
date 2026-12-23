@@ -37,8 +37,8 @@ test("host page puts sharing above stats, with revoke then delete last and butto
 
   await goToHostPage(host, "Settings");
   const buttons = host.locator("button:visible");
-  await expect(host.locator("#danger-card button")).toHaveText(["Revoke link", "Delete event"]);
-  await expect(buttons.last()).toHaveText("Delete event");
+  await expect(host.locator("#danger-card button .title")).toHaveText(["Revoke link", "Delete event"]);
+  await expect(buttons.last().locator(".title")).toHaveText("Delete event");
 
   await expect(host.getByText("You can only do this once.")).toBeHidden();
   await host.getByRole("button", { name: /^Extend by 90 days/ }).click();

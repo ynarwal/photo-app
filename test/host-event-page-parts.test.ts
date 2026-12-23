@@ -3,9 +3,11 @@ import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import type { HostEventPageParts } from "../src/core/feature";
 import { findOwnedEvent, type OwnedEvent } from "../src/core/queries";
+import type { Setting } from "../src/core/setting";
 import { challenges } from "../src/features/challenges";
 import { faces } from "../src/features/faces";
 import { renderHostEventPage } from "../src/features/host-event-page/routes";
+import { SettingRow } from "../src/features/host-event-page/setting-row";
 import { invites } from "../src/features/invites";
 import { logo } from "../src/features/logo";
 import { messages } from "../src/features/messages";
@@ -50,13 +52,17 @@ async function addPhotos(eventId: number, count: number) {
     .run();
 }
 
+function rowOf(setting: Setting | null | undefined): string | undefined {
+  return setting ? String(SettingRow({ setting })) : undefined;
+}
+
 async function renderSpots(parts: HostEventPageParts, event: OwnedEvent) {
   const load = parts.load!(env, event);
   if (!load) throw new Error("The part added no statement");
   const [result] = await env.DB.batch([load.statement]);
   const spots = load.render(result!);
   const text = (spot: unknown) => (spot === undefined ? undefined : String(spot));
-  return { settingAfterWelcome: text(spots.settingAfterWelcome), sheetAfterWelcome: text(spots.sheetAfterWelcome), joinSheetSection: text(spots.joinSheetSection) };
+  return { settingAfterWelcome: rowOf(spots.settingAfterWelcome), sheetAfterWelcome: text(spots.sheetAfterWelcome), joinSheetSection: text(spots.joinSheetSection) };
 }
 
 async function signIn(token: string) {
@@ -106,7 +112,7 @@ describe("host event page parts", () => {
 
     const spots = await renderSpots(challenges.hostEventPage!, event);
 
-    expect(challenges.hostEventPage!.css).toContain("#challenges li");
+    expect(challenges.hostEventPage!.css).toContain("#challenge-list li");
     expect(spots.settingAfterWelcome).toContain('<button type="button" class="secondary setting-row" data-sheet="challenges-sheet">');
     expect(spots.settingAfterWelcome).toContain('<span class="value">2</span>');
     expect(spots.sheetAfterWelcome).toContain('<dialog id="challenges-sheet" class="sheet" aria-labelledby="challenges-sheet-title">');
@@ -144,9 +150,9 @@ describe("host event page parts", () => {
     const part = reveal.hostEventPage!;
 
     expect(part.css).toContain("form.reveal fieldset.mode .reveal-time");
-    expect(String(part.settingAfterJoin!(paid))).toContain(`<span class="value"><time datetime="${new Date(LATER).toISOString()}" data-reveal-time="">`);
+    expect(rowOf(part.settingAfterJoin!(paid))).toContain(`<span class="value"><time datetime="${new Date(LATER).toISOString()}" data-reveal-time="">`);
     expect(String(part.sheetAfterJoin!(paid))).toContain('<dialog id="reveal-sheet" class="sheet" aria-labelledby="reveal-sheet-title">');
-    expect(String(part.settingAfterJoin!(beforePricing))).toContain('<span class="value">Right away</span>');
+    expect(rowOf(part.settingAfterJoin!(beforePricing))).toContain('<span class="value">Right away</span>');
     expect(String(part.sheetAfterJoin!(beforePricing))).toContain('<form method="post" action="/host/events/');
     expect(part.settingAfterJoin!(free)).toBeNull();
     expect(part.sheetAfterJoin!(free)).toBeNull();
@@ -158,7 +164,7 @@ describe("host event page parts", () => {
     const part = faces.hostEventPage!;
     const render = async (parts: HostEventPageParts[]) => (await renderHostEventPage(new Request(`https://example.com/host/events/${event.id}/settings`), env, event, parts, [], "settings")).text();
 
-    expect(String(part.settingBeforeJustMe!(event))).toContain('<span class="value">Off</span>');
+    expect(rowOf(part.settingBeforeJustMe!(event))).toContain('<span class="value">Off</span>');
     expect(String(part.sheetBeforeJustMe!(event))).toContain(`<form method="post" action="/host/events/${event.id}/faces" class="faces">`);
     expect(part.settingBeforeJustMe!(justMe)).toBeNull();
     expect(part.sheetBeforeJustMe!(justMe)).toBeNull();

@@ -1,3 +1,4 @@
+import { mayClose } from "./may-close";
 import { onTapOutside } from "./tap-outside";
 
 const SWIPE_CLOSE = 60;
@@ -10,10 +11,8 @@ export function openSheet(sheet: HTMLDialogElement) {
   sheet.showModal();
 }
 
-// A "beforeclose" listener can call preventDefault() to keep the sheet open.
 export function closeSheet(sheet: HTMLDialogElement) {
-  const allowed = sheet.dispatchEvent(new Event("beforeclose", { bubbles: true, cancelable: true }));
-  if (allowed) sheet.close();
+  if (mayClose(sheet)) sheet.close();
 }
 
 export function setUpSheet(sheet: HTMLDialogElement) {

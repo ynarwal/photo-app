@@ -202,8 +202,8 @@
     "raw-request-body": 1
   },
   "src/features/host-event-page/client/host.ts": {
-    "as-cast": 14,
-    "non-null-assertion": 8,
+    "as-cast": 8,
+    "non-null-assertion": 3,
     "html-write": 6
   },
   "src/features/host-event-page/queries.ts": {

@@ -23,7 +23,7 @@ describe("feature type in Studio", () => {
   it("sets the challenges and messages headings in Label type, Ink 2", () => {
     expect(ruleFor(CHALLENGE_STRIP_CSS, "#challenges h2")).toContain("color: var(--muted); font: 600 13px/1.25 var(--font);");
     const HOST_LABEL = "color: var(--muted); font: 600 13px/1.25 var(--font); letter-spacing: normal;";
-    expect(ruleFor(CHALLENGE_SECTION_CSS, "#challenges .suggestions .label")).toContain(HOST_LABEL);
+    expect(ruleFor(CHALLENGE_SECTION_CSS, "#challenge-list .suggestions .label")).toContain(HOST_LABEL);
     expect(ruleFor(MESSAGES_CSS, "#messages-sheet .msg h3")).toContain(HOST_LABEL);
   });
 
@@ -38,7 +38,7 @@ describe("feature type in Studio", () => {
   it("sets none of them in uppercase", () => {
     const rules = [
       ruleFor(CHALLENGE_STRIP_CSS, "#challenges h2"),
-      ruleFor(CHALLENGE_SECTION_CSS, "#challenges .suggestions .label"),
+      ruleFor(CHALLENGE_SECTION_CSS, "#challenge-list .suggestions .label"),
       ruleFor(MESSAGES_CSS, "#messages-sheet .msg h3"),
       ruleFor(GUESTBOOK_CSS, "#guestbook h2"),
       ruleFor(PHOTO_REVIEW_CSS, ".held-photo .held-stamp"),

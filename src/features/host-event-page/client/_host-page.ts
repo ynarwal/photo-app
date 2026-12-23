@@ -1,4 +1,4 @@
-import { HOST_PAGES, parseHostPage, type HostPage } from "../../../core/host-pages";
+import { HOST_PAGES, parseHostPage, type HostPage, type SavedFrom } from "../../../core/host-pages";
 
 // `/host/events/7/settings` is Settings; the event's own address, and `/upgrade` on it, are Share.
 export function pageAt(pathname: string): HostPage {
@@ -11,7 +11,7 @@ export function pageForOldHash(hash: string): HostPage | null {
   return page === undefined || page === "share" ? null : page;
 }
 
-export function actionFrom(action: string, page: HostPage): string {
+export function actionFrom(action: string, page: SavedFrom): string {
   const url = new URL(action);
   const isHostEventSave = /^\/host\/events\/\d+\//.test(url.pathname);
   if (!isHostEventSave || page === "share") return action;

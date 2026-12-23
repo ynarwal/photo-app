@@ -7,8 +7,12 @@ export const WELCOME_NOTE_MAX = 280;
 export const WELCOME_SIGNATURE_MAX = 40;
 const WELCOME_NOTE_NEAR = 250;
 
-function CoverPicker({ event, hasPhotos }: { event: OwnedEvent; hasPhotos: boolean }) {
-  if (!hasPhotos) return <p class="note">Upload photos to pick a cover.</p>;
+// What the note's form shows for the cover, which is saved with the note. Edit event picks the cover on the page itself.
+export type CoverRow = "picker" | "no-photos" | "own-sheet";
+
+function CoverField({ event, row }: { event: OwnedEvent; row: CoverRow }) {
+  if (row === "own-sheet") return null;
+  if (row === "no-photos") return <p class="note">Upload photos to pick a cover.</p>;
   return (
     <>
       <input type="hidden" name="cover" value={event.cover_photo_id ?? ""} />
@@ -27,7 +31,7 @@ function CoverPicker({ event, hasPhotos }: { event: OwnedEvent; hasPhotos: boole
   );
 }
 
-export function WelcomeForm({ event, hasPhotos }: { event: OwnedEvent; hasPhotos: boolean }) {
+export function WelcomeForm({ event, cover }: { event: OwnedEvent; cover: CoverRow }) {
   return (
     <form method="post" action={`/host/events/${event.id}/welcome`} class="welcome-form">
       <label>
@@ -45,7 +49,7 @@ export function WelcomeForm({ event, hasPhotos }: { event: OwnedEvent; hasPhotos
         <input type="text" name="signature" autocomplete="off" maxlength={WELCOME_SIGNATURE_MAX} value={event.welcome_signature ?? ""} placeholder="Maya & Theo" />
       </label>
       <p class="note">Optional. The note’s label reads “From Maya & Theo” instead of “From the hosts”.</p>
-      <CoverPicker event={event} hasPhotos={hasPhotos} />
+      <CoverField event={event} row={cover} />
       <button type="submit">
         Save note
       </button>

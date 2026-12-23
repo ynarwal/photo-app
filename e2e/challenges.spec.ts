@@ -27,7 +27,7 @@ test("host adds a suggested challenge and a guest's photo from it lands in its a
   await goToHostPage(host, "Look");
   await host.getByRole("button", { name: /^Photo challenges/ }).click();
   await host.getByRole("button", { name: "Add The cake" }).click();
-  await expect(host.locator("#challenges li .name")).toHaveText(["The cake"]);
+  await expect(host.locator("#challenge-list li .name")).toHaveText(["The cake"]);
   await expect(host.getByRole("button", { name: "Add The cake" })).toHaveCount(0);
   await expect(host.getByRole("button", { name: /^Photo challenges/ })).toContainText("1");
 
@@ -102,14 +102,14 @@ test("viewers of a Just me event see no challenges", async ({ browser, page }) =
   await goToHostPage(host, "Look");
   await host.getByRole("button", { name: /^Photo challenges/ }).click();
   await host.getByRole("button", { name: "Add Someone laughing" }).click();
-  await expect(host.locator("#challenges li .name")).toHaveText(["Someone laughing"]);
+  await expect(host.locator("#challenge-list li .name")).toHaveText(["Someone laughing"]);
   await host.keyboard.press("Escape");
   await goToHostPage(host, "Settings");
   await host.getByRole("button", { name: /^Just me/ }).click();
   await host.getByRole("switch", { name: "Just me" }).check();
   await expect(host.locator("#toast")).toHaveText("Saved");
   await host.keyboard.press("Escape");
-  await expect(host.locator("#challenges")).toHaveCount(0);
+  await expect(host.locator("#challenge-list")).toHaveCount(0);
 
   await page.goto(new URL(link).pathname);
   await expect(page.locator("#grid")).toBeAttached();

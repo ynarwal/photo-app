@@ -100,6 +100,7 @@ const COVERED_ROUTES = [
   "POST /host/events/:id{[0-9]+}/welcome",
   "POST /host/events/:id{[0-9]+}/checklist",
   "GET /host/events/:id{[0-9]+}/cover-photos",
+  "GET /host/events/:id{[0-9]+}/edit",
   "POST /host/events/:id{[0-9]+}/password",
   "GET /e/:token{[0-9a-f]{32}}",
   "POST /e/:token{[0-9a-f]{32}}/name",
@@ -394,6 +395,7 @@ describe("security headers", () => {
       ["GET", `/host/events/${aId}/guest-page`],
       ["GET", `/host/events/${aId}/settings`],
       ["GET", `/host/events/${aId}/stats`],
+      ["GET", `/host/events/${aId}/edit`],
       ["GET", `/host/events/${aId}/cards`],
       ["GET", `/host/events/${aId}/qr.svg`],
       ["GET", `/host/events/${aId}/face-test`],
@@ -508,6 +510,7 @@ function hostEventRoutes(id: number): [string, string][] {
     ["GET", `/host/events/${id}/qr.svg`],
     ["GET", `/host/events/${id}/face-test`],
     ["GET", `/host/events/${id}/cover-photos`],
+    ["GET", `/host/events/${id}/edit`],
     ["POST", `/host/events/${id}/revoke`],
     ["POST", `/host/events/${id}/faces`],
     ["POST", `/host/events/${id}/approval`],
@@ -678,6 +681,7 @@ describe("host A", () => {
     const res = await call("GET", `/host/events/${aId}`, hostA);
     expect(res.status).toBe(200);
     expect(res.text).toContain(SECRET_NAME);
+    expect(await call("GET", `/host/events/${aId}/edit`, hostA)).toMatchObject({ status: 200, text: expect.stringContaining(SECRET_NAME) });
     expect((await call("GET", `/e/${A_TOKEN}/photos/${A_PHOTO}/thumb`, "guest_name=Bob")).status).toBe(200);
     const list = await call("GET", `/e/${A_TOKEN}/guestbook`, "guest_name=Bob");
     expect(list.status).toBe(200);

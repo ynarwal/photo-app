@@ -1,6 +1,6 @@
-import { CHEVRON_ICON, COVER_ICON } from "../../icons";
-import { raw } from "../../core/html";
+import { COVER_ICON } from "../../icons";
 import { SheetHeader } from "../../core/layout";
+import type { Setting } from "../../core/setting";
 
 export const LOGO_MAX_BYTES = 2 * 1024 * 1024;
 // No SVG: it can carry script, and the logo is served from our own origin.
@@ -30,16 +30,16 @@ export function BandLogo({ shareToken, logo }: { shareToken: string; logo: strin
   return <img class="band-logo" src={logoUrl(shareToken, logo)} alt="" />;
 }
 
-// The same markup as the host event page's other setting rows.
-export function LogoRow({ logo }: { logo: string | null }) {
-  return (
-    <button type="button" class="secondary setting-row" data-sheet="logo-sheet" id="logo-change">
-      {raw(COVER_ICON)}
-      <span class="title">Logo</span>
-      <span class="value">{logo ? "Added" : "None"}</span>
-      {raw(CHEVRON_ICON)}
-    </button>
-  );
+export function logoSetting(logo: string | null): Setting {
+  return {
+    sheet: "logo-sheet",
+    icon: COVER_ICON,
+    title: "Logo",
+    hint: "Shown small at the top of the guest page.",
+    value: logo ? "Added" : "None",
+    id: "logo-change",
+    edit: { in: "under-header", label: logo ? "Logo" : "Add a logo" },
+  };
 }
 
 export function LogoSheet({ eventId, shareToken, logo }: { eventId: number; shareToken: string; logo: string | null }) {

@@ -1,7 +1,7 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
-import hostClient from "../src/features/host-event-page/client/host.ts?raw";
+import coverPicker from "../src/features/host-event-page/client/dom/cover-picker.ts?raw";
 
 const ORIGIN = "https://example.com";
 const TOKEN = "e7".repeat(16);
@@ -37,7 +37,7 @@ describe("host thumbnails", () => {
   });
 
   it("lazy-loads and async-decodes the cover picker thumbnails", () => {
-    expect(hostClient).toContain('img.loading = "lazy"');
-    expect(hostClient).toContain('img.decoding = "async"');
+    expect(coverPicker).toContain('img.loading = "lazy"');
+    expect(coverPicker).toContain('img.decoding = "async"');
   });
 });

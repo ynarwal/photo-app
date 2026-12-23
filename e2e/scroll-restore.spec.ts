@@ -40,8 +40,8 @@ test("going back from settings returns the host to where they were scrolled", as
   await expect.poll(() => page.evaluate(() => sessionStorage.length)).toBeGreaterThan(0);
 
   // A real click would first scroll up to the admin bar; follow the link from where the host is.
-  await page.getByRole("link", { name: "Event settings" }).dispatchEvent("click");
-  await expect(page).toHaveURL(/\/host\/events\/\d+$/);
+  await page.getByRole("link", { name: "Your events" }).dispatchEvent("click");
+  await expect(page).toHaveURL(/\/host$/);
   await page.goBack();
   await expect(page.locator("#grid figure").first()).toBeVisible();
   await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(2500);
@@ -61,8 +61,8 @@ test("returning to a position 400 photos down loads it with one page request", a
   await expect.poll(() => page.evaluate(() => sessionStorage.length)).toBeGreaterThan(0);
   const savedY = await page.evaluate(() => scrollY);
 
-  await page.getByRole("link", { name: "Event settings" }).dispatchEvent("click");
-  await expect(page).toHaveURL(/\/host\/events\/\d+$/);
+  await page.getByRole("link", { name: "Your events" }).dispatchEvent("click");
+  await expect(page).toHaveURL(/\/host$/);
   const fragments: string[] = [];
   page.on("request", (request) => {
     if (request.url().includes("fragment=1")) fragments.push(request.url());

@@ -34,7 +34,7 @@ import { linkedPhotoId } from "./_photo-link";
 import { renderDayHeadings } from "./dom/day-headings";
 import { openZipsOutsideApp } from "./dom/home-screen-zip";
 import { hideToast, showToast } from "../../../client/dom/toast";
-import { readStored, writeStored } from "./_stored";
+import { readStored, writeStored } from "../../../client/_stored";
 
 type PageConfig = {
   token: string;

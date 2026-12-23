@@ -6,6 +6,6 @@ export const messages: Feature = {
   hostEventPage: {
     css: MESSAGES_CSS,
     shareAction: () => MessagesButton(),
-    sheet: (event) => MessagesSheet({ event: messageEvent(event) }),
+    shareSheet: (event) => MessagesSheet({ event: messageEvent(event) }),
   },
 };

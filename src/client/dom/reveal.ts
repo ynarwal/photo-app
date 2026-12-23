@@ -10,7 +10,7 @@ function localInputValue(ms: number): string {
 function refresh() {
   for (const el of document.querySelectorAll<HTMLTimeElement>("time[data-reveal-time]")) el.textContent = friendlyTime(new Date(el.dateTime), new Date());
   for (const input of document.querySelectorAll<HTMLInputElement>("input[name=reveal_local][data-reveal-at]")) {
-    if (!input.value) input.value = localInputValue(Number(input.dataset.revealAt));
+    if (!input.defaultValue) input.defaultValue = localInputValue(Number(input.dataset.revealAt));
   }
 }
 
@@ -57,7 +57,10 @@ document.addEventListener(
   true,
 );
 
-document.addEventListener("settings-refreshed", refresh);
+document.addEventListener("settings-refreshed", () => {
+  refresh();
+  for (const form of document.querySelectorAll<HTMLFormElement>("form.reveal")) showTimeField(form, find(form, "input[name=reveal]:checked", HTMLInputElement).value === "at");
+});
 
 const slideshowRevealAt = document.documentElement.dataset.revealAt;
 if (slideshowRevealAt) afterReveal(Number(slideshowRevealAt), () => location.reload());

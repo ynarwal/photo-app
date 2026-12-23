@@ -26,6 +26,7 @@ it("sends a save back to the page it came from", () => {
   expect(back("https://x.test/host/events/7/welcome?from=guest-page").headers.get("location")).toBe("/host/events/7/guest-page");
   expect(back("https://x.test/host/events/7/details").headers.get("location")).toBe("/host/events/7");
   expect(back("https://x.test/host/events/7/details?from=https://evil.test").headers.get("location")).toBe("/host/events/7");
+  expect(back("https://x.test/host/events/7/details?from=edit").headers.get("location")).toBe("/host/events/7/edit");
   expect(back("https://x.test/host/events/7/details").status).toBe(303);
 });
 
@@ -34,6 +35,7 @@ it("names the page in a host event save's address, except from Share", () => {
   expect(actionFrom("https://x.test/host/events/7/review/all/approve?x=1", "stats")).toBe("https://x.test/host/events/7/review/all/approve?x=1&from=stats");
   expect(actionFrom("https://x.test/host/events/7/approval?from=share", "guest-page")).toBe("https://x.test/host/events/7/approval?from=guest-page");
   expect(actionFrom("https://x.test/host/events/7/approval", "share")).toBe("https://x.test/host/events/7/approval");
+  expect(actionFrom("https://x.test/host/events/7/approval", "edit")).toBe("https://x.test/host/events/7/approval?from=edit");
   expect(actionFrom("https://x.test/host/new", "settings")).toBe("https://x.test/host/new");
   expect(actionFrom("https://x.test/e/abc/digest", "settings")).toBe("https://x.test/e/abc/digest");
 });

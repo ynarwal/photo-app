@@ -2,6 +2,7 @@ import type { Hono } from "hono";
 import type { Child } from "hono/jsx";
 import type { EventRow } from "./event";
 import type { OpenEvent, OwnedEvent } from "./queries";
+import type { Setting } from "./setting";
 import type { ZipEntry } from "./zip";
 
 // What a feature adds to the host event page. The page places each part in FEATURES order.
@@ -11,12 +12,14 @@ export type HostEventPageParts = {
   cardAfterHeader?: (event: OwnedEvent, url: URL, country: string | undefined, counted: number) => Child;
   cardAfterChecklist?: (event: OwnedEvent, url: URL, country: string | undefined, counted: number) => Child;
   shareAction?: (event: OwnedEvent) => Child;
-  guestPageSetting?: (event: OwnedEvent) => Child;
-  settingAfterJoin?: (event: OwnedEvent) => Child;
+  guestPageNote?: (event: OwnedEvent) => Child;
+  guestPageSetting?: (event: OwnedEvent) => Setting | null;
+  settingAfterJoin?: (event: OwnedEvent) => Setting | null;
   sheetAfterJoin?: (event: OwnedEvent) => Child;
-  settingBeforeJustMe?: (event: OwnedEvent) => Child;
+  settingBeforeJustMe?: (event: OwnedEvent) => Setting | null;
   sheetBeforeJustMe?: (event: OwnedEvent) => Child;
   sheet?: (event: OwnedEvent, url: URL, country: string | undefined, spots?: HostEventPageSpots[]) => Child;
+  shareSheet?: (event: OwnedEvent) => Child;
   load?: (env: Env, event: OwnedEvent) => { statement: D1PreparedStatement; render: (result: D1Result) => HostEventPageSpots } | null;
 };
 
@@ -25,7 +28,7 @@ export type HostEventPageSpots = {
   cardAfterHeader?: Child;
   cardAfterShare?: Child;
   sheetAtEnd?: Child;
-  settingAfterWelcome?: Child;
+  settingAfterWelcome?: Setting;
   sheetAfterWelcome?: Child;
   joinSheetSection?: Child;
   topOfUpgradeSheet?: Child;

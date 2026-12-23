@@ -10,6 +10,6 @@ export const siteTheme: Feature = {
   routes,
   hostEventPage: {
     css: SITE_THEME_CSS,
-    guestPageSetting: (event) => (event.site_id === null ? null : ThemeNote({ isPaid: hasPaidFeatures(event.plan) })),
+    guestPageNote: (event) => (event.site_id === null ? null : ThemeNote({ isPaid: hasPaidFeatures(event.plan) })),
   },
 };
