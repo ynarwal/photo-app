@@ -1,6 +1,6 @@
 import { byId, closest, find } from "../../../../client/dom/find";
 import { onTapOutside } from "../../../../client/dom/tap-outside";
-import { readStored, writeStored } from "../_stored";
+import { readStored, writeStored } from "../../../../client/_stored";
 
 type ReactionsHost = {
   host: Window["viewerHost"];

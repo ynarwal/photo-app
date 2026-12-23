@@ -1,5 +1,5 @@
 import { Hono, type Context, type Next } from "hono";
-import type { AppEnv, AssistantCards, HostEventPageParts } from "../../core/feature";
+import type { AppEnv, AssistantCards, HostEventPageParts, HostEventPageSpots } from "../../core/feature";
 import { emailBody, emailCompany, sendEmail } from "../../core/email";
 import { badRequest, requestCountry } from "../../core/html";
 import { renderPage } from "../../core/layout";
@@ -12,6 +12,7 @@ import { eventStats } from "../stats";
 import { CHECKLIST_ITEMS } from "./settings";
 import { WELCOME_NOTE_MAX, WELCOME_SIGNATURE_MAX } from "./settings-forms";
 import { HostEventPage } from "./views";
+import { EditEvent } from "./edit-event";
 import {
   clearPassword,
   coverPhotoIds,
@@ -33,6 +34,7 @@ routes.get("/", ownedEventGate(), (c) => renderHostEventPage(c.req.raw, c.env, c
 routes.get("/:page{guest-page|settings|stats}", ownedEventGate(), (c) =>
   renderHostEventPage(c.req.raw, c.env, c.var.event, c.var.hostEventPageParts, c.var.assistantCards, parseHostPage(c.req.param("page"))),
 );
+routes.get("/edit", ownedEventGate(), (c) => editEvent(c.req.raw, c.env, c.var.event, c.var.hostEventPageParts));
 routes.get("/upgrade", signInFromUpgradeLink, ownedEventGate(), (c) => renderHostEventPage(c.req.raw, c.env, c.var.event, c.var.hostEventPageParts, c.var.assistantCards));
 routes.get("/cover-photos", ownedEventGate(), (c) => coverPhotos(c.req.raw, c.env, c.var.event));
 routes.post("/details", ownedEventGate(), (c) => setDetails(c.req.raw, c.env, c.var.event));
@@ -46,6 +48,24 @@ routes.post("/download-link", ownedEventGate(), (c) => emailDownloadLink(c.env, 
 routes.post("/password", ownedEventGate(), (c) => setPassword(c.req.raw, c.env, c.var.event));
 routes.post("/revoke", ownedEventGate(), (c) => revokeLink(c.req.raw, c.env, c.var.event));
 
+async function loadSpots(env: Env, event: OwnedEvent, parts: HostEventPageParts[]): Promise<{ lastPhotoAt: number | null; spots: HostEventPageSpots[] }> {
+  const loads = parts.flatMap((part) => part.load?.(env, event) ?? []);
+  const { lastPhotoAt, partResults } = await loadPageData(env, event, loads.map((load) => load.statement));
+  const spots = loads.map((load, index) => {
+    const result = partResults[index];
+    if (!result) throw new Error("D1 batch returned fewer results than statements");
+    return load.render(result);
+  });
+  return { lastPhotoAt, spots };
+}
+
+// The controls and sheets Edit event adds to the event page. Its script fetches them, so someone who opens the address itself goes to the event.
+async function editEvent(request: Request, env: Env, event: OwnedEvent, parts: HostEventPageParts[]): Promise<Response> {
+  if (request.headers.get("sec-fetch-dest") === "document") return new Response(null, { status: 303, headers: { location: `/e/${event.share_token}` } });
+  const { lastPhotoAt, spots } = await loadSpots(env, event, parts);
+  return renderPage(EditEvent({ event, hasPhotos: lastPhotoAt !== null, url: new URL(request.url), country: requestCountry(request), parts, spots }));
+}
+
 export async function renderHostEventPage(
   request: Request,
   env: Env,
@@ -54,13 +74,7 @@ export async function renderHostEventPage(
   assistantCards: AssistantCards[] = [],
   page: HostPage = "share",
 ): Promise<Response> {
-  const loads = parts.flatMap((part) => part.load?.(env, event) ?? []);
-  const [{ lastPhotoAt, partResults }, stats] = await Promise.all([loadPageData(env, event, loads.map((load) => load.statement)), eventStats(env, event.id)]);
-  const spots = loads.map((load, index) => {
-    const result = partResults[index];
-    if (!result) throw new Error("D1 batch returned fewer results than statements");
-    return load.render(result);
-  });
+  const [{ lastPhotoAt, spots }, stats] = await Promise.all([loadSpots(env, event, parts), eventStats(env, event.id)]);
   const url = new URL(request.url);
   // Parts read the URL and country themselves, as plans does for the upgrade link, the return from Checkout and the currency.
   return renderPage(

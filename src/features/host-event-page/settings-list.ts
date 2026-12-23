@@ -60,7 +60,7 @@ function detailsSetting(event: OwnedEvent): Setting {
     title: "Name and date",
     hint: "Shown at the top of the guest page.",
     value: formatEventDate(event.event_date),
-    edit: { in: "part", covers: "#top", label: "Edit name and date" },
+    edit: { in: "part", covers: "#top", outlines: "h1, #dateline, .count-word", label: "Edit name and date" },
   };
 }
 

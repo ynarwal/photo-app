@@ -9,6 +9,30 @@ body.host section.event { border-top: 0; }
 body.host a.pill { color: var(--accent-fg); }
 `;
 
+// For the sheets the settings open, on the host's pages and in Edit event. `:where` keeps them off the rest of the event page without adding weight.
+export const SETTING_SHEET_CSS = `
+:where(body.host, #edit-event) .paid-only .plan-stamp { flex: none; display: inline-flex; align-items: center; height: 22px; padding: 0 7px; border: 0; border-radius: var(--radius-button); background: var(--gold); color: var(--on-gold); font: 500 12px/1 var(--mono); letter-spacing: normal; text-transform: none; }
+:where(body.host, #edit-event) .note { color: var(--muted); font-size: 13px; margin: 0 0 8px; }
+:where(body.host, #edit-event) dialog.sheet .switch-row { min-height: 44px; margin: 0; font: 600 15px/1.4 var(--font); }
+:where(body.host, #edit-event) dialog.sheet form + form, :where(body.host, #edit-event) dialog.sheet form + .cancel, :where(body.host, #edit-event) dialog.sheet .hint + form { margin-top: var(--space-md); }
+:where(body.host, #edit-event) dialog.sheet form.invite-only + form { margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--hairline); }
+:where(body.host, #edit-event) dialog.sheet form.protect { margin-top: 20px; padding-top: var(--space-md); border-top: 1px solid var(--hairline); }
+:where(body.host, #edit-event) .cover-row { display: flex; align-items: center; gap: 12px; margin: var(--space-md) 0 var(--space-sm); font: 600 15px/1.4 var(--font); }
+:where(body.host, #edit-event) .cover-row > span:not(.cover-preview) { flex: 1; }
+:where(body.host, #edit-event) dialog.sheet .cover-row button { width: auto; min-height: 44px; margin: 0; font-size: 14px; }
+:where(body.host, #edit-event) .cover-preview { flex: none; width: 56px; height: 56px; border-radius: var(--radius-button); object-fit: cover; background: var(--line); }
+:where(body.host, #edit-event) #cover-sheet .cover-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; max-height: 55vh; overflow-y: auto; margin-top: var(--space-sm); }
+:where(body.host, #edit-event) dialog.sheet button.tile { margin: 0; padding: 0; min-height: 0; aspect-ratio: 1; border: 0; border-radius: 0; background: var(--line); overflow: hidden; }
+:where(body.host, #edit-event) dialog.sheet button.tile img { display: block; width: 100%; height: 100%; object-fit: cover; }
+:where(body.host, #edit-event) dialog.sheet button.tile[aria-current="true"] { outline: 3px solid var(--accent); outline-offset: -3px; }
+:where(body.host, #edit-event) textarea { display: block; width: 100%; margin-top: 4px; padding: 8px 12px; font: inherit; font-size: 16px; box-sizing: border-box; background: var(--raised); color: var(--fg); border: 1px solid var(--hairline-strong); border-radius: var(--radius-control); }
+:where(body.host, #edit-event) textarea:focus { outline: none; border-color: var(--accent); background: var(--raised); box-shadow: 0 0 0 4px color-mix(in srgb, var(--fg) 10%, transparent); }
+:where(body.host, #edit-event) .welcome-form textarea { min-height: 52px; margin-top: 8px; padding: 14px 16px; font-weight: 400; }
+:where(body.host, #edit-event) .welcome-form .note { margin-top: 0; }
+:where(body.host, #edit-event) .welcome-form .note.char-count { margin: 4px 0 0; text-align: right; color: var(--faint); font: 500 13px/1.5 var(--mono); font-variant-numeric: tabular-nums; }
+:where(body.host, #edit-event) .welcome-form .char-count.near-limit { color: var(--danger-text); }
+`;
+
 export const HOST_EVENT_CSS = `
 html { scroll-padding-top: calc(72px + env(safe-area-inset-top)); }
 #section-nav { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); margin: 0 0 var(--space-sm); padding: calc(6px + env(safe-area-inset-top)) 0 6px; background: var(--bg); }
@@ -141,7 +165,6 @@ button.view-pending img { display: block; width: 56px; height: 56px; border-radi
 .sharecard .action.paid-only { color: var(--muted); }
 .settings-group .setting-row.paid-only { opacity: 0.5; }
 .paid-only span:first-of-type { flex: 1 1 auto; }
-.paid-only .plan-stamp { flex: none; display: inline-flex; align-items: center; height: 22px; padding: 0 7px; border: 0; border-radius: var(--radius-button); background: var(--gold); color: var(--on-gold); font: 500 12px/1 var(--mono); letter-spacing: normal; text-transform: none; }
 #slideshow-sheet .action { border-top: 0; }
 .action svg { flex: none; width: 22px; height: 22px; color: var(--muted); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 body.host :is(.setting-row, .action):active { box-shadow: none; transform: none; }
@@ -153,25 +176,7 @@ body.host .action:not(.paid-only):active { background: var(--line); }
 }
 div.card h2:not(.section-label) { margin: 0 0 var(--space-md); font: 600 20px/1.25 var(--font); }
 div.card form, div.card p { margin: 0; }
-.note { color: var(--muted); font-size: 13px; margin: 0 0 8px; }
-dialog.sheet .switch-row { min-height: 44px; margin: 0; font: 600 15px/1.4 var(--font); }
-dialog.sheet form + form, dialog.sheet form + .cancel, dialog.sheet .hint + form { margin-top: var(--space-md); }
-dialog.sheet form.invite-only + form { margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--hairline); }
-dialog.sheet form.protect { margin-top: 20px; padding-top: var(--space-md); border-top: 1px solid var(--hairline); }
-.cover-row { display: flex; align-items: center; gap: 12px; margin: var(--space-md) 0 var(--space-sm); font: 600 15px/1.4 var(--font); }
-.cover-row > span:not(.cover-preview) { flex: 1; }
-dialog.sheet .cover-row button { width: auto; min-height: 44px; margin: 0; font-size: 14px; }
-.cover-preview { flex: none; width: 56px; height: 56px; border-radius: var(--radius-button); object-fit: cover; background: var(--line); }
-#cover-sheet .cover-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; max-height: 55vh; overflow-y: auto; margin-top: var(--space-sm); }
-dialog.sheet button.tile { margin: 0; padding: 0; min-height: 0; aspect-ratio: 1; border: 0; border-radius: 0; background: var(--line); overflow: hidden; }
-dialog.sheet button.tile img { display: block; width: 100%; height: 100%; object-fit: cover; }
-dialog.sheet button.tile[aria-current="true"] { outline: 3px solid var(--accent); outline-offset: -3px; }
-textarea { display: block; width: 100%; margin-top: 4px; padding: 8px 12px; font: inherit; font-size: 16px; box-sizing: border-box; background: var(--raised); color: var(--fg); border: 1px solid var(--hairline-strong); border-radius: var(--radius-control); }
-textarea:focus { outline: none; border-color: var(--accent); background: var(--raised); box-shadow: 0 0 0 4px color-mix(in srgb, var(--fg) 10%, transparent); }
-.welcome-form textarea { min-height: 52px; margin-top: 8px; padding: 14px 16px; font-weight: 400; }
-.welcome-form .note { margin-top: 0; }
-.welcome-form .note.char-count { margin: 4px 0 0; text-align: right; color: var(--faint); font: 500 13px/1.5 var(--mono); font-variant-numeric: tabular-nums; }
-.welcome-form .char-count.near-limit { color: var(--danger-text); }
+${SETTING_SHEET_CSS.trim()}
 a.pill { justify-content: center; width: 100%; margin-top: 8px; border-radius: var(--radius-button); background: var(--accent); color: var(--accent-fg); font-weight: 600; text-decoration: none; }
 a.outline { justify-content: center; width: 100%; box-sizing: border-box; border: 1px solid var(--hairline); border-radius: var(--radius-button); font-weight: 600; text-decoration: none; margin-top: 8px; }
 @media print {
