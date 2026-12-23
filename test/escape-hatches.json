@@ -49,8 +49,7 @@
   },
   "src/features/demo/routes.ts": {
     "as-cast": 1,
-    "non-null-assertion": 1,
-    "raw-request-body": 1
+    "non-null-assertion": 1
   },
   "src/features/event-page/client/_few-at-a-time.ts": {
     "non-null-assertion": 1

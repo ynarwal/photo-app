@@ -1,9 +1,11 @@
 import { DAY_MS, type EventRow } from "../../core/event";
-import { trusted } from "../../core/html";
+import { componentHtml, type SafeHtml } from "../../core/html";
+import { clientScriptUrl } from "../../core/client-scripts";
 import { BACK_ICON } from "../../icons";
 import { KIND_PATHS } from "./landing-sample";
 import { renderPage } from "../../core/layout";
-import { EventDocument, GridFragment, type GridView, type PageProps, type PartsCss } from "../event-page";
+import { EventDocument, GridFragment, PAGE_SCRIPTS, Tile, type GridView, type PageProps, type PartsCss, type PhotoRow } from "../event-page";
+import { COMMENT_MAX } from "../photo-actions";
 import { CREATE_SIGN_IN, SIGNIN_SCRIPT, SIGNIN_SHEET } from "../../pages/signin-sheet";
 import { UNKNOWN_PHOTO_BYTES } from "../../core/zip";
 import { sampleGrid } from "./sample-grid";
@@ -39,74 +41,14 @@ export function sampleEvent(kind: SampleKind = "wedding", now = Date.now()): Eve
   };
 }
 
-const DEMO_PICKER = `<input type="file" id="demo-pick" accept="image/*" multiple hidden>`;
+// A tile like the server's own, for the page to copy when the visitor adds a photo.
+const BLANK_PHOTO: PhotoRow = { pending: 0, id: "", guest_name: DEMO_GUEST, created_at: 0, album_id: null, likes: 0, comments: 0, liked: 0, mine: 1, starred: 0 };
 
-// Nothing is sent anywhere: picked files only live in this page until it reloads.
-const DEMO_SCRIPT = `<script>${trusted(`
-const RING_SVG = '<svg viewBox="0 0 28 28" aria-hidden="true"><circle class="ring" cx="14" cy="14" r="12.5" pathLength="100" stroke-dasharray="0 100"/><g transform="translate(4 4.5) scale(.8)"><path d="M6.5 19a4.5 4.5 0 0 1-.4-8.98A6 6 0 0 1 17.7 9.5 4.8 4.8 0 0 1 17.5 19z"/></g></svg>';
-const FINISH_MS = 1000;
-const TICK_MS = 50;
-const COUNT_STEP_MS = 180;
-const pick = document.getElementById("demo-pick");
-const grid = document.getElementById("grid");
-const counter = document.getElementById("counter");
-let shown = Number(counter.textContent);
-let finished = shown;
-
-function rollCounterTo(n) {
-  const timer = setInterval(() => {
-    shown += 1;
-    counter.textContent = String(shown).padStart(3, "0");
-    counter.setAttribute("aria-label", shown + (shown === 1 ? " photo" : " photos"));
-    if (shown >= n) clearInterval(timer);
-  }, COUNT_STEP_MS);
+async function sampleConfig(event: EventRow): Promise<SafeHtml> {
+  const tile = await componentHtml(<Tile event={event} photo={BLANK_PHOTO} isHost={false} hasLikes={REACTIONS.likes} index={0} />);
+  const config = { token: event.share_token, guest: DEMO_GUEST, eventName: event.name, commentMax: COMMENT_MAX, tile: String(tile), scripts: PAGE_SCRIPTS };
+  return componentHtml(<div id="sample-config" hidden data-config={JSON.stringify(config)}></div>);
 }
-
-function pretendUpload(file) {
-  const url = URL.createObjectURL(file);
-  const tile = document.createElement("div");
-  tile.className = "uploading";
-  tile.dataset.demo = "1";
-  tile.innerHTML = '<span class="local"><img alt=""></span><span class="cloud" role="img" aria-label="Uploading">' + RING_SVG + '</span>';
-  tile.querySelector("img").src = url;
-  grid.prepend(tile);
-  const ring = tile.querySelector(".ring");
-  let elapsed = 0;
-  const timer = setInterval(() => {
-    elapsed += TICK_MS;
-    const pct = Math.min(100, Math.round((elapsed / FINISH_MS) * 100));
-    ring.setAttribute("stroke-dasharray", pct + " " + (100 - pct));
-    if (elapsed < FINISH_MS) return;
-    clearInterval(timer);
-    const done = document.createElement("figure");
-    done.dataset.demo = "done";
-    const img = document.createElement("img");
-    img.alt = "Your photo";
-    img.src = url;
-    done.append(img);
-    tile.replaceWith(done);
-    finished += 1;
-    rollCounterTo(finished);
-  }, TICK_MS);
-}
-
-pick.addEventListener("change", () => {
-  for (const file of pick.files) pretendUpload(file);
-  pick.value = "";
-});
-
-addEventListener("click", (e) => {
-  const button = e.target.closest("#add, #camera");
-  if (!button) return;
-  e.preventDefault();
-  e.stopImmediatePropagation();
-  const isCamera = button.id === "camera";
-  if (isCamera) pick.setAttribute("capture", "environment");
-  else pick.removeAttribute("capture");
-  pick.multiple = !isCamera;
-  pick.click();
-}, true);
-`)}</script>`;
 
 function homeLink(kind: SampleKind): string {
   const href = kind === "wedding" ? "/" : KIND_PATHS[kind];
@@ -117,7 +59,7 @@ function demoEndBar(makeHref: string): string {
   return `<div id="demo-end"><p>That’s the sample. Your event looks like this.</p><a class="button" href="${makeHref}">Create an event</a></div>`;
 }
 
-const DEMO_CSS = `<style>#grid .uploading[data-demo] img { opacity: 0.5; } #grid .uploading[data-demo] .local { display: block; background: var(--line); } #demo-end { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: center; gap: var(--space-md); width: 100%; padding: var(--space-lg) var(--space-md); text-align: center; } #demo-end p { margin: 0; color: var(--muted); } #demo-end a.button { display: flex; align-items: center; justify-content: center; width: 100%; max-width: 24rem; min-height: 52px; padding: 0 18px; border-radius: var(--radius-button); background: var(--accent); color: var(--accent-fg); text-decoration: none; font: 600 17px/1 var(--font); } #demo-end a.button:is(:hover, :active) { background: color-mix(in srgb, var(--accent) 88%, var(--bg)); } #demo-end a.button:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; } #top .demo-home { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin: -10px 0 -10px -12px; border-radius: 50%; color: var(--fg); } #top .demo-home svg { width: 24px; height: 24px; } #top .demo-home:focus-visible { outline: 2px solid var(--fg); outline-offset: -2px; }</style>`;
+const DEMO_CSS = `<style>#viewer:has(#delete:not([hidden])) #copy-link { display: none; } #demo-end { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: center; gap: var(--space-md); width: 100%; padding: var(--space-lg) var(--space-md); text-align: center; } #demo-end p { margin: 0; color: var(--muted); } #demo-end a.button { display: flex; align-items: center; justify-content: center; width: 100%; max-width: 24rem; min-height: 52px; padding: 0 18px; border-radius: var(--radius-button); background: var(--accent); color: var(--accent-fg); text-decoration: none; font: 600 17px/1 var(--font); } #demo-end a.button:is(:hover, :active) { background: color-mix(in srgb, var(--accent) 88%, var(--bg)); } #demo-end a.button:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; } #top .demo-home { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin: -10px 0 -10px -12px; border-radius: 50%; color: var(--fg); } #top .demo-home svg { width: 24px; height: 24px; } #top .demo-home:focus-visible { outline: 2px solid var(--fg); outline-offset: -2px; }</style>`;
 
 export function demoFragment(kind: SampleKind, view: GridView): Promise<Response> {
   const { photos, meta } = sampleGrid(SAMPLES[kind].photos, view);
@@ -148,6 +90,8 @@ export async function demoDocument({ kind, view, isSignedIn, css }: DemoPage): P
     asksForLocation: false,
     shareable: false,
     offersNewEvent: false,
+    offersDigest: false,
+    offersHomeScreen: false,
     hasHiddenPhotos: false,
     hasPendingOthers: false,
     download: { n: photos.length, bytes: photos.length * UNKNOWN_PHOTO_BYTES, clips: 0 },
@@ -166,14 +110,14 @@ export async function demoDocument({ kind, view, isSignedIn, css }: DemoPage): P
     hasHighlights: grid.meta.highlights === 1,
     cursor: "",
   };
-  const page = await (await renderPage(<EventDocument p={props} css={css} />)).text();
+  const page = await (await renderPage(<EventDocument p={props} css={css} scripts={[clientScriptUrl("sample")]} />)).text();
+  const config = await sampleConfig(event);
   const makeHref = isSignedIn ? "/host/new" : CREATE_SIGN_IN;
   const withDemo = page
     .replace('<header id="top"><h1>', `<header id="top">${homeLink(kind)}<h1>`)
     .replace('<div id="grid-end"', `${demoEndBar(makeHref)}<div id="grid-end"`)
     .replace("</head>", `${DEMO_CSS}<meta name="robots" content="noindex"></head>`)
-    .replace('<body class="event">', `<body class="event">${DEMO_PICKER}`)
-    .replace(/<\/body>(?![\s\S]*<\/body>)/, `${DEMO_SCRIPT}${isSignedIn ? "" : SIGNIN_SHEET + SIGNIN_SCRIPT}</body>`);
+    .replace(/<\/body>(?![\s\S]*<\/body>)/, `${config}${isSignedIn ? "" : SIGNIN_SHEET + SIGNIN_SCRIPT}</body>`);
   return new Response(withDemo, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
 }
 

@@ -10,7 +10,7 @@ type ZoomHost = {
   // A video can’t be zoomed.
   canZoom(): boolean;
   photoSize(): Size;
-  photoUrl(id: string): string;
+  originalUrl(id: string): string;
   cancelDrag(): void;
 };
 
@@ -18,7 +18,7 @@ const WHOLE: Zoom = { scale: 1, x: 0, y: 0 };
 const STILL: Point = { x: 0, y: 0 };
 const zoomCss = (zoom: Zoom) => `translate(${zoom.x}px, ${zoom.y}px) scale(${zoom.scale})`;
 
-export function setUpZoom({ stage, full, reducedMotion, current, canZoom, photoSize, photoUrl, cancelDrag }: ZoomHost) {
+export function setUpZoom({ stage, full, reducedMotion, current, canZoom, photoSize, originalUrl, cancelDrag }: ZoomHost) {
   let zoom = WHOLE;
   let moving: Animation | null = null;
   // The scale the photo settles at when the finger lifts. A finger that stops a moving photo doesn't change where its scale was heading.
@@ -105,7 +105,7 @@ export function setUpZoom({ stage, full, reducedMotion, current, canZoom, photoS
     if (fullSizeFor === id) return;
     fullSizeFor = id;
     const loader = new Image();
-    loader.src = `${photoUrl(id)}/original`;
+    loader.src = originalUrl(id);
     loader.decode().then(
       () => {
         if (current()?.dataset.id !== id) return;

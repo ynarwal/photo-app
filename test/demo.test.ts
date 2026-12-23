@@ -1,7 +1,11 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
+import { clientScriptUrl } from "../src/core/client-scripts";
 import { SAMPLE_PHOTOS } from "../src/features/demo";
+import { answerAsk, sentJson } from "../src/features/demo/client/_sample-answers";
+import { createSampleEvent } from "../src/features/demo/client/_sample-event";
+import { COMMENT_MAX } from "../src/features/photo-actions";
 
 const ORIGIN = "https://example.com";
 const FIRST = SAMPLE_PHOTOS[0]!;
@@ -43,12 +47,39 @@ describe("the sample event", () => {
     expect(page).toContain('<meta name="robots" content="noindex">');
   });
 
-  it("turns the shutter into a local picker that pretends to upload", async () => {
+  it("uses the real shutter and picker, and runs the guest page's scripts only after the one that keeps everything in the page", async () => {
     const page = await (await get("/demo")).text();
-    expect(page).toContain('<input type="file" id="demo-pick"');
+    expect(page).toContain('<input type="file" id="pick" accept="image/*"');
     expect(page).not.toContain('id="demo-sheet"');
-    const guestScript = page.indexOf('src="/assets/guest.');
-    expect(page.lastIndexOf("function pretendUpload")).toBeGreaterThan(guestScript);
+    const scripts = [...page.matchAll(/<script type="module" src="([^"]+)"/g)].map((match) => match[1]);
+    expect(scripts.filter((src) => /\/(?:sample|guest|viewer|upload)\./.test(src!))).toEqual([clientScriptUrl("sample")]);
+    const config = /id="sample-config"[^>]* data-config="([^"]*)"/.exec(page)?.[1] ?? "";
+    for (const name of ["guest", "viewer", "upload"]) expect(config).toContain(clientScriptUrl(name));
+  });
+
+  it("never asks for an email or offers to keep the sample on a phone", async () => {
+    const page = await (await get("/demo")).text();
+    for (const id of ["digest", "install-sheet", "invite-someone"]) expect(page, id).not.toContain(`id="${id}"`);
+  });
+
+  it("leaves a real event's page without the sample's script, and still offers it the emails and the home screen", async () => {
+    const token = "5a".repeat(16);
+    await env.DB.prepare("INSERT INTO events (host_email, name, event_date, share_token, created_at, expires_at) VALUES ('h@example.com', 'Real', '2030-01-01', ?, 0, 9999999999999)").bind(token).run();
+    const page = await (await get(`/e/${token}`)).text();
+    const scripts = [...page.matchAll(/<script type="module" src="([^"]+)"/g)].map((match) => match[1]);
+    expect(scripts).toEqual(expect.arrayContaining(["guest", "viewer", "upload"].map(clientScriptUrl)));
+    expect(page).not.toContain(clientScriptUrl("sample"));
+    expect(page).not.toContain("sample-config");
+    for (const id of ["digest", "install-sheet"]) expect(page, id).toContain(`id="${id}"`);
+  });
+
+  it("sends a copied photo link on to the sample it came from", async () => {
+    for (const [path, page] of [["/e/demo", "/demo"], ["/e/demo/trip", "/demo?kind=trip"]] as const) {
+      const res = await get(path);
+      expect(res.status, path).toBe(302);
+      expect(res.headers.get("location")).toBe(page);
+    }
+    expect((await get("/e/demo/funeral")).status).toBe(404);
   });
 
   it("sends a signed-in host from the sample straight to a new event", async () => {
@@ -90,18 +121,19 @@ describe("the sample event", () => {
     expect(download.headers.get("content-disposition")).toContain("attachment");
   });
 
-  it("answers likes and comments without saving anything", async () => {
+  it("lists likes and comments, and refuses to be sent any", async () => {
     const before = await photoCountInDb();
-    expect(await (await get(`/e/demo/photos/${FIRST.id}/like`, { method: "POST" })).json()).toEqual({ liked: true, count: FIRST.likes + 1 });
-    expect(await (await get(`/e/demo/photos/${FIRST.id}/like`, { method: "DELETE" })).json()).toEqual({ liked: false, count: FIRST.likes });
     const likers = (await (await get(`/e/demo/photos/${FIRST.id}/like`)).json()) as { names: string[] };
     expect(likers.names).toHaveLength(FIRST.likes);
     const comments = (await (await get(`/e/demo/photos/${FIRST.id}/comments`)).json()) as { comments: unknown[] };
     expect(comments.comments).toHaveLength(FIRST.comments.length);
+    expect((await get(`/e/demo/photos/${FIRST.id}/like`, { method: "POST" })).status).toBe(404);
+    expect((await get(`/e/demo/photos/${FIRST.id}/like`, { method: "DELETE" })).status).toBe(404);
     const posted = await get(`/e/demo/photos/${FIRST.id}/comments`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ body: " Lovely " }) });
-    expect(await posted.json()).toMatchObject({ guest_name: "You", body: "Lovely" });
-    const empty = await get(`/e/demo/photos/${FIRST.id}/comments`, { method: "POST", body: JSON.stringify({ body: "  " }) });
-    expect(empty.status).toBe(400);
+    expect(posted.status).toBe(404);
+    expect(await posted.text()).not.toContain("Lovely");
+    const after = (await (await get(`/e/demo/photos/${FIRST.id}/comments`)).json()) as { comments: unknown[] };
+    expect(after.comments).toHaveLength(FIRST.comments.length);
     expect(await photoCountInDb()).toBe(before);
     expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM comments WHERE body = 'Lovely'").first()).toEqual({ n: 0 });
   });
@@ -158,8 +190,14 @@ describe("the landing page", () => {
 });
 
 it("refuses a comment on the sample that is too long or isn't one", async () => {
-  const comment = async (body: string) => (await get(`/e/demo/photos/${FIRST.id}/comments`, { method: "POST", body })).status;
-  expect(await comment(JSON.stringify({ body: "x".repeat(500) }))).toBe(200);
+  const comment = async (body: string) => {
+    const event = createSampleEvent({ eventName: "Sample", guest: "You", commentMax: COMMENT_MAX });
+    event.learn(FIRST.id, { likes: 0, comments: 0 });
+    const page = { event, grid: String, tiles: String, forget: () => {} };
+    const askServer = () => Promise.reject(new Error("The comment left the page"));
+    return (await answerAsk({ ask: { kind: "add-comment", id: FIRST.id }, sent: sentJson(body), askServer }, page)).status;
+  };
+  expect(await comment(JSON.stringify({ body: "x".repeat(500) }))).toBe(201);
   expect(await comment(JSON.stringify({ body: "x".repeat(501) }))).toBe(400);
   for (const body of ["{not json", "null", JSON.stringify({ body: 5 })]) expect(await comment(body), body).toBe(400);
 });

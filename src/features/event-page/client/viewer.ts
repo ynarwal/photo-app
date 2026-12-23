@@ -11,6 +11,7 @@ import { setUpStrip } from "../../../client/dom/strip";
 import { loadUntil, neighbour } from "../../../client/dom/tile-order";
 import { containRect, type Point, type Rect } from "./_flight";
 import { ANNOUNCE_WAIT_MS, announcement, kindOf } from "./_media-words";
+import { photoAddresses } from "./dom/photo-addresses";
 import { setUpPhotoLink } from "./dom/photo-link";
 import { setUpAlbumPick } from "./dom/viewer-album-pick";
 import { setUpMore } from "./dom/viewer-more";
@@ -50,8 +51,7 @@ declare global {
 }
 
 const host = window.viewerHost;
-const photoUrl = (id: string) => `/e/${host.token}/photos/${id}`;
-const displayUrl = (id: string) => `${photoUrl(id)}/display`;
+const { photoUrl, displayUrl, originalUrl } = photoAddresses(host.token);
 
 const viewer = byId("viewer", HTMLDialogElement);
 const stage = byId("stage");
@@ -352,7 +352,7 @@ const { zoomNow, resetZoom, loadFullSize } = setUpZoom({
   current: () => current,
   canZoom,
   photoSize: restingPhoto,
-  photoUrl,
+  originalUrl,
   cancelDrag: () => pull.cancel(),
 });
 
@@ -370,7 +370,7 @@ const pull = setUpPullDown({
 
 const { syncLike, syncStar } = setUpReactions({ host, photoUrl, current: () => current });
 
-const { showSave } = setUpSave({ photoUrl, zipUrl: (id) => `/e/${host.token}/photos.zip?ids=${id}`, current: () => current });
+const { showSave } = setUpSave({ photoUrl, originalUrl, zipUrl: (id) => `/e/${host.token}/photos.zip?ids=${id}`, current: () => current });
 
 setUpPhotoLink({ host, grid, viewer, current: () => current, openViewer });
 

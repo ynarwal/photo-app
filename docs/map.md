@@ -83,8 +83,18 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/demo/client/_table-tent.ts`: which name the tent shows, when it is set smaller, and what screen readers are told.
 - `src/features/demo/routes.ts`: the `/demo` page and everything under `/e/demo`: sample photos, likes, comments, slideshow, zip and the trial link for real photos.
 - `src/features/demo/queries.ts`: looks for a real uploaded sample photo in the bucket before the drawn one is used.
+- `src/features/demo/client/sample.ts`: the sample event's page script: keeps what a visitor adds in the page, then starts the guest page's own scripts.
+- `src/features/demo/client/_sample-event.ts`: the visitor's photos, likes, comments and name while the sample is open, and where their photos go among the sample's.
+- `src/features/demo/client/_sample-request.ts`: what each request from the sample's page asks for, and which may reach the server.
+- `src/features/demo/client/_sample-answers.ts`: answers those requests in the page, the way the server answers a real event's.
+- `src/features/demo/client/_sample-zip.ts`: makes a zip in the browser, and names the sample's photos in it.
+- `src/features/demo/client/dom/sample-network.ts`: puts the page's own answers in place of its requests, and pretends to upload a photo.
+- `src/features/demo/client/dom/sample-storage.ts`: stops the sample's page from saving anything in the browser.
+- `src/features/demo/client/dom/sample-tiles.ts`: builds tiles for the visitor's photos and adds them, with likes and comments, to the server's.
+- `src/features/demo/client/dom/sample-name.ts`: changes the visitor's name without sending it.
+- `src/features/demo/client/dom/sample-downloads.ts`: downloads from the sample with the visitor's photos included.
 - `src/features/demo/sample-grid.ts`: which sample photos a tab, a filter and a sort show, in order, with their counts.
-- `src/features/demo/views.tsx`: the sample event page, built from the guest event page with the demo bar and fake upload script added.
+- `src/features/demo/views.tsx`: the sample event page, built from the guest event page, with a way back, a button to create an event and the settings for `sample.ts`.
 - `src/features/demo/sample-kinds.ts`: what the sample event shows for a wedding, a birthday, a trip and an office party: names, notes, challenges, guests and photos.
 - `src/features/demo/client/hero-demo.ts`: the controls of the landing page's first screen: the kinds of event, the typed name, the photos to drop in and the tour of every kind.
 - `src/features/demo/client/dom/photo-table.ts`: moves the photos on the landing page's table: into a shape, into the gap, and open when tapped.
@@ -287,6 +297,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/event-page/client/_viewer-bar.ts`: what a key does in the viewer, and when its controls may leave the screen.
 - `src/features/event-page/client/_viewer-loading.ts`: which photos the viewer fetches, at what priority, and when to retry.
 - `src/features/event-page/client/_zoom.ts`: the viewer's zoom limits, how far a photo gives past them, where it comes to rest and what a double-tap does.
+- `src/features/event-page/client/dom/photo-addresses.ts`: the address of each of a photo's files, on the server or held by the page.
 - `src/features/event-page/client/dom/photo-link.ts`: copying the link to the open photo, and opening the photo a link points to.
 - `src/features/event-page/client/dom/viewer-album-pick.ts`: moving the open photo to another album from the viewer.
 - `src/features/event-page/client/dom/viewer-bar.ts`: the viewer's bar of controls: hiding it over a zoomed photo, showing it again, and the arrow keys.
