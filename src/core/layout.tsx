@@ -45,7 +45,7 @@ html dialog.sheet input[type="radio"] { accent-color: var(--print-white); }
 
 function wrapperStyle(wrapper: Wrapper): SafeHtml {
   const css = wrapperCss(wrapper);
-  return css ? safeHtml`<style>${styleText(css)}</style>` : safeHtml``;
+  return css ? safeHtml`<style id="wrapper-colour">${styleText(css)}</style>` : safeHtml``;
 }
 
 export function themeColor(wrapper: Wrapper): string | null {

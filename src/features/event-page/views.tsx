@@ -10,7 +10,8 @@ import type { SiteTheme } from "../../core/theme";
 import { Toast } from "../../core/toast";
 import { GUEST_COOKIE, GUEST_COOKIE_TTL_S, GUEST_NAME_MAX, type EventRow } from "../../core/event";
 import { PAGE_SIZE, type PageProps, type PartsCss } from "./page";
-import { AdminBar, Band, PreviewBar, Toolbar, WelcomeNote } from "./header";
+import { AdminBar } from "./admin-bar";
+import { Band, PreviewBar, Toolbar, WelcomeNote } from "./header";
 import { Tile } from "./tile";
 import { CLIP_MAX_BYTES, PHOTO_MAX_BYTES, SELECTION_MAX } from "../photo-files";
 

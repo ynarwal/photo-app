@@ -45,7 +45,7 @@ ${demoHeading({ name: "pricing", title: PRICING_TITLE, lede: PRICING_TEXT })}
 <div class="price-demo">
 <div class="tray">
 <div data-needs-script hidden>
-<label class="slider-label" for="price-guests">Drag to your number of guests</label>
+<label class="slider-label" for="price-guests">How many guests?</label>
 <input type="range" id="price-guests" class="slider" min="0" max="${stops.length - 1}" value="${stops.indexOf(START_GUESTS)}" aria-valuetext="${START_GUESTS} guests, free" data-stops="${stops.join(",")}" autocomplete="off">
 <p class="price-now" aria-hidden="true"><span><b class="now-guests">${START_GUESTS}</b>guests add photos</span><span><b class="now-price">${tiers[0]?.label}</b><span class="now-terms">${FREE_TERMS}</span></span></p>
 </div>

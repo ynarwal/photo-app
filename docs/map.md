@@ -25,6 +25,7 @@ What every feature shares. Core never imports a feature: `docs/architecture.md` 
 - `src/core/host-session.ts`: the host's session cookie and reading it, `eventHost`, and `ownedEvent` and `ownedEventGate`, which load an event only for its host (its creator, or for a company event the company's current members), and the name a guest or host acts under.
 - `src/core/host-layout.tsx`: the app bar shared by host pages.
 - `src/core/host-pages.ts`: the host event's four pages (Share, Look, Settings, Stats), their addresses, and sending a save back to the page it came from.
+- `src/core/setting.ts`: what one event setting is: its words, value, sheet and switches, and where Edit event offers it. The Look and Settings pages and Edit event all draw from it.
 - `src/core/layout.tsx`: the page layout, sheet header, rendering and streaming pages, the event's band colours and the head tags of guest pages.
 - `src/core/safe-html.ts`: the `SafeHtml` type, HTML escaping and the site wordmark, kept apart from `html.ts` so the not-found page can use them without an import cycle.
 - `src/core/site.ts`: which site a request is for, from its hostname. `siteGate` keeps a company's address to guest paths and each event on its own site, and gives a not-found page there the company's name and theme. `originFor` is the web address an event's guest links are built on: its company site's primary hostname, or the main site. Used by pages and by emails sent without a request.
@@ -147,10 +148,29 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/host-event-page/queries.ts`: the one D1 batch behind the host's event page: the time of the last photo and its parts' statements, and the updates its settings make.
 - `src/features/host-event-page/download.tsx`: the "Download all photos" card that leads the page once the day has passed, and the "Email me a zip link" row.
 - `src/features/host-event-page/views.tsx`: the host's page for one event, putting its cards and sheets together with the parts other features add.
-- `src/features/host-event-page/settings.tsx`: the host event page's checklist and settings groups and sheets, and the checklist items.
+- `src/features/host-event-page/settings.tsx`: the checklist and its items, and the Look, Settings and Danger groups of rows.
+- `src/features/host-event-page/setting-row.tsx`: one setting as a row on the Look or Settings page.
+- `src/features/host-event-page/settings-list.ts`: every setting of one event in order, the page's own and other features', with their words and values.
+- `src/features/host-event-page/settings-sheets.tsx`: the sheets those settings open, and the sheets to extend, revoke and delete an event.
+- `src/features/host-event-page/cover-sheet.tsx`: the sheet for choosing the cover photo.
+- `src/features/host-event-page/edit-event.tsx`: everything Edit event adds to the event page: the outlines, the buttons, More settings and the sheets they open.
+- `src/features/host-event-page/edit-styles.ts`: the styles for Edit event, sent only to a host who opens it.
 - `src/features/host-event-page/settings-forms.tsx`: the forms inside the host's settings sheets: welcome, details, switches, password and extend, and the welcome note limits.
 - `src/features/host-event-page/styles.ts`: styles for the host's event page: a few rules for the site's stylesheet, such as the spinner on a saving switch, and the rest inline on the page.
 - `src/features/host-event-page/client/host.ts`: every page of the host's event: sheets, saving settings in place and back to the same page, the cover photo picker.
+- `src/features/host-event-page/client/edit-event.ts`: Edit event: turns it on and off, saves each sheet and shows the change behind it.
+- `src/features/host-event-page/client/_edit-event.ts`: which saves close their sheet or leave the page, what happens after a save or Done, and where outlines go.
+- `src/features/host-event-page/client/_drafts.ts`: what in a form is unsaved, and whether a save that got no answer reached the server.
+- `src/features/host-event-page/client/_save-queue.ts`: runs Edit event's saves one at a time, and goes on when one breaks.
+- `src/features/host-event-page/client/_cover-page.ts`: reads one page of photos for the cover sheet.
+- `src/features/host-event-page/client/_save-answer.ts`: whether a save worked, and what to tell the host when it didn't.
+- `src/features/host-event-page/client/dom/send-form.ts`: sends a setting's form, keeps it busy, and hands back the page it saved to.
+- `src/features/host-event-page/client/dom/drafts.ts`: finds unsaved text and switches in a sheet, asks before discarding them, and keeps them through a redraw.
+- `src/features/host-event-page/client/dom/setting-forms.ts`: switches that save themselves, the note's letter count and the tapped colour.
+- `src/features/host-event-page/client/dom/cover-picker.ts`: fills the cover sheet with photos as the host scrolls.
+- `src/features/host-event-page/client/dom/edit-controls.ts`: puts Edit event's outlines and buttons on the page, switches the rest off, and takes them away.
+- `src/features/host-event-page/client/dom/edit-sheets.ts`: adds and redraws Edit event's sheets, their errors and where focus goes.
+- `src/features/host-event-page/client/dom/saved-page.ts`: shows a saved name, cover, colour, strip, note or likes on the event page.
 - `src/features/host-event-page/client/host-share.ts`: the host's Share page: the link, QR code, copy and share buttons and the invite messages.
 - `src/features/host-event-page/client/host-stats.ts`: the host's Stats page: the busy-hours chart in the viewer's time zone.
 - `src/features/host-event-page/client/_host-page.ts`: names the page a host event save came from in its address, maps the old hash links to pages, and says which forms leave the page.
@@ -264,7 +284,8 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/event-page/queries.ts`: the guest page's D1 reads in one round trip, along with the statements its parts add, the photo grid's SQL (which photos a guest may see, tabs, sorting and paging), the join screen details and upload failures.
 - `src/features/event-page/page.ts`: the props the guest page is built from, the styles its parts add, and the sort options, tabs and paging cursors the photo grid is read with.
 - `src/features/event-page/views.tsx`: the guest event page's document and body, and the selection and photo size limits.
-- `src/features/event-page/header.tsx`: the top of the guest event page: preview and admin bars, the band, welcome note, toolbar and sort chips.
+- `src/features/event-page/header.tsx`: the top of the guest event page: the preview bar, the band, welcome note, toolbar and sort chips.
+- `src/features/event-page/admin-bar.tsx`: the host's bar above their event page, with the Edit event button.
 - `src/features/event-page/bar-styles.ts`: the guest event page's bottom bar: its material and progress line, the shutter's pressed state, the camera button, its words, the upload status, the flash and where messages sit, and where they float from 900px and on short screens, and the selection bar that replaces it in select mode.
 - `src/features/event-page/screen-fit-styles.ts`: the guest event page's rules for phones on their side (a portrait phone with its keyboard open is this short but never this wide) and for notches, and the new photos button that stays under the header.
 - `src/features/event-page/viewer-stage-styles.ts`: the photo in the viewer, its blurred stand-in and the photos on either side.
@@ -305,7 +326,6 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/event-page/client/_battery.ts`: whether to warn that the battery is too low for a big upload.
 - `src/features/event-page/client/_exif.ts`: reading when and where a photo was taken from its EXIF data.
 - `src/features/event-page/client/_prepare.ts`: making a photo's thumbnail and display copies.
-- `src/features/event-page/client/_stored.ts`: reads and writes the browser's storage without failing when the browser blocks it.
 - `src/features/event-page/client/_saved-view.ts`: whether to bring back the sort and filter from the guest's last visit.
 - `src/features/event-page/client/_send-photo.ts`: what a photo upload's response means for the guest, when a stalled upload is dropped, and its measured speed.
 - `src/features/event-page/client/_within-time.ts`: gives up on work that takes too long, so one photo can't hold up the rest.
@@ -448,11 +468,13 @@ Browser code that several features share, and `offline.ts`, the page script ever
 - `src/client/_sheet-keyboard.ts`: how far to lift a sheet and how tall it may be while the keyboard is open.
 - `src/client/_counter-roll.ts`: whether a changing counter rolls digit by digit or jumps, and how fast it rolls.
 - `src/client/_reveal-time.ts`: the words for a reveal time, and how long to wait before reloading at the reveal.
+- `src/client/_stored.ts`: reads and writes the browser's storage without failing when the browser blocks it.
 - `src/client/_event-name-draft.ts`: checks the event name kept in the browser from the landing page: its length, its age and whether a form has offered it.
 - `src/client/_strip.ts`: whether a strip swiped sideways has moved on to the next or previous photo or video.
 - `src/client/dom/strip.ts`: moves on to the next photo or video once a swipe has carried the strip there and the finger is up.
 - `src/client/dom/tile-order.ts`: the photo or video before or after another in the grid, and loading more of the grid to find one.
 - `src/client/_tap-outside.ts`: whether a tap landed outside a sheet.
+- `src/client/dom/may-close.ts`: asks a sheet's listeners whether it may close.
 - `src/client/dom/tap-outside.ts`: closes a sheet when the guest or host taps outside it, but not when they just miss a button inside it.
 - `src/client/dom/server-html.ts`: turns HTML the server rendered into page elements.
 - `src/client/dom/show-view.ts`: how the albums view asks the guest page's grid for photos.

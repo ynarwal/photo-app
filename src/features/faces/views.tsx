@@ -1,7 +1,8 @@
 import { clientScriptUrl } from "../../core/client-scripts";
-import { raw, trusted } from "../../core/html";
+import { trusted } from "../../core/html";
 import { SheetHeader } from "../../core/layout";
-import { CHEVRON_ICON, FACE_ICON } from "../../icons";
+import type { Setting } from "../../core/setting";
+import { FACE_ICON } from "../../icons";
 
 export const FACES_CSS = `
 #optin-row { margin-top: var(--space-lg); padding-top: var(--space-md); border-top: 1px solid var(--hairline); color: var(--fg); font: 600 15px/1.25 var(--font); }
@@ -11,16 +12,17 @@ export const FACES_CSS = `
 `;
 
 const TITLE = "Let guests find photos they’re in";
+const HINT = "Guests take a selfie to see the photos they’re in.";
 
-export function FacesRow({ enabled }: { enabled: boolean }) {
-  return (
-    <button type="button" class="secondary setting-row" data-sheet="faces-sheet">
-      {raw(FACE_ICON)}
-      <span class="title">{TITLE}</span>
-      <span class="value">{enabled ? "On" : "Off"}</span>
-      {raw(CHEVRON_ICON)}
-    </button>
-  );
+export function facesSetting(isOn: boolean): Setting {
+  return {
+    sheet: "faces-sheet",
+    icon: FACE_ICON,
+    title: TITLE,
+    hint: HINT,
+    value: isOn ? "On" : "Off",
+    edit: { in: "more", group: "guests", switches: [{ path: "faces", field: "faces", title: TITLE, hint: HINT, isOn }] },
+  };
 }
 
 export function FacesSheet({ eventId, enabled }: { eventId: number; enabled: boolean }) {

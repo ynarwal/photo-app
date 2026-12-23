@@ -416,7 +416,7 @@ const FEATURE_STYLES = import.meta.glob<string>(
 );
 
 it("colours danger text with the theme-following danger colour", () => {
-  expect(FEATURE_STYLES["../src/features/challenges/views.tsx"]).toContain("#challenges li button.remove { color: var(--danger-text); }");
+  expect(FEATURE_STYLES["../src/features/challenges/views.tsx"]).toContain("#challenge-list li button.remove { color: var(--danger-text); }");
   expect(FEATURE_STYLES["../src/features/guestbook/views.tsx"]).toContain("#gb-list button.remove:hover { color: var(--danger-text); }");
   const host = FEATURE_STYLES["../src/features/host-event-page/styles.ts"];
   expect(host).toContain(".settings-group .setting-row.destructive svg:not(.chevron) { color: var(--danger-text); }");

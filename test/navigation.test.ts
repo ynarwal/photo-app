@@ -34,11 +34,12 @@ describe("navigation", () => {
     const other = await signIn("nav-other@example.com", "tok-nav-2");
     const ev = await eventFor("nav-owner@example.com");
     const hostPage = await get(`/e/${ev!.share_token}`, owner);
-    expect(hostPage).toContain(`href="/host/events/${ev!.id}">Event settings`);
+    expect(hostPage).toMatch(new RegExp(`<button type="button" id="edit-open"[^>]*data-event-id="${ev!.id}"[^>]*data-token="${ev!.share_token}"[^>]*>.*?</svg>Edit event</button>`));
     expect(hostPage).toMatch(/<a href="\/host"><svg[^>]*>.*?<\/svg>Your events<\/a>/);
     expect(hostPage).not.toContain(">Manage<");
     const guest = await get(`/e/${ev!.share_token}`);
     expect(guest).not.toContain("Your events");
+    expect(guest).not.toContain("Edit event");
     expect(guest).not.toContain(`/host/events/${ev!.id}`);
     expect(await get(`/e/${ev!.share_token}`, other)).not.toContain("Your events");
   });

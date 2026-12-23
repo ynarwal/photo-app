@@ -32,7 +32,7 @@ import { fetchTiles, labelTiles, setLikeLabel } from "./dom/tiles";
 import { renderDayHeadings } from "./dom/day-headings";
 import { openZipsOutsideApp } from "./dom/home-screen-zip";
 import { hideToast, showError as showErrorToast, showToast } from "../../../client/dom/toast";
-import { readStored, writeStored } from "./_stored";
+import { readStored, writeStored } from "../../../client/_stored";
 
 type PageConfig = {
   token: string;

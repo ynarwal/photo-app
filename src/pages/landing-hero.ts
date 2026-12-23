@@ -2,7 +2,7 @@ import { clientScriptUrl } from "../core/client-scripts";
 import { SHARE_ORIGIN, escapeHtml, homeLink, photoCount, qrSvg, trusted } from "../core/html";
 import { AT_REST, FORMATIONS, SAMPLES, SAMPLE_KINDS, dealPhotos, photoFor, type LandingSample, type Place, type SampleKind } from "../features/demo";
 import { ARROW_ICON, PAUSE_ICON, PLUS_ICON } from "../icons";
-import { HERO_TITLE } from "./landing-copy";
+import { HERO_PRICE, HERO_TITLE } from "./landing-copy";
 import { samplesData } from "./landing-demo";
 import { TABLE_SKETCHES } from "./landing-table-sketches";
 
@@ -71,6 +71,7 @@ export function heroSection(sample: LandingSample, lead: string, bandHref: strin
 </div>
 </header>
 <div class="ctas hero-create"><a class="cta" href="${ctaHref}"><span>${ctaLabel}</span>${ARROW_ICON}</a></div>
+<p class="hero-price">${HERO_PRICE.map((sentence) => `<span>${sentence}</span>`).join(" ")}</p>
 <div class="hero-play">
 ${picker(sample.kind)}
 <div class="table" data-shape="${sample.kind}">

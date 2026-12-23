@@ -31,14 +31,14 @@ describe("home page", () => {
     expect(response.status).toBe(200);
     expect(response.headers.get("content-type")).toContain("text/html");
     const page = await response.text();
-    expect(page).toContain("<h1>Everyone’s photos.\nOne link.</h1>");
+    expect(page).toContain("<h1>Everyone’s photos,\nall in one place.</h1>");
     expect(page).toContain('<a class="cta" href="/login?next=/host/new">Create an event</a>');
     expect(page).toContain("<title>everyone.camera: one link for everyone’s photos</title>");
     expect(page).toContain('<meta name="description"');
     expect(page).not.toContain("Coming soon");
     expect(page).toContain("Looking for an event? Open the link or QR code your host shared.");
     expect(page).toContain(`<footer>${homeLink()}<a href="/weddings">Weddings</a><a href="/birthdays">Birthdays</a><a href="/races">Races</a><a href="/conferences">Conferences</a><a href="/trips">Trips</a><a href="/work-events">Work events</a><a href="/street-parties">Street parties</a><a href="/pricing">Pricing</a><a href="/gift">Give an event</a><a href="/demo">Sample event</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><small>`);
-    expect(page).toContain("Everyone can see and download every photo.");
+    expect(page).toContain("Everyone can see and download every photo, unless you hold some back.");
     expect(page.match(/<figure class="mini"/g)).toHaveLength(3);
     expect(page).toContain("The host gets a warning email first, with a link to download every photo as a zip, and can extend once.");
   });

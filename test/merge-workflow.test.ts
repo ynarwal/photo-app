@@ -46,6 +46,18 @@ describe("the merge gate in merge.yml", () => {
     expect(SOURCE).toContain('gh api -X PUT "repos/${REPO}/pulls/${number}/update-branch" -f expected_head_sha="$head"');
   });
 
+  it("updates one branch at a time, oldest first, and passes over one that conflicts", () => {
+    expect(SOURCE).toContain("sort_by(.number) | .[]");
+    expect(SOURCE.match(/update-branch"/g)).toHaveLength(1);
+    expect(SOURCE).toMatch(/for pr in \$waiting; do\n(.*\n){3} +if gh api -X PUT .*update-branch" .*; then break; fi\n/);
+  });
+
+  it("updates nothing while an up-to-date pull request is testing, but doesn't wait for one that failed or stopped", () => {
+    expect(SOURCE).toContain('if [ "$behind" != "0" ] || [[ "$results" =~ =(failure|error|cancelled|timed_out) ]]; then continue; fi');
+    expect(SOURCE).toContain('if [ "$(running_checks "$head")" != "0" ]; then testing="#$number"; fi');
+    expect(SOURCE).toMatch(/if \[ -n "\$testing" \]; then .* exit "\$stuck"; fi\n +for pr in \$waiting; do/);
+  });
+
   it("merges the exact commit it checked, with the factory App's token", () => {
     expect(SOURCE).toContain('gh pr merge "$number" --repo "$REPO" --squash --delete-branch --match-head-commit "$head"');
     expect(SOURCE).not.toContain("--auto");
@@ -55,7 +67,8 @@ describe("the merge gate in merge.yml", () => {
   });
 
   it("goes on to the other pull requests when GitHub refuses one, and still fails the run", () => {
-    expect(SOURCE).toMatch(/gh pr merge .* \\\n +\|\| \{ echo "::error::Could not merge #\$number; trying the rest\."; stuck=1; \}\n +done\n +exit "\$stuck"\n/);
+    expect(SOURCE).toMatch(/gh pr merge .* \\\n +\|\| \{ echo "::error::Could not merge #\$number; trying the rest\."; stuck=1; \}\n +done\n/);
+    expect(SOURCE).toMatch(/\n +done\n +exit "\$stuck"\n$/);
   });
 
   it("merges one pull request at a time and holds no production access", () => {

@@ -20,7 +20,7 @@ test("the sign-in pop-up shows an error, then Check your email, on the same URL"
 
 test("the landing page opens a sign-in pop-up", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Everyone’s photos. One link." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Everyone’s photos, all in one place." })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.locator(".hero-create").getByRole("link", { name: "Create an event" }).click();
   await expect(page.getByRole("dialog", { name: "Create your event" })).toBeVisible();
@@ -29,12 +29,12 @@ test("the landing page opens a sign-in pop-up", async ({ page }) => {
 
 test("the FAQ answers venue wifi, upload limits and photo deletion", async ({ page }) => {
   await page.goto("/");
-  await page.getByText("What if the wifi is bad at the venue?").click();
+  await page.getByText("What if the venue’s wifi is bad?").click();
   await expect(page.getByText("try again when the signal comes back")).toBeVisible();
   await page.getByText("Is there a limit on uploads?").click();
   await expect(page.getByText("500 photos an hour")).toBeVisible();
   await expect(page.getByText("An event holds up to 2,000 photos if it’s free")).toBeVisible();
-  await page.getByText("Can a guest take a photo back?").click();
+  await page.getByText("Can guests delete their photos?").click();
   await expect(page.getByText("the host can delete any photo")).toBeVisible();
 });
 
@@ -75,11 +75,31 @@ test("the steps section shows three phone screens that fit a 360px screen", asyn
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
+test("the steps start with the host's link and QR code, and the code follows the kind of event", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator(".steps .step-text")).toHaveText([
+    "You create an event and get a link and QR code.",
+    "Guests point their phone’s camera at the code, type their name and add photos.",
+    "Everyone can see and download every photo, unless you hold some back.",
+  ]);
+  const first = page.locator(".steps figure").first();
+  await first.scrollIntoViewIfNeeded();
+  await expect(first.locator(".mini-qr svg")).toBeVisible();
+  await expect(first.getByText("Copy link")).toBeVisible();
+  const servedCode = (await first.locator(".mini-qr").boundingBox())!;
+  await page.getByRole("radio", { name: "Trip" }).check();
+  await first.scrollIntoViewIfNeeded();
+  await expect(first.locator(".mini-qr img")).toHaveAttribute("src", "/e/demo/trip/qr.svg");
+  await expect(first.locator(".mini-qr img")).toBeVisible();
+  const tripCode = (await first.locator(".mini-qr").boundingBox())!;
+  expect(Math.abs(tripCode.height - servedCode.height)).toBeLessThan(3);
+});
+
 test("the questions open on what the small-things tiles used to say, and the tiles and old lists are gone", async ({ page }) => {
   await page.goto("/");
   const questions = page.locator("section.faq details");
   const facts = [
-    ["What if the wifi is bad at the venue?", "try again when the signal comes back"],
+    ["What if the venue’s wifi is bad?", "try again when the signal comes back"],
     ["Can guests find photos they’re in?", "their own phone finds the photos they’re in"],
     ["Can I approve photos first?", "nothing appears until you’ve seen it"],
     ["Do I get the original files?", "every photo in one zip"],
@@ -158,6 +178,21 @@ test("the Create an event pill is visible without scrolling on a phone", async (
   expect(box!.y + box!.height).toBeLessThanOrEqual(740);
 });
 
+for (const [width, height] of [[360, 740], [1000, 780], [1280, 800]] as const) {
+  test(`what it costs shows on the first screen, just under Create an event, at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto("/");
+    const price = page.getByText("Free for up to 10 guests. Pay once for more. Guests never pay.");
+    await expect(price).toBeVisible();
+    const button = (await page.locator(".hero-create").getByRole("link", { name: "Create an event" }).boundingBox())!;
+    const [first, last] = [(await price.locator("span").first().boundingBox())!, (await price.locator("span").last().boundingBox())!];
+    expect(first.y - (button.y + button.height)).toBeGreaterThanOrEqual(0);
+    expect(first.y - (button.y + button.height)).toBeLessThan(32);
+    expect(Math.abs(first.x - button.x)).toBeLessThan(1);
+    expect(last.y + last.height).toBeLessThanOrEqual(height);
+  });
+}
+
 test("the originals section says downloads are full size, with iPhone photos as JPEGs", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator("section.originals")).toContainText("the file they added, or a full-size JPEG for iPhone photos");
@@ -169,7 +204,7 @@ test("the cobalt band is at the top and the photos come before the steps", async
   expect(band!.y).toBe(0);
   expect(band!.y + band!.height).toBeLessThanOrEqual(740);
   const table = await page.locator(".table").boundingBox();
-  const how = await page.getByRole("heading", { name: "Guests don’t install anything" }).boundingBox();
+  const how = await page.getByRole("heading", { name: "Share one code, guests add photos" }).boundingBox();
   expect(table!.y).toBeLessThan(how!.y);
 });
 
@@ -193,12 +228,12 @@ for (const width of [360, 1280]) {
     const box = await band.boundingBox();
     expect(box!.x).toBe(0);
     expect(box!.width).toBe(width);
-    await expect(band.getByRole("heading", { name: "Everyone’s photos. One link." })).toBeVisible();
+    await expect(band.getByRole("heading", { name: "Everyone’s photos, all in one place." })).toBeVisible();
     const hero = page.locator(".landing .hero");
     await expect(hero.getByRole("link", { name: "Create an event" })).toBeVisible();
     await expect(hero.getByRole("link", { name: "Try the sample" })).toBeVisible();
     await expect(band.getByRole("link", { name: "Sign in" })).toBeVisible();
-    await expect(band.getByText("Guests scan a QR code and add their photos: nothing to install, free for small events, pay once for bigger ones.")).toBeVisible();
+    await expect(band.getByText("Make a page for your wedding, party or trip, and guests add photos from their phones by scanning a code, with no app to install.")).toBeVisible();
     await expect(page.locator(".promises")).toHaveCount(0);
     await expect(page.locator(".appbar")).toHaveCount(0);
   });
@@ -208,7 +243,7 @@ for (const [width, size] of [[360, 52], [1280, 79.36]]) {
   test(`the headline is thin sentence-case Alumni Sans at ${size}px at ${width}px wide`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
     await page.goto("/");
-    const h1 = page.getByRole("heading", { level: 1, name: "Everyone’s photos. One link." });
+    const h1 = page.getByRole("heading", { level: 1, name: "Everyone’s photos, all in one place." });
     const style = await h1.evaluate((el) => {
       const css = getComputedStyle(el);
       return { family: css.fontFamily, size: css.fontSize, transform: css.textTransform, weight: css.fontWeight };
@@ -345,11 +380,28 @@ test("the footer opens the terms page", async ({ page }) => {
 test("the headline stays whole at 320px",async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 });
   await page.goto("/");
-  const h1 = page.getByRole("heading", { level: 1, name: "Everyone’s photos. One link." });
+  const h1 = page.getByRole("heading", { level: 1, name: "Everyone’s photos, all in one place." });
   const fits = await h1.evaluate((el) => el.scrollWidth <= el.clientWidth);
   expect(fits).toBe(true);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
+
+for (const width of [320, 360, 390]) {
+  test(`the headline breaks after its comma, into two lines, at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 740 });
+    await page.goto("/");
+    const headline = page.getByRole("heading", { level: 1, name: "Everyone’s photos, all in one place." });
+    await page.evaluate(() => document.fonts.ready);
+    const box = await headline.evaluate((el) => {
+      const text = document.createRange();
+      text.selectNodeContents(el);
+      const rects = [...text.getClientRects()].filter((rect) => rect.width > 0);
+      return { lines: new Set(rects.map((rect) => Math.round(rect.top))).size, right: Math.max(...rects.map((rect) => rect.right)) };
+    });
+    expect(box.lines).toBe(2);
+    expect(box.right).toBeLessThanOrEqual(width);
+  });
+}
 
 test("the closing call to action is a full-width section on the ground with two buttons", async ({ page }) => {
   await page.goto("/");
@@ -387,7 +439,7 @@ test("the price list shows every tier with its price and fits the phone", async 
   await expect(section.getByRole("heading", { name: "Small events are free. Bigger ones pay once." })).toBeVisible();
   const rows = section.locator(".price-list li");
   await expect(rows).toHaveText(["Up to 10 guestsFree", "Up to 25 guests$2.49", "Up to 50 guests$7.49", "Up to 100 guests$17.49", "Up to 250 guests$44.99", "Up to 500 guests$69.99"]);
-  await expect(section.getByRole("link", { name: "See all prices, packs, gifts and what’s included" })).toHaveAttribute("href", "/pricing");
+  await expect(section.getByRole("link", { name: "See packs, gifts and what’s included" })).toHaveAttribute("href", "/pricing");
   await expect(section.getByRole("link", { name: "See event packs" })).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.goto("/pricing");

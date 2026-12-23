@@ -198,7 +198,7 @@ function callsWith(name: string, words: RegExp): string[] {
 }
 
 it("never puts a failure in a message that goes away by itself", () => {
-  const failure = /(Could|Did|Can)n?’t|CANT_|TRY_AGAIN/i;
+  const failure = /(Could|Did|Can)n?’t|CANT_|TRY_AGAIN|NO_SIGNAL|\bmessage\)/i;
   expect(callsWith("showToast", failure)).toEqual([]);
   expect(callsWith("showError", failure).length).toBeGreaterThan(15);
 });
@@ -216,9 +216,12 @@ it("clears each failure once the same action works, unless its success shows a m
       return failures.filter((words) => !cleared.includes(words)).map((words) => `${path.split("/").at(-1)}: ${words}`);
     });
   expect(leftOnScreen.sort()).toEqual([
+    'edit-event.ts: "Couldn’t show the change. Reload the page."',
+    'edit-event.ts: "Some settings didn’t load. Reload the page and try again."',
+    'edit-event.ts: message',
     'guest.ts: failure.message',
     'host-home.ts: "Couldn’t copy the link."',
-    'host.ts: "Couldn’t save. Try again."',
+    'host.ts: TRY_AGAIN',
     'photo-link.ts: "Couldn’t copy the link."',
     'viewer-album-pick.ts: "Couldn’t change the album."',
     'viewer.ts: "Couldn’t report the photo."',

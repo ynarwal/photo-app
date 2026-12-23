@@ -25,7 +25,9 @@ test("the host moves between the list, event settings and the event", async ({ b
   const link = await page.locator(".link").evaluate((el) => (el as HTMLElement).dataset.link!);
 
   await page.goto(new URL(link).pathname);
-  await page.getByRole("link", { name: "Event settings" }).click();
+  await page.getByRole("button", { name: "Edit event" }).click();
+  await page.getByRole("button", { name: "More settings" }).click();
+  await page.getByRole("link", { name: "Share, print and stats" }).click();
   await expect(page).toHaveURL(/\/host\/events\/\d+$/);
   const eventUrl = page.url();
   await page.getByRole("link", { name: "Your events" }).click();
@@ -54,7 +56,7 @@ test("the host moves between the list, event settings and the event", async ({ b
   const guest = await browser.newContext();
   const guestPage = await guest.newPage();
   await guestPage.goto(new URL(link).pathname);
-  await expect(guestPage.getByRole("link", { name: "Event settings" })).toHaveCount(0);
+  await expect(guestPage.getByRole("button", { name: "Edit event" })).toHaveCount(0);
 
   await guestPage.goto(eventUrl);
   await expect(guestPage.getByRole("heading", { name: "Only the host can open this page" })).toBeVisible();

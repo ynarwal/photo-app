@@ -4,7 +4,7 @@ import type { OpenEvent } from "../../core/queries";
 import { isPhotoLocationOn } from "./flag";
 import { locatedPhotos, locatedPhotosStatement } from "./queries";
 import { routes } from "./routes";
-import { LOCATION_NOTICE_CSS, LocationNotice, PhotoMapRow, PhotoMapSheet } from "./views";
+import { LOCATION_NOTICE_CSS, LocationNotice, PhotoMapSheet, photoMapSetting } from "./views";
 
 export function savesLocations(env: Env, event: { photo_map: number; plan: Plan }): boolean {
   return isPhotoLocationOn(env) && event.photo_map === 1 && hasPaidFeatures(event.plan);
@@ -27,7 +27,7 @@ export const photoMap: Feature = {
       return {
         statement: locatedPhotosStatement(env, event.id),
         render: (result) => ({
-          settingAfterWelcome: PhotoMapRow({ enabled }),
+          settingAfterWelcome: photoMapSetting(enabled),
           sheetAfterWelcome: PhotoMapSheet({ eventId: event.id, enabled, photos: locatedPhotos(result) }),
         }),
       };

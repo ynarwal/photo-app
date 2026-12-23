@@ -2,7 +2,7 @@ import { byId, closest, find } from "../../../../client/dom/find";
 import { whileBusy } from "../../../../client/dom/busy";
 import { showToast } from "../../../../client/dom/toast";
 import { firstUploadHint, shouldOfferHomeScreen } from "../_after-upload";
-import { readStored, writeStored } from "../_stored";
+import { readStored, writeStored } from "../../../../client/_stored";
 
 type FirstUploadHost = {
   TOKEN: string;

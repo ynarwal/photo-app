@@ -1,5 +1,6 @@
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
+import { GUEST_LIMITS, PHOTO_LIMITS } from "../src/features/plans";
 import { landingPage } from "../src/pages/landing";
 
 describe("landing search tags", () => {
@@ -10,8 +11,8 @@ describe("landing search tags", () => {
     expect(description.length).toBeGreaterThan(120);
     expect(description.length).toBeLessThan(180);
     expect(description).toMatch(/free/i);
-    expect(description).toContain("free for small events");
-    expect(description).toContain("No cap on photos");
+    expect(description).toContain(`Free for up to ${GUEST_LIMITS.free} guests and ${PHOTO_LIMITS.free.toLocaleString("en")} photos.`);
+    expect(description).not.toContain("No cap on photos");
     expect(description).not.toContain("No cap on photos or guests");
     expect(description).toContain("no app");
   });

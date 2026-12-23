@@ -3,7 +3,7 @@ import { hasPaidFeatures } from "../../core/event";
 import type { OwnedEvent } from "../../core/host-session";
 import { routes } from "./routes";
 import { eventLogo, logoStatement } from "./queries";
-import { BAND_LOGO_CSS, BandLogo, LOGO_CSS, LogoRow, LogoSheet } from "./views";
+import { BAND_LOGO_CSS, BandLogo, LOGO_CSS, LogoSheet, logoSetting } from "./views";
 
 export { addLogoIfNone } from "./queries";
 export { logoResponse, parseLogoUpload } from "./routes";
@@ -21,7 +21,7 @@ export const logo: Feature = {
   routes,
   hostEventPage: {
     css: LOGO_CSS,
-    guestPageSetting: (event) => (hasOwnLogo(event) ? LogoRow({ logo: event.logo }) : null),
+    guestPageSetting: (event) => (hasOwnLogo(event) ? logoSetting(event.logo) : null),
     sheet: (event) => (hasOwnLogo(event) ? LogoSheet({ eventId: event.id, shareToken: event.share_token, logo: event.logo }) : null),
   },
   eventPage: {
