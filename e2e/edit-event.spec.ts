@@ -87,6 +87,22 @@ test("a save that fails keeps the sheet open, says why and keeps what was typed"
   await expect(host.getByRole("heading", { level: 1 })).toHaveText("Second try");
 });
 
+test("a switch just turned on is as green as one that was already on", async ({ browser }) => {
+  const { host, path } = await hostEvent(browser, { name: "Green switch", photos: 1 });
+  await host.goto(path);
+  await startEditing(host);
+  const more = await openMore(host);
+  const likes = more.getByRole("switch", { name: "Likes" });
+  await likes.click();
+  await expect(likes).not.toBeChecked();
+  await expect(likes).toBeEnabled();
+  await likes.click();
+  await expect(likes).toBeChecked();
+  await expect(likes).toBeFocused();
+  const green = await more.getByRole("switch", { name: "Comments" }).evaluate((el) => getComputedStyle(el).backgroundColor);
+  await expect(likes).toHaveCSS("background-color", green);
+});
+
 test("a switch that can't be saved goes back to what it was", async ({ browser }) => {
   const { host, path } = await hostEvent(browser, { name: "Switch", photos: 1 });
   await host.goto(path);
