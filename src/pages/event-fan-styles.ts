@@ -10,8 +10,8 @@ export const FAN_CSS = `
 @media (hover: hover) { .pack-fan button.event-card[aria-pressed="false"]:enabled:hover { transform: var(--at) translateY(-2cqw); } }
 ${STACKED} button.event-card { transform: none; }
 @starting-style { .pack-fan button.event-card { transform: var(--at) translateY(-30cqw); } }
-.event-card img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; filter: grayscale(1) contrast(0.7) brightness(1.15); opacity: 0.4; transition: opacity 500ms; }
-.event-card[aria-pressed="true"] img { filter: none; opacity: 1; }
+.event-card img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; transition: opacity 500ms; }
+.event-card[aria-pressed="true"] img { filter: grayscale(1) contrast(0.7) brightness(1.15); opacity: 0.4; }
 .event-card span { display: block; box-sizing: border-box; min-height: 11cqw; padding: 1.8cqw; font: 600 max(11px, 2.4cqw)/1.25 var(--font); white-space: normal; }
 .event-card small { display: block; color: var(--muted); font: 400 max(11px, 2.3cqw)/1.35 var(--font); }
 .landing .pack-fan .left-count { position: absolute; left: 0; right: 0; bottom: 0; margin: 0; color: var(--muted); font: 400 16px/1.4 var(--font); text-align: center; }
