@@ -46,11 +46,11 @@ describe("landing price list", () => {
       ["250", "$44.99"],
       ["500", "$69.99"],
     ]);
-    expect(page).toContain("free for small events, pay once for bigger ones.");
+    expect(page).toContain('<p class="hero-price"><span>Free for up to 10 guests.</span> <span>Pay once for more.</span> <span>Guests never pay.</span></p>');
     expect(section).toContain("No subscription");
     expect(section).not.toContain("Just looking never counts.");
     expect(page).not.toContain("free to start");
-    expect(section).toContain('<a class="price-all" href="/pricing">See all prices, packs, gifts and what’s included</a>');
+    expect(section).toContain('<a class="price-all" href="/pricing">See packs, gifts and what’s included</a>');
   });
 
   it("offers a pack at the price Checkout charges, and links to the page that sells it", async () => {

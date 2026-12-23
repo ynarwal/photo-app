@@ -4,9 +4,11 @@ import { FREE_LIMIT, PACK, paidPhotoLimits, PHOTO_LIMITS, priceList, type Curren
 
 export const LARGEST_EVENT = Math.max(...priceList("usd").map((tier) => tier.guests));
 
-export const HERO_TITLE = "Everyone’s photos.\nOne link.";
+export const HERO_TITLE = "Everyone’s photos,\nall in one place.";
 
-export const HERO_LEAD = "Guests scan a QR code and add their photos: nothing to install, free for small events, pay once for bigger ones.";
+export const HERO_LEAD = "Make a page for your wedding, party or trip, and guests add photos from their phones by scanning a code, with no app to install.";
+
+export const HERO_PRICE = [`Free for up to ${FREE_LIMIT} guests.`, "Pay once for more.", "Guests never pay."];
 
 export type LedeName = "how" | "screen-show" | "print" | "access" | "photo-check" | "guestbook" | "originals" | "reveal";
 
@@ -26,13 +28,13 @@ export const KIND_PAGES: Record<SampleKind, KindPage> = {
     description: "One link for every guest’s wedding photos. Guests scan a QR code and add photos from their phone, with no app to install. Free for small events, pay once for bigger ones.",
     lead: "Guests scan the QR code on the table and add their photos. Nothing to install, and small events are free.",
     ledes: {
-      how: "There’s no account to make, either.",
+      how: "They don’t make an account, either.",
       "screen-show": "Photos appear on any TV or projector as guests add them.",
-      print: "The print kit: table tents, QR cards, a welcome sign.",
+      print: "Table tents, QR cards and a welcome sign.",
       access: "Try each way in.",
-      "photo-check": "Turn it on, and AI holds photos that look inappropriate until you decide. It can make mistakes: this one’s a statue.",
+      "photo-check": "Turn on AI to hold photos that look inappropriate. It can make mistakes: this one’s a statue.",
       guestbook: "A guestbook with notes and voice messages up to a minute.",
-      originals: "No shot limits or filters. Every download is the file they added, or a full-size JPEG for iPhone photos.",
+      originals: "Every download is the file they added, or a full-size JPEG for iPhone photos.",
       reveal: "Until then, they see only their own.",
     },
     questions: [
@@ -46,11 +48,11 @@ export const KIND_PAGES: Record<SampleKind, KindPage> = {
     description: "One link for everyone’s birthday party photos. Friends scan a QR code and add photos from their phone, with no app to install. Free for small events, pay once for bigger ones.",
     lead: "Friends scan a QR code and add their party photos. Nothing to install, and small parties are free.",
     ledes: {
-      how: "There’s no account to make, either.",
+      how: "They don’t make an account, either.",
       "screen-show": "Put the party on the TV. Photos appear as friends add them.",
       print: "A QR card by the cake, a welcome sign at the door.",
       access: "Only friends with the link get in.",
-      "photo-check": "Parties get wild. Turn on AI to hold photos that look inappropriate until you decide. It can make mistakes: this one’s a statue.",
+      "photo-check": "Parties get wild. Turn on AI to hold photos that look inappropriate. It can make mistakes: this one’s a statue.",
       guestbook: "Wishes in writing, or a voice message up to a minute.",
       originals: "Every download is full size, ready to print.",
       reveal: "Show them all when the cake comes out.",
@@ -66,11 +68,11 @@ export const KIND_PAGES: Record<SampleKind, KindPage> = {
     description: "One link for everyone’s race day photos. Runners and supporters scan a QR code and add photos, with no app to install. Free for small events, pay once for bigger ones.",
     lead: "Runners and supporters scan a QR code and add their photos. Nothing to install, and small events are free.",
     ledes: {
-      how: "There’s no account to make, either.",
+      how: "They don’t make an account, either.",
       "screen-show": "Put a screen at the finish. Course photos appear as they arrive.",
       print: "QR cards in race packs, a welcome sign at the finish.",
       access: "Open to every runner with the link.",
-      "photo-check": "Crowds everywhere. Turn on AI to hold photos that look inappropriate until you decide. It can make mistakes: this one’s a statue.",
+      "photo-check": "Crowds everywhere. Turn on AI to hold photos that look inappropriate. It can make mistakes: this one’s a statue.",
       guestbook: "Cheers from the sidelines, and voice messages up to a minute.",
       originals: "Every download is full size, finish line and all.",
       reveal: "Show them once the last runner finishes.",
@@ -86,11 +88,11 @@ export const KIND_PAGES: Record<SampleKind, KindPage> = {
     description: "One link for every attendee’s conference photos. Attendees scan a QR code and add photos, with no app to install. Free for small events, pay once for bigger ones.",
     lead: "Attendees scan the QR code on their table and add their photos. No app, no account, and small events are free.",
     ledes: {
-      how: "There’s no account to make, either.",
+      how: "They don’t make an account, either.",
       "screen-show": "Put photos on the screen between talks, as attendees add them.",
       print: "Table tents for every table, a welcome sign at registration.",
       access: "Keep it to attendees.",
-      "photo-check": "Everyone sees the screen. Turn on AI to hold photos that look inappropriate until you decide. It can make mistakes: this one’s a statue.",
+      "photo-check": "Everyone sees the screen. Turn on AI to hold photos that look inappropriate. It can make mistakes: this one’s a statue.",
       guestbook: "Notes from the room, and voice messages up to a minute.",
       originals: "Stage photos download full size, ready for the write-up.",
       reveal: "Show them all after the closing talk.",
@@ -106,11 +108,11 @@ export const KIND_PAGES: Record<SampleKind, KindPage> = {
     description: "One link for the whole group’s trip photos, full size. Everyone adds photos from their own phone, with no app to install. Free for small events, pay once for bigger ones.",
     lead: "Everyone on the trip adds their photos to one link, full size. Nothing to install, and small groups are free.",
     ledes: {
-      how: "There’s no account to make, either.",
+      how: "They don’t make an account, either.",
       "screen-show": "Back home, put the whole trip on the TV.",
       print: "Most trips share the link. A QR card suits a shared house.",
       access: "Only people with the link get in.",
-      "photo-check": "Turn it on, and AI holds photos that look inappropriate until you decide. It can make mistakes: this one’s a statue.",
+      "photo-check": "Turn on AI to hold photos that look inappropriate. It can make mistakes: this one’s a statue.",
       guestbook: "Notes and voice messages up to a minute, for what the photos missed.",
       originals: "Every download is full size, not a shrunk copy.",
       reveal: "Show them once you’re all home.",
@@ -126,11 +128,11 @@ export const KIND_PAGES: Record<SampleKind, KindPage> = {
     description: "One link for everyone’s photos from the office party. Colleagues scan a QR code and add photos, with no app to install. Free for small events, pay once for bigger ones.",
     lead: "Colleagues scan a QR code and add their photos. Nothing to install, and small events are free.",
     ledes: {
-      how: "There’s no account to make, either.",
+      how: "They don’t make an account, either.",
       "screen-show": "Put the party on the office screens as colleagues add photos.",
       print: "Table tents by the food and a welcome sign at the door.",
       access: "Keep it inside the team. Try each way in.",
-      "photo-check": "It’s a work party. Turn on AI to hold photos that look inappropriate until you decide. It can make mistakes: this one’s a statue.",
+      "photo-check": "It’s a work party. Turn on AI to hold photos that look inappropriate. It can make mistakes: this one’s a statue.",
       guestbook: "Thank-yous in their own words, and voice messages up to a minute.",
       originals: "The team photo downloads full size, ready for the newsletter.",
       reveal: "Show them all on Monday morning.",
@@ -146,11 +148,11 @@ export const KIND_PAGES: Record<SampleKind, KindPage> = {
     description: "One link for the whole street’s party photos. Neighbours scan a QR code and add photos, with no app to install. Free for small events, pay once for bigger ones.",
     lead: "Neighbours scan the QR code on the welcome sign and add their photos. Nothing to install, and small events are free.",
     ledes: {
-      how: "There’s no account to make, either.",
+      how: "They don’t make an account, either.",
       "screen-show": "Point a projector at a garage door. Photos appear as they arrive.",
       print: "A welcome sign on the lamppost, QR cards on tables.",
       access: "Only neighbours with the link get in.",
-      "photo-check": "Turn it on, and AI holds photos that look inappropriate until you decide. It can make mistakes: this one’s a statue.",
+      "photo-check": "Turn on AI to hold photos that look inappropriate. It can make mistakes: this one’s a statue.",
       guestbook: "Neighbours’ stories, in notes and voice messages up to a minute.",
       originals: "Every download is full size, so neighbours can print their own.",
       reveal: "Show them once the tables are packed away.",
@@ -164,7 +166,9 @@ export const KIND_PAGES: Record<SampleKind, KindPage> = {
 
 export const PRICING_TITLE = "Small events are free.\nBigger ones pay once.";
 
-export const PRICING_TEXT = "Pay by how many guests add photos. No subscription. Guests never pay.";
+export const PRICING_TEXT = "Pay by how many guests add photos. No subscription.";
+
+export const PRICING_PAGE_TEXT = `${PRICING_TEXT} Guests never pay.`;
 
 export const PRICING_PACK_TITLE = "Running several events?";
 
@@ -199,7 +203,7 @@ export const PRICING_OVER = "Go past your plan’s limit and nobody is stopped. 
 
 export const PRICING_NOTE = "A guest counts once they add a photo or a guestbook note. Just looking never counts.";
 
-export const PRICING_ALL_LINK = "See all prices, packs, gifts and what’s included";
+export const PRICING_ALL_LINK = "See packs, gifts and what’s included";
 
 export const PRICING_PAGE_TITLE = "Pricing: everyone.camera";
 
@@ -211,9 +215,9 @@ export function pricingDescription(currency: Currency): string {
 export const PRICING_QUESTIONS = ["Is it really free?", "How long are photos kept?", "Is there a limit on uploads?"];
 
 export const STEP_TEXTS = [
-  "Guests scan the QR code and type their name once.",
-  "They pick photos from their camera roll.",
-  "Everyone can see and download every photo.",
+  "You create an event and get a link and QR code.",
+  "Guests point their phone’s camera at the code, type their name and add photos.",
+  "Everyone can see and download every photo, unless you hold some back.",
 ];
 
 export const HOW = {
@@ -269,11 +273,11 @@ export function questions(currency: Currency): string[][] {
     ["Can guests find photos they’re in?", "Yes, when the host turns it on. Each guest takes a selfie, and their own phone finds the photos they’re in."],
     ["Can I set it up before the day?", "Yes, up to two years ahead: an event is always kept until at least 30 days after its date, and you can extend it once by another 90 days. Copy a ready-made invite, a day-of reminder and a last call for the MC, and add challenges like “the first dance”, whose photos land in their own album."],
     ["How long are photos kept?", "A free event and its photos are deleted after 90 days, and a paid event after a year. The host gets a warning email first, with a link to download every photo as a zip, and can extend once."],
-    ["What if the wifi is bad at the venue?", "Photos wait on the guest’s phone and try again when the signal comes back, so nothing is lost. Guests can keep taking photos meanwhile."],
+    ["What if the venue’s wifi is bad?", "Photos wait on the guest’s phone and try again when the signal comes back, so nothing is lost. Guests can keep taking photos meanwhile."],
     ["Do I still need a photographer?", "This doesn’t replace one. It gathers the photos guests take from their seats, the moments a photographer can’t be at."],
     ["Does it take videos?", "Yes, on a paid event: guests can add clips of up to 30 seconds from their camera roll, next to their photos. A free event takes photos only."],
     ["Is there a limit on uploads?", `Each photo can be up to 25 MB, and each video up to 100 MB and 30 seconds. An event holds up to ${formatCount(PHOTO_LIMITS.free)} photos if it’s free or ${formatCount(fewest)} to ${formatCount(most)} if it’s paid, depending on its plan, and one guest can add up to 500 photos an hour, with a video counting as 10.`],
-    ["Can a guest take a photo back?", "Yes. Guests can delete their own photos, and the host can delete any photo."],
+    ["Can guests delete their photos?", "Yes. Guests can delete their own photos, and the host can delete any photo."],
   ];
 }
 

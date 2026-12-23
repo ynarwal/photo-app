@@ -38,7 +38,9 @@ a.cta { display: inline-flex; justify-content: center; align-items: center; text
 .mini-grid img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; }
 .mini-dim { position: absolute; inset: 0; z-index: 1; background: var(--scrim); }
 .mini-sheet { position: relative; z-index: 2; display: grid; gap: var(--space-sm); padding: var(--space-md) var(--space-sm) var(--space-sm); border-radius: var(--radius-sheet) var(--radius-sheet) 0 0; background: var(--raised); color: var(--fg); box-shadow: var(--shadow-sheet); }
-.mini-field { padding: var(--space-sm) 10px; border: 1px solid var(--hairline-strong); border-radius: var(--radius-control); background: var(--bg); color: var(--fg); }
+.mini-share { flex: 1; display: grid; align-content: center; gap: var(--space-md); margin-top: 2.25rem; padding: 0 12px; }
+.mini-qr { padding: 6px; border-radius: var(--radius-control); background: #fff; box-shadow: inset 0 0 0 1px var(--hairline); line-height: 0; }
+.mini-qr :is(svg, img) { display: block; width: 100%; height: auto; shape-rendering: crispEdges; }
 .mini-btn { padding: var(--space-sm); border-radius: var(--radius-button); background: var(--accent); color: var(--accent-fg); font-weight: 600; text-align: center; }
 .mini-option { padding: var(--space-sm); border-top: 1px solid var(--hairline); }
 .mini-option:first-child { border-top: 0; }
