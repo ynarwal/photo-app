@@ -7,6 +7,8 @@ type ZoomHost = {
   full: HTMLImageElement;
   reducedMotion: MediaQueryList;
   current(): HTMLElement | undefined;
+  // A video can’t be zoomed.
+  canZoom(): boolean;
   photoSize(): Size;
   photoUrl(id: string): string;
   cancelDrag(): void;
@@ -16,7 +18,7 @@ const WHOLE: Zoom = { scale: 1, x: 0, y: 0 };
 const STILL: Point = { x: 0, y: 0 };
 const zoomCss = (zoom: Zoom) => `translate(${zoom.x}px, ${zoom.y}px) scale(${zoom.scale})`;
 
-export function setUpZoom({ stage, full, reducedMotion, current, photoSize, photoUrl, cancelDrag }: ZoomHost) {
+export function setUpZoom({ stage, full, reducedMotion, current, canZoom, photoSize, photoUrl, cancelDrag }: ZoomHost) {
   let zoom = WHOLE;
   let moving: Animation | null = null;
   // The scale the photo settles at when the finger lifts. A finger that stops a moving photo doesn't change where its scale was heading.
@@ -132,11 +134,12 @@ export function setUpZoom({ stage, full, reducedMotion, current, photoSize, phot
     (e) => {
       catchPhoto();
       if (e.touches.length === 2) {
+        cancelDrag();
+        if (!canZoom()) return;
         const [a, b] = touchPoints(e);
         pinchMid = fromStageCentre({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
         pinch = { distance: Math.hypot(a.x - b.x, a.y - b.y), scale: zoom.scale, x: zoom.x, y: zoom.y, mid: pinchMid };
         panStart = null;
-        cancelDrag();
         tapStart = null;
         lastTap = null;
         return;
@@ -174,6 +177,7 @@ export function setUpZoom({ stage, full, reducedMotion, current, photoSize, phot
   );
 
   function toggleZoomAt(p: Point) {
+    if (!canZoom()) return;
     if (zoom.scale > 1) {
       moveTo(WHOLE, spring(0));
       return;

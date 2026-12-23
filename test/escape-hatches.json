@@ -142,15 +142,12 @@
     "as-cast": 4,
     "non-null-assertion": 11
   },
-  "src/features/event-page/client/dom/viewer-save.ts": {
-    "non-null-assertion": 2
-  },
   "src/features/event-page/client/dom/viewer-zoom.ts": {
     "non-null-assertion": 7
   },
   "src/features/event-page/client/viewer.ts": {
-    "as-cast": 5,
-    "non-null-assertion": 18
+    "as-cast": 3,
+    "non-null-assertion": 8
   },
   "src/features/event-page/page.ts": {
     "non-null-assertion": 3

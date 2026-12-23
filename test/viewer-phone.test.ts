@@ -11,10 +11,29 @@ describe("the photo viewer on phones", () => {
   it.each([
     { isHost: false, count: 6 },
     { isHost: true, count: 9 },
-  ])("gives every button a written label when host is $isHost", ({ isHost, count }) => {
+  ])("names every button for a screen reader, since phones show only icons, when host is $isHost", ({ isHost, count }) => {
     const actions = actionsOf(isHost);
     expect(actions).toHaveLength(count);
-    for (const action of actions) expect(action).toMatch(/class="(phone-)?label"[^>]*>[^<]+</);
+    for (const action of actions) {
+      expect(action).toMatch(/^<[^>]+aria-label="[^"]+"/);
+      expect(action).toContain("<svg");
+    }
+  });
+
+  it("shows words beside the icons only on a computer, not on a phone held sideways", () => {
+    expect(EVENT_PAGE_CSS).toContain("#viewer .pill .label { display: none;");
+    const computer = EVENT_PAGE_CSS.slice(EVENT_PAGE_CSS.indexOf("@media (min-width: 900px) and (min-height: 500px)"));
+    expect(computer.indexOf("#viewer .pill .label { display: inline;")).toBeLessThan(computer.indexOf("\n}"));
+    expect(EVENT_PAGE_CSS.match(/\.label \{ display: (inline|block)/g)).toHaveLength(1);
+  });
+
+  it("asks before a guest reports, and offers a host no report", () => {
+    const pageFor = (isHost: boolean) => String(Viewer({ isHost, reactions: { likes: true, comments: true } }));
+    const sheet = pageFor(false).match(/<dialog id="report-sheet"[\s\S]*?<\/dialog>/)![0];
+    expect(sheet).toContain("The host will be told and can take a look.");
+    expect(sheet).toMatch(/id="report-error"[^>]* role="alert" hidden/);
+    expect(sheet.match(/<button/g)).toHaveLength(2);
+    expect(pageFor(true)).not.toContain('id="report');
   });
 
   it("puts four of the host's actions behind More, and leaves a guest's row alone", () => {
@@ -44,8 +63,9 @@ describe("the photo viewer on phones", () => {
     expect(EVENT_PAGE_CSS).toContain("#stage:not(.zoomed) ~ #viewer-bar, #stage:not(.zoomed) ~ #viewer-bar .who-box { background: none; }");
   });
 
-  it("keeps the name and buttons on screen until the photo is zoomed", () => {
-    expect(EVENT_PAGE_CSS).toContain("#stage:not(.zoomed) ~ #viewer-bar.away { opacity: 1; visibility: visible; }");
+  it("takes the name and buttons away only over a zoomed photo", () => {
+    expect(EVENT_PAGE_CSS).toContain("#stage.zoomed ~ #viewer-bar.away { opacity: 0; visibility: hidden;");
+    expect(EVENT_PAGE_CSS.match(/#viewer-bar\.away/g)).toHaveLength(1);
     expect(EVENT_PAGE_CSS).not.toContain("#viewer-bar.away .actions { opacity: 0; }");
   });
 

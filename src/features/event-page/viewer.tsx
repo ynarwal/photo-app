@@ -1,5 +1,5 @@
 import { raw, safeHtml } from "../../core/html";
-import { ALBUM_ICON, BACK_ICON, CHEVRON_ICON, CLOSE_ICON, COMMENT_ICON, COPY_ICON, COVER_ICON, DELETE_ICON, DOWNLOAD_ICON, FLAG_ICON, MORE_ICON } from "../../icons";
+import { ALBUM_ICON, BACK_ICON, CHEVRON_ICON, CLOSE_ICON, COMMENT_ICON, COPY_ICON, COVER_ICON, DELETE_ICON, DOWNLOAD_ICON, FLAG_ICON, MORE_ICON, MUTED_ICON, PAUSE_ICON, PLAY_ICON, SOUND_ICON } from "../../icons";
 import { COMMENT_MAX } from "../photo-actions";
 import type { Reactions } from "../../core/event";
 
@@ -32,6 +32,36 @@ function CommentsPanel() {
   );
 }
 
+function VideoControls() {
+  return (
+    <div id="video-controls" hidden>
+      <span id="video-stopped" aria-hidden="true" hidden>
+        {raw(PLAY_ICON)}
+      </span>
+      <span id="video-spinner" role="img" aria-label="Loading" hidden></span>
+      <div class="video-track" aria-hidden="true">
+        <div id="video-progress"></div>
+      </div>
+      <div class="video-playback">
+        <button type="button" id="video-play" class="round" aria-label="Play">
+          <span class="play">{raw(PLAY_ICON)}</span>
+          <span class="pause">{raw(PAUSE_ICON)}</span>
+        </button>
+        <button type="button" id="video-sound" class="round" aria-pressed="false" aria-label="Sound">
+          <span class="sound">{raw(SOUND_ICON)}</span>
+          <span class="muted">{raw(MUTED_ICON)}</span>
+        </button>
+      </div>
+      <div id="video-failed" role="alert" hidden>
+        <p>This device can’t play this video. You can download it and open it in another app.</p>
+        <a id="video-failed-save" href="#" download>
+          Download video
+        </a>
+      </div>
+    </div>
+  );
+}
+
 export function Viewer({ isHost, reactions }: { isHost: boolean; reactions: Reactions }) {
   return (
     <dialog id="viewer" aria-label="Photo">
@@ -47,6 +77,7 @@ export function Viewer({ isHost, reactions }: { isHost: boolean; reactions: Reac
           <div class="slide" id="slide-full">
             <img id="placeholder" alt="" draggable="false" />
             <img id="full" alt="" fetchpriority="high" decoding="async" draggable="false" />
+            <VideoControls />
           </div>
           <div class="slide" id="slide-next" hidden>
             <img class="side-placeholder" alt="" draggable="false" />
@@ -92,7 +123,6 @@ export function Viewer({ isHost, reactions }: { isHost: boolean; reactions: Reac
               {isHost ? (
                 <button type="button" id="star-full" class="pill star" aria-pressed="false" aria-label="Highlight">
                   {raw(STAR)}
-                  <span class="phone-label">Highlight</span>
                 </button>
               ) : null}
               {isHost ? (
@@ -147,7 +177,7 @@ export function Viewer({ isHost, reactions }: { isHost: boolean; reactions: Reac
           Cancel
         </button>
       </dialog>
-      {isHost ? <MoreSheet /> : null}
+      {isHost ? <MoreSheet /> : <ReportSheet />}
       {isHost ? (
         <dialog id="album-pick-sheet" class="sheet" aria-labelledby="album-pick-title">
           <div class="sheet-header">
@@ -173,6 +203,24 @@ export function Viewer({ isHost, reactions }: { isHost: boolean; reactions: Reac
           <ul id="likers"></ul>
         </dialog>
       ) : null}
+    </dialog>
+  );
+}
+
+function ReportSheet() {
+  return (
+    <dialog id="report-sheet" class="sheet" aria-labelledby="report-title" aria-describedby="report-hint">
+      <h2 id="report-title">Report this photo?</h2>
+      <p id="report-hint" class="hint">
+        The host will be told and can take a look.
+      </p>
+      <p id="report-error" class="error" role="alert" hidden></p>
+      <button type="button" id="report-confirm" class="danger">
+        Report
+      </button>
+      <button type="button" class="secondary cancel">
+        Cancel
+      </button>
     </dialog>
   );
 }

@@ -1,5 +1,6 @@
 import { byId, closest, find } from "../../../../client/dom/find";
 import { onTapOutside } from "../../../../client/dom/tap-outside";
+import { kindOf } from "../_media-words";
 import { readStored, writeStored } from "../_stored";
 
 type ReactionsHost = {
@@ -61,7 +62,8 @@ export function setUpReactions({ host, photoUrl, current }: ReactionsHost) {
     const starred = figure.dataset.starred !== "1";
     const res = await fetch(`${photoUrl(id)}/star`, { method: starred ? "POST" : "DELETE" }).catch(() => null);
     if (!res?.ok) {
-      host.showToast(starred ? "Couldn’t add the photo to Highlights." : "Couldn’t remove the photo from Highlights.");
+      const kind = kindOf(buttonOf(figure));
+      host.showToast(starred ? `Couldn’t add the ${kind} to Highlights.` : `Couldn’t remove the ${kind} from Highlights.`);
       return;
     }
     if (starred) figure.dataset.starred = "1";
@@ -129,9 +131,10 @@ export function setUpReactions({ host, photoUrl, current }: ReactionsHost) {
     }
   }
   async function showLikers() {
-    const names = await fetchLikers(current()!.dataset.id!);
+    const tile = current()!;
+    const names = await fetchLikers(tile.dataset.id!);
     if (!names) {
-      host.showToast("Couldn’t show who liked the photo.");
+      host.showToast(`Couldn’t show who liked the ${kindOf(tile)}.`);
       return;
     }
     byId("likers").replaceChildren(
