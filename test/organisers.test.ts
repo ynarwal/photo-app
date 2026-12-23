@@ -1,6 +1,7 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
+import { DAY_MS, PAID_EVENT_LIFETIME_MS } from "../src/core/event";
 import { hashToken } from "../src/core/host-session";
 import { SHARE_ORIGIN } from "../src/core/html";
 import { packCost, PACK_COUNTS } from "../src/features/plans/packs";
@@ -47,6 +48,11 @@ describe("packs on the organisers page", () => {
     expect(packs).toContain('<input type="hidden" name="currency" value="gbp"');
   });
 
+  it("says how long a paid event is kept, as the event itself does", async () => {
+    expect(PAID_EVENT_LIFETIME_MS / DAY_MS).toBe(365);
+    expect(wordsOf(sectionOf(await pageFrom(), "packs"))).toContain("Each has every paid feature and is kept for a year.");
+  });
+
   it("says when a pack can be refunded and that it never expires", async () => {
     expect(wordsOf(sectionOf(await pageFrom(), "packs"))).toContain(`Unused events never expire. Changed your mind? Get a full refund within ${PACK_REFUND_DAYS} days if you haven’t used any.`);
   });
@@ -80,7 +86,7 @@ it("has its own title, description, address and link preview", async () => {
   const page = await pageFrom();
   const title = "For planners, venues and companies: everyone.camera";
   expect(page).toContain(`<title>${title}</title>`);
-  expect(page).toContain('<meta name="description" content="Buy 3 or more events at once and save 10% to 30%, or run them under your company’s name. Guests add photos with no app to install.">');
+  expect(page).toContain('<meta name="description" content="Event photo sharing for planners, venues and companies. Buy 3 or more events at once and save 10% to 30%. Guests add photos with no app to install.">');
   expect(page).toContain(`<link rel="canonical" href="${SHARE_ORIGIN}/organisers">`);
   expect(page).toContain(`<meta property="og:title" content="${title}">`);
   expect([...page.matchAll(/<h1[ >]/g)]).toHaveLength(1);

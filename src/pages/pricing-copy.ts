@@ -11,7 +11,7 @@ export const PRICING_START = ["Every event starts free.", "You pay when you need
 
 const FREE_DAYS = EVENT_LIFETIME_MS / DAY_MS;
 const PAID_DAYS = PAID_EVENT_LIFETIME_MS / DAY_MS;
-const PAID_KEPT = PAID_DAYS === 365 ? "a year" : `${PAID_DAYS} days`;
+export const PAID_KEPT = PAID_DAYS === 365 ? "a year" : `${PAID_DAYS} days`;
 
 export type PriceSize = { guests: number; label: string; isFree: boolean; facts: [string, string] };
 

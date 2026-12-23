@@ -1,14 +1,15 @@
 import { PACK_RANGE, PACK_REFUND_DAYS } from "../features/plans";
+import { PAID_KEPT } from "./pricing-copy";
 
 export const ORGANISERS_PAGE_TITLE = "For planners, venues and companies: everyone.camera";
-export const ORGANISERS_DESCRIPTION = `Buy ${PACK_RANGE.fewest} or more events at once and save ${PACK_RANGE.leastOff}% to ${PACK_RANGE.mostOff}%, or run them under your company’s name. Guests add photos with no app to install.`;
+export const ORGANISERS_DESCRIPTION = `Event photo sharing for planners, venues and companies. Buy ${PACK_RANGE.fewest} or more events at once and save ${PACK_RANGE.leastOff}% to ${PACK_RANGE.mostOff}%. Guests add photos with no app to install.`;
 
 export const ORGANISERS_TITLE = "You run the event.\nYour guests take the photos.";
 export const ORGANISERS_LEDE = "For planners, venues and companies. Guests scan a code and add photos from their own phones, with no app to install.";
 
 export const BUY_PACK = {
   title: "Buy more events,\npay less for each",
-  text: "Pay once and use them whenever you like. Each has every paid feature and is kept for a year.",
+  text: `Pay once and use them whenever you like. Each has every paid feature and is kept for ${PAID_KEPT}.`,
   terms: `Pay once, on Stripe. Unused events never expire. Changed your mind? Get a full refund within ${PACK_REFUND_DAYS} days if you haven’t used any.`,
 };
 

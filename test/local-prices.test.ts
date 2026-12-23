@@ -4,7 +4,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 const ORIGIN = "https://example.com";
 const CHECKOUT_URL = "https://checkout.stripe.com/c/pay/cs_test_local";
-const TIER_ROW = /<span class="title">(?:Up to )?(\d+) guests<\/span><span class="price">([^<]+)<\/span>/g;
+const LANDING_ROW = /<span class="title">(\d+) guests<\/span><span class="price">([^<]+)<\/span>/g;
+const UPGRADE_ROW = /<span class="title">Up to (\d+) guests<\/span><span class="price">([^<]+)<\/span>/g;
 const GIFT_TIER_ROW = /name="tier" value="guests_\d+"[^>]* aria-label="Up to (\d+) guests, ([^"]+)"/g;
 
 type Country = "GB" | "DE" | "AU" | "JP";
@@ -81,7 +82,7 @@ describe("the landing page in the visitor's currency", () => {
     const res = await visit("/", country);
     const page = await res.text();
     const section = page.slice(page.indexOf('class="pricing"'), page.indexOf('class="faq"'));
-    expect(rows(section, TIER_ROW)).toEqual([["10", "Free"], ...[25, 50, 100, 250, 500].map((guests, i) => [String(guests), tiers[i]])]);
+    expect(rows(section, LANDING_ROW)).toEqual([["10", "Free"], ...[25, 50, 100, 250, 500].map((guests, i) => [String(guests), tiers[i]])]);
     const cookie = await signIn(`local-pack-${country}@example.com`);
     expect(await (await visit("/host/packs", country, { headers: { cookie } })).text()).toContain(pack);
     expect(await (await visit("/pricing", country)).text()).toContain("10% to 30% off <span>from 3 events</span>");
@@ -91,7 +92,7 @@ describe("the landing page in the visitor's currency", () => {
 
   it("keeps US dollars for a country with no local currency", async () => {
     const page = await (await visit("/", "JP")).text();
-    expect(rows(page, TIER_ROW)[1]).toEqual(["25", "$2.49"]);
+    expect(rows(page, LANDING_ROW)[1]).toEqual(["25", "$2.49"]);
     const cookie = await signIn("local-pack-jp@example.com");
     expect(await (await visit("/host/packs", "JP", { headers: { cookie } })).text()).toContain("$69.95</b> <span>once. That’s $13.99 an event, and you save $17.50.");
   });
@@ -101,7 +102,7 @@ describe("the upgrade sheet in the visitor's currency", () => {
   it("shows a free event's tiers in pounds and posts the currency with each tier", async () => {
     const { id, cookie } = await createEvent("local-free@example.com");
     const page = await (await visit(`/host/events/${id}`, "GB", { headers: { cookie } })).text();
-    expect(rows(page, TIER_ROW)).toEqual([
+    expect(rows(page, UPGRADE_ROW)).toEqual([
       ["25", "£1.99"],
       ["50", "£5.99"],
       ["100", "£13.99"],
@@ -115,7 +116,7 @@ describe("the upgrade sheet in the visitor's currency", () => {
   it("charges a paid event the difference between the tiers in the local currency", async () => {
     const { id, cookie } = await createEvent("local-paid@example.com", "guests_100");
     const page = await (await visit(`/host/events/${id}`, "AU", { headers: { cookie } })).text();
-    expect(rows(page, TIER_ROW)).toEqual([
+    expect(rows(page, UPGRADE_ROW)).toEqual([
       ["250", "A$43.00"],
       ["500", "A$81.00"],
     ]);
