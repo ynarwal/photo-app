@@ -1,4 +1,5 @@
 import { BAR_CSS } from "./bar-styles";
+import { INVITATION_CSS } from "./invitation";
 import { SCREEN_FIT_CSS } from "./screen-fit-styles";
 import { COMPUTER_SCREEN, FLOATING_BAR_SCREEN } from "./short-screen";
 import { VIEWER_PHONE_CSS } from "./viewer-phone-styles";
@@ -175,8 +176,8 @@ body.event #empty.to-shutter::after, body.event #empty-mine::after { content: "â
 body.event #empty[hidden], body.event #empty-mine[hidden] { display: none; }
 ${BAR_CSS}
 #digest { display: block; margin: 16px 0; padding: var(--space-md); border-color: var(--hairline); border-radius: var(--radius-control); background: var(--raised); box-shadow: var(--shadow-1); }
-#create-event { margin: 0; padding: var(--space-md); color: var(--muted); font: 400 13px/1.5 var(--font); text-align: center; }
-a.create-event { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; color: var(--fg); font: 600 14px/1.3 var(--font); text-decoration: underline; text-decoration-color: var(--hairline-strong); text-underline-offset: 3px; }
+${INVITATION_CSS}
+#me-sheet a.create-event { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; color: var(--fg); font: 600 14px/1.3 var(--font); text-decoration: underline; text-decoration-color: var(--hairline-strong); text-underline-offset: 3px; }
 #me-sheet a.create-event { display: flex; margin-top: var(--space-sm); }
 #digest label { margin: 0 0 4px; }
 #digest .row { display: flex; gap: 8px; align-items: center; }

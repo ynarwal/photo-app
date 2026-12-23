@@ -214,7 +214,9 @@ describe("surprise reveal", () => {
     expect((await setReveal("reveal=never")).status).toBe(303);
     const page = await text(`/e/${token}`, "guest_name=Cleo");
     expect(page).toContain("The host is keeping these photos private.");
-    expect(page).not.toContain("your own");
+    const invitation = "Make a page like this for your own event.";
+    expect(page).toContain(invitation);
+    expect(page.replace(invitation, "")).not.toContain("your own");
   });
 
   it("rejects a reveal choice it can’t read and keeps the old one", async () => {

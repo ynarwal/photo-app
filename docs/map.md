@@ -314,6 +314,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/event-page/viewer-phone-styles.ts`: the photo viewer on phones: the name above the photo, the icon buttons below it, both at the sides when the phone is on its side, and when a computer window is too small for words.
 - `src/features/event-page/viewer-video-styles.ts`: the video in the viewer, with its play and sound buttons, played line and messages.
 - `src/features/event-page/short-screen.ts`: which screens count as short, such as a phone on its side, and which get the bottom bar or the floating buttons.
+- `src/features/event-page/invitation.tsx`: the invitation to create an event under a guest's last photo.
 - `src/features/event-page/sheets.tsx`: the guest page's sheets and the name form.
 - `src/features/event-page/grid-fragment.tsx`: the chips and tiles for one view, which the page swaps in without a reload; the sample event uses it too.
 - `src/features/event-page/tile.tsx`: one photo or video tile in the grid.

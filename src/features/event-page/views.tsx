@@ -1,6 +1,7 @@
 import { CAMERA_ICON, CLOSE_ICON, PLUS_ICON } from "../../icons";
 import { CoverView, Viewer } from "./viewer";
-import { NameForm, CreateEventLink, Sheets } from "./sheets";
+import { CreateEventInvitation } from "./invitation";
+import { NameForm, Sheets } from "./sheets";
 import { clientScriptUrl } from "../../core/client-scripts";
 import { PAGE_TRANSITION, trusted, qrSvg, raw, safeHtml, styleText } from "../../core/html";
 import { originFor } from "../../core/site";
@@ -134,11 +135,7 @@ export function EventBody({ p, scripts = PAGE_SCRIPTS }: { p: PageProps; scripts
         {isHost ? <HostQrSheet link={`${originFor(event)}/e/${event.share_token}`} /> : null}
         {p.sections}
         {p.offersDigest ? <DigestForm /> : null}
-        {p.offersNewEvent ? (
-          <p id="create-event" class="needs-photos" hidden={!hasPhotos}>
-            Planning something too? <CreateEventLink />
-          </p>
-        ) : null}
+        {p.offersNewEvent ? <CreateEventInvitation isShown={hasPhotos} /> : null}
       </main>
       <Viewer isHost={isHost} reactions={p.reactions} />
       {p.welcome.cover ? <CoverView src={`/e/${event.share_token}/photos/${p.welcome.cover}/display`} /> : null}
