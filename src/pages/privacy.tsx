@@ -32,7 +32,7 @@ export function privacyPage(company: CompanySite | null = null): Promise<Respons
             For each event given as a gift: the email address of the person it’s for, the giver’s name and note, and which event it was used on. We keep this after that event is deleted. Stripe holds
             the giver’s email address and card details, not us.
           </li>
-          <li>Feedback you send us from the feedback page, and your email address if you leave it for a reply.</li>
+          <li>Feedback you send us from the feedback page, and your email address if you leave it for a reply. We also keep the internet address it came from, apart from the note and for about a day at most, to stop floods of messages.</li>
         </ul>
 
         <h2>Who can see your photos</h2>
