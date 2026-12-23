@@ -18,12 +18,6 @@ export const LANDING_HERO_CSS = `.landing .hero { --pad: max(80px, calc((100vw -
 .landing .hero-price span { white-space: nowrap; }
 .landing .hero-try { padding: var(--space-lg) var(--pad) 0; }
 .scan { display: none; }
-.landing[data-kind="birthday"] { --wrapper-cobalt: #6d2f7a; --wrapper-cobalt-deep: #4f1f59; }
-.landing[data-kind="trip"] { --wrapper-cobalt: #b4532a; --wrapper-cobalt-deep: #8a3d1d; }
-.landing[data-kind="race"] { --wrapper-cobalt: #c2335f; --wrapper-cobalt-deep: #8f2347; }
-.landing[data-kind="conference"] { --wrapper-cobalt: #2b2f38; --wrapper-cobalt-deep: #14161b; }
-.landing[data-kind="street"] { --wrapper-cobalt: #1f4fd8; --wrapper-cobalt-deep: #163a9e; }
-.landing[data-kind="work"] { --wrapper-cobalt: #1f6b4a; --wrapper-cobalt-deep: #14503a; }
 .landing .hero-play { --tall: 100vh; --wide: 35rem; min-width: 0; padding: var(--space-md) var(--pad) 0; }
 @supports (height: 1svh) { .landing .hero-play { --tall: 100svh; } }
 .hero-kinds { display: flex; gap: 20px; margin: 0 calc(-1 * var(--pad)); padding: 0 var(--pad); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 40px), transparent); }

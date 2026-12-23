@@ -2,20 +2,8 @@ import { expect, it } from "vitest";
 import { CHALLENGE_SECTION_CSS } from "../src/features/challenges/views";
 import { HOST_EVENT_CSS } from "../src/features/host-event-page/styles";
 import { INVITES_CSS } from "../src/features/invites/views";
-import { LOGO_CSS } from "../src/features/logo/views";
 import { MESSAGES_CSS } from "../src/features/messages/views";
-import { WRAPPER_CSS } from "../src/features/wrapper/views";
 import { SHARED_CSS } from "../src/pages/styles";
-
-it("rings the chosen band colour in ink, so it shows on a light sheet", () => {
-  expect(WRAPPER_CSS).toContain('#wrapper-sheet button.pick[aria-pressed="true"] .swatch { outline: 2px solid var(--fg); outline-offset: 2px; }');
-  expect(WRAPPER_CSS).not.toContain("--print-white");
-});
-
-it("previews the logo on a neutral tray instead of the band colour", () => {
-  expect(LOGO_CSS).toContain("background: var(--surface-2); box-shadow: var(--shadow-recess); }");
-  expect(LOGO_CSS).not.toContain("--wrapper-cobalt");
-});
 
 it("divides the rows inside host sheets with hairlines", () => {
   expect(INVITES_CSS).toContain("border-top: 1px solid var(--hairline); }");

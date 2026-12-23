@@ -9,17 +9,11 @@ function swap(selector: string, header: HTMLElement, saved: HTMLElement): void {
 function showHeader(page: Document): void {
   const header = byId("top");
   const saved = find(page, "#top");
-  for (const name of ["has-cover", "has-logo"]) header.classList.toggle(name, saved.classList.contains(name));
-  for (const old of header.querySelectorAll("#cover-open, .band-logo")) old.remove();
-  header.prepend(...saved.querySelectorAll("#cover-open, .band-logo"));
+  header.classList.toggle("has-cover", saved.classList.contains("has-cover"));
+  header.querySelector("#cover-open")?.remove();
+  header.prepend(...saved.querySelectorAll("#cover-open"));
   swap("h1", header, saved);
   swap("#dateline", header, saved);
-}
-
-function showColour(page: Document): void {
-  document.getElementById("wrapper-colour")?.remove();
-  const colour = page.getElementById("wrapper-colour");
-  if (colour) document.head.append(colour);
 }
 
 function showStrips(page: Document): void {
@@ -51,7 +45,6 @@ function showLikes(page: Document): void {
 export function showSavedPage(page: Document): void {
   document.title = page.title;
   showHeader(page);
-  showColour(page);
   showStrips(page);
   showNote(page);
   showLikes(page);

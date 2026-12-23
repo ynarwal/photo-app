@@ -1,14 +1,14 @@
 import type { Plan } from "../../../core/event";
 
-export type PhotoLimitEvent = { id: number; name: string; wrapper: string; plan: Plan; site_id: number | null; site_origin: string | null; site_theme: string | null };
+export type PhotoLimitEvent = { id: number; name: string; plan: Plan; site_id: number | null; site_origin: string | null; site_theme: string | null };
 
 function parsePhotoLimitEvent(row: Record<string, unknown>, plan: Plan): PhotoLimitEvent {
-  const { id, name, wrapper } = row;
-  const hasTypes = typeof id === "number" && typeof name === "string" && typeof wrapper === "string";
+  const { id, name } = row;
+  const hasTypes = typeof id === "number" && typeof name === "string";
   if (!hasTypes) throw new Error("An event near its photo limit has a column of the wrong type");
   const textOrNull = (value: unknown) => (typeof value === "string" ? value : null);
   const siteId = typeof row.site_id === "number" ? row.site_id : null;
-  return { id, name, wrapper, plan, site_id: siteId, site_origin: textOrNull(row.site_origin), site_theme: textOrNull(row.site_theme) };
+  return { id, name, plan, site_id: siteId, site_origin: textOrNull(row.site_origin), site_theme: textOrNull(row.site_theme) };
 }
 
 // Remembers which plan was emailed, so the host hears once per plan. Null when they already have, or there are fewer photos.
@@ -17,7 +17,7 @@ export async function claimPhotoLimitEmail(env: Env, eventId: number, plan: Plan
     `UPDATE events SET photo_limit_emailed_plan = plan WHERE id = ?1 AND plan = ?2
       AND photo_limit_emailed_plan IS NOT plan
       AND (SELECT COUNT(*) + 9 * COUNT(duration_ms) FROM photos WHERE event_id = ?1) >= ?3
-      RETURNING id, name, wrapper, site_id,
+      RETURNING id, name, site_id,
         (SELECT 'https://' || hostname FROM site_hostnames WHERE site_hostnames.site_id = events.site_id AND is_primary = 1) AS site_origin,
         CASE WHEN plan = 'free' OR site_id IS NULL THEN NULL ELSE (SELECT theme FROM site_themes WHERE site_themes.site_id = events.site_id ORDER BY version DESC LIMIT 1) END AS site_theme`,
   ).bind(eventId, plan, minPhotos).first();

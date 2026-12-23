@@ -36,8 +36,3 @@ export function setUpSettingForms(root: HTMLElement): void {
     if (e.target instanceof HTMLTextAreaElement && e.target.matches(".welcome-form textarea")) updateNoteCount(e.target);
   });
 }
-
-export function fillPickedColour(form: HTMLFormElement, submitter: HTMLElement | null): void {
-  const picked = submitter?.dataset.wrapper;
-  if (picked !== undefined) find(form, 'input[name="wrapper"]', HTMLInputElement).value = picked;
-}

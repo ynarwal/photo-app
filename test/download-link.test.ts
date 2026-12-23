@@ -63,14 +63,15 @@ describe("emailing the download link", () => {
     expect(text).not.toContain("bytes-bravo");
   });
 
-  it("is laid out like the other emails: event band, a Download a zip button and the link in the plain text", async () => {
+  it("is laid out like the other emails: the event's name with no line above it, a Download a zip button and the link in the plain text", async () => {
     const cookie = await signIn("dl-layout@example.com");
     const id = await makeEvent("dl-layout@example.com", "d6".repeat(16), "d6d6d6d6-0000-0000-0000-000000000006", "foxtrot");
     const spy = mockEmail();
     await pressButton(id, cookie);
     const body = JSON.parse(String(spy.mock.calls[0]![1]!.body));
     const link = sentMail(spy).link;
-    expect(body.html).toContain('bgcolor="#1f4fd8"');
+    expect(body.html).not.toContain("#1f4fd8");
+    expect(body.html).toContain('border-radius:3px;"><tr><td style="padding:24px 24px 0 24px;');
     expect(body.html).toContain("Party foxtrot");
     expect(body.html).toMatch(new RegExp(`<a href="${link}"[^>]*>Download a zip</a>`));
     expect(body.text).toContain(link);

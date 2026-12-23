@@ -9,16 +9,14 @@ import { faces } from "../src/features/faces";
 import { renderHostEventPage } from "../src/features/host-event-page/routes";
 import { SettingRow } from "../src/features/host-event-page/setting-row";
 import { invites } from "../src/features/invites";
-import { logo } from "../src/features/logo";
 import { messages } from "../src/features/messages";
 import { photoReview } from "../src/features/photo-review";
 import { PHOTO_LIMITS, UPGRADE_CSS, plans } from "../src/features/plans";
 import { reveal } from "../src/features/reveal";
-import { wrapper } from "../src/features/wrapper";
 
 const HOST = "host-parts@example.com";
 const LATER = Date.now() + 86_400_000;
-const PARTS = [invites, wrapper, logo, messages, challenges, reveal].flatMap((feature) => feature.hostEventPage ?? []);
+const PARTS = [invites, messages, challenges, reveal].flatMap((feature) => feature.hostEventPage ?? []);
 const MAX_ROUND_TRIPS = 2;
 const STATS_STATEMENTS = 5;
 

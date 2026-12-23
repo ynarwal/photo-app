@@ -4,7 +4,6 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { runDigests, runExpiry, runHostSummaries, runRecaps } from "../src/index";
 import { emailBody, emailHtml } from "../src/core/email";
 import { APP_NAME } from "../src/core/html";
-import { WRAPPERS } from "../src/core/layout";
 import type { Theme } from "../src/core/theme";
 import { emailHostAtLimits } from "../src/features/plans/limits";
 import { emailHostAboutFlag } from "../src/features/ai-check/flag-email";
@@ -18,6 +17,8 @@ const MORNING_AFTER = Date.parse(EVENT_DATE) + DAY;
 const RECAP_TIME = Date.parse(EVENT_DATE) + 4 * DAY;
 const PNG_BYTES = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
 const BRAND = "#0b3d91";
+const ROSE = "#c2335f";
+const COBALT = "#1f4fd8";
 const COMPANY_HOST = "host@acme.test";
 const PERSONAL_HOST = "personal-host@example.com";
 const COMPANY_SESSION = "session=company-emails-acme";
@@ -112,13 +113,13 @@ function mailAbout(sent: ReturnType<typeof mockEmail>, key: EventKey, to?: strin
 function expectCompanyLook(mail: Mail) {
   expect(mail.from).toBe(`Acme Photos <${EMAIL_FROM}>`);
   expect(mail.html).toContain(`<img src="${ACME}/theme/acme-logo.png" height="32" alt="Acme Photos"`);
-  expect(mail.html).toContain(`bgcolor="${BRAND}"`);
+  expect(mail.html).toContain(`<tr><td bgcolor="${BRAND}" style="background:${BRAND};padding:24px;`);
   expect(mail.html).toContain("border-radius:999px;background:#0b3d91;color:#ffffff;");
   expect(mail.html).toContain("background:#fffaf0;");
   expect(mail.html).toContain("Sent by Acme Photos.");
   const shown = [mail.subject, mail.text, mail.html].join("\n");
   expect(shown).not.toContain(APP_NAME);
-  expect(shown).not.toContain(WRAPPERS.rose.fill);
+  expect(shown).not.toContain(ROSE);
 }
 
 // Guests are never sent to our address. A host's links to manage the event go to the main site, where members sign in.
@@ -127,9 +128,11 @@ function expectOnlyCompanyAddress(mail: Mail) {
   expect(mail.text).toContain(ACME);
 }
 
-function expectOurLook(mail: Mail, band: string) {
+function expectOurLook(mail: Mail) {
   expect(mail.from).toBe(EMAIL_FROM);
-  expect(mail.html).toContain(`<tr><td bgcolor="${band}"`);
+  expect(mail.html).not.toContain(COBALT);
+  expect(mail.html).not.toContain(ROSE);
+  expect(mail.html).toContain('border-radius:3px;"><tr><td style="padding:24px 24px 0 24px;');
   expect(mail.html).toContain(`Sent by ${APP_NAME}.`);
   expect(mail.html).toContain("background:#f8f8f8;");
   expect(mail.html).not.toContain(BRAND);
@@ -141,8 +144,8 @@ function expectEveryLook(sent: ReturnType<typeof mockEmail>, options: { isGuestE
   const paid = mailAbout(sent, "paid");
   expectCompanyLook(paid);
   if (options.isGuestEmail) expectOnlyCompanyAddress(paid);
-  expectOurLook(mailAbout(sent, "unpaid"), WRAPPERS.cobalt.fill);
-  expectOurLook(mailAbout(sent, "personal"), WRAPPERS.rose.fill);
+  expectOurLook(mailAbout(sent, "unpaid"));
+  expectOurLook(mailAbout(sent, "personal"));
 }
 
 describe("a paid company event's emails", () => {
@@ -178,7 +181,7 @@ describe("a paid company event's emails", () => {
     const paid = mailAbout(sent, "paid");
     expectCompanyLook(paid);
     expectOnlyCompanyAddress(paid);
-    expectOurLook(mailAbout(sent, "personal"), WRAPPERS.rose.fill);
+    expectOurLook(mailAbout(sent, "personal"));
   });
 
   it("send the invite link a guest asks for on an invite-only event", async () => {
@@ -216,15 +219,15 @@ describe("a paid company event's emails", () => {
       await emailHostAtLimits(env, ids[key]!);
     }
     expectCompanyLook(mailAbout(sent, "paid"));
-    expectOurLook(mailAbout(sent, "personal"), WRAPPERS.rose.fill);
+    expectOurLook(mailAbout(sent, "personal"));
   });
 
   it("send the email about a flagged photo", async () => {
     const sent = mockEmail();
     for (const key of Object.keys(EVENTS)) await emailHostAboutFlag(env, ids[key]!, "violence");
     expectCompanyLook(mailAbout(sent, "paid"));
-    expectOurLook(mailAbout(sent, "unpaid"), WRAPPERS.rose.fill);
-    expectOurLook(mailAbout(sent, "personal"), WRAPPERS.rose.fill);
+    expectOurLook(mailAbout(sent, "unpaid"));
+    expectOurLook(mailAbout(sent, "personal"));
   });
 
   it("send the zip link a host asks for", async () => {

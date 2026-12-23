@@ -1,5 +1,5 @@
 import type { Child } from "hono/jsx";
-import { NOINDEX_TAG, SheetHeader, WRAPPERS, parseWrapper } from "../../core/layout";
+import { NOINDEX_TAG, SheetHeader, EVENT_COLOUR } from "../../core/layout";
 import type { EventRow } from "../../core/event";
 import { isRevealed, parseReveal, type Reveal, type RevealColumns } from "../../core/reveal";
 import { clientScriptUrl } from "../../core/client-scripts";
@@ -165,7 +165,7 @@ body { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-are
 // The venue screen's tab title and the colour of its top edge.
 export type ScreenLook = { title: string; fill: string; icon: string | null; css: string };
 
-export function revealWaitingPage(event: EventRow, reveal: Reveal, hint: string, look: ScreenLook = { title: event.name, fill: WRAPPERS[parseWrapper(event.wrapper)].fill, icon: null, css: "" }): Response {
+export function revealWaitingPage(event: EventRow, reveal: Reveal, hint: string, look: ScreenLook = { title: event.name, fill: EVENT_COLOUR, icon: null, css: "" }): Response {
   const base = `/e/${event.share_token}`;
   const when = reveal.mode === "at" ? `Everyone’s photos appear ${revealTimeHtml(reveal.at)}` : "The hosts are collecting everyone’s photos";
   const revealAt = reveal.mode === "at" ? ` data-reveal-at="${reveal.at}"` : "";

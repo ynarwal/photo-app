@@ -177,6 +177,16 @@ describe("every page a guest of a paid company event sees", () => {
     expect(waiting).not.toContain(ROSE_FILL);
   });
 
+  it("shows the company's logo on the slideshow's waiting screen, join card and QR card", async () => {
+    const page = await (await get(`${ACME}/e/${PAID}/slideshow`)).text();
+    const logo = `<img class="logo" src="/e/${PAID}/theme/acme-logo.png" alt="">`;
+    const between = (start: string, end: string) => page.slice(page.indexOf(start), page.indexOf(end));
+    expect(page.split(logo)).toHaveLength(4);
+    expect(between('<div id="empty"', 'id="highlights-fallback"')).toContain(logo);
+    expect(between('<div id="join"', 'id="card"')).toContain(logo);
+    expect(between('<div id="card"', 'id="controls"')).toContain(logo);
+  });
+
   it("gives the slideshow and its waiting screen the theme's dark colours, corners and fonts, with text only on the surfaces it was checked on", async () => {
     const card = mixColours("#101820", "#f2f2f2", 0.1);
     const pill = mixColours("#101820", "#f2f2f2", 0.16);

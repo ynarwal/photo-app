@@ -8,7 +8,7 @@ import { setUpCoverPicker } from "./dom/cover-picker";
 import { askBeforeDiscarding } from "./dom/drafts";
 import { setUpReviewDeleteSheet, setUpReviewSheet } from "./dom/review-sheet";
 import { sendForm } from "./dom/send-form";
-import { fillPickedColour, setUpSettingForms } from "./dom/setting-forms";
+import { setUpSettingForms } from "./dom/setting-forms";
 import { TRY_AGAIN } from "./_save-answer";
 
 const coverSheet = byId("cover-sheet", HTMLDialogElement);
@@ -135,27 +135,11 @@ setUpSettingForms(settingsSheets);
 
 askBeforeDiscarding(settingsSheets);
 
-const wrapperSheet = document.getElementById("wrapper-sheet") as HTMLDialogElement | null;
-const wrapperForm = wrapperSheet?.querySelector("form");
-function refreshWrapper(page: Document) {
-  if (wrapperForm) wrapperForm.innerHTML = find(page, "#wrapper-sheet form").innerHTML;
-}
-wrapperForm?.addEventListener("submit", (e) => {
-  e.preventDefault();
-  fillPickedColour(wrapperForm, e.submitter);
-  void saveInPlace(wrapperForm, null, (page) => {
-    refreshSettings(page);
-    refreshWrapper(page);
-    wrapperSheet!.close();
-  });
-});
-
 // The assistant can change anything on the page, so its saves refresh every part a save can change.
 document.addEventListener("page-saved", (e) => {
   if (!(e instanceof CustomEvent)) return;
   const page: Document = e.detail;
   refreshAfterSave(page);
-  refreshWrapper(page);
   for (const part of [".appbar h1", ".appbar .dateline"]) find(document, part).textContent = find(page, part).textContent;
   const shareButton = document.querySelector<HTMLElement>(".share");
   if (shareButton) shareButton.dataset.name = find(page, ".share").dataset.name;

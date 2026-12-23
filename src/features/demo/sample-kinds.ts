@@ -22,7 +22,6 @@ export type SampleContent = {
   daysAgo: number;
   note: string;
   gap: string;
-  wrapper: "cobalt" | "plum" | "terracotta" | "forest" | "rose" | "ink";
   albums: { id: number; name: string }[];
   challenges: [string, string, string];
   likers: string[];
@@ -131,7 +130,6 @@ export const SAMPLES: Record<SampleKind, SampleContent> = {
     daysAgo: 2,
     note: "So glad you’re here. Add everything you catch, even the blurry ones.",
     gap: "The rings are one short.",
-    wrapper: "cobalt",
     albums: [{ id: 1, name: "Ceremony" }, { id: 2, name: "Party" }],
     challenges: ["The first dance", "Happy tears", "The oldest and youngest guest"],
     likers: ["Nana Rose", "Leo", "Sam", "Jordan", "Ana", "Priya", "Maya", "Theo", "Uncle Dev", "Kira", "Tomás", "Bea", "Felix"],
@@ -146,7 +144,6 @@ export const SAMPLES: Record<SampleKind, SampleContent> = {
     daysAgo: 1,
     note: "Thirty, somehow. Add your photos, flattering or not.",
     gap: "One candle to go.",
-    wrapper: "plum",
     albums: [{ id: 1, name: "The cake" }, { id: 2, name: "Garden" }],
     challenges: ["Sam mid-laugh", "The cake before it’s gone", "The worst dancing"],
     likers: ["Noor", "Eli", "Cass", "Sam’s mum", "Big Tom", "Sam", "Auntie Jo", "Ravi", "Next-door Pam"],
@@ -161,7 +158,6 @@ export const SAMPLES: Record<SampleKind, SampleContent> = {
     daysAgo: 4,
     note: "Four days, five of us, one very long lunch. Put them all here.",
     gap: "The last stop is yours.",
-    wrapper: "terracotta",
     albums: [{ id: 1, name: "Old town" }, { id: 2, name: "By the water" }],
     challenges: ["The best breakfast", "A tram going uphill", "All five of us at once"],
     likers: ["Marta", "Joe", "Wren", "Auntie Di", "Kofi", "Joe’s mum", "Little Ana", "Grandpa Lou"],
@@ -176,7 +172,6 @@ export const SAMPLES: Record<SampleKind, SampleContent> = {
     daysAgo: 3,
     note: "No slides tonight. Just add your photos.",
     gap: "The mirror ball is one short.",
-    wrapper: "forest",
     albums: [{ id: 1, name: "Food and drinks" }, { id: 2, name: "Dance floor" }],
     challenges: ["The boss, dancing", "Someone who never leaves their desk", "Your whole team"],
     likers: ["Helen", "Marcus", "Yuki", "Desk 4 Dave", "Priti", "Reception", "The new starter"],
@@ -191,7 +186,6 @@ export const SAMPLES: Record<SampleKind, SampleContent> = {
     daysAgo: 1,
     note: "You ran it or you shouted. Either way, add your photos.",
     gap: "One short at the finish line.",
-    wrapper: "rose",
     albums: [{ id: 1, name: "The course" }, { id: 2, name: "The finish" }],
     challenges: ["A muddy shoe", "The loudest supporter", "Someone’s last ten metres"],
     likers: ["Nadia", "Tunde", "Iris", "Coach Bill", "Iris’s dad", "Marshal Sue", "Bib 214", "Ola", "Gwen"],
@@ -206,7 +200,6 @@ export const SAMPLES: Record<SampleKind, SampleContent> = {
     daysAgo: 2,
     note: "Slides, people, coffee. Add whatever you caught.",
     gap: "One seat left, front row.",
-    wrapper: "ink",
     albums: [{ id: 1, name: "Talks" }, { id: 2, name: "Workshops" }],
     challenges: ["The best slide", "Someone you just met", "The longest coffee queue"],
     likers: ["Amara", "Jules", "Lena", "Viktor", "Front desk", "Table nine", "The AV team"],
@@ -221,7 +214,6 @@ export const SAMPLES: Record<SampleKind, SampleContent> = {
     daysAgo: 3,
     note: "Every house, every dish, every dog. Put them all here.",
     gap: "One flag short.",
-    wrapper: "cobalt",
     albums: [{ id: 1, name: "The lane" }, { id: 2, name: "Food" }],
     challenges: ["A neighbour you’d never met", "The whole table", "The best dish"],
     likers: ["Mo", "Sheila at 12", "The Okafors", "Jess", "Old Mr Finch", "Number 9", "The twins", "Auntie Bev", "Kit"],

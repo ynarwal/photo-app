@@ -6,7 +6,6 @@ import type { CompanySite, OpenEvent } from "../../core/queries";
 import { companyFor } from "../../core/site";
 import { parseThemeJson } from "../../core/theme";
 import { themeCss, themeCssFile } from "../../core/theme-css";
-import { logoResponse } from "../logo";
 import { loadLiveThemeJson, readSiteFile } from "./queries";
 
 export const routes = new Hono<AppEnv>();
@@ -64,4 +63,16 @@ async function siteLogo(env: Env, company: CompanySite | null, file: string): Pr
   if (!company || file !== logo) return notFound();
   const object = await readSiteFile(env, company.id, file);
   return object ? logoResponse(object) : notFound();
+}
+
+function logoResponse(object: R2ObjectBody): Response {
+  return new Response(object.body, {
+    headers: {
+      "content-type": object.httpMetadata?.contentType ?? "application/octet-stream",
+      etag: object.httpEtag,
+      "cache-control": "private, max-age=31536000, immutable",
+      "x-content-type-options": "nosniff",
+      "x-robots-tag": "noindex, noimageindex",
+    },
+  });
 }

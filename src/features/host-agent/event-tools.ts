@@ -1,14 +1,13 @@
 import { hasPaidFeatures } from "../../core/event";
 import { EMAIL_PATTERN } from "../../core/email";
 import type { OwnedEvent } from "../../core/host-session";
-import { WRAPPERS } from "../../core/layout";
 import { CHALLENGES_MAX, CHALLENGE_NAME_MAX, type HostChallenge } from "../challenges";
 import { CHECKLIST_ITEMS, WELCOME_NOTE_MAX, WELCOME_SIGNATURE_MAX } from "../host-event-page";
 import { EVENT_NAME_MAX, isRealDate } from "../host-home";
 import { KIT_LINE_MAX } from "../print-kit";
 import { SCREENS, screenStep } from "./screens";
 import { SWITCHES, SWITCH_NAMES, type Switch } from "./switches";
-import { choiceArg, choiceSchema, needsPaidPlan, problem, save, textArg, textSchema, usesCompanyTheme, type Args, type Tool } from "./tools";
+import { choiceArg, choiceSchema, needsPaidPlan, problem, save, textArg, textSchema, type Args, type Tool } from "./tools";
 
 const LOCAL_TIME = /^(\d{4}-\d{2}-\d{2})T([01]\d|2[0-3]):[0-5]\d$/;
 const TICKABLE_ITEMS = CHECKLIST_ITEMS.filter((item) => !item.auto).map((item) => item.key);
@@ -149,19 +148,6 @@ export function eventTools(event: OwnedEvent, challenges: HostChallenge[]): Tool
       },
     },
     {
-      name: "set_colour",
-      description: "Set the event's colour, shown on the event page, the slideshow and the print kit.",
-      properties: { colour: choiceSchema("The colour.", Object.keys(WRAPPERS)) },
-      required: ["colour"],
-      plan: (args) => {
-        if (event.site_id !== null) return usesCompanyTheme();
-        const colour = choiceArg(args, "colour", Object.keys(WRAPPERS));
-        if (!colour) return problem(`The colour must be one of: ${Object.keys(WRAPPERS).join(", ")}.`);
-        if (!isPaid) return needsPaidPlan("Set the colour");
-        return { steps: [save(`Set the colour to ${colour}`, `${base}/wrapper`, { wrapper: colour })] };
-      },
-    },
-    {
       name: "set_print_kit_line",
       description: "Set the one line on the printed cards that tells guests what to do. An empty line goes back to the standard one.",
       properties: { line: textSchema("The line.", KIT_LINE_MAX) },
@@ -219,7 +205,7 @@ export function eventTools(event: OwnedEvent, challenges: HostChallenge[]): Tool
     {
       name: "show_screen",
       description:
-        "Show the host a button for something they have to do themselves: set or remove a password, choose a cover photo, add a logo, upgrade and pay, extend the event, replace the event link, see the QR code, open the slideshow, copy ready-made invite messages, print the kit, or see the event as a guest.",
+        "Show the host a button for something they have to do themselves: set or remove a password, choose a cover photo, upgrade and pay, extend the event, replace the event link, see the QR code, open the slideshow, copy ready-made invite messages, print the kit, or see the event as a guest.",
       properties: { screen: choiceSchema("Which one.", SCREENS) },
       required: ["screen"],
       plan: (args) => {

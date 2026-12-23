@@ -50,7 +50,7 @@
           "src/pages/landing-styles.ts"
         ],
         "createdAt": "2026-12-17T23:46:43.266Z",
-        "reason": "DESIGN.md: the host's band colour shows as a rule across the top, which these previews copy"
+        "reason": "DESIGN.md: the band colour shows as a rule across the top, which these previews copy"
       },
       {
         "rule": "border-accent-on-rounded",

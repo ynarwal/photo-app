@@ -2,9 +2,7 @@ import type { Child } from "hono/jsx";
 import { CHEVRON_ICON, LOCK_ICON } from "../../icons";
 import { photoCount, raw } from "../../core/html";
 import { AppBar, BACK_TO_EVENTS, HostMain } from "../../core/host-layout";
-import { Layout, parseWrapper, renderPage, SheetHeader, WRAPPERS, type Wrapper } from "../../core/layout";
-import { LOGO_MAX_BYTES, LOGO_TYPES } from "../logo";
-import { Swatch, WRAPPER_CSS } from "../wrapper";
+import { Layout, renderPage, SheetHeader } from "../../core/layout";
 import type { OwnedEvent } from "../../core/host-session";
 import { PACK, packPrice, PHOTO_LIMITS, price, upgradeOffers, type CheckoutReturn, type Currency, type RefundablePack, type UnusedCredits } from "./tiers";
 
@@ -120,10 +118,10 @@ export function UsePrepaidEvents({ eventId, credits }: { eventId: number; credit
 export function UpgradeSheet({ event, currency, openOnLoad, top }: { event: OwnedEvent; currency: Currency; openOnLoad: boolean; top: Child[] }) {
   const offers = upgradeOffers(event.plan);
   if (!offers.length) return null;
-  const branding = event.site_id === null ? "branding (your colour and a logo)" : "your company’s theme on every page guests see";
+  const theme = event.site_id === null ? "" : "your company’s theme on every page guests see, ";
   const note =
     event.plan === "free"
-      ? `Pay once for this event. You also get videos of up to 30 seconds, the slideshow, the guestbook, host controls, ${branding}, and a year before it expires. You pay on Stripe.`
+      ? `Pay once for this event. You also get videos of up to 30 seconds, the slideshow, the guestbook, host controls, ${theme}and a year before it expires. You pay on Stripe.`
       : "Make room for more guests and more photos. You pay only the difference from your current plan, on Stripe.";
   return (
     <dialog id="upgrade-sheet" class="sheet" aria-labelledby="upgrade-title" data-open-on-load={openOnLoad ? "" : undefined}>
@@ -157,27 +155,15 @@ const PACKS_CSS = `
 .packs .left b { color: var(--fg); font: 500 30px/1.1 var(--mono); font-variant-numeric: tabular-nums; }
 .packs .small { margin: var(--space-md) 0 0; color: var(--faint); font-size: 13px; }
 .packs form { margin: 0; }
-.packs h3 { margin: var(--space-lg) 0 var(--space-sm); color: var(--fg); font: 600 15px/1.3 var(--font); }
-.packs .logo-preview { display: flex; justify-content: center; margin: 0 0 var(--space-md); padding: var(--space-md); border-radius: var(--radius-control); background: var(--surface-2); box-shadow: var(--shadow-recess); }
-.packs .logo-preview img { display: block; max-width: 160px; max-height: 40px; object-fit: contain; }
-.packs input[type="file"] { display: block; width: 100%; margin: 0 0 var(--space-sm); }
-.packs form + form { margin-top: var(--space-sm); }
-.packs .brand button[type="submit"] { min-height: 44px; font: 600 14px/1.2 var(--font); }
-.packs .colours { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-sm); }
-.packs .colours button { display: flex; flex-direction: column; align-items: center; gap: var(--space-xs); padding: var(--space-sm) 0; border: 0; box-shadow: none; background: transparent; color: var(--fg); }
-.packs .colours .swatch { width: 48px; height: 48px; }
-.packs .colours button[aria-pressed="true"] .swatch { outline: 2px solid var(--fg); outline-offset: 2px; }
 .packs .refund { margin-top: var(--space-md); padding-top: var(--space-md); border-top: 1px solid var(--hairline); }
 .packs .refund .small { margin: 0 0 var(--space-sm); }
 .packs button[type="submit"] { width: 100%; min-height: 52px; margin: 0; border-radius: var(--radius-button); font: 600 17px/1.2 var(--font); }
 `;
 
-type Brand = { logo: string | null; wrapper: Wrapper | null };
 type PacksPageProps = {
   email: string;
   currency: Currency;
   credits: { total: number; left: number; hasArrived: boolean };
-  brand: Brand;
   refundable: RefundablePack[];
   isReturning: boolean;
   isRefunded: boolean;
@@ -185,44 +171,6 @@ type PacksPageProps = {
 
 export function packsPage(props: PacksPageProps): Promise<Response> {
   return renderPage(<PacksPage {...props} />);
-}
-
-function BrandCard({ logo, wrapper }: Brand) {
-  return (
-    <section class="card brand" aria-labelledby="brand-title">
-      <h2 id="brand-title">Your logo and colour</h2>
-      <p>Save them once. They go on each event you use a prepaid event on, and you can still change them there.</p>
-      <h3>Logo</h3>
-      {logo ? (
-        <div class="logo-preview">
-          <img src={`/host/packs/logo/${logo}`} alt="Your logo" />
-        </div>
-      ) : null}
-      <form method="post" action="/host/packs/logo" enctype="multipart/form-data">
-        <input type="file" name="logo" accept={LOGO_TYPES.join(",")} required aria-label="Logo image" />
-        <button type="submit" class="secondary">
-          {logo ? "Replace logo" : "Add logo"}
-        </button>
-      </form>
-      {logo ? (
-        <form method="post" action="/host/packs/logo/remove">
-          <button type="submit" class="secondary">
-            Remove logo
-          </button>
-        </form>
-      ) : null}
-      <p class="small">PNG, JPEG, WebP or GIF, up to {LOGO_MAX_BYTES / 1024 / 1024} MB.</p>
-      <h3>Colour</h3>
-      <form method="post" action="/host/packs/colour" class="colours">
-        {Object.entries(WRAPPERS).map(([key, { label }]) => (
-          <button type="submit" name="colour" value={key} aria-pressed={key === wrapper ? "true" : "false"}>
-            <Swatch wrapper={parseWrapper(key)} />
-            {label}
-          </button>
-        ))}
-      </form>
-    </section>
-  );
 }
 
 function RefundPack({ pack, isOnly }: { pack: RefundablePack; isOnly: boolean }) {
@@ -241,10 +189,10 @@ function RefundPack({ pack, isOnly }: { pack: RefundablePack; isOnly: boolean })
   );
 }
 
-function PacksPage({ email, currency, credits, brand, refundable, isReturning, isRefunded }: PacksPageProps) {
+function PacksPage({ email, currency, credits, refundable, isReturning, isRefunded }: PacksPageProps) {
   const isConfirming = isReturning && !credits.hasArrived;
   return (
-    <Layout title="Event packs" css={WRAPPER_CSS + PACKS_CSS} bodyClass="host">
+    <Layout title="Event packs" css={PACKS_CSS} bodyClass="host">
       <AppBar title="Event packs" back={BACK_TO_EVENTS} />
       <HostMain>
         <div class="packs">
@@ -274,7 +222,6 @@ function PacksPage({ email, currency, credits, brand, refundable, isReturning, i
               ))}
             </section>
           ) : null}
-          {credits.total > 0 ? <BrandCard {...brand} /> : null}
           <section class="card" aria-labelledby="pack-title">
             <h2 id="pack-title">
               {PACK.events} events for {packPrice(currency)}

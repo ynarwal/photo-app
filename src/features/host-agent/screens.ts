@@ -1,10 +1,10 @@
 import { hasPaidFeatures } from "../../core/event";
 import type { OwnedEvent } from "../../core/host-session";
 import { upgradeOffers } from "../plans";
-import { needsPaidPlan, problem, usesCompanyTheme, type Planned } from "./tools";
+import { needsPaidPlan, problem, type Planned } from "./tools";
 
 // What the host has to do themselves, in a sheet or page that already exists.
-export const SCREENS = ["password", "cover_photo", "logo", "upgrade", "extend", "new_link", "qr_code", "slideshow", "invite_messages", "print_kit", "guest_preview"] as const;
+export const SCREENS = ["password", "cover_photo", "upgrade", "extend", "new_link", "qr_code", "slideshow", "invite_messages", "print_kit", "guest_preview"] as const;
 type Screen = (typeof SCREENS)[number];
 
 export function screenStep(event: OwnedEvent, screen: Screen): Planned {
@@ -16,9 +16,6 @@ export function screenStep(event: OwnedEvent, screen: Screen): Planned {
       return isPaid ? sheet("Set the password", "join-sheet") : needsPaidPlan("Set the password");
     case "cover_photo":
       return sheet("Choose the cover photo", "welcome-sheet");
-    case "logo":
-      if (event.site_id !== null) return usesCompanyTheme();
-      return isPaid ? sheet("Add your logo", "logo-sheet") : needsPaidPlan("Add your logo");
     case "upgrade":
       return upgradeOffers(event.plan).length > 0 ? sheet("See the plans", "upgrade-sheet") : problem("There is no bigger plan for this event.");
     case "extend":

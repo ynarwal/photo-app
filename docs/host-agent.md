@@ -22,7 +22,7 @@ A host who belongs to a company is asked whether a new event is for one of their
 
 ## What needs the host
 
-A step waits for the host to tap "Yes" when it emails someone, changes a setting, removes a challenge or changes when guests see photos. Settings ask because the model sometimes picks the wrong one: asked to stop downloads, which no tool does, it once turned off likes instead. It now has a `cannot_do` tool for that, and the tap catches what slips through. Passwords, payments, the logo, the cover photo, extending an event and making a new link stay in their own sheets: the assistant only offers a button that opens the right one. It never approves or deletes photos.
+A step waits for the host to tap "Yes" when it emails someone, changes a setting, removes a challenge or changes when guests see photos. Settings ask because the model sometimes picks the wrong one: asked to stop downloads, which no tool does, it once turned off likes instead. It now has a `cannot_do` tool for that, and the tap catches what slips through. Passwords, payments, the cover photo, extending an event and making a new link stay in their own sheets: the assistant only offers a button that opens the right one. It never approves or deletes photos.
 
 ## What the model sees
 

@@ -1,22 +1,14 @@
 import { Hono } from "hono";
 import { HOST_EVENT_BASE_PATH, type AppEnv } from "../../core/feature";
-import { badRequest, notFound, requestCountry } from "../../core/html";
+import { badRequest, requestCountry } from "../../core/html";
 import { ownedEventGate, sessionEmail, type OwnedEvent } from "../../core/host-session";
-import { isWrapper } from "../../core/layout";
-import { logoResponse, parseLogoUpload } from "../logo";
 import {
   addGift,
   addPackCredits,
   releaseGiftEmail,
-  brandEvent,
-  findBrand,
   findCreditSession,
   findPackCredits,
-  readBrandLogo,
   refundCredits,
-  removeBrandLogo,
-  saveBrandColour,
-  saveBrandLogo,
   spendPackCredit,
   upgradeEvent,
 } from "./queries";
@@ -37,11 +29,7 @@ routes.post(`${HOST_EVENT_BASE_PATH}/upgrade`, ownedEventGate(), (c) => startChe
 routes.post(`${HOST_EVENT_BASE_PATH}/use-prepaid`, ownedEventGate(), (c) => usePrepaidEvent(c.req.raw, c.env, c.var.event));
 routes.get(PACKS_PATH, (c) => showPacks(c.req.raw, c.env));
 routes.post(PACKS_PATH, (c) => buyPack(c.req.raw, c.env));
-routes.post(`${PACKS_PATH}/logo`, (c) => withPack(c.req.raw, c.env, (email) => uploadBrandLogo(c.req.raw, c.env, email)));
-routes.post(`${PACKS_PATH}/logo/remove`, (c) => withPack(c.req.raw, c.env, (email) => dropBrandLogo(c.env, email)));
-routes.get(`${PACKS_PATH}/logo/:logo{[0-9a-f]{32}}`, (c) => withPack(c.req.raw, c.env, (email) => brandLogoFile(c.env, email, c.req.param("logo"))));
 routes.post(`${PACKS_PATH}/refund`, (c) => refundPack(c.req.raw, c.env));
-routes.post(`${PACKS_PATH}/colour`, (c) => withPack(c.req.raw, c.env, (email) => setBrandColour(c.req.raw, c.env, email)));
 routes.get(GIFT_PATH, (c) => giftPage(c.req.query("sent") === undefined ? EMPTY_GIFT : { kind: "sent" }, currencyFor(requestCountry(c.req.raw))));
 routes.post(GIFT_PATH, (c) => startGiftCheckout(c.req.raw, c.env));
 routes.post("/stripe/webhook", (c) => stripeWebhook(c.req.raw, c.env));
@@ -98,13 +86,6 @@ async function usePrepaidEvent(request: Request, env: Env, event: OwnedEvent): P
   if (isBigEnough) return badRequest(`This event already has room for ${tier.guests} guests or more.`);
   const outcome = await spendPackCredit(env, event.id, event.signed_in_email, tier);
   if (outcome === "none-left") return badRequest("You have no prepaid events left.");
-  const wearsCompanyTheme = event.site_id !== null;
-  // The credit is spent by now, so a logo that can't be copied is logged and the host can still add it on the event.
-  if (!wearsCompanyTheme) {
-    await brandEvent(env, event.id, event.signed_in_email).catch((error: unknown) => {
-      console.error(`branding event ${event.id} failed: ${error instanceof Error ? error.message : "unknown error"}`);
-    });
-  }
   const checkout = outcome === "used-gift" ? "gift" : "prepaid";
   return new Response(null, { status: 303, headers: { location: `/host/events/${event.id}?checkout=${checkout}` } });
 }
@@ -114,9 +95,9 @@ async function showPacks(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url);
   if (!email) return Response.redirect(new URL(`/login?next=${encodeURIComponent(PACKS_PATH)}`, url).href, 302);
   const boughtSession = url.searchParams.get("bought");
-  const [credits, brand, refundable] = await Promise.all([findPackCredits(env, email, boughtSession), findBrand(env, email), findRefundablePacks(env, email, Date.now())]);
+  const [credits, refundable] = await Promise.all([findPackCredits(env, email, boughtSession), findRefundablePacks(env, email, Date.now())]);
   const isRefunded = url.searchParams.get("refunded") !== null;
-  return packsPage({ email, currency: currencyFor(requestCountry(request)), credits, brand, refundable, isReturning: boughtSession !== null, isRefunded });
+  return packsPage({ email, currency: currencyFor(requestCountry(request)), credits, refundable, isReturning: boughtSession !== null, isRefunded });
 }
 
 // The credits come out before Stripe is asked, so none can be spent meanwhile, and go back if Stripe refuses.
@@ -133,45 +114,6 @@ async function refundPack(request: Request, env: Env): Promise<Response> {
   }
   await refundCredits(env, claim.sessionId, paymentIntent);
   return new Response(null, { status: 303, headers: { location: `${PACKS_PATH}?refunded` } });
-}
-
-// Only a host who has bought a pack can save a logo and colour.
-async function withPack(request: Request, env: Env, handle: (email: string) => Promise<Response>): Promise<Response> {
-  const email = await sessionEmail(request, env);
-  if (!email) return Response.redirect(new URL("/login", request.url).href, 302);
-  const { total } = await findPackCredits(env, email);
-  return total > 0 ? handle(email) : notFound();
-}
-
-function backToPacks(): Response {
-  return new Response(null, { status: 303, headers: { location: PACKS_PATH } });
-}
-
-async function uploadBrandLogo(request: Request, env: Env, email: string): Promise<Response> {
-  const file = await parseLogoUpload(request);
-  if (file instanceof Response) return file;
-  const { logo } = await findBrand(env, email);
-  await saveBrandLogo(env, email, logo, file);
-  return backToPacks();
-}
-
-async function dropBrandLogo(env: Env, email: string): Promise<Response> {
-  const { logo } = await findBrand(env, email);
-  await removeBrandLogo(env, email, logo);
-  return backToPacks();
-}
-
-async function brandLogoFile(env: Env, email: string, logo: string): Promise<Response> {
-  const brand = await findBrand(env, email);
-  const object = brand.logo === logo ? await readBrandLogo(env, logo) : null;
-  return object ? logoResponse(object) : notFound();
-}
-
-async function setBrandColour(request: Request, env: Env, email: string): Promise<Response> {
-  const colour = await formField(request, "colour");
-  if (!isWrapper(colour)) return badRequest("Choose one of the colours.");
-  await saveBrandColour(env, email, colour);
-  return backToPacks();
 }
 
 async function buyPack(request: Request, env: Env): Promise<Response> {

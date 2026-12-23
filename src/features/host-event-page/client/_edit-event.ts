@@ -11,7 +11,7 @@ export function leavesEvent(action: string): boolean {
 }
 
 export function isSeenAtOnce(action: string): boolean {
-  return /\/(details|welcome|wrapper|logo|challenges)(\/|$)/.test(new URL(action).pathname);
+  return /\/(details|welcome|challenges)(\/|$)/.test(new URL(action).pathname);
 }
 
 // A closed sheet, or a switch in the list, has no room for the words, so they go in a toast.

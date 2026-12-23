@@ -1,6 +1,6 @@
 export const BOOK_CSS = `
 body.book { max-width: none; margin: 0; padding: 0; background: var(--bg); }
-.book nav { position: sticky; top: 0; z-index: 2; padding: env(safe-area-inset-top) var(--space-md) 0; border-top: 4px solid var(--wrapper-fill, var(--wrapper-cobalt)); background: var(--material); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
+.book nav { position: sticky; top: 0; z-index: 2; padding: env(safe-area-inset-top) var(--space-md) 0; border-top: 4px solid var(--wrapper-cobalt); background: var(--material); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
 .book nav a { display: inline-flex; align-items: center; gap: 4px; min-height: 48px; color: var(--fg); font: 600 14px/1.25 var(--font); text-decoration: none; }
 .book nav svg { width: 20px; height: 20px; }
 .book main { max-width: 64rem; margin: 0 auto; padding: 0 var(--space-md) 96px; box-sizing: border-box; overflow-x: clip; }

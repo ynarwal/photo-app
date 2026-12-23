@@ -64,7 +64,7 @@ describe("landing claims match pricing", () => {
     for (const label of ["Password", "Invite-only"]) expect(choice(page, label)).toContain(mark);
     expect(answer(page, "Do I get the original files?")).not.toMatch(/paid/i);
     const pricing = await pricingPage();
-    for (const feature of ["Slideshow for a big screen", "Guestbook with voice messages", "Your colour and logo", "Password or invite-only", "Approve photos first, or have AI check them", "Surprise reveal"]) {
+    for (const feature of ["Slideshow for a big screen", "Guestbook with voice messages", "Password or invite-only", "Approve photos first, or have AI check them", "Surprise reveal"]) {
       expect(pricing).toContain(`<th scope="row">${feature}</th><td class="no">No</td><td>Yes</td>`);
     }
   });

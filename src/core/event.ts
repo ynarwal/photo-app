@@ -1,4 +1,4 @@
-export type EventRow = { id: number; host_email: string; name: string; event_date: string; share_token: string; expires_at: number; wrapper: string; site_id: number | null; site_origin: string | null };
+export type EventRow = { id: number; host_email: string; name: string; event_date: string; share_token: string; expires_at: number; site_id: number | null; site_origin: string | null };
 
 export type Plan = "before_pricing" | "free" | "guests_25" | "guests_50" | "guests_100" | "guests_250" | "guests_500";
 
@@ -23,8 +23,6 @@ export const KEPT_FOR_DATE_SQL = `(CASE WHEN event_date <= date(created_at / 100
 
 export const EVENT_LIVE = `COALESCE(expires_at, created_at + ${EVENT_LIFETIME_MS}) > ?`;
 
-// The colour is branding: a free event shows the default, and its saved choice comes back once it is paid.
-export const EVENT_WRAPPER = "CASE WHEN plan = 'free' THEN 'cobalt' ELSE wrapper END AS wrapper";
 
 // Rows created by code from before the expiry migration have no expires_at.
 // Null for main-site events. `events` is the events table's name or alias in the query.
@@ -41,7 +39,7 @@ export function eventSiteTheme(events: string): string {
 
 export const EVENT_SITE_THEME = eventSiteTheme("events");
 
-export const EVENT_COLUMNS = `id, host_email, name, event_date, share_token, ${EVENT_WRAPPER}, COALESCE(expires_at, created_at + ${EVENT_LIFETIME_MS}) AS expires_at, site_id, ${EVENT_SITE_ORIGIN}`;
+export const EVENT_COLUMNS = `id, host_email, name, event_date, share_token, COALESCE(expires_at, created_at + ${EVENT_LIFETIME_MS}) AS expires_at, site_id, ${EVENT_SITE_ORIGIN}`;
 
 export function toHex(bytes: Uint8Array): string {
   return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");

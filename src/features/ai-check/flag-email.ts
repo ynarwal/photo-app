@@ -21,7 +21,6 @@ export async function emailHostAboutFlag(env: Env, eventId: number, flag: Flag, 
     ...emailBody({
       preheader: REASONS[flag],
       eventName: event.name,
-      wrapper: event.wrapper,
       company: emailCompany(event),
       paragraphs: [
         `A new photo at "${event.name}" is hidden until you approve it. ${REASONS[flag]}`,

@@ -49,7 +49,7 @@ export type ModeColours = { light: string; dark: string };
 
 const APP_BAR_COLOURS: ModeColours = { light: THEME_LIGHT, dark: THEME_DARK };
 
-// `barColour` is an event's own colour, or a company theme's colour for each mode. Null keeps the app's own.
+// `barColour` is the host pages' one colour, or a company theme's colour for each mode. Null keeps the app's own.
 export function installHead(manifestHref: string, barColour: string | ModeColours | null = null): SafeHtml {
   const { light, dark } = typeof barColour === "string" || barColour === null ? APP_BAR_COLOURS : barColour;
   const themes =
@@ -235,7 +235,7 @@ export function untilEvent(isoDate: string, now = Date.now()): string | null {
 
 export const HOST_MANIFEST_PATH = "/manifest.webmanifest";
 
-type ManifestFields = { name: string; shortName: string; startUrl: string; scope: string; themeColour?: string | null; backgroundColour?: string; companyIcon?: string | null };
+type ManifestFields = { name: string; shortName: string; startUrl: string; scope: string; themeColour?: string; backgroundColour?: string; companyIcon?: string | null };
 
 const OUR_ICONS = [
   { src: "/icon.svg", sizes: "any", type: "image/svg+xml" },
@@ -245,14 +245,14 @@ const OUR_ICONS = [
 ];
 
 // A company's icon isn't drawn to survive a phone's mask, so it is listed for plain use only.
-export function manifestResponse({ name, shortName, startUrl, scope, themeColour = null, backgroundColour = THEME_DARK, companyIcon = null }: ManifestFields): Response {
+export function manifestResponse({ name, shortName, startUrl, scope, themeColour = THEME_DARK, backgroundColour = THEME_DARK, companyIcon = null }: ManifestFields): Response {
   const manifest = {
     name,
     short_name: shortName,
     display: "standalone",
     start_url: startUrl,
     scope,
-    theme_color: themeColour ?? THEME_DARK,
+    theme_color: themeColour,
     background_color: backgroundColour,
     icons: companyIcon ? [{ src: companyIcon, sizes: "512x512", type: "image/png" }] : OUR_ICONS,
   };

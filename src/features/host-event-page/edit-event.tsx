@@ -41,18 +41,6 @@ function EditOnPage({ setting }: { setting: Setting }) {
   );
 }
 
-function UnderHeaderButton({ setting }: { setting: Setting }) {
-  const { edit, sheet, icon, isPaidOnly } = setting;
-  if (edit.in !== "under-header") return null;
-  return (
-    <button type="button" data-sheet={sheet}>
-      {edit.swatch ?? raw(icon)}
-      {edit.label}
-      {isPaidOnly ? <span class="plan-stamp">Paid plan</span> : null}
-    </button>
-  );
-}
-
 function SwitchRow({ eventId, option }: { eventId: number; option: SettingSwitch }) {
   const id = `edit-${option.path}`;
   return (
@@ -154,9 +142,6 @@ export function EditEvent({ event, hasPhotos, url, country, parts, spots }: Edit
         Done
       </button>
       <div class="edit-only" id="edit-look" data-place="under-header">
-        {look.map((setting) => (
-          <UnderHeaderButton setting={setting} />
-        ))}
         {hasPhotos && !hasCover ? (
           <button type="button" data-sheet="cover-sheet">
             {raw(COVER_ICON)}

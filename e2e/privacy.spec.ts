@@ -304,10 +304,11 @@ test("a slideshow shows only its own event's photos", async ({ browser, page, re
   await ana.goto(`${anaPath}/slideshow`);
   await expect(ana.getByText("Waiting for photos")).toBeVisible();
   await expect(ana.locator("#stage img.on")).toHaveCount(0);
-  await expect(ana.locator("#empty .logo")).toHaveAttribute("src", `${anaPath}/logo/${anaLogo}`);
+  await expect(ana.locator("#empty .logo")).toHaveCount(0);
+  expect(await ana.content()).not.toContain(anaLogo);
   expect(await ana.content()).not.toContain(benPhoto);
   expect(await ana.content()).not.toContain(benLogo);
-  expect((await request.get(`${anaPath}/logo/${benLogo}`)).status()).toBe(404);
+  for (const logo of [anaLogo, benLogo]) expect((await request.get(`${anaPath}/logo/${logo}`)).status()).toBe(404);
   expect((await request.get(`/e/${randomBytes(16).toString("hex")}/slideshow/photos`)).status()).toBe(404);
 });
 

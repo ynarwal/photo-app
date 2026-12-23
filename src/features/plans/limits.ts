@@ -36,7 +36,6 @@ function nearLimitEmail(event: LimitEvent): HostEmail {
     content: {
       preheader: `A free event includes ${FREE_LIMIT} guests.`,
       eventName: event.name,
-      wrapper: event.wrapper,
       paragraphs: [
         `${NEAR_FREE_LIMIT} guests have now added photos or notes to "${event.name}". A free event includes ${FREE_LIMIT} guests.`,
         `Nobody is turned away after that. Guests past the ${FREE_LIMIT}th can still join and add photos, but their photos are held for you, and other guests won’t see them.`,
@@ -54,7 +53,6 @@ function pastLimitEmail(event: LimitEvent): HostEmail {
     content: {
       preheader: `${event.name} has passed the free limit of ${FREE_LIMIT} guests.`,
       eventName: event.name,
-      wrapper: event.wrapper,
       paragraphs: [
         `More than ${FREE_LIMIT} guests have now added photos or notes to "${event.name}", which is past the free limit.`,
         "New guests can still join and add photos. Their photos are held for you: only you can see them, along with the guest who took each one.",
@@ -72,7 +70,6 @@ function pastTierEmail(event: TierLimitEvent): HostEmail {
     content: {
       preheader: `${event.name} has passed its plan’s ${event.guests} guests.`,
       eventName: event.name,
-      wrapper: event.wrapper,
       company: emailCompany(withSiteTheme(event)),
       paragraphs: [
         `More than ${event.guests} guests have now added photos or notes to "${event.name}". Your plan includes ${event.guests} guests.`,
@@ -141,7 +138,6 @@ export async function emailHostNearPhotoLimit(env: Env, eventId: number, plan: P
     content: {
       preheader: `Your event can hold ${formatCount(limit)} photos.`,
       eventName: event.name,
-      wrapper: event.wrapper,
       company: emailCompany(withSiteTheme(event)),
       paragraphs: [
         `"${event.name}" has reached ${formatCount(near)} photos, and your plan holds ${formatCount(limit)}.`,

@@ -80,7 +80,6 @@ describe("the photo visibility rule", () => {
       .bind(eventId, "d8".repeat(16))
       .first<{ id: number }>();
     const subscriber: Subscriber = {
-      wrapper: "",
       site_origin: null,
       site_id: null,
       site_theme: null,

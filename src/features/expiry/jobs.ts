@@ -64,7 +64,7 @@ async function sendWarning(env: Env, event: ExpiringEvent, now: number): Promise
         };
   return sendHostEmail(env, "expiry-warning", event.id, {
     subject: `Deleted on ${expiryDay}: ${event.name}`,
-    ...emailBody({ eventName: event.name, wrapper: event.wrapper, company: emailCompany(event), ...options }),
+    ...emailBody({ eventName: event.name, company: emailCompany(event), ...options }),
   });
 }
 
@@ -83,7 +83,6 @@ export async function runDigests(env: Env, now = Date.now()): Promise<void> {
       ...emailBody({
         preheader: `${photoCount(n)} ${verb} added to ${sub.name}`,
         eventName: sub.name,
-        wrapper: sub.wrapper,
         company: emailCompany(sub),
         paragraphs: [`${photoCount(n)} ${verb} added to "${sub.name}".`],
         thumbUrls,
@@ -113,7 +112,6 @@ export async function runRecaps(env: Env, now = Date.now()): Promise<void> {
       ...emailBody({
         preheader: `The host picked the best photos from ${sub.name}`,
         eventName: sub.name,
-        wrapper: sub.wrapper,
         company,
         paragraphs: [`The host picked the highlights from "${sub.name}".`],
         thumbUrls,
@@ -139,7 +137,6 @@ export async function runHostSummaries(env: Env, now = Date.now()): Promise<void
       ...emailBody({
         preheader: `${photoCount(event.photos)}${fromGuests} at ${event.name}`,
         eventName: event.name,
-        wrapper: event.wrapper,
         company: emailCompany(event),
         paragraphs: [`${photoCount(event.photos)} came in${fromGuests} at "${event.name}".`, ...(event.waiting > 0 ? [waiting.trim()] : [])],
         button: { label: "See the event", url: `${SHARE_ORIGIN}/host/events/${event.id}` },

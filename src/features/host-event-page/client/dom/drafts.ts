@@ -55,7 +55,7 @@ function discard(form: HTMLFormElement): void {
   form.reset();
   for (const { control, field } of filledIn(form)) {
     const sent = matching(sentFields.get(form) ?? [], field);
-    if (sent && field.kind !== "file") fill(control, sent.value);
+    if (sent) fill(control, sent.value);
   }
   showFormState(form);
 }
@@ -86,8 +86,7 @@ export function keepDrafts(root: ParentNode, redraw: () => void): void {
   for (const draft of drafts) {
     const now = sameAs(draft);
     if (!now) continue;
-    if (draft.field.kind === "file" && draft.control instanceof HTMLInputElement && now.control instanceof HTMLInputElement) now.control.files = draft.control.files;
-    else fill(now.control, draft.field.value);
+    fill(now.control, draft.field.value);
     showFormState(now.form);
   }
   const control = typing && sameAs(typing)?.control;

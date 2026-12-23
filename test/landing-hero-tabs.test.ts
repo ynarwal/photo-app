@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { exports } from "cloudflare:workers";
-import { WRAPPERS } from "../src/core/layout";
 import { KIND_PATHS, SAMPLES, SAMPLE_KINDS, dealPhotos, type LandingSamples } from "../src/features/demo";
 import { addressFor, isKindPage, sampleFor } from "../src/features/demo/client/_landing-kind";
 import { LONGEST_SPELLING } from "../src/features/demo/client/_spell";
@@ -48,10 +47,12 @@ describe("landing hero tabs", () => {
     expect(await open("/?for=funeral")).toContain('<body class="landing" data-kind="wedding">');
   });
 
-  it("gives each kind its own band colour", () => {
-    for (const kind of SAMPLE_KINDS.filter((other) => other !== "wedding")) {
-      const { fill, deep } = WRAPPERS[SAMPLES[kind].wrapper];
-      expect(LANDING_CSS).toContain(`.landing[data-kind="${kind}"] { --wrapper-cobalt: ${fill}; --wrapper-cobalt-deep: ${deep}; }`);
+  it("draws every kind's demos with the default line, the only one a host can have", async () => {
+    expect(LANDING_CSS).toContain("var(--wrapper-cobalt)");
+    expect(LANDING_CSS).not.toMatch(/--wrapper-cobalt(-deep)?:/);
+    for (const kind of SAMPLE_KINDS) {
+      const page = await (await exports.default.fetch(`https://example.com${KIND_PATHS[kind]}`)).text();
+      expect(page, kind).not.toMatch(/--wrapper-cobalt(-deep)?:/);
     }
   });
 

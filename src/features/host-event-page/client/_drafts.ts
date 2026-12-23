@@ -9,8 +9,7 @@ export function matching(fields: Field[], field: Field): Field | undefined {
 
 // While a save is on its way, what was sent counts as saved, so only what was typed since is a draft.
 export function isDraft(field: Field, sent: Field[]): boolean {
-  const isEmptyFile = field.kind === "file" && field.value === "";
-  if (field.kind === "hidden" || isEmptyFile) return false;
+  if (field.kind === "hidden") return false;
   return field.value !== (matching(sent, field)?.value ?? field.saved);
 }
 

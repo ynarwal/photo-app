@@ -7,7 +7,7 @@ const INVITES_FILE = "../src/features/invites/queries.ts";
 const LOOKUP_CLAUSE = /WHERE\s+share_token\s*=\s*\?/i;
 const BRAND_BUILD = /<OpenEvent>|as\s+OpenEvent\b|satisfies\s+OpenEvent\b/;
 // The invite link request finds invite-only events, which never become an OpenEvent.
-const ALLOWED_INVITE_QUERIES = ["`SELECT id, name, wrapper, ${EVENT_SITE_ORIGIN} FROM events WHERE share_token = ? AND invite_only = 1 AND ${EVENT_LIVE}`"];
+const ALLOWED_INVITE_QUERIES = ["`SELECT id, name, ${EVENT_SITE_ORIGIN} FROM events WHERE share_token = ? AND invite_only = 1 AND ${EVENT_LIVE}`"];
 
 function strayLines(files: Record<string, string>): string[] {
   const found: string[] = [];
@@ -60,7 +60,6 @@ describe("open event", () => {
       event_date: "2026-06-01",
       share_token: "a".repeat(32),
       expires_at: 0,
-      wrapper: "cobalt",
       site_id: null,
       site_origin: null,
       reveal_mode: "now",

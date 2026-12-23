@@ -1,5 +1,4 @@
 import { APP_NAME, escapeHtml } from "./html";
-import { WRAPPERS, parseWrapper } from "./layout";
 import { RADII, type SiteTheme, type Theme } from "./theme";
 
 const THUMB_SIZE = 130;
@@ -18,8 +17,6 @@ export type EmailCompany = { theme: Theme; logoUrl: string | null };
 export type EmailContent = {
   // The event's name, the email's heading. Sign-in has no event and shows the wordmark.
   eventName?: string;
-  // The event's wrapper colour name; unknown or missing means cobalt.
-  wrapper?: string | null;
   company?: EmailCompany | null;
   // Hidden line that inboxes show as the preview.
   preheader: string;
@@ -76,10 +73,8 @@ function buttonRow(label: string, url: string, look: Look): string {
   return `<tr><td style="padding:0 24px 24px 24px;"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td bgcolor="${buttonFill}" style="border-radius:${buttonRadius};">${link}</td></tr></table></td></tr>`;
 }
 
-function wrapperBand(wrapperName: string | null | undefined, name: string): string {
-  const wrapper = WRAPPERS[parseWrapper(wrapperName)];
-  const rule = `<tr><td bgcolor="${wrapper.fill}" height="4" style="background:${wrapper.fill};height:4px;font-size:0;line-height:0;">&nbsp;</td></tr>`;
-  return `${rule}<tr><td style="padding:24px 24px 0 24px;font-family:${FONT};font-size:22px;line-height:28px;font-weight:600;color:${INK};">${name}</td></tr>`;
+function headingRow(name: string): string {
+  return `<tr><td style="padding:24px 24px 0 24px;font-family:${FONT};font-size:22px;line-height:28px;font-weight:600;color:${INK};">${name}</td></tr>`;
 }
 
 function emailWordmark(): string {
@@ -113,7 +108,7 @@ export function emailHtml(content: EmailContent): string {
   const look = company ? companyLook(company.theme) : OUR_LOOK;
   const name = escapeHtml(content.eventName ?? look.sender);
   const heading = content.eventName === undefined ? emailWordmark() : name;
-  const band = company ? companyBand(company, name) : wrapperBand(content.wrapper, heading);
+  const band = company ? companyBand(company, name) : headingRow(heading);
   const preheader = `<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;mso-hide:all;">${escapeHtml(content.preheader)}</div>`;
   const rows = content.paragraphs.map((text) => paragraph(text, look)).join("");
   const thumbs = content.thumbUrls && content.thumbUrls.length > 0 ? thumbRow(content.thumbUrls, content.eventName ?? look.sender) : "";

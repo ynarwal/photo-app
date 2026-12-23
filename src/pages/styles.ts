@@ -226,8 +226,6 @@ body.host .appbar > form, body.host .appbar > button { grid-row: 1; grid-column:
 body.host .appbar button { min-height: 44px; margin-right: -12px; padding: 0 12px; border: 0; border-radius: var(--radius-button); color: var(--muted); background: transparent; font: 600 14px/1.2 var(--font); letter-spacing: normal; text-transform: none; }
 @media (hover: hover) { body.host .appbar button:hover { background: var(--surface-2); color: var(--fg); } }
 body.host .appbar :focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
-body.host input[type="file"] { height: 52px; padding: 5px; background: var(--raised); color: var(--muted); border: 1px solid var(--hairline-strong); border-radius: var(--radius-control); font-size: 14px; }
-body.host input[type="file"]::file-selector-button { height: 40px; margin: 0 12px 0 0; padding: 0 14px; border: 1px solid var(--hairline); border-radius: var(--radius-button); background: var(--raised); box-shadow: var(--shadow-key); color: var(--fg); font: 600 14px/1 var(--font); cursor: pointer; }
 body.host button.secondary, body.host button.copy, body.host button.share { color: var(--fg); border-color: var(--hairline); }
 body.host .appbar button.secondary { color: var(--muted); background: transparent; border: 0; box-shadow: none; }
 body.host a.outline { color: var(--link); border-color: var(--wrapper-cobalt); }

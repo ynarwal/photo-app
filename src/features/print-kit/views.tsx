@@ -2,11 +2,10 @@ import type { Child } from "hono/jsx";
 import { formatEventDate, qrSvg, raw } from "../../core/html";
 import { originFor } from "../../core/site";
 import { clientScriptUrl } from "../../core/client-scripts";
-import { Layout, WRAPPERS, parseWrapper } from "../../core/layout";
+import { EVENT_COLOUR, Layout } from "../../core/layout";
 import type { OwnedEvent } from "../../core/host-session";
 import { AppBar, HostMain } from "../../core/host-layout";
 import { themeFileUrl, type SiteTheme } from "../../core/theme";
-import { logoUrl } from "../logo";
 
 export const CARD_LAYOUTS = { a6: "Cards", tent: "Table tent", a4: "Welcome sign" } as const;
 export type CardLayout = keyof typeof CARD_LAYOUTS;
@@ -24,15 +23,12 @@ const SHORT_LINK_TOKEN_CHARS = 6;
 export const LONG_NAME_CHARS = 32;
 export const KIT_LINE_MAX = 60;
 
-// The sheet's colours and the mark beside the event's name: the host's band colour and logo, or a company's theme.
+// The sheet's colours and the mark beside the event's name: ours, with no mark, or a company's theme.
 type SheetLook = { paper: string; ink: string; muted: string; fill: string; mark: Child };
 
 // Paper is white, so a company event prints in its theme's light colours, which the theme's parser checked together.
 function sheetLook(event: OwnedEvent, siteTheme: SiteTheme | null): SheetLook {
-  if (!siteTheme) {
-    const logo = event.logo ? <img class="logo" src={logoUrl(event.share_token, event.logo)} alt="" /> : null;
-    return { paper: "#fff", ink: "#1b1b1b", muted: "#666666", fill: WRAPPERS[parseWrapper(event.wrapper)].fill, mark: logo };
-  }
+  if (!siteTheme) return { paper: "#fff", ink: "#1b1b1b", muted: "#666666", fill: EVENT_COLOUR, mark: null };
   const { theme } = siteTheme;
   const { background, text, mutedText, brand } = theme.colours.light;
   const mark = theme.logo ? <img class="logo" src={themeFileUrl(event.share_token, theme.logo)} alt={theme.appName} /> : <span class="logo app-name">{theme.appName}</span>;

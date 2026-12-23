@@ -8,7 +8,6 @@ import { challenges } from "../src/features/challenges";
 import { guestEvent } from "../src/features/event-page/routes";
 import { expiry } from "../src/features/expiry";
 import { guestbook } from "../src/features/guestbook";
-import { logo } from "../src/features/logo";
 import { reveal } from "../src/features/reveal";
 
 const GUEST_ID = "11111111-2222-3333-4444-555555555555";
@@ -37,11 +36,11 @@ async function viewerOf(token: string, isHost: boolean): Promise<EventPageViewer
 
 async function renderSpots(parts: EventPageParts, token: string, isHost: boolean) {
   const load = parts.load!(env, await viewerOf(token, isHost));
-  if (!load) return { logo: undefined, tab: undefined, strip: undefined };
+  if (!load) return { tab: undefined, strip: undefined };
   const [result] = await env.DB.batch([load.statement]);
   const spots = load.render(result!);
   const text = (spot: unknown) => (spot === undefined ? undefined : String(spot));
-  return { logo: text(spots.logo), tab: text(spots.tab), strip: text(spots.strip) };
+  return { tab: text(spots.tab), strip: text(spots.strip) };
 }
 
 async function setReveal(eventId: number, mode: string, at: number | null) {
@@ -134,7 +133,7 @@ describe("guest event page parts", () => {
     expect((await renderSpots(reveal.eventPage!, passed.token, true)).strip).toBeUndefined();
   });
 
-  it("adds no statement for a reveal that has happened, or for a free event's logo", async () => {
+  it("adds no statement for a reveal that has happened", async () => {
     const free = await makeEvent("free", false);
     const passed = await makeEvent("guests_50", false);
     await setReveal(passed.id, "at", Date.now() - 1000);
@@ -145,21 +144,6 @@ describe("guest event page parts", () => {
     expect(reveal.eventPage!.load!(env, await viewerOf(passed.token, true))).toBeNull();
     expect(reveal.eventPage!.load!(env, { ...(await viewerOf(waiting.token, false)), revealed: true })).toBeNull();
     expect(reveal.eventPage!.load!(env, await viewerOf(waiting.token, false))).not.toBeNull();
-    expect(logo.eventPage!.load!(env, await viewerOf(free.token, false))).toBeNull();
-    expect(logo.eventPage!.load!(env, await viewerOf(passed.token, false))).not.toBeNull();
-  });
-
-  it("lets the logo feature put the event's logo in the band", async () => {
-    const withLogo = await makeEvent("guests_50", false);
-    await env.DB.prepare("UPDATE events SET logo = 'abc123' WHERE id = ?").bind(withLogo.id).run();
-    const without = await makeEvent("guests_50", false);
-
-    const spots = await renderSpots(logo.eventPage!, withLogo.token, false);
-
-    expect(logo.eventPage!.cssAfterStylesheet).toContain("body.event #top .band-logo");
-    expect(spots.logo).toBe(`<img class="band-logo" src="/e/${withLogo.token}/logo/abc123" alt=""/>`);
-    expect(spots.strip).toBeUndefined();
-    expect((await renderSpots(logo.eventPage!, without.token, true)).logo).toBeUndefined();
   });
 });
 
@@ -169,7 +153,7 @@ describe("the guest event page with parts", () => {
     cssAfterStylesheet: "#part-after { color: blue; }",
     load: () => ({
       statement: env.DB.prepare("SELECT 1 AS one"),
-      render: () => ({ logo: raw(safeHtml`<i id="part-logo"></i>`), strip: raw(safeHtml`<i id="part-strip"></i>`) }),
+      render: () => ({ strip: raw(safeHtml`<i id="part-strip"></i>`) }),
     }),
   };
 
@@ -197,19 +181,19 @@ describe("the guest event page with parts", () => {
     return sizes;
   }
 
-  it("adds the logo and reveal statements to the page's one batch only when they have something to show", async () => {
+  it("adds each part's statement to the page's one batch, and the reveal's only when it has something to show", async () => {
     const plain = await makeEvent("free", false);
     const full = await makeEvent("guests_50", false);
     await setReveal(full.id, "at", LATER);
-    const parts = [logo, reveal].flatMap((feature) => feature.eventPage ?? []);
+    const parts = [PART, reveal.eventPage!];
 
     const [pageOnly] = await batchSizes(plain.token, []);
 
-    expect(await batchSizes(plain.token, parts)).toEqual([pageOnly]);
+    expect(await batchSizes(plain.token, parts)).toEqual([pageOnly! + 1]);
     expect(await batchSizes(full.token, parts)).toEqual([pageOnly! + 2]);
   });
 
-  it("puts each part's styles before or after the stylesheet, and its logo first in the band", async () => {
+  it("puts each part's styles before or after the stylesheet, and its strip under the header", async () => {
     const { token } = await makeEvent("free", false);
 
     const html = await page(token, [PART]);
@@ -219,10 +203,12 @@ describe("the guest event page with parts", () => {
     expect(html.indexOf("#part-before { color: red; }")).toBeLessThan(stylesheet);
     expect(html.indexOf("#part-after { color: blue; }")).toBeGreaterThan(stylesheet);
     expect(html.indexOf("#part-after { color: blue; }")).toBeLessThan(html.indexOf("</head>"));
-    expect(html).toContain('<header id="top" class="has-logo"><i id="part-logo"></i><h1');
+    expect(html).toContain('<header id="top"><h1');
+    expect(html.indexOf('<i id="part-strip">')).toBeGreaterThan(html.indexOf("</header>"));
+    expect(html.indexOf('<i id="part-strip">')).toBeLessThan(html.indexOf('id="toolbar"'));
   });
 
-  it("shows no logo or reveal band of its own, even for an event with both, when no part adds them", async () => {
+  it("shows no reveal band of its own when no part adds it, and no logo stored for the event", async () => {
     const { id, token } = await makeEvent("guests_50", false);
     await env.DB.prepare("UPDATE events SET logo = 'abc123' WHERE id = ?").bind(id).run();
     await setReveal(id, "at", LATER);
@@ -247,19 +233,19 @@ describe("the guest event page with parts", () => {
     expect(withoutPart).not.toContain('id="expiry-sheet"');
   });
 
-  it("shows the challenges strip, then the reveal band, with the logo in the band, from the real parts", async () => {
+  it("shows the challenges strip, then the reveal band, from the real parts, and no logo stored for the event", async () => {
     const { id, token } = await makeEvent("guests_50", false);
     await env.DB.prepare("UPDATE events SET logo = 'abc123' WHERE id = ?").bind(id).run();
     await setReveal(id, "at", LATER);
     await addChallenge(id, "The cake", 1);
 
-    const html = await page(token, [challenges, logo, reveal].flatMap((feature) => feature.eventPage ?? []));
+    const html = await page(token, [challenges, reveal].flatMap((feature) => feature.eventPage ?? []));
     const stylesheet = html.indexOf('<link rel="stylesheet"');
 
-    expect(html).toContain(`<header id="top" class="has-logo"><img class="band-logo" src="/e/${token}/logo/abc123" alt=""><h1`);
+    expect(html).toContain('<header id="top"><h1');
+    expect(html).not.toContain("abc123");
     expect(html.indexOf('<section id="challenges"')).toBeGreaterThan(0);
     expect(html.indexOf('<section id="challenges"')).toBeLessThan(html.indexOf('<section id="reveal"'));
     expect(html.indexOf(".event > main > #reveal")).toBeGreaterThan(stylesheet);
-    expect(html.indexOf("body.event #top .band-logo")).toBeGreaterThan(stylesheet);
   });
 });

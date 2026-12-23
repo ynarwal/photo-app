@@ -42,7 +42,7 @@ async function setInviteOnly(request: Request, env: Env, event: OwnedEvent): Pro
   return backToHostPage(request, event.id);
 }
 
-function sendInviteEmail(env: Env, event: { name: string; wrapper: string; site_origin: string | null; site_theme: SiteTheme | null }, guestEmail: string, inviteToken: string): Promise<boolean> {
+function sendInviteEmail(env: Env, event: { name: string; site_origin: string | null; site_theme: SiteTheme | null }, guestEmail: string, inviteToken: string): Promise<boolean> {
   const eventName = event.name;
   const link = `${originFor(event)}/i/${inviteToken}`;
   const intro = `You’re invited to the photo event "${eventName}". Open your personal link to view and add photos.`;
@@ -52,7 +52,6 @@ function sendInviteEmail(env: Env, event: { name: string; wrapper: string; site_
     ...emailBody({
       preheader: `Open the link to add your photos to ${eventName}`,
       eventName,
-      wrapper: event.wrapper,
       company: emailCompany(event),
       paragraphs: [intro, `You got this because the host of “${eventName}” added your email to the guest list.`, "This link is only for you. Please don’t share it."],
       button: { label: "Open the event", url: link },

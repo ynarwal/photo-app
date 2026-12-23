@@ -2,7 +2,7 @@ import type { Child } from "hono/jsx";
 import { HOST_MANIFEST_PATH, formatEventDate, installHead, photoCount, raw, untilEvent } from "../../core/html";
 import { originFor } from "../../core/site";
 import { clientScriptUrl } from "../../core/client-scripts";
-import { Layout, WRAPPERS, parseWrapper, renderPage } from "../../core/layout";
+import { EVENT_COLOUR, Layout, renderPage } from "../../core/layout";
 import type { EventRow } from "../../core/event";
 import { keptDaysLeft } from "../expiry";
 import { GIFT_LINES_CSS, GiftLines, type UnusedGift } from "../plans";
@@ -23,9 +23,9 @@ function EventRow({ event }: { event: EventCard }) {
     <div class={isExpired ? "row-wrap" : "row-wrap has-copy"}>
     <a class="row" href={`/host/events/${event.id}`}>
       {event.cover_id ? (
-        <img class="cover" src={`/e/${event.share_token}/photos/${event.cover_id}/thumb`} style={`border-left: 4px solid ${WRAPPERS[parseWrapper(event.wrapper)].fill}`} alt="" loading="lazy" />
+        <img class="cover" src={`/e/${event.share_token}/photos/${event.cover_id}/thumb`} style={`border-left: 4px solid ${EVENT_COLOUR}`} alt="" loading="lazy" />
       ) : (
-        <span class="cover letter" style={`background: ${WRAPPERS[parseWrapper(event.wrapper)].fill}`} aria-hidden="true">
+        <span class="cover letter" style={`background: ${EVENT_COLOUR}`} aria-hidden="true">
           {Array.from(event.name)[0]?.toUpperCase() ?? ""}
         </span>
       )}

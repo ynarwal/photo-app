@@ -206,7 +206,6 @@ async function emailDownloadLink(env: Env, event: OwnedEvent): Promise<Response>
     ...emailBody({
       preheader: `Download all photos from ${event.name}`,
       eventName: event.name,
-      wrapper: event.wrapper,
       company: emailCompany(event),
       paragraphs: [
         `Download every photo from "${event.name}" as a zip:`,

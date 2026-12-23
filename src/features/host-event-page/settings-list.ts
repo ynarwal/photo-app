@@ -140,6 +140,6 @@ export function eventSettings(event: OwnedEvent, parts: HostEventPageParts[], sp
     reactionsSetting(event),
     justMeSetting(event),
   ];
-  const look = [...parts.map((part) => part.guestPageSetting?.(event)), welcomeSetting(event), ...spots.map((spot) => spot.settingAfterWelcome)];
+  const look = [welcomeSetting(event), ...spots.map((spot) => spot.settingAfterWelcome)];
   return { look: look.filter((setting) => setting != null), settings: settings.filter((setting) => setting != null), danger: DANGER };
 }

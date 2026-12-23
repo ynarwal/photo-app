@@ -35,7 +35,7 @@ An event holds a limited number of photos: 2,000 if free, then 2,500, 5,000, 10,
 
 Events made before pricing launched keep every feature they had, free, until they expire.
 
-Hosts who run several events can buy a pack: 5 events of up to 250 guests each for $179, £139, €155 or A$275, paid once. Using a credit upgrades one event, as if the host had paid for that tier. Credits belong to the host's sign-in email and never expire. The host's logo and colour can be saved once and are put on each pack event. A pack with no credits used is refunded in full within 14 days.
+Hosts who run several events can buy a pack: 5 events of up to 250 guests each for $179, £139, €155 or A$275, paid once. Using a credit upgrades one event, as if the host had paid for that tier. Credits belong to the host's sign-in email and never expire. A pack with no credits used is refunded in full within 14 days.
 
 Anyone can give someone an event as a gift, such as a parent for a couple's wedding. The gifter picks a tier, types the person's email and a short note, and pays on Stripe's hosted Checkout, with no sign-in. The person is emailed, and once signed in with that address has a credit for one event of that tier, used like a pack credit. If the event outgrows it, the host pays the difference. Gift credits never expire, and an unused one is refunded on request. Guests never see gifting.
 
@@ -64,7 +64,7 @@ In this order:
 1. Plans and limits. Each event has a plan: free, or a paid guest tier. Count guests as above, hold the photos of guests past the limit for the host, and email the host when the event reaches 8 guests and when it passes 10. Paid-only features follow the plan. Existing events keep everything.
 2. Upgrade and checkout. From the host's event page, the host picks a tier and pays through the payment provider's hosted checkout. The event upgrades as soon as the provider confirms the payment. Upgrading a paid event charges only the difference.
 3. A landing page that sells it in five seconds. It says what the app does, that small events are free and bigger ones pay once, shows the price list, says nothing for guests to install, and lets a visitor try the guest view of a sample event before signing in. Every claim on it is true.
-4. Branding for paid events. The host can set the band colour and add a small logo, shown on the event page, the slideshow and the print kit.
+4. Dropped: a band colour and logo chosen by the host. Only company events have their own look (item 17).
 5. A print kit. Besides the QR cards, the host can print a table tent and a large welcome sign, each with the event name, the QR code, the link typed out and one line telling guests what to do.
 6. Ready-made messages. The host can copy or share a message inviting guests before the event, a day-of reminder, and a short "last call" line for the MC to read out, each with the event link.
 7. A guestbook. Guests can leave the hosts a written note or a voice message of up to a minute from the event page. Everyone in the event sees them on a Guestbook tab, and the host can delete any.

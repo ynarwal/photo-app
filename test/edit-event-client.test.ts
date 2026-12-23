@@ -8,16 +8,16 @@ const at = (path: string) => `https://x.test/host/events/7/${path}`;
 describe("a save from Edit event", () => {
   it("keeps a list open after a save, and closes a sheet that is done", () => {
     for (const path of ["challenges", "challenges/3/up", "invites", "invites/9/remove", "invite-only", "password?from=edit"]) expect(staysOpen(at(path)), path).toBe(true);
-    for (const path of ["details?from=edit", "welcome", "wrapper", "logo", "logo/remove", "reveal", "extend"]) expect(staysOpen(at(path)), path).toBe(false);
+    for (const path of ["details?from=edit", "welcome", "reveal", "extend"]) expect(staysOpen(at(path)), path).toBe(false);
   });
 
   it("follows a save that replaces the link, ends the event or takes a payment", () => {
     for (const path of ["revoke", "delete", "upgrade", "use-prepaid"]) expect(leavesEvent(at(path)), path).toBe(true);
-    for (const path of ["details", "logo/remove", "challenges/3/remove", "extend", "invites"]) expect(leavesEvent(at(path)), path).toBe(false);
+    for (const path of ["details", "challenges/3/remove", "extend", "invites"]) expect(leavesEvent(at(path)), path).toBe(false);
   });
 
   it("says guests see it now only for what is on their page", () => {
-    for (const path of ["details", "welcome", "wrapper", "logo", "logo/remove", "challenges/3/remove"]) expect(isSeenAtOnce(at(path)), path).toBe(true);
+    for (const path of ["details", "welcome", "challenges/3/remove"]) expect(isSeenAtOnce(at(path)), path).toBe(true);
     for (const path of ["approval", "password", "reveal", "extend", "just-me"]) expect(isSeenAtOnce(at(path)), path).toBe(false);
   });
 });

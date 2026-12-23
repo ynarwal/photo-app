@@ -19,11 +19,6 @@ export async function loadFeed(env: Env, eventId: number, viewer: Viewer, anchor
   return rows.results;
 }
 
-export async function loadLogo(env: Env, eventId: number): Promise<string | null> {
-  const row = await env.DB.prepare("SELECT logo FROM events WHERE id = ?").bind(eventId).first();
-  return typeof row?.logo === "string" ? row.logo : null;
-}
-
 export async function loadAlbums(env: Env, eventId: number): Promise<Album[]> {
   const albums = await env.DB.prepare("SELECT id, name FROM albums WHERE event_id = ? ORDER BY id").bind(eventId).all<Album>();
   return albums.results;

@@ -10,6 +10,7 @@ const MORNING_AFTER = Date.parse(EVENT_DATE) + DAY;
 const RECAP_TIME = Date.parse(EVENT_DATE) + 4 * DAY;
 const PLUM = "#6d2f7a";
 const COBALT = "#1f4fd8";
+const CARD_STARTS_WITH_HEADING = 'border:1px solid #e4e4e4;border-radius:3px;"><tr><td style="padding:24px 24px 0 24px;';
 const NAME = "Ann & Bo's day";
 const TOKEN = "em".repeat(16);
 
@@ -50,8 +51,10 @@ async function subscribe(eventId: number) {
     .run();
 }
 
-function expectBranded(mail: Mail, opts: { band: string; name: string; main: string; unsubscribe?: boolean }) {
-  expect(mail.html).toContain(`bgcolor="${opts.band}"`);
+function expectOurLayout(mail: Mail, opts: { name: string; main: string; unsubscribe?: boolean }) {
+  for (const colour of [COBALT, PLUM]) expect(mail.html).not.toContain(colour);
+  expect(mail.html).not.toContain('height="4"');
+  expect(mail.html).toContain(CARD_STARTS_WITH_HEADING);
   expect(mail.html).toContain(opts.name);
   expect(buttons(mail.html)).toHaveLength(1);
   expect(buttonLink(mail.html)).toBe(opts.main);
@@ -61,8 +64,8 @@ function expectBranded(mail: Mail, opts: { band: string; name: string; main: str
   expect(mail.html.length).toBeLessThan(100_000);
 }
 
-describe("branded emails", () => {
-  it("sign-in has a cobalt rule, the wordmark, and a button to the sign-in link", async () => {
+describe("emails in our own look", () => {
+  it("sign-in starts with the wordmark, with no line above it, and has a button to the sign-in link", async () => {
     const spy = mockEmail();
     await exports.default.fetch(`${ORIGIN}/login`, {
       method: "POST",
@@ -71,10 +74,10 @@ describe("branded emails", () => {
     });
     const mail = mailAt(spy);
     const link = /https:\/\/\S+/.exec(mail.text)![0];
-    expectBranded(mail, { band: COBALT, name: `>everyone<span style="color:#ffba00;">.</span>camera</span></td>`, main: link });
+    expectOurLayout(mail, { name: `>everyone<span style="color:#ffba00;">.</span>camera</span></td>`, main: link });
   });
 
-  it("the invite uses the event's wrapper colour", async () => {
+  it("the invite starts with the event's name, with no line above it in the colour the event was once given", async () => {
     const id = await makeEvent();
     await env.DB.prepare("INSERT OR IGNORE INTO sessions (token_hash, email, expires_at) VALUES (?, 'h@example.com', ?)")
       .bind(await sha256("tok-em"), Date.now() + 3600_000)
@@ -88,7 +91,7 @@ describe("branded emails", () => {
     });
     const mail = mailAt(spy);
     const link = /http:\/\/localhost:8787\/\S+/.exec(mail.text)![0];
-    expectBranded(mail, { band: PLUM, name: ">Ann &#38; Bo&#39;s day</td>", main: link });
+    expectOurLayout(mail, { name: ">Ann &#38; Bo&#39;s day</td>", main: link });
     await env.DB.prepare("DELETE FROM invites").run();
   });
 
@@ -98,7 +101,7 @@ describe("branded emails", () => {
     const spy = mockEmail();
     await runExpiry(env, now);
     const mail = mailAt(spy);
-    expectBranded(mail, { band: PLUM, name: ">Ann &#38; Bo&#39;s day</td>", main: `http://localhost:8787/host/events/${id}` });
+    expectOurLayout(mail, { name: ">Ann &#38; Bo&#39;s day</td>", main: `http://localhost:8787/host/events/${id}` });
     expect(hrefs(mail.html).some((h) => h.endsWith(".zip"))).toBe(true);
   });
 
@@ -109,7 +112,7 @@ describe("branded emails", () => {
     const spy = mockEmail();
     await runDigests(env, RECAP_TIME + 22 * 60 * 60 * 1000);
     const mail = mailAt(spy);
-    expectBranded(mail, { band: COBALT, name: ">Ann &#38; Bo&#39;s day</td>", main: `http://localhost:8787/e/${TOKEN}`, unsubscribe: true });
+    expectOurLayout(mail, { name: ">Ann &#38; Bo&#39;s day</td>", main: `http://localhost:8787/e/${TOKEN}`, unsubscribe: true });
     expect(mail.html.match(/<img /g)).toHaveLength(4);
     expect(mail.text).toContain("/unsubscribe/unsubtoken");
     await env.DB.prepare("DELETE FROM digest_subscribers").run();
@@ -121,7 +124,7 @@ describe("branded emails", () => {
     await subscribe(id);
     const spy = mockEmail();
     await runRecaps(env, RECAP_TIME);
-    expectBranded(mailAt(spy), { band: PLUM, name: ">Ann &#38; Bo&#39;s day</td>", main: `http://localhost:8787/e/${TOKEN}`, unsubscribe: true });
+    expectOurLayout(mailAt(spy), { name: ">Ann &#38; Bo&#39;s day</td>", main: `http://localhost:8787/e/${TOKEN}`, unsubscribe: true });
     await env.DB.prepare("DELETE FROM digest_subscribers").run();
   });
 
@@ -130,7 +133,7 @@ describe("branded emails", () => {
     await addPhoto(id);
     const spy = mockEmail();
     await runHostSummaries(env, MORNING_AFTER);
-    expectBranded(mailAt(spy), { band: PLUM, name: ">Ann &#38; Bo&#39;s day</td>", main: `http://localhost:8787/host/events/${id}` });
+    expectOurLayout(mailAt(spy), { name: ">Ann &#38; Bo&#39;s day</td>", main: `http://localhost:8787/host/events/${id}` });
   });
 });
 

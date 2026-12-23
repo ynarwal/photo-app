@@ -26,7 +26,7 @@ What every feature shares. Core never imports a feature: `docs/architecture.md` 
 - `src/core/host-layout.tsx`: the app bar shared by host pages.
 - `src/core/host-pages.ts`: the host event's four pages (Share, Look, Settings, Stats), their addresses, and sending a save back to the page it came from.
 - `src/core/setting.ts`: what one event setting is: its words, value, sheet and switches, and where Edit event offers it. The Look and Settings pages and Edit event all draw from it.
-- `src/core/layout.tsx`: the page layout, sheet header, rendering and streaming pages, the event's band colours and the head tags of guest pages.
+- `src/core/layout.tsx`: the page layout, sheet header, rendering and streaming pages, the colour of an event's line and the head tags of guest pages.
 - `src/core/safe-html.ts`: the `SafeHtml` type, HTML escaping and the site wordmark, kept apart from `html.ts` so the not-found page can use them without an import cycle.
 - `src/core/site.ts`: which site a request is for, from its hostname. `siteGate` keeps a company's address to guest paths and each event on its own site, and gives a not-found page there the company's name and theme. `originFor` is the web address an event's guest links are built on: its company site's primary hostname, or the main site. Used by pages and by emails sent without a request.
 - `src/core/theme.ts`: a company's theme: the `Theme` type, the one parser that turns saved JSON into it and refuses text under 4.5:1 contrast, and the addresses of its files.
@@ -166,11 +166,11 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/host-event-page/client/_save-answer.ts`: whether a save worked, and what to tell the host when it didn't.
 - `src/features/host-event-page/client/dom/send-form.ts`: sends a setting's form, keeps it busy, and hands back the page it saved to.
 - `src/features/host-event-page/client/dom/drafts.ts`: finds unsaved text and switches in a sheet, asks before discarding them, and keeps them through a redraw.
-- `src/features/host-event-page/client/dom/setting-forms.ts`: switches that save themselves, the note's letter count and the tapped colour.
+- `src/features/host-event-page/client/dom/setting-forms.ts`: switches that save themselves and the note's letter count.
 - `src/features/host-event-page/client/dom/cover-picker.ts`: fills the cover sheet with photos as the host scrolls.
 - `src/features/host-event-page/client/dom/edit-controls.ts`: puts Edit event's outlines and buttons on the page, switches the rest off, and takes them away.
 - `src/features/host-event-page/client/dom/edit-sheets.ts`: adds and redraws Edit event's sheets, their errors and where focus goes.
-- `src/features/host-event-page/client/dom/saved-page.ts`: shows a saved name, cover, colour, strip, note or likes on the event page.
+- `src/features/host-event-page/client/dom/saved-page.ts`: shows a saved name, cover, strip, note or likes on the event page.
 - `src/features/host-event-page/client/host-share.ts`: the host's Share page: the link, QR code, copy and share buttons and the invite messages.
 - `src/features/host-event-page/client/host-stats.ts`: the host's Stats page: the busy-hours chart in the viewer's time zone.
 - `src/features/host-event-page/client/_host-page.ts`: names the page a host event save came from in its address, maps the old hash links to pages, and says which forms leave the page.
@@ -224,7 +224,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/print-kit/index.ts`: the print kit feature: its routes under `/host/events/:id`.
 - `src/features/print-kit/routes.ts`: the printable cards page, the QR file and saving the kit's one-line instruction.
 - `src/features/print-kit/queries.ts`: saving the kit's one-line instruction, and loading a company's live theme for its paid events' kits.
-- `src/features/print-kit/views.tsx`: the printable QR cards, table tent and welcome sign, in the host's band colour and logo or a paid company event's theme, and the line's length limit.
+- `src/features/print-kit/views.tsx`: the printable QR cards, table tent and welcome sign, in our own look or a paid company event's theme, and the line's length limit.
 - `src/features/print-kit/client/print.ts`: the print button on the print kit.
 - `src/features/reveal/index.ts`: the surprise reveal feature: its route under `/host/events/:id`, its styles for the site's stylesheet, its row, sheet and styles on the host event page, its band on the guest event page, and the waiting page the slideshow shows.
 - `src/features/reveal/routes.ts`: saving when guests see each other's photos, which only a paid plan may hold back.
@@ -236,8 +236,8 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/stats/views.tsx`: the stats card on the host event page.
 - `src/features/slideshow/index.ts`: the slideshow feature, and the page builder the sample event reuses.
 - `src/features/slideshow/routes.ts`: the slideshow page and its photo feed, under the event link.
-- `src/features/slideshow/queries.ts`: the photo feed, album rows and logo the slideshow reads.
-- `src/features/slideshow/views.tsx`: the full-screen slideshow page for the venue screen, with the event's logo when it has one, and a company's screen colours, corners and fonts.
+- `src/features/slideshow/queries.ts`: the photo feed and album rows the slideshow reads.
+- `src/features/slideshow/views.tsx`: the full-screen slideshow page for the venue screen, and a company's logo, screen colours, corners and fonts.
 - `src/features/slideshow/client/slideshow.ts`: the slideshow: timing, speed and loading the next photos.
 - `src/features/slideshow/client/_keys.ts`: what a key press does in the slideshow, and when Space belongs to the focused button.
 - `src/features/slideshow/client/_slide-pairing.ts`: which photos share a slide: how many fit across the screen and when a photo joins, waits or ends it.
@@ -247,15 +247,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/slideshow/client/dom/slide-timer.ts`: when the next slide comes: after the set time for photos, or when a video ends.
 - `src/features/slideshow/client/dom/clip-slide.ts`: loading a video for a slide, and letting go of it afterwards.
 - `src/features/slideshow/client/dom/keep-awake.ts`: keeps the slideshow's screen awake, and goes full screen on the first click.
-- `src/features/wrapper/index.ts`: the band colour feature: its route under `/host/events/:id`, and its row, sheet and styles on the host event page.
-- `src/features/wrapper/routes.ts`: saving the band colour the host picks.
-- `src/features/wrapper/queries.ts`: the D1 update for the band colour.
-- `src/features/wrapper/views.tsx`: the band colour's row in the Look group and its picker sheet.
-- `src/features/logo/index.ts`: the band logo feature for paid events: its routes, its row, sheet and styles on the host event page, and the logo the guest event page's band shows.
-- `src/features/logo/routes.ts`: uploading, replacing and removing the logo as the host, and serving it under the event link.
-- `src/features/logo/queries.ts`: the D1 and R2 reads and writes for the logo, kept at `events/<id>/logo/<logo id>`.
-- `src/features/logo/views.tsx`: the logo's row and sheet on the host event page, and the logo in the guest page's band with its styles.
-- `src/features/site-theme/index.ts`: a company's theme on its events: its routes under the event link, the site's icon and preview paths and `/theme/` on the company's address, and the line on a company event's host page that takes the place of the colour and logo rows.
+- `src/features/site-theme/index.ts`: a company's theme on its events: its routes under the event link, the site's icon and preview paths and `/theme/` on the company's address, the styles of the company's logo on the event page, and the line on a company event's host page saying it uses the theme.
 - `src/features/site-theme/routes.ts`: serving the live theme's stylesheet and logo under `/e/<token>/theme/`, its app icon under `/site-icons/<site id>/`, its link preview image under `/site-previews/<site id>/`, its fonts under `/site-fonts/<site id>/` and its header image under `/site-headers/<site id>/`, and the logo alone at `/theme/` on the company's address, where emails load it without the event's cookies.
 - `src/features/site-theme/queries.ts`: reading a company's theme files from R2 under `sites/<site id>/`, and its live theme by site id.
 - `src/features/site-theme/views.tsx`: the host page's line saying the event uses the company's theme, and its style.

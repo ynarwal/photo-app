@@ -409,69 +409,6 @@ describe("the reveal setting behind the host event gate", () => {
   });
 });
 
-function pickColour(id: number | string, cookie: string, body = "wrapper=forest") {
-  return exports.default.fetch(`${ORIGIN}/host/events/${id}/wrapper`, {
-    method: "POST",
-    redirect: "manual",
-    headers: { cookie, "content-type": "application/x-www-form-urlencoded" },
-    body,
-  });
-}
-
-describe("the band colour behind the host event gate", () => {
-  it("sends a pick to sign in when there is no session", async () => {
-    const id = await makeEvent();
-    const res = await pickColour(id, "");
-    expect(res.status).toBe(302);
-    expect(res.headers.get("location")).toBe(`${ORIGIN}/login`);
-  });
-
-  it("404s another host's event and a missing one", async () => {
-    const id = await makeEvent();
-    const other = await signIn("gate-other@example.com");
-    const owner = await signIn(OWNER);
-    expect((await pickColour(id, other)).status).toBe(404);
-    expect((await pickColour(MISSING_ID, owner)).status).toBe(404);
-  });
-
-  it("sends the owner back to the event page after a pick, and refuses a colour that isn't on the list", async () => {
-    const id = await makeEvent();
-    const owner = await signIn(OWNER);
-    const saved = await pickColour(id, owner);
-    expect(saved.status).toBe(303);
-    expect(saved.headers.get("location")).toBe(`/host/events/${id}`);
-    for (const body of ["wrapper=hotpink", "", "colour=forest"]) {
-      const refused = await pickColour(id, owner, body);
-      expect(refused.status, body).toBe(400);
-      expect(await refused.text(), body).toBe("Choose one of the colours.");
-    }
-  });
-
-  it("404s HEAD, a trailing slash and the wrong method", async () => {
-    const id = await makeEvent();
-    const owner = await signIn(OWNER);
-    for (const cookie of ["", owner]) {
-      const head = await call("HEAD", `/host/events/${id}/wrapper`, cookie);
-      expect(head.status).toBe(404);
-      expect(await head.text()).toBe("");
-      expect((await call("GET", `/host/events/${id}/wrapper`, cookie)).status).toBe(404);
-      expect((await call("POST", `/host/events/${id}/wrapper/`, cookie)).status).toBe(404);
-      expect((await call("PUT", `/host/events/${id}/wrapper`, cookie)).status).toBe(404);
-    }
-  });
-
-  it("404s a percent-encoded path and an id that isn't digits", async () => {
-    const id = await makeEvent();
-    const owner = await signIn(OWNER);
-    for (const cookie of ["", owner]) {
-      expect((await call("POST", `/host/events/${id}/${encode("wrapper")}`, cookie)).status).toBe(404);
-      expect((await call("POST", `/host/events/${encode(String(id))}/wrapper`, cookie)).status).toBe(404);
-    }
-    expect((await pickColour("abc", owner)).status).toBe(404);
-    expect((await pickColour(-1, owner)).status).toBe(404);
-  });
-});
-
 const INVITE_ACTIONS = ["/invite-only", "/invites", "/invites/remove"];
 
 function postInviteForm(path: string, cookie: string, fields: Record<string, string>) {

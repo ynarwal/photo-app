@@ -85,7 +85,7 @@ describe("host event list", () => {
     expect(html).toContain('form.card button[type="submit"] { width: 100%; min-height: 52px; margin: var(--space-lg) 0 0; border-radius: var(--radius-button); font: 600 17px/1.2 var(--font); }');
   });
 
-  it("shows the cover, else the newest photo, else a letter on the wrapper colour", async () => {
+  it("shows the cover, else the newest photo, else a letter on the default colour, whatever the event was once given", async () => {
     const email = "covers@example.com";
     const cookie = await hostCookie(email);
     const covered = await addEvent(email, "Covered", "2026-01-01", "a".repeat(32));
@@ -102,7 +102,8 @@ describe("host event list", () => {
     expect(rowFor(html, "Uncovered")).toContain(`/e/${"b".repeat(32)}/photos/44444444-4444-4444-4444-444444444444/thumb`);
     const empty = rowFor(html, "Empty");
     expect(empty).not.toContain("<img");
-    expect(empty).toContain("background: #6d2f7a");
+    expect(empty).toContain("background: #1f4fd8");
+    expect(html).not.toContain("#6d2f7a");
     expect(empty).toContain(">E<");
   });
 
