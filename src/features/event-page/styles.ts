@@ -158,7 +158,7 @@ dialog.sheet #album-tools { display: flex; flex-direction: column; }
 .welcome p::before { content: "“"; } .welcome p::after { content: "”"; }
 .welcome h2 { margin: 0; color: var(--muted); font: 600 13px/1.25 var(--font); }
 .welcome button { width: auto; min-height: 44px; margin: 0 -12px 0 0; padding: 0 12px; border: 0; background: transparent; color: var(--muted); font: 600 14px/1 var(--font); }
-.welcome button:hover { background: var(--surface-2); color: var(--fg); }
+@media (hover: hover) { #welcome-dismiss:hover { background: var(--surface-2); color: var(--fg); } }
 .day-divider { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: baseline; margin: 0; padding: 20px 16px 10px; border-top: 1px solid var(--hairline); color: var(--fg); font: 600 13px/16px var(--font); }
 .day-divider::after { content: attr(data-count) / ""; color: var(--faint); font: 500 12px/16px var(--mono); font-variant-numeric: tabular-nums; }
 @media (min-width: 1232px) { .day-divider, .welcome { padding-inline: 0; } }

@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import { expect, test } from "./test";
 import { doneButton, editButton, openMore, startEditing, toast } from "./edit-event";
 import { addPhoto, hostEvent, signedInPage } from "./host-event";
+import { runSql } from "./worker";
 
 test("a host edits the name, the note and a switch on the event page, and a guest sees the changes", async ({ browser }) => {
   const { host, path } = await hostEvent(browser, { name: "Old name", photos: 2 });
@@ -85,6 +86,19 @@ test("a save that fails keeps the sheet open, says why and keeps what was typed"
   await save.click();
   await expect(sheet).toBeHidden();
   await expect(host.getByRole("heading", { level: 1 })).toHaveText("Second try");
+});
+
+test("the words under every outline stay readable while the mouse is over it", async ({ browser }) => {
+  const { host, id, path } = await hostEvent(browser, { name: "Hover", photos: 1, settings: "welcome_note = 'Hello', welcome_signature = 'Maya'" });
+  runSql(`INSERT INTO albums (event_id, name, created_at, challenge_position) VALUES (${id}, 'The cake', 1, 1)`);
+  await host.goto(path);
+  await startEditing(host);
+  const outlines = host.locator("button.edit-part:visible");
+  await expect(outlines).toHaveCount(3);
+  for (const outline of await outlines.all()) {
+    await outline.hover();
+    await expect(outline).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  }
 });
 
 test("a switch just turned on is as green as one that was already on", async ({ browser }) => {
