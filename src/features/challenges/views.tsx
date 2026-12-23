@@ -1,6 +1,7 @@
-import { CAMERA_PLUS_ICON, CHECK_ICON, CHEVRON_ICON, CLOSE_ICON, DOWN_ICON, TARGET_ICON, UP_ICON } from "../../icons";
+import { CAMERA_PLUS_ICON, CHECK_ICON, CLOSE_ICON, DOWN_ICON, TARGET_ICON, UP_ICON } from "../../icons";
 import { raw } from "../../core/html";
 import { SheetHeader } from "../../core/layout";
+import type { Setting } from "../../core/setting";
 
 export const CHALLENGES_MAX = 12;
 export const CHALLENGE_NAME_MAX = 50;
@@ -83,24 +84,24 @@ export function ChallengeStrip({ challenges }: { challenges: Challenge[] }) {
 }
 
 export const CHALLENGE_SECTION_CSS = `
-#challenges > .note { margin: 0 0 var(--space-md); }
-#challenges ol { margin: var(--space-sm) 0 var(--space-md); padding: 0; list-style: none; }
-#challenges li { display: flex; align-items: center; gap: var(--space-xs); min-height: 56px; border-top: 1px solid var(--hairline); }
-#challenges li:first-child { border-top: 0; }
-#challenges li .name { flex: 1; min-width: 0; font: 600 15px/1.3 var(--font); overflow-wrap: anywhere; }
-#challenges li form { display: flex; margin: 0; }
-#challenges li button { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; min-height: 44px; margin: 0; padding: 0; border: 0; background: transparent; box-shadow: none; color: var(--muted); border-radius: var(--radius-button); }
-@media (hover: hover) { #challenges li button:not(:disabled):hover { background: var(--surface-2); } }
-#challenges li button.remove { color: var(--danger-text); }
-#challenges li button svg { width: 20px; height: 20px; }
-#challenges li button:focus-visible { outline: 2px solid var(--fg); outline-offset: -2px; }
-#challenges .challenge-add { display: flex; align-items: flex-end; gap: var(--space-sm); margin-top: var(--space-sm); }
-#challenges .challenge-add label { flex: 1; margin: 0; }
-#challenges .challenge-add button { width: auto; margin: 0; }
-#challenges .suggestions { display: flex; flex-wrap: wrap; gap: var(--space-sm); margin: var(--space-md) 0 var(--space-sm); }
-#challenges .suggestions .label { flex: 0 0 100%; margin: 0; color: var(--muted); font: 600 13px/1.25 var(--font); letter-spacing: normal; }
-#challenges .suggestions button { width: auto; min-height: 44px; margin: 0; padding: 0 var(--space-md); background: transparent; box-shadow: none; color: var(--fg); border: 1px solid var(--hairline-strong); border-radius: var(--radius-pill); font: 600 14px/1.2 var(--font); }
-#challenges .suggestions button:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+#challenge-list > .note { margin: 0 0 var(--space-md); }
+#challenge-list ol { margin: var(--space-sm) 0 var(--space-md); padding: 0; list-style: none; }
+#challenge-list li { display: flex; align-items: center; gap: var(--space-xs); min-height: 56px; border-top: 1px solid var(--hairline); }
+#challenge-list li:first-child { border-top: 0; }
+#challenge-list li .name { flex: 1; min-width: 0; font: 600 15px/1.3 var(--font); overflow-wrap: anywhere; }
+#challenge-list li form { display: flex; margin: 0; }
+#challenge-list li button { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; min-height: 44px; margin: 0; padding: 0; border: 0; background: transparent; box-shadow: none; color: var(--muted); border-radius: var(--radius-button); }
+@media (hover: hover) { #challenge-list li button:not(:disabled):hover { background: var(--surface-2); } }
+#challenge-list li button.remove { color: var(--danger-text); }
+#challenge-list li button svg { width: 20px; height: 20px; }
+#challenge-list li button:focus-visible { outline: 2px solid var(--fg); outline-offset: -2px; }
+#challenge-list .challenge-add { display: flex; align-items: flex-end; gap: var(--space-sm); margin-top: var(--space-sm); }
+#challenge-list .challenge-add label { flex: 1; margin: 0; }
+#challenge-list .challenge-add button { width: auto; margin: 0; }
+#challenge-list .suggestions { display: flex; flex-wrap: wrap; gap: var(--space-sm); margin: var(--space-md) 0 var(--space-sm); }
+#challenge-list .suggestions .label { flex: 0 0 100%; margin: 0; color: var(--muted); font: 600 13px/1.25 var(--font); letter-spacing: normal; }
+#challenge-list .suggestions button { width: auto; min-height: 44px; margin: 0; padding: 0 var(--space-md); background: transparent; box-shadow: none; color: var(--fg); border: 1px solid var(--hairline-strong); border-radius: var(--radius-pill); font: 600 14px/1.2 var(--font); }
+#challenge-list .suggestions button:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
 `;
 
 function ChallengeSection({ eventId, challenges }: { eventId: number; challenges: HostChallenge[] }) {
@@ -109,7 +110,7 @@ function ChallengeSection({ eventId, challenges }: { eventId: number; challenges
   const isFull = challenges.length >= CHALLENGES_MAX;
   const base = `/host/events/${eventId}/challenges`;
   return (
-    <div id="challenges">
+    <div id="challenge-list">
       <p class="note">Prompts guests see at the top of the event page. A photo added from one goes into its own album. Removing a prompt keeps its photos.</p>
       {challenges.length ? (
         <ol>
@@ -159,18 +160,17 @@ function ChallengeSection({ eventId, challenges }: { eventId: number; challenges
   );
 }
 
-export function ChallengesRow({ count }: { count: number }) {
-  return (
-    <button type="button" class="secondary setting-row" data-sheet="challenges-sheet">
-      {raw(TARGET_ICON)}
-      <span class="about">
-        <span class="title">Photo challenges</span>
-        <span class="hint">Give guests ideas for photos to take, like “the first dance”.</span>
-      </span>
-      <span class="value">{count ? String(count) : "None"}</span>
-      {raw(CHEVRON_ICON)}
-    </button>
-  );
+export function challengesSetting(count: number): Setting {
+  return {
+    sheet: "challenges-sheet",
+    icon: TARGET_ICON,
+    title: "Photo challenges",
+    hint: "Give guests ideas for photos to take, like “the first dance”.",
+    value: count ? String(count) : "None",
+    edit: count
+      ? { in: "part", covers: "#challenges", label: "Edit photo challenges" }
+      : { in: "gap", title: "Add photo challenges", hint: "Ideas for guests, like “the first dance”." },
+  };
 }
 
 export function ChallengesSheet({ eventId, challenges }: { eventId: number; challenges: HostChallenge[] }) {

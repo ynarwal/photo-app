@@ -66,7 +66,7 @@ The host event page takes parts from other features the same way. A feature sets
 hostEventPage: {
   css: MESSAGES_CSS,
   shareAction: () => MessagesButton(),
-  sheet: (event) => MessagesSheet({ event: messageEvent(event) }),
+  shareSheet: (event) => MessagesSheet({ event: messageEvent(event) }),
 },
 ```
 
@@ -142,12 +142,14 @@ The fields a feature can set, one line each. `test/hooks-docs.test.ts` fails whe
 - `cardAfterChecklist`: a card under the checklist, given the same things as `cardAfterHeader`.
 - `cardAfterHeader`: a card after the event header, above the share card. It gets the page's URL, the visitor's country and the number of guests counted too.
 - `shareAction`: an action shown with the share link.
-- `guestPageSetting`: a setting for what guests see.
-- `settingAfterJoin`: a row in the Settings group, after "Who can join".
+- `guestPageNote`: a line at the top of the Look group that isn't a setting, such as the company theme's.
+- `guestPageSetting`: a setting for what guests see, in the Look group.
+- `settingAfterJoin`: a setting in the Settings group, after "Who can join".
 - `sheetAfterJoin`: a sheet after the "Who can join" sheet.
-- `settingBeforeJustMe`: a row in the Settings group, before "Just me".
+- `settingBeforeJustMe`: a setting in the Settings group, before "Just me".
 - `sheetBeforeJustMe`: a sheet before the "Just me" sheet.
-- `sheet`: a sheet the host opens from the page. It gets the page's URL, the visitor's country and every filled spot too, for a sheet that shows loaded data.
+- `sheet`: a sheet one of the part's settings opens, on the host event page and in Edit event. It gets the page's URL, the visitor's country and every filled spot too, for a sheet that shows loaded data.
+- `shareSheet`: a sheet the part's `shareAction` opens, on the host event page only.
 - `load`: a statement for the page's one D1 batch and what to show from its result, or null when the part has nothing to show.
 
 ### HostEventPageSpots
@@ -156,7 +158,7 @@ The fields a feature can set, one line each. `test/hooks-docs.test.ts` fails whe
 - `cardAfterHeader`: a card right after the event header, before the parts' own `cardAfterHeader`.
 - `cardAfterShare`: a card after the "Share with guests" group.
 - `sheetAtEnd`: a sheet at the end of the page, before the parts' sheets.
-- `settingAfterWelcome`: a row in the Look group, after the welcome note.
+- `settingAfterWelcome`: a setting in the Look group, after the welcome note.
 - `sheetAfterWelcome`: a sheet after the welcome note's sheet.
 - `joinSheetSection`: a section of the "Who can join" sheet, after the invite-only switch.
 - `topOfUpgradeSheet`: a choice above the prices in the upgrade sheet. Plans fills it when the host has prepaid events left.

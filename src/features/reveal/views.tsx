@@ -4,9 +4,10 @@ import type { EventRow } from "../../core/event";
 import { isRevealed, parseReveal, type Reveal, type RevealColumns } from "../../core/reveal";
 import { clientScriptUrl } from "../../core/client-scripts";
 import { ALBERT_FONT_FACE, ALBERT_FONT_STACK, ALUMNI_FONT_FACE, ALUMNI_FONT_STACK, JETBRAINS_MONO_FONT_FACE } from "../../fonts";
-import { ALBERT_FONT_PRELOAD, iconLinks, VIEWPORT_META, escapeHtml, html, qrSvg, raw } from "../../core/html";
+import { ALBERT_FONT_PRELOAD, iconLinks, VIEWPORT_META, escapeHtml, html, qrSvg } from "../../core/html";
 import { originFor } from "../../core/site";
-import { CHEVRON_ICON, CLOCK_ICON } from "../../icons";
+import type { Setting } from "../../core/setting";
+import { CLOCK_ICON } from "../../icons";
 
 export const REVEAL_STYLESHEET_CSS = `
 dialog.sheet legend.visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -90,18 +91,15 @@ function revealValue(reveal: Reveal): Child {
   return <RevealTime at={reveal.at} />;
 }
 
-export function RevealRow({ columns }: { columns: RevealColumns }) {
-  return (
-    <button type="button" class="secondary setting-row" data-sheet="reveal-sheet">
-      {raw(CLOCK_ICON)}
-      <span class="about">
-        <span class="title">When guests see photos</span>
-        <span class="hint">Show everyone’s photos right away, later or never.</span>
-      </span>
-      <span class="value">{revealValue(parseReveal(columns))}</span>
-      {raw(CHEVRON_ICON)}
-    </button>
-  );
+export function revealSetting(columns: RevealColumns): Setting {
+  return {
+    sheet: "reveal-sheet",
+    icon: CLOCK_ICON,
+    title: "When guests see photos",
+    hint: "Show everyone’s photos right away, later or never.",
+    value: revealValue(parseReveal(columns)),
+    edit: { in: "more", group: "guests" },
+  };
 }
 
 export function RevealSheet({ eventId, columns }: { eventId: number; columns: RevealColumns }) {

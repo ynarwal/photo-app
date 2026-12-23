@@ -1,10 +1,11 @@
-import { raw } from "../../core/html";
 import { SheetHeader } from "../../core/layout";
-import { CHEVRON_ICON, PIN_ICON } from "../../icons";
+import type { Setting } from "../../core/setting";
+import { PIN_ICON } from "../../icons";
 
 export type LocatedPhotos = { total: number; located: number };
 
 const TITLE = "Save photo locations";
+const HINT = "Keep the place each new photo was taken. Guests can’t see a map yet.";
 
 export const LOCATION_NOTICE_CSS = `
 .event > main > #location-notice { margin: var(--space-sm) max(var(--space-md), calc((100% - var(--photos)) / 2)); color: var(--muted); font: 400 13px/1.5 var(--font); text-wrap: pretty; }
@@ -14,18 +15,15 @@ export function LocationNotice() {
   return <p id="location-notice">This event saves where your photos were taken, if your phone shares it.</p>;
 }
 
-export function PhotoMapRow({ enabled }: { enabled: boolean }) {
-  return (
-    <button type="button" class="secondary setting-row" data-sheet="photo-map-sheet">
-      {raw(PIN_ICON)}
-      <span class="about">
-        <span class="title">{TITLE}</span>
-        <span class="hint">Keep the place each new photo was taken. Guests can’t see a map yet.</span>
-      </span>
-      <span class="value">{enabled ? "On" : "Off"}</span>
-      {raw(CHEVRON_ICON)}
-    </button>
-  );
+export function photoMapSetting(isOn: boolean): Setting {
+  return {
+    sheet: "photo-map-sheet",
+    icon: PIN_ICON,
+    title: TITLE,
+    hint: HINT,
+    value: isOn ? "On" : "Off",
+    edit: { in: "more", group: "guests", switches: [{ path: "photo-map", field: "photo_map", title: TITLE, hint: HINT, isOn }] },
+  };
 }
 
 function locatedLine({ total, located }: LocatedPhotos): string {

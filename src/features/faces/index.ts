@@ -1,7 +1,7 @@
 import type { Feature } from "../../core/feature";
 import { routes } from "./routes";
 import { guestFaces, guestFacesStatement } from "./queries";
-import { FACES_CSS, FACES_TAB_CSS, FacesAfterName, FacesRow, FacesSection, FacesSheet, FacesTab, ForgetFaces, OptinSwitch } from "./views";
+import { FACES_CSS, FACES_TAB_CSS, FacesAfterName, FacesSection, FacesSheet, FacesTab, ForgetFaces, OptinSwitch, facesSetting } from "./views";
 
 export const faces: Feature = {
   name: "faces",
@@ -9,7 +9,7 @@ export const faces: Feature = {
   routes,
   css: FACES_CSS + FACES_TAB_CSS,
   hostEventPage: {
-    settingBeforeJustMe: (event) => (event.just_me === 1 ? null : FacesRow({ enabled: event.faces_enabled === 1 })),
+    settingBeforeJustMe: (event) => (event.just_me === 1 ? null : facesSetting(event.faces_enabled === 1)),
     sheetBeforeJustMe: (event) => (event.just_me === 1 ? null : FacesSheet({ eventId: event.id, enabled: event.faces_enabled === 1 })),
   },
   eventPage: {

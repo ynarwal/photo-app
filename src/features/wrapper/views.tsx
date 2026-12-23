@@ -1,6 +1,6 @@
-import { CHEVRON_ICON, PALETTE_ICON } from "../../icons";
-import { raw } from "../../core/html";
+import { PALETTE_ICON } from "../../icons";
 import { SheetHeader, WRAPPERS, type Wrapper } from "../../core/layout";
+import type { Setting } from "../../core/setting";
 
 export const WRAPPER_CSS = `
 .swatch { flex: none; display: block; width: 32px; height: 32px; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--hairline); }
@@ -15,36 +15,20 @@ export function Swatch({ wrapper }: { wrapper: Wrapper }) {
   return <span class="swatch" style={`background: ${WRAPPERS[wrapper].fill}`} aria-hidden="true" />;
 }
 
-// The same markup as the host event page's other setting rows.
-export function WrapperRow({ wrapper }: { wrapper: Wrapper }) {
-  return (
-    <button type="button" class="secondary setting-row" data-sheet="wrapper-sheet" id="wrapper-change">
-      {raw(PALETTE_ICON)}
-      <span class="about">
-        <span class="title">Colour</span>
-        <span class="hint">The colour across the top of the guest page.</span>
-      </span>
-      <span class="value">
-        <span id="wrapper-name">{WRAPPERS[wrapper].label}</span>
-      </span>
-      {raw(CHEVRON_ICON)}
-    </button>
-  );
+const SETTING = { icon: PALETTE_ICON, title: "Colour", hint: "The colour across the top of the guest page.", id: "wrapper-change" };
+
+export function wrapperSetting(wrapper: Wrapper): Setting {
+  return {
+    ...SETTING,
+    sheet: "wrapper-sheet",
+    value: <span id="wrapper-name">{WRAPPERS[wrapper].label}</span>,
+    edit: { in: "under-header", label: "Colour", swatch: <Swatch wrapper={wrapper} /> },
+  };
 }
 
-// A free event keeps the row so the host knows the colour exists; it opens the upgrade sheet instead.
-export function PaidWrapperRow() {
-  return (
-    <button type="button" class="secondary setting-row paid-only" data-sheet="upgrade-sheet" id="wrapper-change">
-      {raw(PALETTE_ICON)}
-      <span class="about">
-        <span class="title">Colour</span>
-        <span class="hint">The colour across the top of the guest page.</span>
-      </span>
-      <span class="plan-stamp">Paid plan</span>
-      {raw(CHEVRON_ICON)}
-    </button>
-  );
+// A free event keeps the setting so the host knows the colour exists; it opens the upgrade sheet instead.
+export function paidWrapperSetting(): Setting {
+  return { ...SETTING, sheet: "upgrade-sheet", value: null, isPaidOnly: true, edit: { in: "under-header", label: "Colour" } };
 }
 
 export function WrapperSheet({ eventId, wrapper }: { eventId: number; wrapper: Wrapper }) {
