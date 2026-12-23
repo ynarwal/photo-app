@@ -1,5 +1,6 @@
 import { CLIP_ROOM } from "../../core/photos";
 import { emailBody, emailCompany, type EmailContent } from "../../core/email";
+import { findEmailCover } from "../../core/email-cover/queries";
 import { sendHostEmail } from "../../core/host-email";
 import { withSiteTheme } from "../../core/queries";
 import type { Plan } from "../../core/event";
@@ -97,8 +98,13 @@ export async function emailHostAtLimits(env: Env, eventId: number): Promise<void
   }
 }
 
-function sendLimitEmail(env: Env, { eventId, subject, content }: HostEmail): Promise<boolean> {
-  return sendHostEmail(env, "guest-limit", eventId, { subject, ...emailBody(content) }).catch(() => false);
+async function sendLimitEmail(env: Env, { eventId, subject, content }: HostEmail): Promise<boolean> {
+  try {
+    const cover = await findEmailCover(env, eventId);
+    return await sendHostEmail(env, "guest-limit", eventId, { subject, ...emailBody({ ...content, coverUrl: cover?.url ?? null }) });
+  } catch {
+    return false;
+  }
 }
 
 // What to tell someone adding a photo to an event that has no room for it, or null when it has.
