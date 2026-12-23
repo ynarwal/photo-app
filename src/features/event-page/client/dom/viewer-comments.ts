@@ -36,6 +36,10 @@ export function setUpComments({ host, photoUrl, current, viewer, wide }: Comment
 
   const commentCache = new Map<string, Comment[]>();
   const postedBeforeLoad = new Map<string, Comment[]>();
+  document.addEventListener("comments-changed", () => {
+    commentCache.clear();
+    postedBeforeLoad.clear();
+  });
   const commentsUrl = (id: string) => `${photoUrl(id)}/comments`;
 
   function showCommentCount(n: number) {

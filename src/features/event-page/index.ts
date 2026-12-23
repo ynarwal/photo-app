@@ -2,8 +2,10 @@ import { EVENT_BASE_PATH, type Feature } from "../../core/feature";
 import { routes } from "./routes";
 import { EVENT_PAGE_CSS } from "./styles";
 
-export { EventDocument } from "./views";
-export { SORTS, partsCss, type PageProps, type PartsCss, type PhotoRow } from "./page";
+export { EventDocument, PAGE_SCRIPTS } from "./views";
+export { GridFragment } from "./grid-fragment";
+export { Tile } from "./tile";
+export { parseSort, parseTab, partsCss, type GridView, type PageMeta, type PageProps, type PartsCss, type PhotoRow } from "./page";
 
 export const eventPage: Feature = {
   name: "event-page",

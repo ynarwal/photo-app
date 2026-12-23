@@ -12,7 +12,8 @@ type FirstUploadHost = {
 
 export function setUpDigest(TOKEN: string): () => void {
   let digestDone = false;
-  const digestForm = byId("digest");
+  const digestForm = document.getElementById("digest");
+  if (!digestForm) return () => {};
   digestForm.addEventListener("submit", async (e) => {
     e.preventDefault();
     const note = byId("digest-status");
@@ -27,7 +28,7 @@ export function setUpDigest(TOKEN: string): () => void {
     digestForm.innerHTML = "<p role='status'>Thanks! We’ll email you at most once a day.</p>";
   });
   function offerDigest(): void {
-    if (!digestDone) byId("digest").hidden = false;
+    if (digestForm && !digestDone) digestForm.hidden = false;
   }
   return offerDigest;
 }

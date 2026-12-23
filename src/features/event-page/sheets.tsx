@@ -91,7 +91,7 @@ export function Sheets({ p, hasPhotos }: { p: PageProps; hasPhotos: boolean }) {
           Not now
         </button>
       </dialog>
-      {p.isHost || p.viewOnly ? null : (
+      {p.isHost || p.viewOnly || !p.offersHomeScreen ? null : (
         <dialog id="install-sheet" class="sheet" aria-labelledby="install-title">
           <h2 id="install-title">Keep this event on your phone</h2>
           <ol class="hint">

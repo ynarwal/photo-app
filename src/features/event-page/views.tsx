@@ -55,7 +55,20 @@ function HostQrSheet({ link }: { link: string }) {
   );
 }
 
-const PAGE_SCRIPTS = ["guest", "viewer", "upload"].map(clientScriptUrl);
+function DigestForm() {
+  return (
+    <form id="digest" class="card" hidden>
+      <label for="digest-email">Email me when new photos are added</label>
+      <div class="row">
+        <input type="email" id="digest-email" autocapitalize="off" required autocomplete="off" maxlength={254} />
+        <button type="submit">Notify me</button>
+      </div>
+      <p id="digest-status" role="status"></p>
+    </form>
+  );
+}
+
+export const PAGE_SCRIPTS = ["guest", "viewer", "upload"].map(clientScriptUrl);
 
 // Everything in the head depends on the event alone, so it can be sent before the photo query returns.
 export function EventShell({ event, siteTheme, css, children }: { event: EventRow; siteTheme: SiteTheme | null; css: PartsCss; children?: Child }) {
@@ -66,15 +79,15 @@ export function EventShell({ event, siteTheme, css, children }: { event: EventRo
   );
 }
 
-export function EventDocument({ p, css }: { p: PageProps; css: PartsCss }) {
+export function EventDocument({ p, css, scripts }: { p: PageProps; css: PartsCss; scripts: string[] }) {
   return (
     <EventShell event={p.event} siteTheme={null} css={css}>
-      <EventBody p={p} />
+      <EventBody p={p} scripts={scripts} />
     </EventShell>
   );
 }
 
-export function EventBody({ p }: { p: PageProps }) {
+export function EventBody({ p, scripts = PAGE_SCRIPTS }: { p: PageProps; scripts?: string[] }) {
   const { event, isHost, photos, takesClips } = p;
   const hasPhotos = photos.length > 0 || p.mine || p.by !== "";
   const isWaiting = !isHost && !p.viewOnly && (p.hasHiddenPhotos || p.hasPendingOthers);
@@ -120,14 +133,7 @@ export function EventBody({ p }: { p: PageProps }) {
         )}
         {isHost ? <HostQrSheet link={`${originFor(event)}/e/${event.share_token}`} /> : null}
         {p.sections}
-        <form id="digest" class="card" hidden>
-          <label for="digest-email">Email me when new photos are added</label>
-          <div class="row">
-            <input type="email" id="digest-email" autocapitalize="off" required autocomplete="off" maxlength={254} />
-            <button type="submit">Notify me</button>
-          </div>
-          <p id="digest-status" role="status"></p>
-        </form>
+        {p.offersDigest ? <DigestForm /> : null}
         {p.offersNewEvent ? (
           <p id="create-event" class="needs-photos" hidden={!hasPhotos}>
             Planning something too? <CreateEventLink />
@@ -187,7 +193,7 @@ export function EventBody({ p }: { p: PageProps }) {
       <template id="name-form-template">
         <NameForm event={event} value="" error="" button="Save name" />
       </template>
-      {PAGE_SCRIPTS.map((src) => <script type="module" src={src} />)}
+      {scripts.map((src) => <script type="module" src={src} />)}
     </>
   );
 }

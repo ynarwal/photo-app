@@ -62,6 +62,8 @@ export type PageProps = {
   reactions: Reactions;
   shareable: boolean;
   offersNewEvent: boolean;
+  offersDigest: boolean;
+  offersHomeScreen: boolean;
   hasHiddenPhotos: boolean;
   hasPendingOthers: boolean;
   download: { n: number; bytes: number; clips: number };

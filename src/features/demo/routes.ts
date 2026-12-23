@@ -3,17 +3,16 @@ import { getCookie } from "../../core/event";
 import type { AppEnv, EventPageParts } from "../../core/feature";
 import { sessionEmail } from "../../core/host-session";
 import { SHARE_ORIGIN, notFound, qrSvg } from "../../core/html";
-import { SORTS, partsCss } from "../event-page";
-import { COMMENT_MAX } from "../photo-actions";
+import { parseSort, parseTab, partsCss } from "../event-page";
 import { slideshowDocument } from "../slideshow";
 import { zipStream } from "../../core/zip";
 import { findUploadedSample, type PhotoKind } from "./queries";
 import { SAMPLES, SAMPLE_KINDS, parseSampleKind, type SampleKind, type SamplePhoto } from "./sample-kinds";
 import { samplePhotoSvg } from "./sample-photos";
-import { DEMO_GUEST, demoDocument, demoPath, sampleToken } from "./views";
+import { REACTIONS, demoDocument, demoFragment, demoPath, sampleToken } from "./views";
 
 const DEMO_PATH_PREFIX = "/e/demo";
-const KIND_PATTERN = new RegExp(`^/(${SAMPLE_KINDS.filter((kind) => kind !== "wedding").join("|")})(?=/)`);
+const KIND_PATTERN = new RegExp(`^/(${SAMPLE_KINDS.filter((kind) => kind !== "wedding").join("|")})(?=/|$)`);
 const PHOTO_ACTION_PATTERN = /^\/photos\/([0-9a-f-]{36})\/(thumb|display|original|like|comments)$/;
 const SAMPLE_PHOTOS_PATTERN = /^\/sample-photos\/(real|drawn)$/;
 const SAMPLE_PHOTOS_COOKIE = "sample_photos";
@@ -32,13 +31,15 @@ routes.all(`${DEMO_PATH_PREFIX}/*`, (c) => demoRoute(c.req.raw, c.env));
 
 async function demoPage(request: Request, env: Env, parts: EventPageParts[]): Promise<Response> {
   const params = new URL(request.url).searchParams;
-  if (params.get("fragment") === "1") return notFound();
-  const sort = SORTS.find((s) => s === params.get("sort")) ?? "newest";
   const kind = parseSampleKind(params.get("kind"));
+  const sort = parseSort(params.get("sort"), REACTIONS);
   const by = SAMPLES[kind].photos.find((p) => p.guest === params.get("by"))?.guest ?? "";
   const mine = params.get("mine") === "1";
+  const isFragment = params.get("fragment") === "1";
+  if (isFragment) return demoFragment(kind, { sort, by, mine, tab: parseTab(params) });
   const isSignedIn = (await sessionEmail(request, env)) !== null;
-  return demoDocument({ kind, sort, by, mine, isSignedIn, css: partsCss(parts) });
+  // Like a real event, the whole page opens on every album; its script asks for a tab's photos.
+  return demoDocument({ kind, view: { sort, by, mine, tab: null }, isSignedIn, css: partsCss(parts) });
 }
 
 // Uploaded sample photos are on trial: only a browser that opened /e/demo/sample-photos/real sees them.
@@ -90,15 +91,6 @@ function zipResponse(kind: SampleKind, ids: string | null): Response {
   });
 }
 
-async function postedComment(request: Request): Promise<string | null> {
-  const data: unknown = await request.json().catch(() => null);
-  const isObject = typeof data === "object" && data !== null && "body" in data;
-  if (!isObject || typeof data.body !== "string") return null;
-  const body = data.body.trim();
-  const fits = body.length > 0 && body.length <= COMMENT_MAX;
-  return fits ? body : null;
-}
-
 function sampleSlideshow(kind: SampleKind): Promise<Response> {
   return slideshowDocument({
     name: SAMPLES[kind].name,
@@ -117,6 +109,8 @@ async function demoRoute(request: Request, env: Env): Promise<Response> {
   const { photos, likers } = SAMPLES[kind];
   const rest = path.replace(KIND_PATTERN, "");
   const method = request.method;
+  // Where a copied link to a photo leads; the browser keeps the photo's part of it.
+  if (rest === "" && method === "GET") return new Response(null, { status: 302, headers: { location: demoPath(kind) } });
   if (rest === "/name" && method === "POST") return new Response(null, { status: 303, headers: { location: demoPath(kind) } });
   const samplePhotos = SAMPLE_PHOTOS_PATTERN.exec(path)?.[1];
   if (samplePhotos && method === "GET") return chooseSamplePhotos(samplePhotos);
@@ -130,14 +124,7 @@ async function demoRoute(request: Request, env: Env): Promise<Response> {
   if ((wanted === "thumb" || wanted === "display" || wanted === "original") && method === "GET") {
     return photoFile(request, env, photo, wanted, wanted === "original" && url.searchParams.has("download"));
   }
-  const isLike = wanted === "like" && (method === "POST" || method === "DELETE");
-  if (isLike) return Response.json({ liked: method === "POST", count: photo.likes + (method === "POST" ? 1 : 0) });
   if (wanted === "like" && method === "GET") return Response.json({ names: likers.slice(0, photo.likes) });
   if (wanted === "comments" && method === "GET") return Response.json({ comments: photo.comments.map((c, i) => ({ id: i + 1, ...c })) });
-  if (wanted === "comments" && method === "POST") {
-    const body = await postedComment(request);
-    if (body === null) return new Response(`Comments must be 1 to ${COMMENT_MAX} characters.`, { status: 400 });
-    return Response.json({ id: photo.comments.length + 1, guest_name: DEMO_GUEST, body });
-  }
   return notFound();
 }

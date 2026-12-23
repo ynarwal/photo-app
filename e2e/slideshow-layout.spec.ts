@@ -59,8 +59,11 @@ async function eventWithPhotos(browser: Browser, name: string, sizes: [number, n
   await guest.goto(path);
   await joinAs(guest, "Alma");
   const files = sizes.map(([w, h], i) => ({ name: `p${i}.png`, mimeType: "image/png", buffer: distinct(png(w, h)) }));
-  await guest.locator("#pick").setInputFiles(files);
-  await expect(guest.locator("button.open")).toHaveCount(sizes.length);
+  // The slideshow orders photos by upload time, and uploads run side by side, so send them one at a time to keep their order.
+  for (const [i, file] of files.entries()) {
+    await guest.locator("#pick").setInputFiles(file);
+    await expect(guest.locator("button.open")).toHaveCount(i + 1);
+  }
   await guest.close();
 
   // The slow zoom scales each slide; measure the layout without it.
