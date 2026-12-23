@@ -132,6 +132,63 @@ test.describe("with movement", () => {
       await expectChosen(page, UP_TO_25);
     });
 
+    test("a press that leaves the photos in one quick move and ends outside doesn't hold on to them", async ({ page }) => {
+      await openPricing(page);
+      const box = (await photos(page).boundingBox())!;
+      const y = box.y + box.height / 2;
+      await page.mouse.move(box.x + box.width - 10, y);
+      await page.mouse.down();
+      await page.mouse.move(box.x + box.width + 50, y);
+      await page.mouse.up();
+      await page.mouse.move(box.x + 10, y, { steps: 10 });
+      await expectChosen(page, FREE);
+    });
+
+    test("a drag that pauses on a size is heard only once it is let go", async ({ page }) => {
+      await page.clock.install();
+      await openPricing(page);
+      const status = page.locator(".price-sizes").getByRole("status");
+      const { x, y } = await pointAtPhotos(page);
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x - PX_PER_SIZE, y, { steps: 12 });
+      await expect(radio(page, UP_TO_25)).toBeChecked();
+      await page.clock.runFor(2000);
+      await expect(status).toBeEmpty();
+      await page.mouse.up();
+      await page.clock.runFor(2000);
+      await expect(status).toContainText("$2.49 once. Up to 25 guests");
+    });
+
+    test("dragging the cards with a mouse in a narrow window lands on a size, and letting go over a card doesn't pick it", async ({ page }) => {
+      await page.setViewportSize(PHONE);
+      await openPricing(page);
+      const second = (await page.locator(".size").nth(1).boundingBox())!;
+      const y = second.y + second.height / 2;
+      const from = second.x + second.width / 2;
+      const step = await page.locator(".size-row").evaluate((row) => (row.scrollWidth - row.clientWidth) / 5);
+      await page.mouse.move(from, y);
+      await page.mouse.down();
+      await page.mouse.move(from - step * 2, y, { steps: 12 });
+      await page.mouse.up();
+      await expectChosen(page, UP_TO_50);
+    });
+
+    test("the chosen size stays chosen, with its card in view, when the window changes shape", async ({ page }) => {
+      await page.setViewportSize(PHONE);
+      await openPricing(page);
+      const card = page.locator(".size", { has: radio(page, UP_TO_250) }).locator(".size-card");
+      const cardLeft = () => card.evaluate((element) => Math.round(element.getBoundingClientRect().left));
+      await radio(page, UP_TO_250).check();
+      await expectChosen(page, UP_TO_250);
+      const left = await cardLeft();
+      await page.setViewportSize(COMPUTER);
+      await expectChosen(page, UP_TO_250);
+      await page.setViewportSize(PHONE);
+      await expect.poll(cardLeft).toBe(left);
+      await expectChosen(page, UP_TO_250);
+    });
+
     test("pressing the photos on the way to a size doesn't leave it stuck between two", async ({ page }) => {
       await openPricing(page);
       const { x, y } = await pointAtPhotos(page);

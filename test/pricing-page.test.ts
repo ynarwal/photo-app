@@ -87,6 +87,8 @@ describe("the pricing page", () => {
     expect(page).toContain(`<h3>Paid events also get</h3><ul>${paidEvents}</ul>`);
     expect(PRICING_EVERY_EVENT.features).toEqual(["Uploads, likes and comments", "Albums and photo challenges", "Every photo in full size, or all of them in one zip", "Kept for at least 90 days"]);
     expect(PRICING_PAID_EVENTS.features.map(({ name }) => name)).toEqual(["Slideshow", "Short videos", "Guestbook", "You see it first", "Private", "Surprise reveal", "Kept for a year"]);
+    expect(paidEvents).toContain("Four times as long as a free event.");
+    expect(Math.floor(PAID_EVENT_LIFETIME_MS / EVENT_LIFETIME_MS)).toBe(4);
     expect(paidEvents).toContain(`Guests add clips of up to ${CLIP_MAX_SECONDS} seconds.`);
     for (const { question, answer } of PRICING_NOTES) expect(page).toContain(`<p><b>${question}</b> ${answer}</p>`);
   });

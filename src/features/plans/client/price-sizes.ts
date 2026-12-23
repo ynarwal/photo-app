@@ -38,9 +38,14 @@ function check(place: number): void {
 function announce(): void {
   const place = Math.round(position);
   const readout = sizes[place]?.readout;
-  if (!readout || place === announced) return;
+  if (!readout || place === announced || drag?.hasMoved) return;
   announced = place;
   announcement.textContent = [...readout.children].map((line) => line.textContent).join(". ");
+}
+
+function announceSoon(): void {
+  clearTimeout(announceTimer);
+  announceTimer = setTimeout(announce, ANNOUNCE_AFTER_MS);
 }
 
 // Everything on screen follows this one position.
@@ -57,8 +62,7 @@ function show(wanted: number): void {
   });
   if (!glideFrame) check(nearest);
   sheet.paint(position);
-  clearTimeout(announceTimer);
-  announceTimer = setTimeout(announce, ANNOUNCE_AFTER_MS);
+  announceSoon();
 }
 
 function moveTo(wanted: number): void {
@@ -112,6 +116,10 @@ function press(event: PointerEvent, surface: HTMLElement): void {
 
 function move(event: PointerEvent): void {
   if (drag?.pointer !== event.pointerId) return;
+  if (event.buttons === 0) {
+    release(event);
+    return;
+  }
   const isStart = !drag.hasMoved;
   drag = { ...drag, ...moveDrag(drag, event.clientX, event.timeStamp) };
   if (!drag.hasMoved) return;
@@ -139,14 +147,14 @@ function release(event: PointerEvent): void {
   const place = ended.hasMoved ? settleAfterDrag({ ...ended, speed }, position, event.timeStamp, last) : checkedPlace();
   if (place === position) row.style.scrollSnapType = "";
   else glideTo(place);
+  announceSoon();
 }
 
-for (const surface of [canvas, row]) {
-  surface.addEventListener("pointerdown", (event) => press(event, surface));
-  surface.addEventListener("pointermove", move);
-  surface.addEventListener("pointerup", release);
-  surface.addEventListener("pointercancel", release);
-}
+for (const surface of [canvas, row]) surface.addEventListener("pointerdown", (event) => press(event, surface));
+// On the window, so a drag that leaves the photos in one quick move still ends.
+addEventListener("pointermove", move);
+addEventListener("pointerup", release);
+addEventListener("pointercancel", release);
 row.addEventListener("click", (event) => isEndOfDrag && event.preventDefault(), { capture: true });
 row.addEventListener("dragstart", (event) => event.preventDefault());
 

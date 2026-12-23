@@ -39,7 +39,7 @@ export const PRICING_PAID_EVENTS = {
     { name: "You see it first", text: "Approve photos yourself, or have AI check them." },
     { name: "Private", text: "Add a password, or let in only the people you invite." },
     { name: "Surprise reveal", text: "Pick when guests see each other’s photos." },
-    { name: `Kept for ${PAID_KEPT}`, text: `${Math.floor(PAID_DAYS / FREE_DAYS)} times as long as a free event.` },
+    { name: `Kept for ${PAID_KEPT}`, text: "Four times as long as a free event." },
   ],
 };
 
