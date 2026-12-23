@@ -397,6 +397,20 @@ describe("a host with prepaid events of several sizes", () => {
     expect(await pageText(`/host/events/${id}`, host), "the next size up costs the usual difference").toContain('<span class="title">Up to 250 guests</span><span class="price">$27.50</span>');
   });
 
+  it("marks a gifted size as a gift, and leaves it out of the count of prepaid events", async () => {
+    const email = "sizes-gift@example.com";
+    const host = await signIn(email);
+    const id = await createEvent(email, host);
+    await givePack(email, "cs_with_gift", "guests_100", { events: 3 });
+    await giveCredit(email, "guests_50", "cs_sizes_gift");
+    await env.DB.prepare("INSERT INTO gifts (stripe_session_id, recipient_email, from_name, note, created_at) VALUES ('cs_sizes_gift', ?, 'Mum', '', 0)").bind(email).run();
+    const sheet = await pageText(`/host/events/${id}/upgrade`, host);
+    expect(sheet).toMatch(spendRow(id, "guests_50", "Gift"));
+    expect(sheet).toMatch(spendRow(id, "guests_100", "3 prepaid"));
+    expect(planNotes(sheet)).toEqual(["You have 3 prepaid events left, for up to 100 guests."]);
+    expect((await usePrepaid(id, host, "guests_50")).headers.get("location")).toBe(`/host/events/${id}?checkout=gift`);
+  });
+
   it("names each pack's own events in the offer to refund it", async () => {
     const email = "sizes-refund@example.com";
     const host = await signIn(email);
