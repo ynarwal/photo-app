@@ -1,5 +1,5 @@
 import { find } from "../../../client/dom/find";
-import { cardsShown, useOf } from "./_event-fan";
+import { cardsShown, useOf, wordsAfterLeft } from "./_event-fan";
 
 const SEEN = 0.6;
 const OPENS_AFTER_MS = 300;
@@ -20,7 +20,7 @@ function countLeft(): void {
   const used = cards.filter((card) => card.getAttribute("aria-pressed") === "true").length;
   const left = document.createElement("b");
   left.textContent = String(bought - used);
-  count.replaceChildren(left, ` of ${bought} left to use`);
+  count.replaceChildren(left, wordsAfterLeft(bought, used));
 }
 
 function deal(): void {

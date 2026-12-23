@@ -17,9 +17,9 @@ export const COMPANY = {
   title: "Your name on it,\nnot ours",
   text: "Once an event is paid for, guests see your company’s name, colours and fonts, at your own web address. Emails about it carry your name too, and everyone on your team can manage it.",
   legend: "Try a look",
-  link: "Ask us to set it up",
-  subject: "Events under our company’s name",
-  terms: "We set it up by hand, and each event is paid for like any other. A pack bought without this keeps the everyone.camera name and look.",
+  link: "Email us about white label",
+  subject: "White label for our company",
+  terms: "We set it up for you. Events cost the same. Packs don’t include this.",
 };
 
 export const DAYS_TITLE = "From the first sign\nto the last photo";

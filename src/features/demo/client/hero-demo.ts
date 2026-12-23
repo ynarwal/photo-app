@@ -222,5 +222,10 @@ ownFile.addEventListener("change", () => {
 hero.addEventListener("keydown", (event) => {
   if (event.key === "Escape") closePhoto();
 });
+// Safari on an iPhone sends no click for a tap on plain page, and a touch that scrolls ends without a pointerup.
+document.addEventListener("pointerup", ({ target }) => {
+  const isOnPhoto = target instanceof Element && target.closest(".snap") !== null;
+  if (!isOnPhoto) closePhoto();
+});
 
 if (!REDUCED_MOTION.matches && !isKindPage(location.pathname)) startTour();

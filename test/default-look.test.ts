@@ -233,10 +233,10 @@ describe("what we promise", () => {
       return page.slice(start, page.indexOf("</section>", start) + "</section>".length);
     };
     const company = section("company");
-    expect(company).toContain("A pack bought without this keeps the everyone.camera name and look.");
+    expect(company).toContain("Packs don’t include this.");
     const rest = page.replace(company, "").replace(/<style>.*?<\/style>|<[^>]*>/gs, " ");
     expect(rest).toContain("Buy more events");
-    expect(rest).not.toMatch(/your ([\w’]+ )?(colour|logo|name|web address)|our logo|branding|band colour/i);
+    expect(rest).not.toMatch(/your ([\w’]+ )?(colour|logo|name|web address)|our logo|branding|band colour|white label/i);
   });
 
   it("lists what a free event's upgrade gets, without branding", async () => {

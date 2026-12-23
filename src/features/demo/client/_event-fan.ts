@@ -10,5 +10,10 @@ export function cardsShown(bought: number, fanWidth: number): number {
 }
 
 export function useOf(isUsed: boolean): string {
-  return isUsed ? "In use" : "Ready";
+  return isUsed ? "Used" : "Ready";
+}
+
+// The words follow the number of events left, which is set apart in its own type.
+export function wordsAfterLeft(bought: number, used: number): string {
+  return used === 0 ? " events, ready to use" : ` of ${bought} left to use`;
 }
