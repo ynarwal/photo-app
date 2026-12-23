@@ -146,7 +146,6 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/host-event-page/index.ts`: the host's event page feature: its routes under `/host/events/:id` and its styles for the site's stylesheet.
 - `src/features/host-event-page/routes.ts`: the host's event page, the same page with the upgrade sheet open for the link in the limit emails, and the settings that each save one thing: details, welcome note, checklist, cover photos, likes, comments, just-me, approval, password, the download link email and revoking the link.
 - `src/features/host-event-page/queries.ts`: the one D1 batch behind the host's event page: the time of the last photo and its parts' statements, and the updates its settings make.
-- `src/features/host-event-page/download.tsx`: the "Download all photos" card that leads the page once the day has passed, and the "Email me a zip link" row.
 - `src/features/host-event-page/views.tsx`: the host's page for one event, putting its cards and sheets together with the parts other features add.
 - `src/features/host-event-page/settings.tsx`: the checklist and its items, and the Look, Settings and Danger groups of rows.
 - `src/features/host-event-page/setting-row.tsx`: one setting as a row on the Look or Settings page.
@@ -159,6 +158,8 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/host-event-page/styles.ts`: styles for the host's event page: a few rules for the site's stylesheet, such as the spinner on a saving switch, and the rest inline on the page.
 - `src/features/host-event-page/client/host.ts`: every page of the host's event: sheets, saving settings in place and back to the same page, the cover photo picker.
 - `src/features/host-event-page/client/edit-event.ts`: Edit event: turns it on and off, saves each sheet and shows the change behind it.
+- `src/features/host-event-page/client/email-zip.ts`: "Email me a zip link" in the event page's download panel, for hosts: sends it and says there whether it went.
+- `src/features/host-event-page/client/_email-zip.ts`: whether the zip link was emailed, and what to tell the host.
 - `src/features/host-event-page/client/_edit-event.ts`: which saves close their sheet or leave the page, what happens after a save or Done, and where outlines go.
 - `src/features/host-event-page/client/_drafts.ts`: what in a form is unsaved, and whether a save that got no answer reached the server.
 - `src/features/host-event-page/client/_save-queue.ts`: runs Edit event's saves one at a time, and goes on when one breaks.

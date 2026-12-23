@@ -51,6 +51,7 @@ describe("emailing the download link", () => {
     const spy = mockEmail();
     const pressed = await pressButton(id, cookie);
     expect(pressed.status).toBe(303);
+    expect(pressed.headers.get("location")).toBe(`/host/events/${id}`);
     const mail = sentMail(spy);
     expect(mail.to).toBe(HOST);
     expect(spy).toHaveBeenCalledTimes(1);
@@ -89,10 +90,10 @@ describe("emailing the download link", () => {
     expect(JSON.parse(String(spy.mock.calls[1]![1]!.body)).text).toContain(sentMail(spy).link);
   });
 
-  it("is shown on the host page", async () => {
+  it("is shown on the event page", async () => {
     const cookie = await signIn("dl-page@example.com");
     const id = await makeEvent("dl-page@example.com", "d4".repeat(16), "d4d4d4d4-0000-0000-0000-000000000004", "delta");
-    const page = await exports.default.fetch(`${ORIGIN}/host/events/${id}`, { headers: { cookie } });
+    const page = await exports.default.fetch(`${ORIGIN}/e/${"d4".repeat(16)}`, { headers: { cookie } });
     expect(await page.text()).toContain(`action="/host/events/${id}/download-link"`);
   });
 

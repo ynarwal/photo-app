@@ -85,7 +85,6 @@ export async function renderHostEventPage(
       stats,
       hasPhotos: lastPhotoAt !== null,
       lastPhotoAt,
-      downloadSent: url.searchParams.get("download") === "sent",
       url,
       country: requestCountry(request),
       parts,
@@ -215,7 +214,7 @@ async function emailDownloadLink(env: Env, event: OwnedEvent): Promise<Response>
     }),
   });
   if (!sent) return badRequest("We couldn’t send the email. Please try again.", 502);
-  return new Response(null, { status: 303, headers: { location: `/host/events/${event.id}?download=sent` } });
+  return new Response(null, { status: 303, headers: { location: `/host/events/${event.id}` } });
 }
 
 async function revokeLink(request: Request, env: Env, event: OwnedEvent): Promise<Response> {

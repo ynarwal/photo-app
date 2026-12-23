@@ -15,7 +15,6 @@ export const SLIDESHOW_ICON = icon('<rect x="2" y="4" width="20" height="14" rx=
 export const CAMERA_ICON = icon('<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>');
 export const CAMERA_PLUS_ICON = icon('<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><path d="M12 10.5v6M9 13.5h6"/>');
 export const QR_ICON = icon('<rect x="4" y="4" width="6" height="6"/><rect x="14" y="4" width="6" height="6"/><rect x="4" y="14" width="6" height="6"/><path d="M14 14h3v3h-3zM20 14v6h-3"/>');
-export const ZIP_ICON = icon('<path d="M4 6h16v12H4z"/><path d="m4 7 8 6 8-6"/>');
 export const CHEVRON_ICON = icon('<path d="M9 5l7 7-7 7"/>', 2, "chevron");
 export const LOCK_ICON = icon('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>');
 export const CLOCK_ICON = icon('<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>');

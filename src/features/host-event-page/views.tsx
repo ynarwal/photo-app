@@ -12,7 +12,6 @@ import { Toast } from "../../core/toast";
 import { StatsCard, type EventStats } from "../stats";
 import { hasPaidFeatures } from "../../core/event";
 import { AppBar, BACK_TO_EVENTS, HOST_THEME_COLOUR, HostMain } from "../../core/host-layout";
-import { DownloadGroup, ZipLink } from "./download";
 import { HOST_EVENT_CSS } from "./styles";
 import { hostPagePath, type HostPage } from "../../core/host-pages";
 import { Checklist, DangerGroup, LookGroup, SettingsGroup } from "./settings";
@@ -33,7 +32,6 @@ type HostEventProps = {
   stats: EventStats;
   hasPhotos: boolean;
   lastPhotoAt: number | null;
-  downloadSent: boolean;
   url: URL;
   country: string | undefined;
   parts: HostEventPageParts[];
@@ -81,7 +79,7 @@ function EventHeader({ event, stats, hasPhotos, parts }: { event: OwnedEvent; st
   );
 }
 
-function ShareGroup({ event, hasDownloadCard, downloadSent, parts }: { event: OwnedEvent; hasDownloadCard: boolean; downloadSent: boolean; parts: HostEventPageParts[] }) {
+function ShareGroup({ event, parts }: { event: OwnedEvent; parts: HostEventPageParts[] }) {
   const link = `${originFor(event)}/e/${event.share_token}`;
   const short = shortLink(link);
   const pathAt = short.indexOf("/e/");
@@ -136,7 +134,6 @@ function ShareGroup({ event, hasDownloadCard, downloadSent, parts }: { event: Ow
           {raw(EYE_ICON)}
           See it as a guest
         </a>
-        {hasDownloadCard ? null : <ZipLink event={event} downloadSent={downloadSent} />}
       </div>
     </div>
   );
@@ -211,7 +208,7 @@ function PageNav({ eventId, shareToken, current }: { eventId: number; shareToken
   );
 }
 
-function PageContent({ event, page, stats, hasPhotos, downloadSent, url, country, parts, spots, assistants }: HostEventProps) {
+function PageContent({ event, page, stats, hasPhotos, url, country, parts, spots, assistants }: HostEventProps) {
   if (page === "guest-page") return <LookGroup settings={eventSettings(event, parts, spots).look} notes={parts.map((part) => part.guestPageNote?.(event))} />;
   if (page === "stats") return <StatsCard stats={stats} justMe={event.just_me === 1} hasLikes={event.likes_enabled === 1} hasComments={event.comments_enabled === 1} />;
   if (page === "settings") {
@@ -223,8 +220,6 @@ function PageContent({ event, page, stats, hasPhotos, downloadSent, url, country
       </>
     );
   }
-  const isPast = event.event_date < new Date().toISOString().slice(0, 10);
-  const hasDownloadCard = isPast && hasPhotos;
   return (
     <>
       {assistants}
@@ -232,8 +227,7 @@ function PageContent({ event, page, stats, hasPhotos, downloadSent, url, country
       <EventHeader event={event} stats={stats} hasPhotos={hasPhotos} parts={parts} />
       {spots.map((spot) => spot.cardAfterHeader)}
       {parts.map((part) => part.cardAfterHeader?.(event, url, country, stats.counted))}
-      {hasDownloadCard ? <DownloadGroup event={event} downloadSent={downloadSent} /> : null}
-      <ShareGroup event={event} hasDownloadCard={hasDownloadCard} downloadSent={downloadSent} parts={parts} />
+      <ShareGroup event={event} parts={parts} />
       {spots.map((spot) => spot.cardAfterShare)}
       <Checklist event={event} hasPhotos={hasPhotos} />
       {parts.map((part) => part.cardAfterChecklist?.(event, url, country, stats.counted))}

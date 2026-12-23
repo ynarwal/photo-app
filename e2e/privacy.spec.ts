@@ -267,7 +267,10 @@ test("the emailed zip link downloads only its own event's photos", async ({ brow
   }
 
   // The local Worker can't reach the email service, so the link is read from the database.
+  await ana.goto(anaPath);
+  await ana.locator("#download-all").click();
   await ana.getByRole("button", { name: "Email me a zip link" }).click();
+  await expect(ana.locator("#email-zip-status")).not.toBeEmpty();
   const link = `/download/${downloadToken(anaEventId)}.zip`;
   const zip = Buffer.from(await (await request.get(link)).body());
   expect(zip.includes("alma-")).toBe(true);
