@@ -176,6 +176,28 @@ test.describe("the wall of photos on the sign-in page", () => {
     await expect.poll(() => inColour(page)).toBe(40);
   });
 
+  test("keeps the field clear of an iPhone's keyboard without scrolling, and the photos below the form", async ({ page }) => {
+    // Measured on an iPhone: Safari left the page unscrolled, with its address pill 363px down and the keyboard under that.
+    const CLEAR_OF_KEYBOARD = 363;
+    const bottomOf = async (label: string) => {
+      const { y, height } = (await page.getByLabel(label).boundingBox())!;
+      return y + height;
+    };
+    const expectPhotosBelowForm = async () => {
+      const button = (await page.locator("main button").last().boundingBox())!;
+      expect((await page.locator(".wall").boundingBox())!.y).toBeGreaterThan(button.y + button.height);
+    };
+    for (const width of [320, 393]) {
+      await page.setViewportSize({ width, height: 694 });
+      await page.goto("/login");
+      expect(await bottomOf("Email"), `${width}px`).toBeLessThanOrEqual(CLEAR_OF_KEYBOARD);
+      await expectPhotosBelowForm();
+    }
+    await openCheckEmail(page, `wall-${RUN}@example.com`);
+    expect(await bottomOf("Or type the 6-digit code")).toBeLessThanOrEqual(CLEAR_OF_KEYBOARD);
+    await expectPhotosBelowForm();
+  });
+
   test("counts an address that is given back to correct as typed", async ({ page }) => {
     await openCheckEmail(page, `wall-${RUN}@gmial.com`);
     await page.getByRole("button", { name: "Use a different email" }).click();
