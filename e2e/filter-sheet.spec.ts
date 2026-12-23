@@ -50,9 +50,10 @@ test("the tab row, filter button and shutter fit a 390px phone for a host", asyn
     expect(box.x + box.width).toBeLessThanOrEqual(row.x + row.width + 1);
   }
 
-  // The row is narrower while an album loads, so measure once its tab is the chosen one.
+  // The spinner makes the row narrower while an album loads, so measure once it has gone.
   await host.getByRole("button", { name: ALBUMS[3]! }).click();
   await expect(host.locator("#tabs .tab", { hasText: ALBUMS[3]! })).toHaveAttribute("aria-pressed", "true");
+  await expect(host.locator("body")).not.toHaveClass(/\bswitching\b/);
   expect(await chosenTabOverflow(host)).toBeLessThanOrEqual(1);
 
   const shutter = (await host.locator("#add").boundingBox())!;

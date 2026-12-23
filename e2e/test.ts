@@ -80,6 +80,7 @@ export const test = base.extend<Options & Fixtures>({
     async ({ browser, expectedBrowserErrors }, use) => {
       const errors: string[] = [];
       const watched = new WeakSet<BrowserContext>();
+      const opened: BrowserContext[] = [];
       const watch = async (context: BrowserContext) => {
         if (watched.has(context)) return;
         watched.add(context);
@@ -98,6 +99,7 @@ export const test = base.extend<Options & Fixtures>({
       const originalNewContext = browser.newContext.bind(browser) as Browser["newContext"];
       browser.newContext = async (options) => {
         const context = await originalNewContext(options);
+        opened.push(context);
         await watch(context);
         return context;
       };
@@ -105,6 +107,8 @@ export const test = base.extend<Options & Fixtures>({
       browser.newContext = originalNewContext;
 
       const unexpected = errors.filter((error) => !expectedBrowserErrors.test(error));
+      // The browser is shared by every test in a run, so windows left open pile up until it runs out of memory.
+      await Promise.all(opened.map((context) => context.close()));
       expect(unexpected, "the browser reported errors").toEqual([]);
     },
     { auto: true },
