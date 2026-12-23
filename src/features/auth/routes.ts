@@ -6,6 +6,7 @@ import { SESSION_COOKIE, SESSION_TTL_S, sessionCookie, sessionEmail } from "../.
 import { createSession, deleteSession, isLoginTokenUsable, isOverSignInLimit, recordSignInAttempt, saveLoginToken, useLoginCode, useLoginToken } from "./queries";
 import { AFTER_SIGN_IN, checkEmailPage, confirmSignInPage, linkExpiredPage, signInMessage, signInPage } from "./views";
 
+const INVALID_EMAIL = "Please enter a valid email address.";
 const RETURN_PAGE = /^\/host\/(new|packs|events\/\d+(\/upgrade|\/cards)?)$/;
 
 export const routes = new Hono<AppEnv>();
@@ -23,7 +24,7 @@ function returnPath(value: unknown): string {
   return isAllowed ? value : AFTER_SIGN_IN;
 }
 
-type SignInForm = { email: string; code: string; token: string; next: string };
+type SignInForm = { email: string; code: string; token: string; next: string; isCorrecting: boolean };
 
 async function parseSignInForm(request: Request): Promise<SignInForm> {
   const form = await request.formData().catch(() => new FormData());
@@ -33,6 +34,7 @@ async function parseSignInForm(request: Request): Promise<SignInForm> {
     code: text("code").replace(/\s/g, ""),
     token: text("token"),
     next: returnPath(form.get("next")),
+    isCorrecting: form.has("correct"),
   };
 }
 
@@ -43,12 +45,13 @@ async function signInOrContinue(request: Request, env: Env): Promise<Response> {
 }
 
 async function sendLoginEmail(request: Request, env: Env): Promise<Response> {
-  const { email, next } = await parseSignInForm(request);
+  const { email, next, isCorrecting } = await parseSignInForm(request);
+  if (isCorrecting) return signInPage(next, email);
   const isPopup = request.headers.get("accept")?.includes("application/json") ?? false;
   const popupReply = (status: number, message: string) => Response.json({ ok: status === 200, message }, { status });
   if (!EMAIL_PATTERN.test(email)) {
-    if (isPopup) return popupReply(400, "Please enter a valid email address.");
-    return signInMessage("Sign in", "Please enter a valid email address.", "Try again", 400);
+    if (isPopup) return popupReply(400, INVALID_EMAIL);
+    return signInMessage("Sign in", INVALID_EMAIL, "Try again", 400);
   }
 
   const now = Date.now();
@@ -111,6 +114,7 @@ async function verifyCode(request: Request, env: Env): Promise<Response> {
   const verifiedEmail = await useLoginCode(env, email, code);
   if (!verifiedEmail) {
     const message = "That code didn’t work. Check it, or ask for a new one.";
+    if (isPage && !EMAIL_PATTERN.test(email)) return signInMessage("Sign in", INVALID_EMAIL, "Try again", 400);
     if (isPage) return checkEmailPage(email, next, message);
     return Response.json({ ok: false, message }, { status: 400 });
   }

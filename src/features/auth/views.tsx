@@ -9,9 +9,10 @@ function nextField(next: string): SafeHtml {
   return safeHtml`<input type="hidden" name="next" value="${escapeHtml(next)}">`;
 }
 
-export function signInPage(next: string): Promise<Response> {
+export function signInPage(next: string, emailToCorrect = ""): Promise<Response> {
+  const typed = emailToCorrect ? safeHtml` value="${escapeHtml(emailToCorrect)}" autofocus` : safeHtml``;
   return renderHostAuthPage(next === NEW_EVENT ? "Create your event" : "Sign in", signInLead(next), safeHtml`<form method="post" action="/login">${nextField(next)}
-<label>Email <input type="email" name="email" autocapitalize="off" required autocomplete="off"></label>
+<label>Email <input type="email" name="email" autocapitalize="off" required autocomplete="off"${typed}></label>
 <button type="submit">Email me a sign-in link</button>
 </form>`);
 }
@@ -41,10 +42,13 @@ export function confirmSignInPage(token: string, next: string): Promise<Response
 export function checkEmailPage(email: string, next: string, codeError = ""): Promise<Response> {
   const invalid = codeError ? safeHtml` aria-invalid="true" aria-describedby="code-error"` : safeHtml``;
   const error = codeError ? safeHtml`<p id="code-error" class="field-error" role="alert">${escapeHtml(codeError)}</p>` : safeHtml``;
-  const form = safeHtml`<form method="post" action="/login/code"><input type="hidden" name="email" value="${escapeHtml(email)}">${nextField(next)}
+  const form = safeHtml`<p class="sent-to">${escapeHtml(email)}</p>
+<form method="post" action="/login/code"><input type="hidden" name="email" value="${escapeHtml(email)}">${nextField(next)}
 <label>Or type the 6-digit code from the email <input type="text" name="code" inputmode="numeric" pattern="[0-9 ]{6,7}" maxlength="7" autocomplete="one-time-code" required${invalid}></label>
 ${error}<button type="submit">Sign in with code</button>
 </form>
-<p><a href="/login">Use a different email</a></p>`;
-  return renderHostAuthPage("Check your email", "We sent you a sign-in link.", form, codeError ? 400 : 200);
+<form method="post" action="/login"><input type="hidden" name="email" value="${escapeHtml(email)}">${nextField(next)}
+<button type="submit" name="correct" value="1" class="secondary">Use a different email</button>
+</form>`;
+  return renderHostAuthPage("Check your email", "We sent a sign-in link to this address.", form, codeError ? 400 : 200);
 }

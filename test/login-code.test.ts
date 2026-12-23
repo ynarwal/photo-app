@@ -1,3 +1,4 @@
+import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { openSignInLink } from "./open-sign-in-link";
@@ -109,6 +110,61 @@ describe("on the full sign-in page", () => {
     expect(page).toContain("Or type the 6-digit code from the email");
     expect(page).toContain('autocomplete="one-time-code"');
     expect(page).toContain(">Sign in with code</button>");
+  });
+
+  it("shows the address the link went to, as text and never in a link", async () => {
+    const { page } = await requestFromPage("Margaret@Gmial.com", "/host/packs");
+    expect(page).toContain('<p class="sent-to">margaret@gmial.com</p>');
+    const addresses = [...page.matchAll(/(?:href|src|action)="([^"]*)"/g)].map((match) => match[1]);
+    expect(addresses.length).toBeGreaterThan(3);
+    expect(addresses.filter((address) => /margaret|gmial|%40/i.test(address ?? ""))).toEqual([]);
+  });
+
+  it("shows markup in the address as plain text", async () => {
+    const { page } = await requestFromPage('"><img/src=x>@example.com');
+    expect(page).toContain('<p class="sent-to">&#34;&#62;&#60;img/src=x&#62;@example.com</p>');
+    expect(page).not.toContain("<img/src=x>");
+  });
+
+  it("looks the same whether or not the address has an event", async () => {
+    await env.DB.prepare("INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES (?, 'Party', '2026-08-01', ?, ?)")
+      .bind("known-host@example.com", "9d".repeat(16), Date.now())
+      .run();
+    const known = await requestFromPage("known-host@example.com");
+    const unknown = await requestFromPage("nobody-yet@example.com");
+    expect(unknown.page.replaceAll("nobody-yet@example.com", "x")).toBe(known.page.replaceAll("known-host@example.com", "x"));
+  });
+
+  it("goes back to the form with the address filled in, sending nothing and keeping the return page", async () => {
+    const send = vi.spyOn(globalThis, "fetch");
+    const response = await exports.default.fetch(`${ORIGIN}/login`, {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded", accept: PAGE_ACCEPT },
+      body: new URLSearchParams({ email: 'margaret"@gmial.com', next: "/host/packs", correct: "1" }),
+    });
+    const page = await response.text();
+    expect(response.status).toBe(200);
+    expect(page).toContain('value="margaret&#34;@gmial.com" autofocus');
+    expect(page).toContain('<input type="hidden" name="next" value="/host/packs">');
+    expect(page).toContain(">Email me a sign-in link</button>");
+    expect(send).not.toHaveBeenCalled();
+    const tokens = await env.DB.prepare("SELECT COUNT(*) AS n FROM login_tokens WHERE email LIKE 'margaret\"%'").first<{ n: number }>();
+    expect(tokens?.n).toBe(0);
+    vi.restoreAllMocks();
+  });
+
+  it("leaves the address empty on the first visit", async () => {
+    const page = await (await exports.default.fetch(`${ORIGIN}/login`)).text();
+    expect(page).toContain('name="email" autocapitalize="off" required autocomplete="off">');
+  });
+
+  it("asks for a real address when the code form arrives without one", async () => {
+    const response = await submitFromPage({ email: "<b>nobody", code: "123456" });
+    const page = await response.text();
+    expect(response.status).toBe(400);
+    expect(page).toContain("Please enter a valid email address.");
+    expect(page).not.toContain("Check your email");
+    expect(page).not.toContain("nobody");
   });
 
   it("signs in with the code and goes to the return page", async () => {
