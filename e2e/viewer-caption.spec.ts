@@ -14,7 +14,7 @@ async function openPhoto(browser: Browser, label: string, width = 900, height = 
   await host.getByLabel("Event name").fill(name);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   runSqlForEvent(name, (id) => [
     `INSERT INTO photos (id, event_id, guest_name, content_type, created_at, width, height) VALUES ('${randomUUID()}', ${id}, 'Cleo', 'image/jpeg', ${Date.now()}, ${width}, ${height})`,
   ]);

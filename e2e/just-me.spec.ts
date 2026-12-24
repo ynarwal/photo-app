@@ -22,7 +22,7 @@ test("a Just me event lets the host add photos but shows viewers no upload contr
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByLabel("Just me").check();
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   const path = new URL(link).pathname;
 
   await host.goto(path);
@@ -50,7 +50,7 @@ test("a viewer of a Just me event gives a name on their first like, then likes a
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByLabel("Just me").check();
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   const path = new URL(link).pathname;
   await host.goto(path);
   await host.locator("#pick").setInputFiles([{ name: "h.png", mimeType: "image/png", buffer: PNG }]);

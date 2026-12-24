@@ -16,7 +16,7 @@ test("picking several HEIC files decodes them one at a time", async ({ browser, 
   await host.getByLabel("Event name").fill(`Heic serial ${RUN}`);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
 
   // The stand-in decoder reports each start and end to the test, which counts how many overlap.
   let running = 0;
@@ -67,7 +67,7 @@ test("a HEIC file with no MIME type uploads from a browser that can't decode HEI
   await host.getByLabel("Event name").fill(`Heic chrome ${RUN}`);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
 
   // Chromium can't decode HEIC. The real decoder is a 2 MB WebAssembly bundle, so stand in for it
   // with a script that returns a small image; the page must ask for it only because the browser failed.
@@ -109,7 +109,7 @@ test("a HEIC file picked with no signal waits, then uploads when the converter c
   await host.getByLabel("Event name").fill(`Heic offline ${RUN}`);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
 
   let hasSignal = false;
   await page.route(/\/assets\/heic\.[0-9a-f]+\.js/, (route) => {
