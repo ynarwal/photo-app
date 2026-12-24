@@ -579,7 +579,7 @@ Browser code that several features share, and `offline.ts`, the page script ever
 `test/source-map.test.ts` checks only `src/`, and not every script has a line here yet.
 
 - `scripts/flaky-tests.ts`: picks the tests that passed only on their retry out of the scheduled e2e run's merged report, and files a `ready` "Flaky e2e test" issue for each, or comments on the one already open.
-- `scripts/e2e-in-docker.ts`: run by a laptop session before it opens a pull request. Runs the end-to-end suite, or the specs it is given, in the container CI uses, with as many parts at a time as Docker's memory allows.
+- `scripts/e2e-in-docker.ts`: run by a laptop session before it opens a pull request, with the specs for its change. Runs those, or the whole end-to-end suite when given none, in the container CI uses, with as many parts at a time as Docker's memory allows.
 - `scripts/watch-pr.ts`: run in the background by a laptop session after it opens a pull request. Exits when the pull request merges, closes, fails a required check or conflicts with `main`, and says what to do next.
 - `scripts/untested-changes.ts`: run by `npm test` after `vitest run --coverage`. Names the changed lines in `src/` that no unit test ran, and fails when browser wiring (a `client/` file without a leading `_`) changes with no e2e spec changed. An `Untested: <path> — <why>` commit trailer skips a file.
 - `scripts/fixer.ts`: the fixer's bookkeeping. Decides whether to try a failing factory pull request, gathers what failed into a file, reports each attempt, and hands the pull request to a human when nothing more would run. `fixer.yml` runs `main`'s copy, so it imports nothing else from the repo.
