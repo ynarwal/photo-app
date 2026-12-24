@@ -1,4 +1,5 @@
 export const GIFT_DRAFT = "gift-draft";
+export const PAID_GIFT = "gift-paid";
 
 export type GiftDraft = { name: string; note: string; guests: string };
 
@@ -16,4 +17,9 @@ export function parseDraft(stored: string | null): GiftDraft | null {
   } catch {
     return null;
   }
+}
+
+// The next gift starts empty, so a draft that was paid for isn't put back in the form.
+export function unpaidDraft(stored: string | null, paid: string | null): GiftDraft | null {
+  return stored === paid ? null : parseDraft(stored);
 }
