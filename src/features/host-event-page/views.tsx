@@ -230,7 +230,6 @@ function PageContent({ event, page, counts, stats, hasPhotos, url, country, part
   return (
     <>
       {assistants}
-      {spots.map((spot) => spot.cardBeforeHeader)}
       <EventHeader event={event} counts={counts} parts={parts} />
       {spots.map((spot) => spot.cardAfterHeader)}
       {parts.map((part) => part.cardAfterHeader?.(event, url, country, counts.counted, spots))}
