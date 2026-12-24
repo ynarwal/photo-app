@@ -156,7 +156,9 @@ describe("the email page of an invite-only event", () => {
     const invited = await post(`/e/${token}/invite-link`, "", { email: " In@Example.com " });
     const uninvited = await post(`/e/${token}/invite-link`, "", { email: "out@example.com" });
     expect(invited.status).toBe(200);
-    expect(await invited.text()).toBe(await uninvited.text());
+    const answer = await uninvited.text();
+    expect(await invited.text()).toBe(answer);
+    expect(answer).toContain(`<form action="/e/${token}"><button type="submit" class="secondary">Use a different email</button></form>`);
     expect(spy).toHaveBeenCalledTimes(1);
     const mail = JSON.parse(String(spy.mock.calls[0]![1]!.body));
     expect(mail.to).toBe("in@example.com");
