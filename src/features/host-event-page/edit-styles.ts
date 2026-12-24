@@ -7,7 +7,7 @@ body.event.editing #admin-bar { position: sticky; top: 0; z-index: 4; flex-wrap:
 body.editing #admin-bar > :not(.edit-only) { display: none; }
 #edit-hint { color: var(--fg); font: 600 15px/1.3 var(--font); }
 body.editing #admin-bar #edit-done { padding: 0 16px; border-color: transparent; background: var(--accent); color: var(--accent-fg); }
-body.event.editing :is(#top .actions, #bar, #selectbar, #found, #albums, #digest, #new-photos-spot, #chips, #empty, #empty-mine, #skip-link) { display: none; }
+body.event.editing :is(#top .actions, #bar, #selectbar, #found, #albums, #digest-open, #new-photos-spot, #chips, #empty, #empty-mine, #skip-link) { display: none; }
 body.event.editing #admin-bar ~ #top { position: relative; top: 0; padding-right: calc(var(--pad) + 32px); }
 body.event.editing #toolbar { position: static; }
 body.editing main { padding-bottom: calc(110px + env(safe-area-inset-bottom)); }
