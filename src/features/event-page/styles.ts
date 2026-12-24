@@ -128,7 +128,7 @@ body.event #top.compact { padding-bottom: var(--space-sm); border-bottom-color: 
 body.event #top.compact h1 { -webkit-line-clamp: 1; line-clamp: 1; font-size: 15px; }
 body.event #top.compact #dateline { display: none; }
 body.event #grid figure { min-height: 0; }
-.event > main > :is(#toolbar, #chips, #digest, #empty, #highlights-note) { margin-inline: max(var(--space-md), calc((100% - var(--photos)) / 2)); width: auto; }
+.event > main > :is(#toolbar, #chips, #empty, #highlights-note) { margin-inline: max(var(--space-md), calc((100% - var(--photos)) / 2)); width: auto; }
 body.event #toolbar #tabs[hidden] { display: none; }
 body.event #filter-btn { width: 44px; height: 44px; min-height: 44px; margin: 0; padding: 0; display: inline-flex; align-items: center; justify-content: center; background: transparent; color: var(--muted); border: 0; }
 body.event #filter-btn svg { width: 22px; height: 22px; }
@@ -167,6 +167,7 @@ dialog.sheet #album-tools { display: flex; flex-direction: column; }
 html.welcome-dismissed .welcome { display: none; }
 body.event #empty, body.event #empty-mine { position: fixed; left: 0; right: 0; bottom: calc(128px + env(safe-area-inset-bottom)); margin: 0; text-align: center; color: var(--muted); pointer-events: none; }
 body.event div#empty { top: 55%; bottom: auto; transform: translateY(-50%); padding: 0 var(--space-lg); }
+body.event #toolbar:has(#tabs:not([hidden])) ~ div#empty { position: static; transform: none; margin-top: 48px; }
 body.event #empty h2 { margin: 0 0 var(--space-xs); color: var(--fg); font: 600 20px/1.25 var(--font); letter-spacing: -0.01em; }
 body.event #empty p { max-width: 30ch; margin: 0 auto; line-height: 1.6; text-wrap: balance; }
 body.event #empty button { pointer-events: auto; }
@@ -175,15 +176,14 @@ body.event #roll:has(.uploading) ~ #empty-mine { display: none; }
 body.event #empty.to-shutter::after, body.event #empty-mine::after { content: "↓"; display: block; font-size: 20px; line-height: 1; margin-top: var(--space-xs); }
 body.event #empty[hidden], body.event #empty-mine[hidden] { display: none; }
 ${BAR_CSS}
-#digest { display: block; margin: 16px 0; padding: var(--space-md); border-color: var(--hairline); border-radius: var(--radius-control); background: var(--raised); box-shadow: var(--shadow-1); }
+#digest-open { display: block; width: auto; min-height: 44px; margin: var(--space-md) auto; padding: 0 var(--space-md); border: 0; background: transparent; box-shadow: none; color: var(--fg); font: 600 14px/1.3 var(--font); text-decoration: underline; text-decoration-color: var(--hairline-strong); text-underline-offset: 3px; }
 ${INVITATION_CSS}
 #me-sheet a.create-event { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; color: var(--fg); font: 600 14px/1.3 var(--font); text-decoration: underline; text-decoration-color: var(--hairline-strong); text-underline-offset: 3px; }
 #me-sheet a.create-event { display: flex; margin-top: var(--space-sm); }
-#digest label { margin: 0 0 4px; }
-#digest .row { display: flex; gap: 8px; align-items: center; }
-#digest input { flex: 1; min-width: 0; max-width: none; margin: 0; }
-#digest button { flex: none; width: auto; margin: 0; }
-#digest p { margin: 4px 0 0; }
+#digest { margin-top: var(--space-md); }
+#digest .row { display: grid; gap: var(--space-sm); }
+#digest input { max-width: none; margin: 0; }
+#digest-status:empty { display: none; }
 figure > button.like, figure > button.star { display: none; }
 button.like { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; min-width: 44px; margin: 0; padding: 2px 8px; border: 0; background: none; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; font-weight: 400; }
 button.like svg { width: 16px; height: 16px; }

@@ -56,16 +56,25 @@ function HostQrSheet({ link }: { link: string }) {
   );
 }
 
-function DigestForm() {
+function DigestOffer() {
   return (
-    <form id="digest" class="card" hidden>
-      <label for="digest-email">Email me when new photos are added</label>
-      <div class="row">
-        <input type="email" id="digest-email" autocapitalize="off" required autocomplete="off" maxlength={254} />
-        <button type="submit">Notify me</button>
-      </div>
-      <p id="digest-status" role="status"></p>
-    </form>
+    <>
+      <button type="button" id="digest-open" aria-haspopup="dialog" hidden>
+        Email me when new photos are added
+      </button>
+      <dialog id="digest-sheet" class="sheet" aria-labelledby="digest-title">
+        <h2 id="digest-title">New photos by email</h2>
+        <p class="hint">We’ll email you at most once a day, and only when there are new photos.</p>
+        <form id="digest">
+          <label for="digest-email">Your email</label>
+          <div class="row">
+            <input type="email" id="digest-email" autocapitalize="off" required autocomplete="off" maxlength={254} autofocus />
+            <button type="submit">Notify me</button>
+          </div>
+          <p id="digest-status" class="error" role="status"></p>
+        </form>
+      </dialog>
+    </>
   );
 }
 
@@ -134,7 +143,7 @@ export function EventBody({ p, scripts = PAGE_SCRIPTS }: { p: PageProps; scripts
         )}
         {isHost ? <HostQrSheet link={`${originFor(event)}/e/${event.share_token}`} /> : null}
         {p.sections}
-        {p.offersDigest ? <DigestForm /> : null}
+        {p.offersDigest ? <DigestOffer /> : null}
         {p.offersNewEvent ? <CreateEventInvitation isShown={hasPhotos} /> : null}
       </main>
       <Viewer isHost={isHost} reactions={p.reactions} />
