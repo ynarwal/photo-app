@@ -11,24 +11,22 @@ const LOGIN_LIMIT_PER_IP = 20;
 const LOGIN_CODE_MAX_ATTEMPTS = 5;
 
 export async function isOverSignInLimit(env: Env, ip: string, email: string, now: number): Promise<boolean> {
-  const ipRecent = await env.DB.prepare("SELECT COUNT(*) AS n FROM login_attempts WHERE ip = ? AND attempted_at > ?")
-    .bind(ip, now - LOGIN_LIMIT_WINDOW_MS)
-    .first<{ n: number }>();
   // Tokens have no created_at; it is expires_at minus the token lifetime.
-  const emailRecent = await env.DB.prepare("SELECT COUNT(*) AS n FROM login_tokens WHERE email = ? AND expires_at > ?")
-    .bind(email, now - LOGIN_LIMIT_WINDOW_MS + LOGIN_TOKEN_TTL_MS)
-    .first<{ n: number }>();
-  return ipRecent!.n >= LOGIN_LIMIT_PER_IP || emailRecent!.n >= LOGIN_LIMIT_PER_EMAIL;
+  const recent = await env.DB.prepare(
+    `SELECT (SELECT COUNT(*) FROM login_attempts WHERE ip = ? AND attempted_at > ?) AS by_ip,
+      (SELECT COUNT(*) FROM login_tokens WHERE email = ? AND expires_at > ?) AS by_email`,
+  )
+    .bind(ip, now - LOGIN_LIMIT_WINDOW_MS, email, now - LOGIN_LIMIT_WINDOW_MS + LOGIN_TOKEN_TTL_MS)
+    .first<{ by_ip: number; by_email: number }>();
+  return recent!.by_ip >= LOGIN_LIMIT_PER_IP || recent!.by_email >= LOGIN_LIMIT_PER_EMAIL;
 }
 
-export async function recordSignInAttempt(env: Env, ip: string, now: number): Promise<void> {
-  await env.DB.prepare("INSERT INTO login_attempts (ip, attempted_at) VALUES (?, ?)").bind(ip, now).run();
-}
-
-export async function saveLoginToken(env: Env, token: string, email: string, code: string): Promise<void> {
-  await env.DB.prepare("INSERT INTO login_tokens (token_hash, email, expires_at, code) VALUES (?, ?, ?, ?)")
-    .bind(await hashToken(token), email, Date.now() + LOGIN_TOKEN_TTL_MS, code)
-    .run();
+// Saves the token and counts the attempt against the address it came from.
+export async function saveLoginToken(env: Env, ip: string, token: string, email: string, code: string, now: number): Promise<void> {
+  await env.DB.batch([
+    env.DB.prepare("INSERT INTO login_attempts (ip, attempted_at) VALUES (?, ?)").bind(ip, now),
+    env.DB.prepare("INSERT INTO login_tokens (token_hash, email, expires_at, code) VALUES (?, ?, ?, ?)").bind(await hashToken(token), email, now + LOGIN_TOKEN_TTL_MS, code),
+  ]);
 }
 
 export async function isLoginTokenUsable(env: Env, token: string): Promise<boolean> {

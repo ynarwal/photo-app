@@ -1,22 +1,19 @@
 import { Hono } from "hono";
 import type { AppEnv } from "../../core/feature";
 import { eventGate } from "../../core/access";
-import type { OpenEvent } from "../../core/queries";
+import { takePreloadedPhoto, type OpenEvent } from "../../core/queries";
 import { guestId, guestIdSetCookie, type EventRow } from "../../core/event";
 import { eventHost, actingName, type EventHost } from "../../core/host-session";
 import { badRequest, notFound } from "../../core/html";
 import { SELECTION_MAX, viewablePhoto } from "../photo-files";
 import {
-  albumExists,
   deleteAlbum,
   deleteComment,
   deletePhotoRow,
   leavePhoto,
-  isOwnPhoto,
   loadComments,
   loadLikers,
   loadPhotoIdsBy, loadPhotosLeft,
-  photoExists,
   saveAlbum,
   saveAlbumName,
   saveComment,
@@ -113,9 +110,8 @@ async function reportPhoto(request: Request, env: Env, event: OpenEvent, id: str
   const name = await actingName(request, env, event);
   const gid = guestId(request, event.share_token);
   if (!name || !gid) return badRequest("Enter your name first.", 403);
-  if (await isOwnPhoto(env, photo, gid)) return badRequest("You can’t report your own photo.");
-  await saveReport(env, photo, gid);
-  return new Response(null, { status: 204 });
+  const isReported = await saveReport(env, photo, gid);
+  return isReported ? new Response(null, { status: 204 }) : badRequest("You can’t report your own photo.");
 }
 
 async function listLikers(request: Request, env: Env, event: OpenEvent, id: string): Promise<Response> {
@@ -145,15 +141,15 @@ async function coverPhoto(request: Request, env: Env, event: OpenEvent, id: stri
 async function moveToAlbum(request: Request, env: Env, event: OpenEvent, id: string): Promise<Response> {
   const host = await eventHost(request, env, event);
   if (!host) return badRequest("Only the host can move photos between albums.", 403);
-  if (!(await photoExists(env, host.eventId, id))) return notFound();
+  const isInEvent = takePreloadedPhoto(env, id) !== null;
+  if (!isInEvent) return notFound();
   const data: unknown = await request.json().catch(() => null);
   const album = data && typeof data === "object" && "album" in data ? data.album : undefined;
   const isAlbumId = typeof album === "number" && Number.isInteger(album);
   if (!isAlbumId && album !== null) return badRequest("Choose an album.");
   const albumId = isAlbumId ? album : null;
-  if (albumId !== null && !(await albumExists(env, host.eventId, albumId))) return notFound();
-  await savePhotoAlbum(env, host.eventId, id, albumId);
-  return Response.json({ album: albumId });
+  const isMoved = await savePhotoAlbum(env, host.eventId, id, albumId);
+  return isMoved ? Response.json({ album: albumId }) : notFound();
 }
 
 async function listComments(request: Request, env: Env, event: OpenEvent, id: string): Promise<Response> {

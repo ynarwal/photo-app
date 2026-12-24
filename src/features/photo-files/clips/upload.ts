@@ -10,6 +10,7 @@ import {
   FORM_OVERHEAD_BYTES,
   THUMB_MAX_BYTES,
   UPLOAD_LIMIT_WINDOW_MS,
+  countSender,
   parseCoordinates,
   parseSender,
   pixelCount,
@@ -145,7 +146,7 @@ export async function finishClip(request: Request, env: Env, ctx: Pick<Execution
   const [original] = await Promise.all([joinParts(env, clip, "original", etags.original), clip.sizes.clip > 0 ? joinParts(env, clip, "clip", etags.clip) : null]);
   // The etag is made from the parts' checksums, so the same file always gets the same one, and the Worker never reads 100 MB to hash it.
   const contentHash = `clip-${original.etag}`;
-  const checks = await uploadChecks(env, event.id, null, 0, clip.album_id, contentHash);
+  const [checks, guest] = await Promise.all([uploadChecks(env, event.id, null, 0, clip.album_id, contentHash), countSender(env, event, sender)]);
   const upload = {
     id,
     contentType: clip.content_type,
@@ -159,7 +160,7 @@ export async function finishClip(request: Request, env: Env, ctx: Pick<Execution
     readThumb: () => readThumb(env, event.id, id),
   };
   if (checks.copy) await freeRoom(env, event.id, sender.existingGuestId, [id]);
-  return recordPhoto(env, ctx, event, sender, upload, checks, (photo) => recordPendingUpload(env, photo, roomFor(event)));
+  return recordPhoto(env, ctx, event, sender, guest, upload, checks, (photo) => recordPendingUpload(env, photo, roomFor(event)));
 }
 
 // The phone asks again when the answer to its first finish got lost.

@@ -24,18 +24,12 @@ export async function deleteAlbum(env: Env, eventId: number, albumId: number): P
   return deleted!.meta.changes !== 0;
 }
 
-export async function albumExists(env: Env, eventId: number, albumId: number): Promise<boolean> {
-  const found = await env.DB.prepare("SELECT id FROM albums WHERE id = ? AND event_id = ?").bind(albumId, eventId).first();
-  return found !== null;
-}
-
-export async function photoExists(env: Env, eventId: number, photoId: string): Promise<boolean> {
-  const photo = await env.DB.prepare("SELECT id FROM photos WHERE id = ? AND event_id = ?").bind(photoId, eventId).first();
-  return photo !== null;
-}
-
-export async function savePhotoAlbum(env: Env, eventId: number, photoId: string, albumId: number | null): Promise<void> {
-  await env.DB.prepare("UPDATE photos SET album_id = ? WHERE id = ? AND event_id = ?").bind(albumId, photoId, eventId).run();
+// False when the photo or the album isn't in the event.
+export async function savePhotoAlbum(env: Env, eventId: number, photoId: string, albumId: number | null): Promise<boolean> {
+  const moved = await env.DB.prepare("UPDATE photos SET album_id = ?1 WHERE id = ?2 AND event_id = ?3 AND (?1 IS NULL OR EXISTS (SELECT 1 FROM albums WHERE id = ?1 AND event_id = ?3))")
+    .bind(albumId, photoId, eventId)
+    .run();
+  return moved.meta.changes !== 0;
 }
 
 export async function saveLike(env: Env, photo: ViewablePhoto, guest: { id: string; name: string }, liked: boolean): Promise<number> {
@@ -60,19 +54,16 @@ export async function loadLikers(env: Env, photo: ViewablePhoto): Promise<string
   return rows.results.map((row) => row.guest_name);
 }
 
-export async function isOwnPhoto(env: Env, photo: ViewablePhoto, guestId: string): Promise<boolean> {
-  const own = await env.DB.prepare(
-    "SELECT 1 AS ok FROM photos WHERE id = ?1 AND (guest_id = ?2 OR id IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?2))",
-  )
-    .bind(photo.id, guestId)
-    .first();
-  return own !== null;
-}
-
-export async function saveReport(env: Env, photo: ViewablePhoto, guestId: string): Promise<void> {
-  await env.DB.prepare("INSERT OR IGNORE INTO photo_reports (photo_id, guest_id, created_at) VALUES (?, ?, ?)")
-    .bind(photo.id, guestId, Date.now())
-    .run();
+// False when the photo is the guest's own, which they can't report.
+export async function saveReport(env: Env, photo: ViewablePhoto, guestId: string): Promise<boolean> {
+  const [owned] = await env.DB.batch([
+    env.DB.prepare("SELECT 1 FROM photos WHERE id = ?1 AND (guest_id = ?2 OR id IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?2))").bind(photo.id, guestId),
+    env.DB.prepare(
+      `INSERT OR IGNORE INTO photo_reports (photo_id, guest_id, created_at)
+        SELECT ?1, ?2, ?3 WHERE NOT EXISTS (SELECT 1 FROM photos WHERE id = ?1 AND (guest_id = ?2 OR id IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?2)))`,
+    ).bind(photo.id, guestId, Date.now()),
+  ]);
+  return owned?.results.length === 0;
 }
 
 export async function saveStar(env: Env, eventId: number, photoId: string, starredAt: number | null): Promise<boolean> {

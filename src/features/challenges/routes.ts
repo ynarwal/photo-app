@@ -21,10 +21,10 @@ async function addChallenge(request: Request, env: Env, eventId: number): Promis
   if (!name) return badRequest("Enter a challenge.");
   if (name.length > CHALLENGE_NAME_MAX) return badRequest(`Challenges must be ${CHALLENGE_NAME_MAX} characters or fewer.`);
 
-  const existing = await findAlbumByName(env, eventId, name);
+  const [existing, count] = await Promise.all([findAlbumByName(env, eventId, name), challengeCount(env, eventId)]);
   const isAlreadyChallenge = existing !== null && existing.position !== null;
   if (isAlreadyChallenge) return backToHostPage(request, eventId);
-  if ((await challengeCount(env, eventId)) >= CHALLENGES_MAX) return badRequest(`You can have up to ${CHALLENGES_MAX} photo challenges.`);
+  if (count >= CHALLENGES_MAX) return badRequest(`You can have up to ${CHALLENGES_MAX} photo challenges.`);
 
   if (existing) await makeAlbumAChallenge(env, eventId, existing.id);
   else await insertChallenge(env, eventId, name);
