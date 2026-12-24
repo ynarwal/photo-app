@@ -25,6 +25,7 @@ export type Item = Readiness & {
   refused?: boolean;
   limited?: boolean;
   isReported?: boolean;
+  needsName?: boolean;
 };
 
 export type Picked = Pick<Item, "file" | "album" | "sharesLocation" | "id">;

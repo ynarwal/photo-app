@@ -454,10 +454,13 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/event-page/client/dom/day-headings.ts`: the day headings between the grid's photos.
 - `src/features/event-page/client/dom/grid-keys.ts`: arrow key movement around the photo grid.
 - `src/features/event-page/client/dom/guest-sheets.ts`: how the guest page's sheets close: swiping down, Escape and the back button, keeping focus inside.
+- `src/features/event-page/client/dom/kept-files.ts`: keeps unsent photos and videos on the phone, and reads them back after a reload.
+- `src/features/event-page/client/dom/name-sheet.ts`: the sheet that asks for the guest's name, and tells the rest of the page once it has it.
 - `src/features/event-page/client/dom/photo-picker.ts`: the shutter and camera buttons, and which picker each opens after the album and name sheets.
 - `src/features/event-page/client/dom/drop-photos.ts`: adding photos by dropping or pasting them onto the guest page.
 - `src/features/event-page/client/dom/filter-sheet.ts`: the filter sheet: moving through the choices with the arrow keys, and changing the grid when it closes.
 - `src/features/event-page/client/dom/grid-view.ts`: fetching another view of the grid, and the filter sheet's choices that match it.
+- `src/features/event-page/client/dom/report-failure.ts`: tells the host's stats that a photo didn't upload, once per photo.
 - `src/features/event-page/client/dom/reveal-fill.ts`: fills the guest grid when the reveal happens while the page is open.
 - `src/features/event-page/client/dom/scroll-restore.ts`: brings a guest back to where they were in the grid.
 - `src/features/event-page/client/_home-screen-zip.ts`: whether a tapped link or sent form is a photos zip, and which photos it asks for.
@@ -594,6 +597,7 @@ Only the layout check has lines here. Most other files in `e2e/` are specs named
 `test/source-map.test.ts` checks only `src/`, and not every script has a line here yet.
 
 - `scripts/flaky-tests.ts`: picks the tests that passed only on their retry out of the scheduled e2e run's merged report, and files a `ready` "Flaky e2e test" issue for each, or comments on the one already open.
+- `scripts/e2e-part.ts`: run by each of CI's ten runners. Deals the end-to-end specs out in turn, so that the slow ones, which sit together in the alphabet, don't all land on one runner.
 - `scripts/e2e-in-docker.ts`: run by a laptop session before it opens a pull request, with the specs for its change. Runs those, or the whole end-to-end suite when given none, in the container CI uses, with as many parts at a time as Docker's memory allows.
 - `scripts/watch-pr.ts`: run in the background by a laptop session after it opens a pull request. Exits when the pull request merges, closes, fails a required check or conflicts with `main`, and says what to do next.
 - `scripts/untested-changes.ts`: run by `npm test` after `vitest run --coverage`. Names the changed lines in `src/` that no unit test ran, and fails when browser wiring (a `client/` file without a leading `_`) changes with no e2e spec changed. An `Untested: <path> — <why>` commit trailer skips a file.

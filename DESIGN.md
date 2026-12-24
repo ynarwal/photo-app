@@ -467,9 +467,9 @@ The live dot is a 6px Live circle with a 3px halo of the same colour at 22% that
 - **Links** in running text are Ink with a 1px underline in the stronger hairline, offset 3px, that turns Ink on hover.
 
 ### Tracks and keys
-The signature control. A track is a round Surface 2 groove with 3px padding and the Recess shadow. The chosen option inside it is a key: a round Surface 3 part with the Key shadow. It is used for tabs, for a short fixed choice of two to four options (such as the print kit's layouts), where the key slides to the selected option in 260ms, and for switches.
+The signature control. A track is a round Surface 2 groove with 3px padding and the Recess shadow. The chosen option inside it is a key: a round Surface 3 part with the Key shadow. It is used for tabs, for a short fixed choice of two to four options (such as the print kit's layouts), where the key slides to the selected option in 260ms, and for switches, whose key colours are given below.
 
-A switch is a 46 by 28px track with a round key. Off, the track is Surface 2 with the stronger hairline. On, it fills with Live Ink in light mode and Live in dark mode, and the key moves across.
+A switch is a 46 by 28px track with a round key. Off, the track is Surface 2 with the stronger hairline. In dark mode the key of a switch that is off is Ink 2, because Surface 3 hardly shows against the track. On, it fills with Live Ink in light mode and Live in dark mode, and the key moves across.
 
 ### Tabs
 The guest page's tabs (All photos, Mine, Albums, Highlights and each album) sit in one track that scrolls sideways, with the end of the row fading out so a cut-off tab reads as scrollable. Each tab is 44px tall with 14px side padding, in Label type. A tab is never wider than the track without its fade, so a longer album name ends in an ellipsis and the chosen tab always fits. Unselected tabs are Ink 2 with no fill and turn Ink on hover. The selected tab is the key: Surface 3 with the Key shadow, its label in Ink after a 6px Live dot. A tapped tab is selected at once, while its photos load. The filter and select buttons sit at the row's end as 44px quiet icon buttons.
