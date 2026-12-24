@@ -132,6 +132,57 @@ describe("GET /e/:token/album", () => {
     expect(page).not.toContain("Ben");
     for (let i = 2; i < 12; i++) expect(page).not.toContain(photoId(200 + i));
   });
+
+  it("says when the album opens while a reveal hides everyone's photos, without saying how many there are", async () => {
+    const token = "b00e".repeat(8);
+    const revealAt = Date.UTC(2099, 5, 1, 18, 30);
+    await makeEvent(token, "at", 300);
+    await env.DB.prepare("UPDATE events SET reveal_at = ? WHERE share_token = ?").bind(revealAt, token).run();
+    const ben = await exports.default.fetch(`${ORIGIN}/e/${token}/album`, { headers: { cookie: `guest_name=Cleo; guest_id_${token}=00000000-0000-4000-8000-0000000000c3` } });
+    for (const page of [await album(token), await ben.text()]) {
+      expect(page).toContain("The album opens with everyone’s photos");
+      expect(page).toMatch(/They appear <time datetime="2099-06-01T18:30:00.000Z"[^>]*>/);
+      expect(page).toMatch(/\/assets\/reveal\./);
+      expect(page).toContain("Add photos");
+      expect(page).not.toMatch(/\b\d+ photos?\b/);
+      expect(page).not.toContain("Ben");
+    }
+  });
+
+  it("says there are no photos yet instead of counting to nought", async () => {
+    const token = "b00f".repeat(8);
+    await env.DB.prepare("INSERT INTO events (host_email, name, event_date, share_token, created_at, expires_at) VALUES ('host@example.com', 'Empty party', '2027-01-16', ?, 0, 9999999999999)").bind(token).run();
+    const open = await album(token);
+    expect(open).toContain("No photos yet");
+    expect(open).toContain("from everyone’s photos once there are 8");
+    expect(open).not.toContain("0 photos");
+  });
+
+  it("doesn't tell a guest with no photos that there are none when only the host sees them all", async () => {
+    const page = await (await exports.default.fetch(`${ORIGIN}/e/${SECRET}/album`, { headers: { cookie: "guest_name=Cleo" } })).text();
+    expect(page).toContain("No album yet");
+    expect(page).toContain("The hosts are collecting everyone’s photos. Yours make an album here once there are 8.");
+    expect(page).not.toContain("No photos yet");
+    expect(page).not.toMatch(/\b\d+ photos?\b/);
+    expect(page).not.toContain("Ben");
+  });
+
+  it("never asks a guest to add photos to an event only its host adds to", async () => {
+    const token = "b010".repeat(8);
+    await makeEvent(token, "now", 400);
+    await env.DB.batch([
+      env.DB.prepare("UPDATE events SET just_me = 1 WHERE share_token = ?").bind(token),
+      env.DB.prepare("DELETE FROM photos WHERE id >= ?").bind(photoId(403)),
+    ]);
+    const open = await album(token);
+    expect(open).toContain("There are 3 photos you can see so far. The app makes the album once there are more.");
+    expect(open).not.toMatch(/add (a few|photos)/i);
+    await env.DB.prepare("UPDATE events SET reveal_mode = 'never' WHERE share_token = ?").bind(token).run();
+    const hidden = await exports.default.fetch(`${ORIGIN}/e/${token}/album`);
+    const text = await hidden.text();
+    expect(text).toContain("The host is keeping these photos private.");
+    expect(text).not.toMatch(/add (a few|photos)/i);
+  });
 });
 
 describe("the made album's pages", () => {

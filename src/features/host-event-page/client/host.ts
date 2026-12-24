@@ -119,8 +119,10 @@ function showChecklistDone(checklist: HTMLElement) {
 
 function refreshAfterSave(page: Document) {
   refreshSettings(page);
-  const pwNote = document.getElementById("pw-note");
-  if (pwNote) pwNote.innerHTML = find(page, "#pw-note").innerHTML;
+  for (const id of ["pw-note", "slideshow-note"]) {
+    const note = document.getElementById(id);
+    if (note) note.innerHTML = page.getElementById(id)?.innerHTML ?? "";
+  }
   for (const message of document.querySelectorAll("#messages-sheet .msg p")) message.textContent = find(page, "#" + message.id).textContent;
 }
 

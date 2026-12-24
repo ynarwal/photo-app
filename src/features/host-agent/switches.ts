@@ -29,7 +29,7 @@ export const SWITCHES = {
     field: "invite_only",
     title: "invite-only",
     isPaidOnly: true,
-    onQuestion: "Make this event invite-only? The shared link and QR code stop working, and only guests you invite by email get in.",
+    onQuestion: "Make this event invite-only? Only guests you invite by email will get in, each through their own link. The shared link and QR code will just ask for an email.",
     offQuestion: "Open this event up? Anyone with the link could get in.",
   },
 } satisfies Record<string, Switch>;
