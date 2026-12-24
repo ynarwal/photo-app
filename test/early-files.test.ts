@@ -62,6 +62,16 @@ it("shows nothing once the visitor may not see it", async () => {
   }
 });
 
+it("closes a file it fetched for a visitor who may not see it", async () => {
+  await get("");
+  await env.DB.prepare("UPDATE events SET password_hash = 'hash', password_salt = 'salt' WHERE id = ?").bind(eventId).run();
+  const closed = vi.fn();
+  const file = { body: new ReadableStream({ cancel: closed }) } as R2ObjectBody;
+  vi.spyOn(env.PHOTOS, "get").mockResolvedValueOnce(file);
+  expect((await thumb()).status).toBe(401);
+  await vi.waitFor(() => expect(closed).toHaveBeenCalledTimes(1));
+});
+
 it("asks again when the file was not there yet but the photo is", async () => {
   await get("");
   await addPhoto();
