@@ -156,17 +156,19 @@ export function ReviewSheet({ event }: { event: OwnedEvent }) {
 
 export function ReviewDeleteSheet() {
   return (
-    <dialog id="review-delete-sheet" class="sheet" aria-labelledby="review-delete-title">
+    <dialog id="review-delete-sheet" class="sheet" aria-labelledby="review-delete-title" aria-describedby="review-delete-note">
       <SheetHeader>
         <h2 id="review-delete-title">Delete this photo?</h2>
       </SheetHeader>
-      <p class="note">It’s removed for good. This can’t be undone.</p>
+      <p id="review-delete-note" class="note">
+        It’s removed for good. This can’t be undone.
+      </p>
       <form method="post" id="review-delete-form">
         <button type="submit" class="danger">
           Delete photo
         </button>
       </form>
-      <button type="button" class="secondary cancel">
+      <button type="button" class="secondary cancel" autofocus>
         Cancel
       </button>
     </dialog>
