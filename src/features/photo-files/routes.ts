@@ -22,9 +22,10 @@ import {
   photoKeys,
   readOriginal,
   viewablePhoto,
+  type ZipPhoto,
 } from "./queries";
 import type { ZipViewer } from "./zip-link";
-import { findZipLink, saveZipLink, originalSizes } from "./zip-links/queries";
+import { allOriginalSizes, findZipLink, originalSizes, saveZipLink } from "./zip-links/queries";
 
 const NOINDEX = "noindex, noimageindex";
 export const SELECTION_MAX = 50;
@@ -112,9 +113,21 @@ async function downloadAll(request: Request, env: Env, event: OpenEvent, ids: st
   return zipResponse(env, event, selected, viewer, extras);
 }
 
+type ZipContents = { photos: ZipPhoto[]; sizes: Map<string, number> };
+
+// Every file's size is needed, so storage lists them while the database lists the photos.
+async function wholeEvent(env: Env, eventId: number, viewer: ZipViewer): Promise<ZipContents> {
+  const [photos, sizes] = await Promise.all([listZipPhotos(env, eventId, viewer, null), allOriginalSizes(env, eventId)]);
+  return { photos, sizes };
+}
+
+async function selection(env: Env, eventId: number, viewer: ZipViewer, ids: string[]): Promise<ZipContents> {
+  const photos = await listZipPhotos(env, eventId, viewer, ids);
+  return { photos, sizes: await originalSizes(env, eventId, photos.map((p) => p.id)) };
+}
+
 async function zipResponse(env: Env, event: EventRow, selected: string[] | null, viewer: ZipViewer, extras: ZipEntry[] = []): Promise<Response> {
-  const photos = await listZipPhotos(env, event.id, viewer, selected);
-  const sizes = await originalSizes(env, event.id, photos.map((p) => p.id));
+  const { photos, sizes } = selected === null ? await wholeEvent(env, event.id, viewer) : await selection(env, event.id, viewer, selected);
   const entries = photos.map((p): ZipEntry => {
     const size = sizes.get(p.id);
     return {

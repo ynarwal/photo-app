@@ -32,9 +32,13 @@ Waits are not seconds. Most of an action's time on the server goes on them, so f
 | Host invites a guest | 5 | 3 | 40% |
 | Guest finishes sending a photo | 8 | 5 | 38% |
 | Guest comments | 3 | 2 | 33% |
+| Guest downloads the zip | 3 | 2 | 33% |
 | Guest likes a photo | 3 | 2 | 33% |
+| Guest opts in to faces | 3 | 2 | 33% |
+| Guest plays a voice note | 3 | 2 | 33% |
 | Guest reads comments | 3 | 2 | 33% |
 | Guest reads likes | 3 | 2 | 33% |
+| Guest signs up for the digest | 3 | 2 | 33% |
 | Guest takes a like back | 3 | 2 | 33% |
 | Host approves a photo | 3 | 2 | 33% |
 | Host makes an album | 3 | 2 | 33% |
@@ -42,6 +46,7 @@ Waits are not seconds. Most of an action's time on the server goes on them, so f
 | Host opens Settings | 3 | 2 | 33% |
 | Host opens Share | 3 | 2 | 33% |
 | Host opens Stats | 3 | 2 | 33% |
+| Host opens the upgrade page | 3 | 2 | 33% |
 | Host picks a cover photo | 3 | 2 | 33% |
 | Host renames an album | 3 | 2 | 33% |
 | Host resets the link | 3 | 2 | 33% |
@@ -57,7 +62,7 @@ Waits are not seconds. Most of an action's time on the server goes on them, so f
 | Host turns guest faces on | 3 | 2 | 33% |
 | Host deletes an event | 4 | 3 | 25% |
 
-Not faster yet (28): guest asks for a zip link (2), guest checks for known photos (2), guest downloads the zip (3), guest follows an invite (2), guest loads a thumbnail (2), guest opens a photo (2), guest opens albums (2), guest opens the event (1), guest opens the event again (1), guest opens the guestbook (2), guest opens the slideshow (2), guest opts in to faces (3), guest plays a voice note (3), guest records a voice note (3), guest saves a name (1), guest scrolls or sorts the grid (2), guest sends a photo (5), guest signs up for the digest (3), guest starts sending a photo (3), guest writes in the guestbook (2), host creates an event (3), host opens prepaid events (2), host opens the home page (2), host opens the landing page (1), host opens the new event form (2), host opens the upgrade page (3), host signs out (1), slideshow checks for photos (2).
+Not faster yet (23): guest asks for a zip link (2), guest checks for known photos (2), guest follows an invite (2), guest loads a thumbnail (2), guest opens a photo (2), guest opens albums (2), guest opens the event (1), guest opens the event again (1), guest opens the guestbook (2), guest opens the slideshow (2), guest records a voice note (3), guest saves a name (1), guest scrolls or sorts the grid (2), guest sends a photo (5), guest starts sending a photo (3), guest writes in the guestbook (2), host creates an event (3), host opens prepaid events (2), host opens the home page (2), host opens the landing page (1), host opens the new event form (2), host signs out (1), slideshow checks for photos (2).
 
 No waits to begin with (5): host opens sign-in, visitor opens pricing, visitor opens the landing page, visitor opens the sample event, visitor opens the terms.
 <!-- /waits -->
@@ -70,9 +75,12 @@ No waits to begin with (5): host opens sign-in, visitor opens pricing, visitor o
 
 **Merge back-to-back queries.** Finishing an upload, signing in, inviting a guest, adding a challenge, filing a photo in an album and reporting a photo each asked the database several small questions in a row. They now ask together.
 
+**Overlap reads that don't depend on each other.** Playing a voice note, starting a zip of the whole event, opting in to faces, signing up for the digest and opening the link in an upgrade email each did two things in turn that can happen together.
+
 ## Left to do
 
-- Starting and finishing an upload, and downloading a zip.
-- The host home page and new event form, which still read the session first.
-- Thumbnails and the photo grid.
+- Starting and finishing an upload. This is the most used action, so it gets its own change. The photo's row, the held place and the checks can go in one transaction.
+- The host home page, new event form, new event and prepaid events page, which still read the session first.
+- Thumbnails and the photo grid, which can't ask storage for a photo until they know which event the link belongs to.
 - In the browser: script sizes, and whether a tap shows its result at once.
+- Timing real requests on the live site, before and after a deploy.

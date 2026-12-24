@@ -6,7 +6,7 @@ import type { OpenEvent } from "../../core/queries";
 import { guestId } from "../../core/event";
 import { badRequest, notFound } from "../../core/html";
 import { renderPage } from "../../core/layout";
-import { guestFaces, guestFacesStatement, hasFacesEnabled, saveFaceOptin, saveFaces } from "./queries";
+import { guestFaces, guestFacesStatement, saveFaceOptin, saveFaces } from "./queries";
 import { FacesTabParts } from "./views";
 import { backToHostPage } from "../../core/host-pages";
 
@@ -33,12 +33,11 @@ async function facesTab(request: Request, env: Env, event: OpenEvent): Promise<R
 }
 
 async function setGuestFaces(request: Request, env: Env, event: OpenEvent): Promise<Response> {
-  if (!(await hasFacesEnabled(env, event.id))) return notFound();
   const gid = guestId(request, event.share_token);
   if (!gid) return badRequest("Open the event page first.", 403);
   const data: unknown = await request.json().catch(() => null);
   const optin = data && typeof data === "object" && "optin" in data ? data.optin : null;
   if (typeof optin !== "boolean") return badRequest("Say whether to opt in.");
-  await saveFaceOptin(env, event.id, gid, optin);
-  return new Response(null, { status: 204 });
+  const isSaved = await saveFaceOptin(env, event.id, gid, optin);
+  return isSaved ? new Response(null, { status: 204 }) : notFound();
 }

@@ -50,18 +50,17 @@ export async function downloadLink(env: Env, event: Pick<EventRow, "id" | "site_
   return `${originFor(event)}/download/${token}.zip`;
 }
 
-export async function countSubscribers(env: Env, eventId: number): Promise<number> {
-  const count = await env.DB.prepare("SELECT COUNT(*) AS n FROM digest_subscribers WHERE event_id = ?").bind(eventId).first<{ n: number }>();
-  return count!.n;
-}
-
-export async function addSubscriber(env: Env, eventId: number, email: string, guestId: string | null): Promise<void> {
+// False when the event already has as many subscribers as it may.
+export async function addSubscriber(env: Env, eventId: number, email: string, guestId: string | null, max: number): Promise<boolean> {
   const now = Date.now();
-  await env.DB.prepare(
-    "INSERT INTO digest_subscribers (event_id, email, guest_id, token, created_at, last_sent_at) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (event_id, email) DO NOTHING",
-  )
-    .bind(eventId, email, guestId, randomToken().slice(0, 32), now, now)
-    .run();
+  const [room] = await env.DB.batch([
+    env.DB.prepare("SELECT 1 AS ok WHERE (SELECT COUNT(*) FROM digest_subscribers WHERE event_id = ?) < ?").bind(eventId, max),
+    env.DB.prepare(
+      `INSERT INTO digest_subscribers (event_id, email, guest_id, token, created_at, last_sent_at)
+        SELECT ?1, ?2, ?3, ?4, ?5, ?5 WHERE (SELECT COUNT(*) FROM digest_subscribers WHERE event_id = ?1) < ?6 ON CONFLICT (event_id, email) DO NOTHING`,
+    ).bind(eventId, email, guestId, randomToken().slice(0, 32), now, max),
+  ]);
+  return room?.results.length === 1;
 }
 
 export async function removeSubscriber(env: Env, token: string): Promise<void> {

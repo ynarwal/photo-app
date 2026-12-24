@@ -97,12 +97,14 @@ export async function renderHostEventPage(
 }
 
 // The limit emails link here, so a signed-out host signs in and comes back. Any id redirects, so nothing is revealed.
-async function signInFromUpgradeLink(c: Context<AppEnv>, next: Next): Promise<Response | void> {
+async function signInFromUpgradeLink(c: Context<AppEnv>, next: Next): Promise<void> {
   const path = new URL(c.req.url).pathname;
   const wasEncoded = c.req.path !== path;
   const isLink = c.req.method === "GET" && !wasEncoded;
-  if (!isLink || (await sessionEmail(c.req.raw, c.env))) return next();
-  return Response.redirect(new URL(`/login?next=${encodeURIComponent(path)}`, c.req.url).href, 302);
+  // The gate behind this one reads the session with the event, so asking after it costs no query.
+  await next();
+  const isSignedOut = isLink && (await sessionEmail(c.req.raw, c.env)) === null;
+  if (isSignedOut) c.res = Response.redirect(new URL(`/login?next=${encodeURIComponent(path)}`, c.req.url).href, 302);
 }
 
 async function readSwitch(request: Request, field: string): Promise<0 | 1 | null> {
