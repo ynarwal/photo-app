@@ -1,4 +1,6 @@
 export type BookPhoto = { id: string; guest: string; takenAt: number | null; likes: number; comments: number; isStarred: boolean; width: number | null; height: number | null };
+// Every photo the viewer sees on the grid. The book leaves out their own that still wait for the host.
+export type SeenPhoto = BookPhoto & { addedAt: number; albumId: number | null; isApproved: boolean };
 export type Stretch = { title: string; photos: BookPhoto[] };
 
 const PAUSE_MS = 40 * 60_000;
