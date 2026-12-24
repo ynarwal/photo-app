@@ -35,7 +35,7 @@ export async function addPendingClip(env: Env, clip: NewClip, still: Still, room
     ]);
   } catch (error) {
     // The phone never gets this upload's id, so it can't finish it.
-    await freeRoom(env, clip.id);
+    await freeRoom(env, clip.event_id, clip.guest_id, [clip.id]);
     throw error;
   }
   return true;
