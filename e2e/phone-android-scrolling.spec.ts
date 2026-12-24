@@ -1,4 +1,4 @@
-import { firstPhotosLoadAlone, headerShrinksWithoutMovingPhotos, scrollingStopsThePhotoLoading, thumbnailsLoadAhead } from "./photo-scrolling";
+import { fewPhotosHoldNothingBack, firstPhotosLoadAlone, firstRowLoadsAloneWhenSlow, headerShrinksWithoutMovingPhotos, scrollingStopsThePhotoLoading, thumbnailsLoadAhead } from "./photo-scrolling";
 import { devices, test } from "./test";
 import { HTTP_SERVER } from "./worker";
 
@@ -18,4 +18,12 @@ test("the photos stay still when the header shrinks on an Android phone", async 
 
 test("a finger that turns out to be scrolling stops the photo under it loading", async ({ page }) => {
   await scrollingStopsThePhotoLoading(page, HTTP_SERVER);
+});
+
+test("the first row of photos loads before any others on a slow connection on an Android phone", async ({ page }) => {
+  await firstRowLoadsAloneWhenSlow(page, HTTP_SERVER);
+});
+
+test("an event with only a few photos holds nothing back on a slow connection on an Android phone", async ({ page }) => {
+  await fewPhotosHoldNothingBack(page, HTTP_SERVER);
 });

@@ -12,7 +12,7 @@ import { Toast } from "../../core/toast";
 import { GUEST_COOKIE, GUEST_COOKIE_TTL_S, GUEST_NAME_MAX, type EventRow } from "../../core/event";
 import { PAGE_SIZE, type PageProps, type PartsCss } from "./page";
 import { AdminBar } from "./admin-bar";
-import { FIRST_PHOTOS_SCRIPT } from "./first-photos";
+import { FIRST_PHOTOS_SCRIPT, FIRST_ROW } from "./first-photos";
 import { Band, PreviewBar, Toolbar, WelcomeNote } from "./header";
 import { Tile } from "./tile";
 import { CLIP_MAX_BYTES, PHOTO_MAX_BYTES, SELECTION_MAX } from "../photo-files";
@@ -125,7 +125,7 @@ export function EventBody({ p, scripts = PAGE_SCRIPTS }: { p: PageProps; scripts
           {p.welcome.note ? <WelcomeNote event={event} note={p.welcome.note} signature={p.welcome.signature} filtered={p.mine || p.by !== ""} /> : null}
           <div id="grid">
             {photos.map((photo, index) => (
-              <Tile event={event} photo={photo} isHost={isHost} hasLikes={p.reactions.likes} index={index} />
+              <Tile event={event} photo={photo} isHost={isHost} hasLikes={p.reactions.likes} index={index} eagerTiles={FIRST_ROW} />
             ))}
           </div>
           <div id="grid-end" data-total={p.total} data-highlights={p.hasHighlights ? "1" : "0"} data-clips={p.clips} data-cursor={p.cursor}></div>
