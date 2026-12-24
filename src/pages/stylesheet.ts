@@ -12,20 +12,26 @@ export function hashText(text: string): string {
   return hash.toString(16).padStart(8, "0");
 }
 
-let stylesheetPath = `/assets/styles.${hashText(SHARED_CSS)}.css`;
+export type Stylesheet = { css: string; hash: string };
+
+let current: Stylesheet = { css: SHARED_CSS, hash: hashText(SHARED_CSS) };
 
 // src/index.ts passes the shared CSS plus every feature's CSS before any page renders, since only it may read the registry.
 export function setStylesheet(css: string): string {
-  stylesheetPath = `/assets/styles.${hashText(css)}.css`;
-  return stylesheetPath;
+  current = { css, hash: hashText(css) };
+  return stylesheetUrl();
+}
+
+export function stylesheet(): Stylesheet {
+  return current;
 }
 
 export function stylesheetUrl(): string {
-  return stylesheetPath;
+  return `/assets/styles.${current.hash}.css`;
 }
 
 export function stylesheetLink(): string {
-  return `<link rel="stylesheet" href="${stylesheetPath}">`;
+  return `<link rel="stylesheet" href="${stylesheetUrl()}">`;
 }
 
 // The marketing pages' rules are nearly half of all our CSS, so guests and hosts don't wait for them.

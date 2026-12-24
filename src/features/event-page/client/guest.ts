@@ -427,8 +427,11 @@ function showError(el: HTMLElement, message: string): void {
   el.hidden = false;
 }
 const byDeleteSheet = document.getElementById("by-delete-sheet") as HTMLDialogElement | null;
-byDeleteButton?.addEventListener("click", () => {
+function titleByDelete(): void {
   find(byDeleteSheet!, "#by-delete-title").textContent = `Delete all ${mediaInView()} by ${BY}?`;
+}
+byDeleteButton?.addEventListener("click", () => {
+  titleByDelete();
   find(byDeleteSheet!, "#by-delete-error").hidden = true;
   byDeleteSheet!.showModal();
 });
@@ -443,7 +446,12 @@ document.getElementById("by-delete-confirm")?.addEventListener("click", async (e
     return;
   }
   const { left }: { left?: number } = await res.json();
-  if (left) return showError(error, "Some photos couldn’t be deleted. Try again.");
+  if (left) {
+    showError(error, "Some photos couldn’t be deleted. Try again.");
+    await setView({});
+    titleByDelete();
+    return;
+  }
   for (const input of document.querySelectorAll<HTMLInputElement>('#view input[name="by"]')) {
     if (input.value === name) input.closest("label")?.remove();
   }

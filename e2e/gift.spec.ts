@@ -90,6 +90,23 @@ test("after payment the present opens on what was typed, and on nothing from the
   await stranger.close();
 });
 
+test("a gift whose payment page can't open goes back to a form with the giver's words", async ({ page }) => {
+  await openGift(page);
+  await page.getByRole("radio", { name: /Up to 250 guests/ }).check();
+  await page.getByLabel("Their email").fill("someone@example.com");
+  await page.getByLabel("Your name").fill("Aunt Jo");
+  await page.getByLabel("A note for them (optional)").fill("Have the best day");
+  // Stands in for the server's page when Stripe doesn't answer.
+  const cantOpen = '<!doctype html><h1>We couldn’t open the payment page</h1><a href="/gift">Back to the gift</a>';
+  await page.route("**/gift", (route) => (route.request().method() === "POST" ? route.fulfill({ status: 502, contentType: "text/html; charset=utf-8", body: cantOpen }) : route.continue()));
+  await page.getByRole("button", { name: "Continue to payment" }).click();
+  await page.getByRole("link", { name: "Back to the gift" }).click();
+  await expect(page.getByLabel("Your name")).toHaveValue("Aunt Jo");
+  await expect(page.getByLabel("A note for them (optional)")).toHaveValue("Have the best day");
+  await expect(page.getByRole("radio", { name: /Up to 250 guests/ })).toBeChecked();
+  await expect(page.locator(".giving .tag")).toHaveText("From Aunt Jo");
+});
+
 test("the gift page fits a small phone, a phone on its side and a computer", async ({ page }) => {
   for (const [width, height] of [[320, 640], [740, 360], [1280, 800]] as const) {
     await page.setViewportSize({ width, height });

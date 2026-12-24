@@ -1,5 +1,6 @@
 import { EVENT_BASE_PATH, type Feature } from "../../core/feature";
 import { routes } from "./routes";
+import { FIRST_PHOTOS_CSS } from "./first-photos";
 import { EVENT_PAGE_CSS } from "./styles";
 
 export { EventDocument, PAGE_SCRIPTS } from "./views";
@@ -11,5 +12,5 @@ export const eventPage: Feature = {
   name: "event-page",
   basePath: EVENT_BASE_PATH,
   routes,
-  css: EVENT_PAGE_CSS,
+  css: EVENT_PAGE_CSS + FIRST_PHOTOS_CSS,
 };
