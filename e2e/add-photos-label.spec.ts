@@ -102,3 +102,25 @@ test("computers and view-only events don't show the words on their own", async (
   await expect(guest.locator(".add-label")).toBeHidden();
   await context.close();
 });
+
+test("where guests can only look, the bottom bar still holds its buttons and covers nothing at the end of the page", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 375, height: 667 } });
+  const page = await context.newPage();
+  await page.goto(createEvent("Looking", 6, 1));
+  await expect(page.locator("#add")).toBeHidden();
+  const bar = await edges(page, "#bar");
+  for (const button of ["#me", "#download-all"]) {
+    const box = await edges(page, button);
+    expect(box.top, button).toBeGreaterThanOrEqual(bar.top);
+    expect(box.bottom, button).toBeLessThanOrEqual(bar.bottom);
+  }
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+  const invitation = page.locator("#create-event").getByRole("link").last();
+  await expect(invitation).toBeInViewport({ ratio: 1 });
+  expect((await invitation.boundingBox())!.y).toBeLessThan(bar.top);
+
+  await page.goto(createEvent("Adding", 6));
+  await expect(page.locator("#add")).toBeVisible();
+  expect(await edges(page, "#bar")).toEqual(bar);
+  await context.close();
+});

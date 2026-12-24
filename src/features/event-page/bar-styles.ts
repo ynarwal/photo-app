@@ -13,7 +13,7 @@ body.event #bar:has(#status:not([hidden]))::before { display: block; }
 @media ${FLOATING_BAR_SCREEN} { body.event #bar { left: auto; right: calc(env(safe-area-inset-right) + max(var(--space-lg), calc(50% - var(--photos) / 2 + var(--space-lg)))); bottom: calc(var(--space-lg) + env(safe-area-inset-bottom)); display: block; padding: 0; background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; border-top: 0; } body.event #bar:has(#status:not([hidden]))::before { display: none; } }
 @media ${SHORT_SCREEN} { body.event #bar { padding-bottom: calc(26px + env(safe-area-inset-bottom)); } }
 @media ${BOTTOM_BAR_SCREEN} {
-  body.event #bar { row-gap: 3px; padding-bottom: calc(7px + env(safe-area-inset-bottom)); }
+  body.event #bar { grid-template-rows: 72px auto; row-gap: 3px; padding-bottom: calc(7px + env(safe-area-inset-bottom)); }
   body.event #bar::after { content: "\\a0"; grid-row: 2; font: 600 13px/16px var(--font); }
 }
 body.event #add { position: relative; }
