@@ -15,6 +15,12 @@ async function slideshowPage(token: string, revealMode: string): Promise<string>
 }
 
 describe("the slideshow in Studio", () => {
+  it("gives the event's name two lines on a phone held upright", async () => {
+    const page = await slideshowPage("a0".repeat(16), "now");
+    const phoneRules = page.slice(page.indexOf("@media (orientation: portrait) and (max-width: 599px) {"));
+    expect(phoneRules).toContain("#join .name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 28px; white-space: normal;");
+  });
+
   it("puts the photos on black with a dark join card and no coloured line", async () => {
     const page = await slideshowPage("a1".repeat(16), "now");
     expect(page).toContain("html, body { margin: 0; height: 100%; background: #000000; color: #e8e8e8; font-family: \"Albert Sans\"");

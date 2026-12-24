@@ -41,6 +41,11 @@ html, body { margin: 0; height: 100%; background: #000000; color: #e8e8e8; font-
 #join .title .name { min-width: 0; }
 #join .title .logo { flex: none; display: block; max-width: 10vh; max-height: 4vh; width: auto; height: auto; border-radius: 0.6vh; object-fit: contain; }
 #empty .logo, #card .logo { display: block; max-width: 40vw; max-height: 7vh; width: auto; height: auto; border-radius: 0.6vh; object-fit: contain; }
+@media (orientation: portrait) and (max-width: 599px) {
+  #corner { left: 16px; bottom: 16px; max-width: calc(100vw - 32px); }
+  #join .qr { width: 12vh; height: 12vh; }
+  #join .name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 28px; white-space: normal; overflow-wrap: anywhere; }
+}
 #frame-counter { flex: none; color: #b4b4b4; font-family: ${JETBRAINS_MONO_FONT_STACK}; font-weight: 500; font-size: 2.1vh; line-height: 1; font-variant-numeric: tabular-nums; }
 #frame-counter[hidden] { display: none; }
 #card { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4vh; background: #000000; text-align: center; padding: calc(max(4vh, var(--controls-height)) + env(safe-area-inset-top)) calc(4vw + env(safe-area-inset-right)) calc(4vh + env(safe-area-inset-bottom)) calc(4vw + env(safe-area-inset-left)); box-sizing: border-box; }
