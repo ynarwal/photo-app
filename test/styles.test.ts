@@ -519,3 +519,8 @@ it("leaves room under the page for a selection bar whose buttons take two rows",
   const room = /body\.event\.selecting \{ padding-bottom: calc\((\d+)px \+ env\(safe-area-inset-bottom\)\); \}/.exec(EVENT_PAGE_CSS);
   expect(Number(room?.[1])).toBeGreaterThan(TWO_ROW_BAR_PX);
 });
+
+it("hides the tabs' scrollbar and shows messages in browsers that lack the newer rules", () => {
+  expect(SHARED_CSS).toContain("#tabs::-webkit-scrollbar { display: none; }");
+  expect(SHARED_CSS).toContain("@supports not selector(:popover-open) { #toast { display: none; } #toast.shown { display: flex; align-items: center; } }");
+});

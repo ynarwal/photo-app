@@ -197,6 +197,7 @@ body.event #add:focus-visible { outline: 2px solid var(--fg); outline-offset: 2p
 .phone #add svg, body.event #add svg { width: 28px; height: 28px; stroke-width: 2; }
 #toast { position: fixed; z-index: 5; inset: auto auto calc(112px + env(safe-area-inset-bottom)) 50%; transform: translateX(-50%); max-width: calc(100vw - 32px); width: max-content; margin: 0; border: 0; overflow: visible; min-height: 44px; padding: 0 0 0 18px; border-radius: var(--radius-pill); background: var(--toast-material); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); color: var(--fg); font-size: 14px; font-weight: 600; line-height: 20px; text-align: left; box-shadow: var(--shadow-2); animation: toast-in var(--dur-slow) var(--ease); }
 #toast:popover-open { display: flex; align-items: center; }
+@supports not selector(:popover-open) { #toast { display: none; } #toast.shown { display: flex; align-items: center; } }
 #toast:has(#toast-message:empty) { opacity: 0; animation: none; }
 #toast-message { margin: 0; padding: 12px 0; color: inherit; font: inherit; }
 #toast #toast-dismiss { flex: none; display: grid; place-items: center; width: 44px; min-width: 44px; height: 44px; min-height: 44px; margin: 0; padding: 0; border: 0; border-radius: var(--radius-pill); background: transparent; box-shadow: none; color: inherit; }
