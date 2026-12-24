@@ -30,6 +30,30 @@ test("a video's still shows its picture, the right way up and in its own colours
   }
 });
 
+test("on a phone whose decoder never gives a picture, the video is still added within seconds", async ({ page }) => {
+  const hangingDecoder = `self.VideoDecoder = class {
+    static isConfigSupported = async (config) => ({ supported: true, config });
+    state = "unconfigured"; decodeQueueSize = 0; ondequeue = null;
+    configure() { this.state = "configured"; }
+    decode() {}
+    flush() { return new Promise(() => {}); }
+    reset() {}
+    close() { this.state = "closed"; }
+    addEventListener() {}
+    removeEventListener() {}
+  };`;
+  let changedWorkers = 0;
+  await page.route("**/assets/clip-worker.*.js", async (route) => {
+    const response = await route.fetch();
+    changedWorkers++;
+    await route.fulfill({ response, body: hangingDecoder + (await response.text()) });
+  });
+  await openAsGuest(page, HTTP_SERVER);
+  await page.locator("#pick").setInputFiles([clipFile("vp9.webm", "screen.webm", "video/webm")]);
+  await expect(page.locator("#grid button.open img")).toHaveAttribute("src", /\/thumb$/, { timeout: 15_000 });
+  expect(changedWorkers).toBeGreaterThan(0);
+});
+
 test("a video over 30 seconds is refused before anything is sent, and says to trim it", async ({ page }) => {
   await refuseLongClip(page, HTTP_SERVER);
 });

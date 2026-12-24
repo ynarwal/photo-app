@@ -43,5 +43,7 @@ it("points at the clip worker without loading it, so a page with no video never 
   }
   const worker = await exports.default.fetch(`${ORIGIN}${url}`);
   expect(worker.status).toBe(200);
-  expect(await worker.text()).toContain("VideoEncoder");
+  const workerCode = await worker.text();
+  expect(workerCode).toContain("VideoEncoder");
+  expect(workerCode).toContain("No picture came from the video in time.");
 });
