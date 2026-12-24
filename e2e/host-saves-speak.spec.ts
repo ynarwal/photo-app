@@ -43,3 +43,23 @@ test("extending from Share says so there", async ({ browser }) => {
   await expect(message(host)).toHaveText("Extended by 90 days.");
   await expect(host.locator("#main")).toBeFocused();
 });
+
+test("a bad address in Invite only is refused beside the field, with the reason", async ({ browser }) => {
+  const { host, id } = await hostEvent(browser, { name: "Invited", settings: "invite_only = 1" });
+  await host.goto(`/host/events/${id}/settings`);
+  await settingRow(host, /^Who can join/).click();
+  const field = host.getByLabel("Invite a guest");
+  await field.fill("jo@example");
+  await host.getByRole("button", { name: "Send invitation" }).click();
+  await expect(host.locator("#join-sheet").getByRole("alert")).toHaveText("Enter a valid email address.");
+  await expect(field).toHaveAccessibleDescription("Enter a valid email address.");
+  await expect(field).toHaveValue("jo@example");
+  await expect(host.locator("#toast")).toBeHidden();
+
+  host.on("dialog", (dialog) => void dialog.accept());
+  await host.keyboard.press("Escape");
+  await expect(host.locator("#join-sheet")).toBeHidden();
+  await settingRow(host, /^Who can join/).click();
+  await expect(host.locator("#join-sheet").getByRole("alert")).toHaveCount(0);
+  await expect(field).toHaveAccessibleDescription("");
+});

@@ -10,7 +10,7 @@ const COMPUTER = { width: 1280, height: 800 };
 const LONG_MS = 2 * 60_000;
 const CANT_POST = "Couldn’t post the comment.";
 const CANT_LOAD = "Couldn’t load the photos. Try again.";
-const CANT_SAVE = "Couldn’t save. Try again.";
+const CANT_SAVE = "Couldn’t save. Check your signal and try again.";
 
 async function createParty(name: string): Promise<{ path: string; id: number }> {
   const token = randomBytes(16).toString("hex");

@@ -3,12 +3,13 @@ import { openSheet, setUpSheet } from "../../../client/dom/sheets";
 import "../../../client/dom/reveal";
 import { actionFrom, leavesPage, pageAt, pageForOldHash, saveBeforeReload, SAVED_MESSAGES } from "./_host-page";
 import { hostPagePath, SAVED_COOKIE } from "../../../core/host-pages";
-import { showError, showToast } from "../../../client/dom/toast";
+import { showError as showErrorToast, showToast } from "../../../client/dom/toast";
 import { setUpCoverPicker } from "./dom/cover-picker";
 import { askBeforeDiscarding, keepDrafts } from "./dom/drafts";
 import { setUpReviewDeleteSheet, setUpReviewSheet } from "./dom/review-sheet";
+import { clearError, onlyTextField, showError } from "./dom/edit-sheets";
 import { redrawn } from "./dom/keep-place";
-import { sendForm } from "./dom/send-form";
+import { sendForm, type SentForm } from "./dom/send-form";
 import { setUpSettingForms } from "./dom/setting-forms";
 import { TRY_AGAIN } from "./_save-answer";
 
@@ -81,15 +82,23 @@ if (document.getElementById("cover-change")) {
 setUpReviewSheet(openSheet);
 setUpReviewDeleteSheet(openSheet);
 
+function showNotSaved(form: HTMLFormElement, sent: SentForm & { isSaved: false }) {
+  const isReason = sent.hasAnswer && sent.message !== TRY_AGAIN;
+  const isAboutField = isReason && form.isConnected && onlyTextField(form) !== null;
+  if (isAboutField) showError(form, sent.message);
+  else showErrorToast(sent.message);
+}
+
 async function saveInPlace(form: HTMLFormElement, submitter: HTMLButtonElement | null, refresh: (page: Document) => void) {
   const pressed = submitter ?? document.activeElement;
+  clearError(form);
   const sent = await sendForm(form, submitter);
   // Sending turns the pressed control off, which drops its focus, unless the host has already moved on.
   const isPlaceLost = document.activeElement === document.body;
   const place = isPlaceLost ? pressed : document.activeElement;
   if (sent.isSaved) refresh(sent.page);
   if (place instanceof HTMLElement) redrawn(place)?.focus({ preventScroll: true });
-  if (!sent.isSaved) return showError(TRY_AGAIN);
+  if (!sent.isSaved) return showNotSaved(form, sent);
   showToast("Saved");
 }
 
@@ -97,7 +106,10 @@ const ROW_GROUPS = ["guest-card", "settings-card", "danger-card"];
 const settingsSheets = byId("settings-sheets");
 document.addEventListener("click", (e) => {
   const row = (e.target as Element).closest<HTMLElement>("[data-sheet]");
-  if (row) openSheet(document.getElementById(row.dataset.sheet!) as HTMLDialogElement);
+  if (!row) return;
+  const sheet = document.getElementById(row.dataset.sheet!) as HTMLDialogElement;
+  for (const form of sheet.querySelectorAll("form")) clearError(form);
+  openSheet(sheet);
 });
 
 // Sheets are rebuilt from the saved page, so one that is open is reopened without its animation.
