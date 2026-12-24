@@ -94,7 +94,11 @@ describe("event password", () => {
     const wrong = await enter(t, "nope");
     expect(wrong.status).toBe(401);
     expect(wrong.headers.get("set-cookie")).toBeNull();
-    expect(await wrong.text()).toContain("wrong");
+    const refused = await wrong.text();
+    expect(refused).toContain("wrong");
+    expect(refused).toMatch(/<input type="password"[^>]* aria-invalid="true" aria-describedby="password-error">/);
+    expect(refused).toContain('<p id="password-error" role="alert">That password is wrong. Try again.</p>');
+    expect(text).not.toContain("aria-invalid");
 
     const right = await enter(t, "secret");
     expect(right.status).toBe(303);

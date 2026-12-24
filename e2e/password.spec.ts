@@ -66,6 +66,8 @@ test("a guest is blocked by an event password until they enter it", async ({ bro
   await field.fill("wrong-one");
   await page.getByRole("button", { name: "Continue" }).click();
   await expect(page.getByRole("alert")).toContainText("wrong");
+  await expect(field).toBeFocused();
+  await expect(field).toHaveAccessibleDescription("That password is wrong. Try again.");
 
   await page.getByLabel("Password").fill("hunter22");
   await page.getByRole("button", { name: "Continue" }).click();
