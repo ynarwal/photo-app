@@ -26,9 +26,12 @@ function scrollPressedTabIntoView(bar: HTMLElement): void {
 }
 
 // Pressing a tab, showing or hiding one, and the buttons beside the bar all change a size in it.
-export function keepPressedTabInView(bar: HTMLElement): ResizeObserver {
+export function keepPressedTabInView(bar: HTMLElement): void {
   const sizes = new ResizeObserver(() => scrollPressedTabIntoView(bar));
+  const watchTabs = (): void => {
+    for (const tab of bar.querySelectorAll(".tab")) sizes.observe(tab);
+  };
   sizes.observe(bar);
-  for (const tab of bar.querySelectorAll(".tab")) sizes.observe(tab);
-  return sizes;
+  watchTabs();
+  new MutationObserver(watchTabs).observe(bar, { childList: true });
 }

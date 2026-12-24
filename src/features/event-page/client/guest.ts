@@ -128,7 +128,7 @@ function renderDays(): void {
   renderDayHeadings({ grid, figures: gridFigures(), sort: SORT, isHidden: activeAlbum !== "" });
 }
 const tabs = [...document.querySelectorAll<HTMLElement>("#tabs .tab[data-album]")];
-const tabSizes = keepPressedTabInView(byId("tabs"));
+keepPressedTabInView(byId("tabs"));
 const filterSheet = byId("filter-sheet", HTMLDialogElement);
 let activeAlbum = "";
 // The album whose photos the grid holds, or "" for the whole event.
@@ -404,7 +404,6 @@ function syncStarTab(): void {
     added.addEventListener("click", () => onTab(added));
     (document.getElementById("albums-tab") ?? tabs[1]!).after(added);
     tabs.splice(2, 0, added);
-    tabSizes.observe(added);
   } else if (!has && tab) {
     if (activeAlbum === "starred") selectAlbum("");
     tab.remove();

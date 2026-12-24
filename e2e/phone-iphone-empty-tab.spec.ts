@@ -1,4 +1,4 @@
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { joinAs } from "./join";
 import { closeHomeScreenOffer } from "./photo-journey";
 import { devices, expect, test, type Page } from "./test";
@@ -31,12 +31,17 @@ async function expectPressedTabInView(page: Page, name: string) {
   await expect.poll(isInsideBar).toBe(true);
 }
 
-test("an album with no photos keeps its tab, message and email link apart", async ({ page }) => {
+function eventWithChallenges(hostEmail: string): string {
   const token = randomBytes(16).toString("hex");
-  runSql(`INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('empty-tab@example.com', 'Empty tab', '2027-01-15', '${token}', ${Date.now()})`, SAFARI_SERVER.index);
+  runSql(`INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('${hostEmail}', 'Empty tab', '2027-01-15', '${token}', ${Date.now()})`, SAFARI_SERVER.index);
   for (const [i, prompt] of PROMPTS.entries()) {
     runSql(`INSERT INTO albums (event_id, name, created_at, challenge_position) SELECT id, '${prompt}', ${Date.now()}, ${i + 1} FROM events WHERE share_token = '${token}'`, SAFARI_SERVER.index);
   }
+  return token;
+}
+
+test("an album with no photos keeps its tab, message and email link apart", async ({ page }) => {
+  const token = eventWithChallenges("empty-tab@example.com");
   await closeHomeScreenOffer(page);
   await page.goto(`/e/${token}`);
   await joinAs(page, "Zed");
@@ -56,4 +61,21 @@ test("an album with no photos keeps its tab, message and email link apart", asyn
   expect(emailLink.y).toBeGreaterThanOrEqual(message.y + message.height);
   await page.getByRole("button", { name: "Email me when new photos are added" }).click();
   await expect(page.getByRole("dialog", { name: "New photos by email" })).toBeVisible();
+});
+
+test("the tab of an album the host has just made is in view once chosen", async ({ page, context }) => {
+  const token = eventWithChallenges("new-tab@example.com");
+  const session = randomBytes(32).toString("hex");
+  const tokenHash = createHash("sha256").update(session).digest("hex");
+  runSql(`INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', 'new-tab@example.com', ${Date.now() + 3600_000})`, SAFARI_SERVER.index);
+  await context.addCookies([{ name: "session", value: session, url: SAFARI_SERVER.url }]);
+  await page.goto(`/e/${token}`);
+
+  await page.getByRole("button", { name: "Filter and sort" }).click();
+  await page.getByRole("button", { name: "New album" }).click();
+  await page.getByLabel("Album name").fill("Speeches");
+  await page.getByRole("button", { name: "Create album" }).click();
+  // Pressed from script, because Playwright scrolls to a tab before it taps.
+  await page.locator("#tabs .tab", { hasText: "Speeches" }).evaluate((tab: HTMLElement) => tab.click());
+  await expectPressedTabInView(page, "Speeches");
 });
