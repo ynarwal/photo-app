@@ -16,9 +16,14 @@ CI dealt the specs to its ten runners in alphabetical turn. Going by the median 
 
 The expected saving is about 30 seconds of the 105 needed. It is a prediction until CI runs it.
 
+### 24 December 2026: load the migrations as one file
+
+Every runner applied the 71 migrations one at a time through `wrangler d1 migrations apply`. That took 18 seconds in CI's container. Running the same SQL as one file takes under one second. The schema comes out the same, and the only row that differs holds the time the migration ran. A broken migration still stops the run. The unit tests still apply the migrations one by one, so that path stays tested.
+
+The expected saving is about 17 seconds on every end-to-end job. The local Docker run now uses the balanced split too.
+
 ### Found so far, not done yet
 
-- Each runner spends about 28 seconds starting servers before its first test. Applying the migrations took 12 seconds on a laptop.
 - The scheduled run still splits by Playwright's own `--shard`, which gave its slowest runner up to 386 seconds of tests.
 - Clearing and migrating the database for each test file is 29% of the unit test time.
 - A mutation run takes about 71 minutes of its 180-minute limit, so doubling what it covers needs it to get faster too.

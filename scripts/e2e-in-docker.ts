@@ -4,6 +4,7 @@ import { createReadStream, createWriteStream, existsSync, mkdtempSync, readFileS
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pipeline } from "node:stream/promises";
+import { allSpecs, dealSpecs } from "./e2e-part.ts";
 
 const PARTS = 10;
 const GB = 1024 ** 3;
@@ -36,7 +37,7 @@ type Part = { name: string; playwrightArgs: string[] };
 
 function partsFor(specs: string[]): Part[] {
   if (specs.length > 0) return [{ name: "specs", playwrightArgs: specs }];
-  return Array.from({ length: PARTS }, (_, i) => ({ name: `part ${i + 1} of ${PARTS}`, playwrightArgs: [`--shard=${i + 1}/${PARTS}`] }));
+  return dealSpecs(PARTS, allSpecs()).map((dealt, i) => ({ name: `part ${i + 1} of ${PARTS}`, playwrightArgs: dealt }));
 }
 
 function docker(...args: string[]): string {

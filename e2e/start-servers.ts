@@ -1,9 +1,9 @@
 import { execSync, spawn } from "node:child_process";
-import { cpSync, rmSync } from "node:fs";
+import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { createServer, get as getHttp } from "node:http";
 import { get as getHttps } from "node:https";
 import { setTimeout as wait } from "node:timers/promises";
-import { MIGRATED_STATE, SERVERS, SERVERS_READY_PORT, migrateCommand, serverCommand, serverUrl, stateDir } from "./worker.ts";
+import { MIGRATED_STATE, MIGRATIONS_FILE, SERVERS, SERVERS_READY_PORT, migrateCommand, serverCommand, serverUrl, stateDir } from "./worker.ts";
 
 const CHECK_EVERY_MS = 250;
 
@@ -26,12 +26,19 @@ function startServer(index: number, command: string): void {
   });
 }
 
+function allMigrations(): string {
+  const files = readdirSync("migrations").filter((name) => name.endsWith(".sql")).sort();
+  return files.map((name) => readFileSync(`migrations/${name}`, "utf8")).join("\n");
+}
+
 async function untilHealthy(url: string): Promise<void> {
   while (!(await isHealthy(url))) await wait(CHECK_EVERY_MS);
 }
 
 rmSync(MIGRATED_STATE, { recursive: true, force: true });
-execSync(migrateCommand(MIGRATED_STATE), { stdio: "inherit" });
+mkdirSync(".wrangler", { recursive: true });
+writeFileSync(MIGRATIONS_FILE, allMigrations());
+execSync(migrateCommand(MIGRATED_STATE, MIGRATIONS_FILE), { stdio: "inherit" });
 for (const { index, flags, entry } of SERVERS) startServer(index, serverCommand(index, flags, entry));
 await Promise.all(SERVERS.map(({ index }) => untilHealthy(serverUrl(index))));
 createServer((_, response) => response.end("ready")).listen(SERVERS_READY_PORT);
