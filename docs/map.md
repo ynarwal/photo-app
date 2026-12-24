@@ -185,6 +185,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/guestbook/views.tsx`: the Guestbook tab and section on the event page, their styles, and the note and voice length limits.
 - `src/features/guestbook/client/guestbook.ts`: the Guestbook tab in the browser: writing notes, recording voice messages and listing them.
 - `src/features/guestbook/client/_format-seconds.ts`: writes a length in seconds as minutes and seconds, like 1:05.
+- `src/features/guestbook/client/_room-left.ts`: what a screen reader hears as a note nears its longest.
 - `src/features/guestbook/client/dom/guestbook-recorder.ts`: recording a voice message for the guestbook.
 - `src/features/guestbook/client/dom/guestbook-row.ts`: one guestbook entry in the list.
 - `src/features/host-agent/index.ts`: the AI assistant feature: its routes, and its card on the host home and host event pages when the flag is on.
@@ -363,6 +364,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/event-page/client/dom/viewer-album-pick.ts`: moving the open photo to another album from the viewer.
 - `src/features/event-page/client/dom/viewer-bar.ts`: the viewer's bar of controls: hiding it over a zoomed photo, showing it again, and the arrow keys.
 - `src/features/event-page/client/dom/viewer-comments.ts`: the viewer's comments.
+- `src/features/event-page/client/_view-words.ts`: what a screen reader hears after the tab or filter changes: how many photos, by whom and in what order.
 - `src/features/event-page/client/dom/viewer-comment-delete.ts`: asking the host before a comment is deleted, then deleting it.
 - `src/features/event-page/client/_media-words.ts`: whether a tile is a photo or a video, and what the viewer says about it.
 - `src/features/event-page/client/_pull-down.ts`: when a pull closes the viewer, and how far it shrinks and fades the picture.

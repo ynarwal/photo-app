@@ -4,7 +4,7 @@ import { emailBody, EMAIL_PATTERN, sendEmail } from "../../core/email";
 import { getCookie, randomToken } from "../../core/event";
 import { SESSION_COOKIE, SESSION_TTL_S, sessionCookie, sessionEmail } from "../../core/host-session";
 import { createSession, deleteSession, isLoginTokenUsable, isOverSignInLimit, recordSignInAttempt, saveLoginToken, useLoginCode, useLoginToken } from "./queries";
-import { AFTER_SIGN_IN, checkEmailPage, confirmSignInPage, linkExpiredPage, signInMessage, signInPage } from "./views";
+import { AFTER_SIGN_IN, checkEmailPage, confirmSignInPage, linkExpiredPage, signInPage } from "./views";
 
 const INVALID_EMAIL = "Please enter a valid email address.";
 const RETURN_PAGE = /^\/host\/(new|packs(\?events=\d{1,2}&tier=guests_\d{1,3})?|events\/\d+(\/upgrade|\/cards)?)$/;
@@ -51,7 +51,7 @@ async function sendLoginEmail(request: Request, env: Env): Promise<Response> {
   const popupReply = (status: number, message: string) => Response.json({ ok: status === 200, message }, { status });
   if (!EMAIL_PATTERN.test(email)) {
     if (isPopup) return popupReply(400, INVALID_EMAIL);
-    return signInMessage("Sign in", INVALID_EMAIL, "Try again", 400);
+    return signInPage(next, email, { message: INVALID_EMAIL, status: 400 });
   }
 
   const now = Date.now();
@@ -59,7 +59,7 @@ async function sendLoginEmail(request: Request, env: Env): Promise<Response> {
   if (await isOverSignInLimit(env, ip, email, now)) {
     const message = "Too many sign-in emails requested. Please wait an hour and try again.";
     if (isPopup) return popupReply(429, message);
-    return signInMessage("Sign in", message, "Try again later", 429);
+    return signInPage(next, email, { message, status: 429 });
   }
   await recordSignInAttempt(env, ip, now);
 
@@ -81,8 +81,9 @@ async function sendLoginEmail(request: Request, env: Env): Promise<Response> {
     }),
   });
   if (!sent) {
-    if (isPopup) return popupReply(502, "We couldn’t send the email. Please try again.");
-    return signInMessage("Sign in", "We couldn’t send the email. Please try again.", "Try again", 502);
+    const message = "We couldn’t send the email. Please try again.";
+    if (isPopup) return popupReply(502, message);
+    return signInPage(next, email, { message, status: 502 });
   }
   if (isPopup) return popupReply(200, "We sent you a sign-in link.");
   return checkEmailPage(email, next);
@@ -114,7 +115,7 @@ async function verifyCode(request: Request, env: Env): Promise<Response> {
   const verifiedEmail = await useLoginCode(env, email, code);
   if (!verifiedEmail) {
     const message = "That code didn’t work. Check it, or ask for a new one.";
-    if (isPage && !EMAIL_PATTERN.test(email)) return signInMessage("Sign in", INVALID_EMAIL, "Try again", 400);
+    if (isPage && !EMAIL_PATTERN.test(email)) return signInPage(next, "", { message: INVALID_EMAIL, status: 400 });
     if (isPage) return checkEmailPage(email, next, message);
     return Response.json({ ok: false, message }, { status: 400 });
   }

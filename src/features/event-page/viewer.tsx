@@ -173,7 +173,7 @@ export function Viewer({ isHost, reactions }: { isHost: boolean; reactions: Reac
         <button type="button" id="delete-confirm" class="danger">
           Delete
         </button>
-        <button type="button" id="delete-cancel" class="secondary">
+        <button type="button" id="delete-cancel" class="secondary" autofocus>
           Cancel
         </button>
       </dialog>
@@ -218,7 +218,7 @@ function CommentDeleteSheet() {
       <button type="button" id="comment-delete-confirm" class="danger">
         Delete comment
       </button>
-      <button type="button" class="secondary cancel">
+      <button type="button" class="secondary cancel" autofocus>
         Cancel
       </button>
     </dialog>

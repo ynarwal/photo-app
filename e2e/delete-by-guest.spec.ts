@@ -8,7 +8,7 @@ test("the host deletes every photo by one guest from the filter sheet", async ({
   await host.getByLabel("Event name").fill(name);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   runSqlForEvent(name, (id) => [
     ...[1, 2, 3].map((n) => `INSERT INTO photos (id, event_id, guest_name, content_type, created_at) VALUES ('sam${RUN}-${n}', ${id}, 'Sam', 'image/jpeg', ${1000 + n})`),
     `INSERT INTO photos (id, event_id, guest_name, content_type, created_at) VALUES ('ann${RUN}', ${id}, 'Ann', 'image/jpeg', 2000)`,
@@ -39,7 +39,7 @@ test("the delete-all button is disabled and busy while the request runs", async 
   await host.getByLabel("Event name").fill(name);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   runSqlForEvent(name, (id) => [
     `INSERT INTO photos (id, event_id, guest_name, content_type, created_at) VALUES ('busy-sam${RUN}', ${id}, 'Sam', 'image/jpeg', 1000)`,
     `INSERT INTO photos (id, event_id, guest_name, content_type, created_at) VALUES ('busy-ann${RUN}', ${id}, 'Ann', 'image/jpeg', 2000)`,
@@ -71,7 +71,7 @@ test("the ones that went leave the grid when some of a guest's photos can't be d
   await host.getByLabel("Event name").fill(name);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   const samPhoto = (n: number) => `part-sam${RUN}-${n}`;
   runSqlForEvent(name, (id) => [
     ...[1, 2, 3].map((n) => `INSERT INTO photos (id, event_id, guest_name, content_type, created_at) VALUES ('${samPhoto(n)}', ${id}, 'Sam', 'image/jpeg', ${1000 + n})`),

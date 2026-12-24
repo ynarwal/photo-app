@@ -17,7 +17,7 @@ test("an event with 300 photos loads the grid in pages as the guest scrolls", as
   await host.getByLabel("Event name").fill(`Pages ${RUN}`);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   const path = new URL(link).pathname;
 
   const found = JSON.parse(runSql(`SELECT id FROM events WHERE name = 'Pages ${RUN}'`));
@@ -62,7 +62,7 @@ test("a grid page that fails to load is retried", async ({ browser, page }) => {
   await host.getByLabel("Event name").fill(`Retry ${RUN}`);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   const path = new URL(link).pathname;
 
   const found = JSON.parse(runSql(`SELECT id FROM events WHERE name = 'Retry ${RUN}'`));

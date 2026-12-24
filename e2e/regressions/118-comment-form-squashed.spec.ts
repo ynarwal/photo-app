@@ -8,7 +8,7 @@ test("#118 the comment input fills the row and the Post button stays compact", a
   await host.getByLabel("Event name").fill(`Reg 118 ${RUN}`);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
 
   await page.setViewportSize({ width: 360, height: 640 });
   await page.goto(new URL(link, BASE_URL).pathname);

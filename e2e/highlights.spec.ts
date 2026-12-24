@@ -21,7 +21,7 @@ test("a photo the host stars shows up under Highlights for guests", async ({ bro
   await host.getByLabel("Event name").fill(`Star party ${RUN}`);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   const path = new URL(link).pathname;
 
   await page.goto(path);
@@ -64,7 +64,7 @@ test("opening Highlights in a 300-photo event asks the server for just the highl
   await host.getByLabel("Event name").fill(`Star pages ${RUN}`);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   const path = new URL(link).pathname;
 
   const found = JSON.parse(runSql(`SELECT id FROM events WHERE name = 'Star pages ${RUN}'`));

@@ -22,7 +22,7 @@ test("holding a photo for half a second starts selecting it; a tap still opens i
   await host.getByLabel("Event name").fill(`Hold party ${RUN}`);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
 
   await page.goto(new URL(link).pathname);
   await joinAs(page, "Hana");
@@ -65,7 +65,7 @@ test("guests select two photos and download them as a zip",async ({ browser, pag
   await host.getByLabel("Event name").fill(`Select party ${RUN}`);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
 
   const pageErrors: string[] = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));
@@ -140,7 +140,7 @@ test("the host selects three photos and deletes them after one confirmation", as
   await page.getByLabel("Event name").fill(`Bulk delete ${RUN}`);
   await page.getByLabel("Date").fill("2027-01-15");
   await page.getByRole("button", { name: "Create event" }).click();
-  const link = await page.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const link = await page.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
 
   await page.goto(new URL(link).pathname);
   const files = [1, 2, 3, 4].map((n) => ({ name: `d${n}.png`, mimeType: "image/png", buffer: distinct(PNG) }));

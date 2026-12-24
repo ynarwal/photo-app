@@ -34,7 +34,7 @@ test("300 grid tiles keep their square size and the scroll position while scroll
   await page.getByLabel("Event name").fill(`Tiles ${run}`);
   await page.getByLabel("Date").fill("2027-01-15");
   await page.getByRole("button", { name: "Create event" }).click();
-  const link = await page.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const link = await page.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   const eventId = JSON.parse(runSql(`SELECT id FROM events WHERE name = 'Tiles ${run}'`))[0].results[0].id as number;
   runSql(
     `WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 300)

@@ -61,7 +61,7 @@ async function openFirstPhoto(browser: Browser, page: Page) {
   await host.getByLabel("Event name").fill(`Zoom party ${RUN}`);
   await host.getByLabel("Date").fill("2027-01-16");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
 
   await page.setViewportSize({ width: 390, height: 710 });
   await page.goto(new URL(link).pathname);
