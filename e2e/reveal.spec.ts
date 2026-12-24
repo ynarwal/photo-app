@@ -179,7 +179,7 @@ test("a choice that couldn't be saved goes back to the one guests really have", 
   const saves = new RegExp(`/host/events/${id}/reveal(\\?|$)`);
   await host.route(saves, (route) => route.abort());
   await host.getByRole("radio", { name: "Only me" }).click();
-  await expect(host.locator("#toast")).toHaveText("Couldn’t save. Try again.");
+  await expect(host.locator("#toast")).toHaveText("Couldn’t save. Check your signal and try again.");
   await expect(host.getByRole("radio", { name: "Right away" })).toBeChecked();
 
   await host.unroute(saves);

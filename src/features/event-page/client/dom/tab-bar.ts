@@ -15,8 +15,7 @@ export function createHighlightsTab(): HTMLElement {
 // As wide as the fade at the bar's right end, so the pressed tab stops clear of it.
 const FADE_PX = 24;
 
-function scrollPressedTabIntoView(bar: HTMLElement): void {
-  const tab = bar.querySelector('.tab[aria-pressed="true"]');
+function scrollTabIntoView(bar: HTMLElement, tab: Element | null): void {
   if (!tab) return;
   const barBox = bar.getBoundingClientRect();
   const box = tab.getBoundingClientRect();
@@ -27,7 +26,9 @@ function scrollPressedTabIntoView(bar: HTMLElement): void {
 
 // Pressing a tab, showing or hiding one, and the buttons beside the bar all change a size in it.
 export function keepPressedTabInView(bar: HTMLElement): void {
-  const sizes = new ResizeObserver(() => scrollPressedTabIntoView(bar));
+  const sizes = new ResizeObserver(() => scrollTabIntoView(bar, bar.querySelector('.tab[aria-pressed="true"]')));
+  // The browser leaves a tab that is partly in view where it is. Not on a tap, which would miss a tab that moved.
+  bar.addEventListener("focusin", (e) => scrollTabIntoView(bar, e.target instanceof Element ? e.target.closest(".tab:focus-visible") : null));
   const watchTabs = (): void => {
     for (const tab of bar.querySelectorAll(".tab")) sizes.observe(tab);
   };

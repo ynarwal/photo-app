@@ -29,7 +29,7 @@ routes.on(["GET", "POST"], "/unsubscribe/:token{[0-9a-f]{32}}", (c) => {
 async function extendEvent(request: Request, env: Env, event: OwnedEvent): Promise<Response> {
   if (event.extended) return badRequest("This event has already been extended once.", 409);
   await extendLifetime(env, event.id);
-  return backToHostPage(request, event.id);
+  return backToHostPage(request, event.id, "extend");
 }
 
 async function deleteOwnedEvent(env: Env, event: OwnedEvent): Promise<Response> {

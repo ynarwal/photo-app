@@ -98,6 +98,19 @@ test("changing the kind of event changes the notes and the photo under the glass
   await expect(page.locator("section.guestbook .note-0 footer")).not.toHaveText("Nana Rose");
 });
 
+test("the magnifying glass shows when the keyboard is on it", async ({ page }) => {
+  const section = await openSection(page, "originals");
+  const glass = section.getByRole("application");
+  await expect(glass).toBeVisible();
+  await page.keyboard.press("Tab");
+  await glass.focus();
+  const ring = await glass.evaluate((el) => {
+    const { outlineStyle, outlineWidth, content } = getComputedStyle(el, "::after");
+    return { outlineStyle, outlineWidth, isDrawn: content !== "none" };
+  });
+  expect(ring).toEqual({ outlineStyle: "solid", outlineWidth: "3px", isDrawn: true });
+});
+
 test.describe("with reduced motion", () => {
   test.use({ reducedMotion: "reduce" });
 
