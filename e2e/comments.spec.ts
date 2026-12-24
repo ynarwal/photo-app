@@ -46,8 +46,26 @@ test("guests comment on a photo and the host deletes the comment", async ({ brow
   await expect(host.locator("#comments-btn-count")).toHaveText("1");
   await host.locator("#comments-btn").click();
   await expect(host.locator("#comments p")).toHaveText(/<b>Lovely<\/b>/);
-  await host.getByRole("button", { name: "Delete comment" }).click();
+  const question = host.getByRole("dialog", { name: "Delete this comment for everyone?" });
+  let deletes = 0;
+  await host.route("**/comments/*/delete", (route) => {
+    deletes += 1;
+    return deletes === 1 ? route.fulfill({ status: 500, body: "" }) : route.fallback();
+  });
+  await host.locator("#comments").getByRole("button", { name: "Delete comment" }).click();
+  await question.getByRole("button", { name: "Cancel" }).click();
+  await expect(question).toBeHidden();
+  await expect(host.locator("#comments p")).toHaveCount(1);
+  expect(deletes).toBe(0);
+
+  await host.locator("#comments").getByRole("button", { name: "Delete comment" }).click();
+  await question.getByRole("button", { name: "Delete comment" }).click();
+  await expect(host.locator("#toast")).toContainText("Couldn’t delete the comment.");
+  await expect(host.locator("#comments p")).toHaveCount(1);
+  await question.getByRole("button", { name: "Delete comment" }).click();
+  await expect(question).toBeHidden();
   await expect(host.locator("#comments p")).toHaveCount(0);
+  await expect(host.locator("#viewer")).toBeVisible();
 
   await page.reload();
   await page.locator("button.open").click();
@@ -335,13 +353,22 @@ test("posting and deleting comments by keyboard is read out and keeps the place"
   await host.locator("button.open").click();
   await expect(host.locator("#photo-announce")).toHaveText("Photo by Cleo, 1 of 1");
   await host.locator("#comments-btn").click();
-  const deletes = host.getByRole("button", { name: "Delete comment" });
+  const deletes = host.locator("#comments").getByRole("button", { name: "Delete comment" });
+  const confirm = host.getByRole("dialog", { name: "Delete this comment for everyone?" }).getByRole("button", { name: "Delete comment" });
   await expect(deletes).toHaveCount(2);
   await deletes.first().focus();
+  await host.keyboard.press("Enter");
+  await host.keyboard.press("Escape");
+  await expect(confirm).toBeHidden();
+  await expect(deletes.first()).toBeFocused();
+  await host.keyboard.press("Enter");
+  await confirm.focus();
   await host.keyboard.press("Enter");
   await expect(deletes).toHaveCount(1);
   await expect(host.getByRole("status").filter({ hasText: "Comment deleted" })).toHaveCount(1);
   await expect(deletes).toBeFocused();
+  await host.keyboard.press("Enter");
+  await confirm.focus();
   await host.keyboard.press("Enter");
   await expect(deletes).toHaveCount(0);
   await expect(host.getByRole("button", { name: "Close comments" })).toBeFocused();

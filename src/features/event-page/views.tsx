@@ -6,12 +6,13 @@ import { clientScriptUrl } from "../../core/client-scripts";
 import { PAGE_TRANSITION, trusted, qrSvg, raw, safeHtml, styleText } from "../../core/html";
 import { originFor } from "../../core/site";
 import type { Child } from "hono/jsx";
-import { Layout, SheetHeader, guestHead, guestIcon, guestTitle } from "../../core/layout";
+import { Layout, SheetHeader, guestHead, guestIcon, guestTitle, type StyleDelivery } from "../../core/layout";
 import type { SiteTheme } from "../../core/theme";
 import { Toast } from "../../core/toast";
 import { GUEST_COOKIE, GUEST_COOKIE_TTL_S, GUEST_NAME_MAX, type EventRow } from "../../core/event";
 import { PAGE_SIZE, type PageProps, type PartsCss } from "./page";
 import { AdminBar } from "./admin-bar";
+import { FIRST_PHOTOS_SCRIPT, FIRST_ROW } from "./first-photos";
 import { Band, PreviewBar, Toolbar, WelcomeNote } from "./header";
 import { Tile } from "./tile";
 import { CLIP_MAX_BYTES, PHOTO_MAX_BYTES, SELECTION_MAX } from "../photo-files";
@@ -83,9 +84,9 @@ function DigestOffer() {
 export const PAGE_SCRIPTS = ["guest", "viewer", "upload"].map(clientScriptUrl);
 
 // Everything in the head depends on the event alone, so it can be sent before the photo query returns.
-export function EventShell({ event, siteTheme, css, children }: { event: EventRow; siteTheme: SiteTheme | null; css: PartsCss; children?: Child }) {
+export function EventShell({ event, siteTheme, css, styles = "linked", children }: { event: EventRow; siteTheme: SiteTheme | null; css: PartsCss; styles?: StyleDelivery; children?: Child }) {
   return (
-    <Layout title={guestTitle(event, siteTheme)} bodyClass="event" icon={guestIcon(siteTheme)} css={css.afterStylesheet} head={<>{raw(guestHead(event, siteTheme))}{raw(PAGE_TRANSITION)}{PAGE_SCRIPTS.map((src) => <link rel="modulepreload" href={src} />)}{css.beforeStylesheet ? <style>{raw(styleText(css.beforeStylesheet))}</style> : null}</>}>
+    <Layout title={guestTitle(event, siteTheme)} bodyClass="event" styles={styles} icon={guestIcon(siteTheme)} css={css.afterStylesheet} head={<>{raw(guestHead(event, siteTheme, styles))}{raw(PAGE_TRANSITION)}<script dangerouslySetInnerHTML={{ __html: FIRST_PHOTOS_SCRIPT }} />{PAGE_SCRIPTS.map((src) => <link rel="modulepreload" href={src} />)}{css.beforeStylesheet ? <style>{raw(styleText(css.beforeStylesheet))}</style> : null}</>}>
       {children}
     </Layout>
   );
@@ -124,7 +125,7 @@ export function EventBody({ p, scripts = PAGE_SCRIPTS }: { p: PageProps; scripts
           {p.welcome.note ? <WelcomeNote event={event} note={p.welcome.note} signature={p.welcome.signature} filtered={p.mine || p.by !== ""} /> : null}
           <div id="grid">
             {photos.map((photo, index) => (
-              <Tile event={event} photo={photo} isHost={isHost} hasLikes={p.reactions.likes} index={index} />
+              <Tile event={event} photo={photo} isHost={isHost} hasLikes={p.reactions.likes} index={index} eagerTiles={FIRST_ROW} />
             ))}
           </div>
           <div id="grid-end" data-total={p.total} data-highlights={p.hasHighlights ? "1" : "0"} data-clips={p.clips} data-cursor={p.cursor}></div>
@@ -183,6 +184,7 @@ export function EventBody({ p, scripts = PAGE_SCRIPTS }: { p: PageProps; scripts
       <p id="drop-hint" role="status" hidden>
         {takesClips ? "Drop to add your photos and videos" : "Drop to add your photos"}
       </p>
+      <p id="page-announce" role="status"></p>
       <div id="bar">
         <div id="progress">
           <p id="status" hidden></p>

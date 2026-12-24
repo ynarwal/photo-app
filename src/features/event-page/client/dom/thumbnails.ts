@@ -59,7 +59,10 @@ function loadGridAhead(grid: HTMLElement): void {
 }
 
 export function watchThumbnails(): void {
-  loadGridAhead(byId("grid"));
+  const start = () => loadGridAhead(byId("grid"));
+  const areOthersHeldBack = document.documentElement.hasAttribute("data-photos");
+  if (areOthersHeldBack) addEventListener("rest-of-photos", start, { once: true });
+  else start();
   document.addEventListener("load", onThumbEvent, true);
   document.addEventListener("error", onThumbEvent, true);
   // Thumbnails that finished before this script ran have already fired their events.

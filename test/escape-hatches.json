@@ -86,7 +86,7 @@
     "html-write": 1
   },
   "src/features/event-page/client/guest.ts": {
-    "as-cast": 12,
+    "as-cast": 11,
     "non-null-assertion": 11,
     "html-write": 1
   },

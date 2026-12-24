@@ -1,4 +1,4 @@
-import { headerShrinksWithoutMovingPhotos, thumbnailsLoadAhead } from "./photo-scrolling";
+import { fewPhotosHoldNothingBack, firstPhotosLoadAlone, firstRowLoadsAloneWhenSlow, headerShrinksWithoutMovingPhotos, thumbnailsLoadAhead } from "./photo-scrolling";
 import { devices, test } from "./test";
 import { SAFARI_SERVER } from "./worker";
 
@@ -8,6 +8,18 @@ test("thumbnails load well ahead of a scroll on an iPhone", async ({ page }) => 
   await thumbnailsLoadAhead(page, SAFARI_SERVER);
 });
 
+test("the page is drawn and its first photos load before any others on an iPhone", async ({ page }) => {
+  await firstPhotosLoadAlone(page, SAFARI_SERVER);
+});
+
 test("the photos stay still when the header shrinks on an iPhone", async ({ page }) => {
   await headerShrinksWithoutMovingPhotos(page, SAFARI_SERVER);
+});
+
+test("the first row of photos loads before any others on a slow connection on an iPhone", async ({ page }) => {
+  await firstRowLoadsAloneWhenSlow(page, SAFARI_SERVER);
+});
+
+test("an event with only a few photos holds nothing back on a slow connection on an iPhone", async ({ page }) => {
+  await fewPhotosHoldNothingBack(page, SAFARI_SERVER);
 });

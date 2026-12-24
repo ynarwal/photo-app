@@ -253,6 +253,7 @@ test("host deletes a photo after confirming; guests have no delete button",async
   await chooseFromMore(host, "Delete photo");
   await host.locator("#delete-confirm").click();
   await expect(host.locator("#viewer")).toBeHidden();
+  await expect(host.getByRole("status").filter({ hasText: "Photo deleted" })).toHaveCount(1);
   await expect(host.locator("button.open")).toHaveCount(0);
   await host.waitForFunction(() => !history.state?.viewer);
   await host.reload();

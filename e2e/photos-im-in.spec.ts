@@ -359,6 +359,31 @@ test("found photos show in the tab as they're checked, and turning it off emptie
   await expect(page.locator("#grid figure")).toHaveCount(3);
 });
 
+test("says so when turning it off can't be saved, and keeps the tab until it is", async ({ page, context }) => {
+  const event = makeEvent("Not saved", true);
+  await page.goto(event.path);
+  await joinAs(page, "Bo");
+  const [photo] = await addPhotos(page, 1);
+  await standInFaceWorker(context, [photo!]);
+  await page.reload();
+  await page.getByRole("button", { name: "Photos I’m in" }).click();
+  await takeSelfie(page, PNG);
+  await expect(page.locator("#found-progress")).toHaveText("Checked 1 of 1");
+
+  await page.route(`**${event.path}/faces`, (route) => route.fulfill({ status: 500, body: "no" }));
+  const turnOff = page.getByRole("button", { name: "Turn off" });
+  await turnOff.click();
+  await expect(page.locator("#toast")).toHaveText("Couldn’t save your choice. Check your signal and try again.");
+  await expect(page.locator("#found-grid button.open")).toHaveCount(1);
+  expect(optins(event.id)).toBe(1);
+
+  await page.unroute(`**${event.path}/faces`);
+  await optinSaved(page, () => turnOff.click());
+  await expect(page.locator("#found-results")).toBeHidden();
+  await expect(page.locator("#toast")).toBeHidden();
+  expect(optins(event.id)).toBe(0);
+});
+
 async function downloadFound(page: Page): Promise<Buffer> {
   const started = page.waitForEvent("download");
   await page.locator("#found-download button").click();
