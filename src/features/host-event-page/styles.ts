@@ -120,7 +120,7 @@ body.host .share-buttons button.share { background: var(--raised); color: var(--
 section.event > .settings-group:first-child { margin-top: 0; }
 .settings-group .group { margin: 0; padding: 0; border: 0; border-radius: var(--radius-control); background: var(--raised); box-shadow: var(--shadow-1); overflow: hidden; }
 .check-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; margin: 0; padding: 0; border-top: 1px solid var(--hairline); box-sizing: border-box; color: var(--fg); font: 600 14px/1.3 var(--font); }
-#checklist .group { border-radius: 0; background: transparent; box-shadow: none; }
+#checklist .group { border-radius: 0; background: transparent; box-shadow: none; overflow: visible; }
 #checklist { padding-bottom: 8px; }
 .check-row .title { padding: 6px 0; }
 .check-row .hint { display: block; color: var(--faint); font: 400 13px/1.5 var(--font); }
@@ -128,7 +128,12 @@ section.event > .settings-group:first-child { margin-top: 0; }
 .check-row:first-child { border-top: 0; }
 .check-row .visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .check-row button:active { transform: none; }
-.check-row button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--fg); font: inherit; text-align: left; -webkit-tap-highlight-color: transparent; }
+.check-row :is(a, button) { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--fg); font: inherit; text-align: left; text-decoration: none; -webkit-tap-highlight-color: transparent; }
+.check-row button.mark { flex: none; justify-content: center; width: 44px; margin: 0 -12px; }
+.check-row button.mark:focus-visible { outline: none; }
+.check-row button.mark:focus-visible .tick { outline: 2px solid var(--fg); outline-offset: 3px; }
+.check-row :is(a, button) .title { flex: 1; min-width: 0; }
+.check-row .chevron { flex: none; width: 18px; height: 18px; color: var(--faint); }
 .check-row .tick { flex: none; display: grid; place-items: center; width: 20px; height: 20px; border: 1.5px solid var(--dim); border-radius: 50%; box-sizing: border-box; font: 700 12px/1 var(--font); }
 .check-row .tick.done { background: var(--fg); border-color: var(--fg); color: var(--bg); }
 .check-row[data-done="1"] .title { color: var(--muted); }

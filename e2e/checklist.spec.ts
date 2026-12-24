@@ -36,12 +36,19 @@ test("a new event shows the checklist and adding a note ticks it", async ({ brow
 
   await goToHostPage(host, "Share");
   await host.evaluate(() => document.body.setAttribute("data-before-tick", ""));
+  await expect(checklist.getByRole("link", { name: "Print the kit" })).toHaveAttribute("href", /\/cards$/);
+  await expect(checklist.getByRole("link", { name: /^Try an upload/ })).toHaveAttribute("href", /^\/e\/[0-9a-f]{32}$/);
+  await checklist.getByRole("button", { name: "Send the invite message", exact: true }).click();
+  await expect(host.getByRole("heading", { name: "Ready-made messages" })).toBeVisible();
+  await host.keyboard.press("Escape");
+  await expect(checklist.locator('[data-item="invite"]')).toHaveAttribute("data-done", "0");
+
   await checklist.getByRole("button", { name: "Print the kit" }).click();
   await expect(checklist.locator('[data-item="kit"]')).toHaveAttribute("data-done", "1");
   await expect(host.locator("body")).toHaveAttribute("data-before-tick", "");
 
   const eventId = new URL(host.url()).pathname.split("/").pop();
   runSql(`INSERT INTO photos (id, event_id, guest_name, content_type, created_at, approved) VALUES ('${randomUUID()}', ${eventId}, 'Cleo', 'image/png', ${Date.now()}, 1)`);
-  await checklist.getByRole("button", { name: "Send the invite message" }).click();
+  await checklist.getByRole("button", { name: "Send the invite message, done" }).click();
   await expect(checklist).toContainText("All done. You’re ready for the day.");
 });

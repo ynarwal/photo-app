@@ -57,6 +57,20 @@ describe("before-the-day checklist", () => {
     expect(await noteRow()).toContain('<span class="visually-hidden">Done</span>');
   });
 
+  it("opens the place to do each task from its words, and ticks it only from the round check", async () => {
+    const token = "c8".repeat(16);
+    const id = await makeEvent(token, "2099-01-01");
+    await env.DB.prepare("UPDATE events SET plan = 'guests_25' WHERE id = ?").bind(id).run();
+    const html = await page(id);
+    const row = (item: string) => html.slice(html.indexOf(`data-item="${item}"`)).split('class="check-row"')[0]!;
+    expect(row("kit")).toContain(`<a href="/host/events/${id}/cards"><span class="title">Print the kit</span>`);
+    expect(row("invite")).toContain('<button type="button" data-sheet="messages-sheet"><span class="title">Send the invite message</span>');
+    expect(row("slideshow")).toContain('<button type="button" data-sheet="slideshow-sheet">');
+    expect(row("upload")).toContain(`<a href="/e/${token}">`);
+    for (const item of ["kit", "invite", "slideshow"]) expect(row(item)).toMatch(/<button type="submit" class="mark" aria-pressed="false" aria-label="[^"]+, done">/);
+    for (const sheet of ["messages-sheet", "slideshow-sheet"]) expect(html).toContain(`<dialog id="${sheet}"`);
+  });
+
   it("says which items tick themselves, until they do", async () => {
     const id = await makeEvent("c5".repeat(16), "2099-01-01");
     let html = await page(id);

@@ -22,6 +22,7 @@ it("draws the checklist as 48px rows with a 20px round tick that fills with ink 
   expect(HOST_EVENT_CSS).toContain("min-height: 48px; margin: 0; padding: 0; border-top: 1px solid var(--hairline); box-sizing: border-box; color: var(--fg); font: 600 14px/1.3 var(--font); }");
   expect(HOST_EVENT_CSS).toContain("width: 20px; height: 20px; border: 1.5px solid var(--dim); border-radius: 50%;");
   expect(HOST_EVENT_CSS).toContain(".check-row .tick.done { background: var(--fg); border-color: var(--fg); color: var(--bg); }");
+  expect(HOST_EVENT_CSS).toContain(".check-row button.mark { flex: none; justify-content: center; width: 44px; margin: 0 -12px; }");
   expect(HOST_EVENT_CSS).toContain('.check-row[data-done="1"] .title { color: var(--muted); }');
 });
 
