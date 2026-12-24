@@ -56,25 +56,33 @@ export function setUpReactions({ host, photoUrl, current }: ReactionsHost) {
     return !!shown && figureOf(shown) === figure;
   }
 
+  function showStar(figure: HTMLElement, starred: boolean) {
+    if (starred) figure.dataset.starred = "1";
+    else delete figure.dataset.starred;
+    find(figure, "button.star").setAttribute("aria-pressed", String(starred));
+    if (isCurrent(figure)) syncStar();
+    if (host.activeAlbum() === "starred") figure.hidden = !starred;
+    host.starChanged();
+  }
+
+  const starsInFlight = new Set<string>();
   async function toggleStar(figure: HTMLElement) {
-    const button = find(figure, "button.star");
     const id = buttonOf(figure).dataset.id!;
+    if (starsInFlight.has(id)) return;
     const starred = figure.dataset.starred !== "1";
+    starsInFlight.add(id);
+    showStar(figure, starred);
     const res = await fetch(`${photoUrl(id)}/star`, { method: starred ? "POST" : "DELETE" }).catch(() => null);
+    starsInFlight.delete(id);
     const kind = kindOf(buttonOf(figure));
     const failure = starred ? `Couldn’t add the ${kind} to Highlights.` : `Couldn’t remove the ${kind} from Highlights.`;
     if (!res?.ok) {
+      showStar(figure, !starred);
       host.showError(failure);
       return;
     }
     host.hideToast(failure);
-    if (starred) figure.dataset.starred = "1";
-    else delete figure.dataset.starred;
-    button.setAttribute("aria-pressed", String(starred));
     if (starred) announceFirstHighlight();
-    if (isCurrent(figure)) syncStar();
-    if (host.activeAlbum() === "starred") figure.hidden = !starred;
-    host.starChanged();
   }
 
   const LIKE_FORMAT = new Intl.NumberFormat("en");
