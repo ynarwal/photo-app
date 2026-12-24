@@ -35,6 +35,10 @@ input[role="switch"]::before { content: ""; position: absolute; top: 2px; left: 
 input[role="switch"]:checked { background: var(--switch-on); }
 input[role="switch"]:checked::before { transform: translateX(18px); background: #ffffff; }
 input[role="switch"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.password-field { display: flex; align-items: flex-end; gap: var(--space-sm); margin: 12px 0; }
+.password-field label { flex: 1; min-width: 0; margin: 0; }
+.password-field button.show-password, body.join main form .password-field button.show-password { flex: none; width: 76px; min-height: 52px; margin: 0; padding: 0; border: 1px solid var(--hairline-strong); background: var(--raised); color: var(--fg); font: 600 15px/20px var(--font); }
+.show-password span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 input[type="file"] { padding: 8px 0; }
 fieldset.mode { min-width: 0; border: 0; margin: 12px 0; padding: 0; }
 fieldset.mode legend { padding: 0; }
@@ -124,6 +128,7 @@ dialog.sheet .hint { margin: 0; color: var(--muted); }
 dialog.sheet .hint + .hint { margin-top: var(--space-sm); }
 dialog.sheet .sheet-header { margin-bottom: var(--space-sm); display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); }
 dialog.sheet .sheet-header h2 { margin: 0; }
+#filter-sheet .sheet-header { position: sticky; top: calc(-1 * var(--space-lg)); z-index: 1; margin: calc(-1 * var(--space-sm)) -20px var(--space-sm); padding: var(--space-sm) 20px; background: var(--raised); }
 dialog.sheet .sheet-header button { flex: none; overflow-wrap: normal; }
 dialog.sheet .hint, dialog.sheet .note, dialog.sheet .new-sheet-hint { font-size: 0.875rem; }
 dialog.sheet button.sheet-close { display: flex; align-items: center; justify-content: center; width: 44px; min-width: 44px; min-height: 44px; margin: 0; padding: 0; border-radius: var(--radius-button); background: transparent; border-color: transparent; color: var(--muted); }
@@ -168,6 +173,7 @@ body.event > .event-cover { display: block; width: 100%; max-width: 75rem; margi
 .phone #toolbar, body.event #toolbar { flex-wrap: nowrap; gap: var(--space-xs); overflow: visible; padding: 2px 0 var(--space-sm); margin-block: 0; }
 .phone #toolbar > *, body.event #toolbar > * { flex: none; }
 .phone #toolbar #tabs, body.event #toolbar #tabs { flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+#tabs::-webkit-scrollbar { display: none; }
 .phone #toolbar #tabs, body.event #toolbar #tabs, body.host .tabs { flex: 0 1 auto; gap: 0; width: fit-content; max-width: 100%; padding: 3px; border-radius: var(--radius-pill); background: var(--surface-2); box-shadow: var(--shadow-recess); }
 .phone #toolbar #tabs, body.event #toolbar #tabs { margin-inline-end: auto; }
 #tabs::after { content: ""; position: sticky; right: 0; z-index: 1; flex: none; width: var(--space-lg); border-radius: 0 var(--radius-pill) var(--radius-pill) 0; background: linear-gradient(to right, transparent, var(--surface-2)); pointer-events: none; }
@@ -200,6 +206,7 @@ body.event #add:focus-visible { outline: 2px solid var(--fg); outline-offset: 2p
 .phone #add svg, body.event #add svg { width: 28px; height: 28px; stroke-width: 2; }
 #toast { position: fixed; z-index: 5; inset: auto auto calc(112px + env(safe-area-inset-bottom)) 50%; transform: translateX(-50%); max-width: calc(100vw - 32px); width: max-content; margin: 0; border: 0; overflow: visible; min-height: 44px; padding: 0 0 0 18px; border-radius: var(--radius-pill); background: var(--toast-material); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); color: var(--fg); font-size: 14px; font-weight: 600; line-height: 20px; text-align: left; box-shadow: var(--shadow-2); animation: toast-in var(--dur-slow) var(--ease); }
 #toast:popover-open { display: flex; align-items: center; }
+@supports not selector(:popover-open) { #toast { display: none; } #toast.shown { display: flex; align-items: center; } }
 #toast:has(#toast-message:empty) { opacity: 0; animation: none; }
 #toast-message { margin: 0; padding: 12px 0; color: inherit; font: inherit; }
 #toast #toast-dismiss { flex: none; display: grid; place-items: center; width: 44px; min-width: 44px; height: 44px; min-height: 44px; margin: 0; padding: 0; border: 0; border-radius: var(--radius-pill); background: transparent; box-shadow: none; color: inherit; }

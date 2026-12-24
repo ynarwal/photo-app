@@ -12,7 +12,9 @@ let openDialogs = dialogsInFront([], [...document.querySelectorAll("dialog")]);
 let speakTimer: ReturnType<typeof setTimeout> | undefined;
 let focusBefore: EventTarget | null = null;
 
-const isShown = () => toast.matches(":popover-open");
+// Safari before 17 and Chrome before 114 have no popovers, so there a class shows the message.
+const hasPopovers = "showPopover" in HTMLElement.prototype;
+const isShown = () => (hasPopovers ? toast.matches(":popover-open") : toast.classList.contains("shown"));
 const lastTurn = () => Number(toast.dataset.turn ?? 0);
 
 function noteDialogs(changes: MutationRecord[]): void {
@@ -24,7 +26,8 @@ function moveToFront(): void {
   const front = openDialogs.at(-1) ?? document.body;
   if (isShown() && toast.parentElement === front) return;
   front.append(toast);
-  toast.showPopover();
+  if (hasPopovers) toast.showPopover();
+  else toast.classList.add("shown");
 }
 
 const dialogWatch = new MutationObserver((changes) => {
@@ -50,7 +53,8 @@ const toasts = createToasts({
   hide() {
     clearTimeout(speakTimer);
     const hadFocus = toast.contains(document.activeElement);
-    toast.hidePopover();
+    if (hasPopovers) toast.hidePopover();
+    else toast.classList.remove("shown");
     words.textContent = "";
     if (hadFocus && focusBefore instanceof HTMLElement) focusBefore.focus();
     document.body.append(toast);

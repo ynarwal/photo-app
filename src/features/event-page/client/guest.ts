@@ -9,7 +9,7 @@ import { setUpDigest, setUpFirstUploadCelebration, setUpHomeScreenOffer } from "
 import { countedMedia } from "../../../core/clip-words";
 import { fromServer } from "../../../client/dom/server-html";
 import { answerGridRequests } from "../../../client/dom/show-view";
-import { createHighlightsTab, keepPressedTabInView, pressTab } from "./dom/tab-bar";
+import { createHighlightsTab, keepPressedTabInView, leaveTabToOpenSection, pressTab } from "./dom/tab-bar";
 import { tabKey, tabTapMeans } from "./_tabs";
 import { setUpAlbumSheets } from "./dom/album-sheets";
 import { refocusAfterBusy, whileBusy } from "../../../client/dom/busy";
@@ -283,7 +283,7 @@ async function setView(changes: Record<string, string>, album = "", isRemembered
 }
 
 const savedView = viewToRestore(readStored(() => localStorage, VIEW_KEY), location);
-if (savedView) void setView(savedView);
+if (savedView) void setView(savedView).then(() => leaveTabToOpenSection(tabs));
 
 let serverLoaded = gridFigures().length;
 renderDays();

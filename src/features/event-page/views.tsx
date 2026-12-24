@@ -162,11 +162,11 @@ export function EventBody({ p, scripts = PAGE_SCRIPTS }: { p: PageProps; scripts
         <button type="button" id="selected-share" class="secondary" hidden>
           Share
         </button>
-        <button type="button" id="selected-download" aria-label="Download" disabled>
-          Download
-        </button>
         <button type="button" id="selected-delete" class="secondary" hidden>
           Delete
+        </button>
+        <button type="button" id="selected-download" aria-label="Download" disabled>
+          Download
         </button>
       </div>
       <dialog id="bulk-delete-sheet" class="sheet" aria-labelledby="bulk-delete-title">

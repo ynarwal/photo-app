@@ -16,6 +16,7 @@ export function setUpFilterSheet({ shown, setView }: FilterSheetHost): void {
     const { sort, by } = shown();
     checkViewInputs(sort, by);
     sheet.showModal();
+    form.querySelector<HTMLInputElement>("input:checked")?.focus({ preventScroll: true });
   });
   byId("filter-close").addEventListener("click", () => sheet.close());
 

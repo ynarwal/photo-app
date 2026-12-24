@@ -256,4 +256,5 @@ setInterval(() => {
   if (!isIdle) loadList(true);
 }, REFRESH_MS);
 
-if (isOpen()) openGuestbook();
+// The guest page's script marks "All photos" as it starts, so this waits until every script has run.
+if (isOpen()) addEventListener("DOMContentLoaded", openGuestbook);

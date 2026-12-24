@@ -216,3 +216,33 @@ test("selecting by keyboard starts on a photo, says how many are chosen and ends
   await expect(page.locator("#selectbar")).toBeHidden();
   await expect(select).toBeFocused();
 });
+
+for (const width of [320, 390]) {
+  test(`at ${width}px a host's selection bar takes two rows, and stays the same height as photos are picked`, async ({ browser }) => {
+    const token = randomBytes(32).toString("hex");
+    const tokenHash = createHash("sha256").update(token).digest("hex");
+    const share = randomBytes(16).toString("hex");
+    const email = `rows-${width}-${RUN}@example.com`;
+    runSql(
+      `INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', '${email}', ${Date.now() + 3600_000});
+       INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('${email}', 'Rows ${RUN}', '2027-01-15', '${share}', ${Date.now()});
+       INSERT INTO photos (id, event_id, guest_name, content_type, created_at) SELECT '${randomUUID()}', id, 'Dan', 'image/jpeg', 1000 FROM events WHERE share_token = '${share}'`,
+    );
+    const context = await browser.newContext({ viewport: { width, height: 700 } });
+    await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
+    const host = await context.newPage();
+    await host.goto(`/e/${share}`);
+    const top = async (selector: string) => (await host.locator(selector).boundingBox())!.y;
+    const barHeight = async () => (await host.locator("#selectbar").boundingBox())!.height;
+
+    await host.locator("#select-toggle").click();
+    const emptyHeight = await barHeight();
+    await host.locator("button.open").first().click();
+    await expect(host.locator("#selected-delete")).toBeVisible();
+
+    expect(await barHeight()).toBe(emptyHeight);
+    expect(await top("#select-all")).toBe(await top("#select-cancel"));
+    expect(await top("#selected-delete")).toBe(await top("#selected-download"));
+    expect(await top("#selected-download")).toBeGreaterThan(await top("#select-all"));
+  });
+}

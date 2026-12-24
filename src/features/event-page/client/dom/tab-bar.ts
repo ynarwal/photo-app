@@ -2,6 +2,12 @@ export function pressTab(tabs: HTMLElement[], key: string): void {
   for (const tab of tabs) tab.setAttribute("aria-pressed", String(tab.dataset.album === key));
 }
 
+// After photos loaded in the background while the guestbook or the albums are open: their own tab stays the only one pressed.
+export function leaveTabToOpenSection(tabs: HTMLElement[]): void {
+  const isOtherSectionOpen = document.querySelector('#tabs .tab:not([data-album])[aria-pressed="true"]') !== null;
+  if (isOtherSectionOpen) pressTab(tabs, "none");
+}
+
 export function createHighlightsTab(): HTMLElement {
   const tab = document.createElement("button");
   tab.type = "button";

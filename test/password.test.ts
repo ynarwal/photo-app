@@ -85,6 +85,7 @@ describe("event password", () => {
     expect(page.status).toBe(401);
     const text = await page.text();
     expect(text).toContain('type="password"');
+    expect(text).toMatch(/<button type="button" class="show-password"[^>]*>Show<span> password<\/span><\/button>/);
     expect(text).not.toContain("Your name");
     for (const path of FILE_PATHS(t)) expect((await exports.default.fetch(`${ORIGIN}${path}`)).status).toBe(401);
     for (const path of [`/e/${t}/photos`, `/e/${t}/name`, `/e/${t}/photos/${PHOTO}/like`, `/e/${t}/photos/${PHOTO}/comments`]) {

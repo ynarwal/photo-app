@@ -35,6 +35,13 @@ test("a long filter sheet fits a 360x640 phone and scrolls to its last choice", 
   const lastBox = (await last.boundingBox())!;
   expect(lastBox.y + lastBox.height).toBeLessThanOrEqual(640);
   expect(await sheet.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+
+  const close = sheet.getByRole("button", { name: "Close" });
+  const closeBox = (await close.boundingBox())!;
+  expect(closeBox.y).toBeGreaterThanOrEqual((await sheet.boundingBox())!.y);
+  expect(closeBox.height).toBeGreaterThanOrEqual(44);
+  await close.click();
+  await expect(sheet).toBeHidden();
 });
 
 // `variant` is one hex digit, so each test seeds its own photo ids.
