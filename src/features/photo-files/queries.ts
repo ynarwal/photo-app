@@ -182,9 +182,18 @@ async function insertPhoto(env: Env, photo: NewPhoto, room: Room): Promise<Photo
     if (room.limit === null) throw new Error("lost the race to a photo that is already gone");
     return "full";
   } catch (err) {
+    // The database can save the row and still lose its answer. If this check fails too, the files stay: ones without a row go with the event.
+    if (await hasPhoto(env, photo.id)) {
+      console.warn(`saved a photo, but lost the database's answer: ${err instanceof Error ? err.message : "unknown error"}`);
+      return null;
+    }
     await env.PHOTOS.delete(files);
     throw err;
   }
+}
+
+async function hasPhoto(env: Env, id: string): Promise<boolean> {
+  return (await env.DB.prepare("SELECT 1 AS ok FROM photos WHERE id = ?").bind(id).first()) !== null;
 }
 
 type ClipColumn = "duration_ms" | "declared_clip_bytes" | "original_upload_id" | "clip_upload_id";
