@@ -32,8 +32,10 @@ async function get(path: string, guest = ANN) {
   const response = await worker.fetch(new Request(`https://example.com/e/${token}${path}`, { headers, redirect: "manual" }), heldEnv(env, waits) as Env, ctx);
   const text = await response.text();
   const count = waits.rounds.length;
+  const isOpenRecord = (call: string) => call.includes("INTO guest_opens");
+  const reads = waits.rounds.filter((round) => !round.every(isOpenRecord)).length;
   await waitOnExecutionContext(ctx);
-  return { status: response.status, text, waits: count };
+  return { status: response.status, text, waits: count, reads };
 }
 
 const PATHS = ["?fragment=1", "/guestbook", "/albums", "/slideshow", "/slideshow/photos"];
@@ -58,6 +60,25 @@ describe("reads that start beside the access check", () => {
       expect(closed.text, sql).not.toBe(open.text);
       for (const secret of secrets) expect(closed.text, sql).not.toContain(secret);
     }
+  });
+
+  it("load a returning guest's whole page in one wait, and still count who opened it", async () => {
+    const opens = () => env.DB.prepare("SELECT COUNT(*) AS n FROM guest_opens WHERE event_id = ?").bind(eventId).first<number>("n");
+    const first = await get("", BOB);
+    expect(await opens()).toBe(1);
+    const second = await get("");
+    expect(second.status).toBe(200);
+    expect(second.text).toContain("Bob");
+    expect([first.reads, second.reads]).toEqual([2, 1]);
+    expect(await opens()).toBe(2);
+  });
+
+  it("don't count someone the event turns away", async () => {
+    await get("", BOB);
+    await change("password_hash = 'hash', password_salt = 'salt'");
+    const closed = await get("");
+    expect(closed.text).not.toContain("Hello from Ann");
+    expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM guest_opens WHERE event_id = ?").bind(eventId).first<number>("n")).toBe(1);
   });
 
   it("hide other guests' photos as soon as the host holds them back", async () => {

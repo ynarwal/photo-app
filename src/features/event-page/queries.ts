@@ -98,11 +98,13 @@ export type PageData = {
   partResults: D1Result[];
 };
 
-// Also records that a guest opened the page; hosts and previews don't count.
-export async function loadPage(env: Env, event: EventRow, viewer: Viewer, view: GridView, isCounted: boolean, partStatements: D1PreparedStatement[]): Promise<PageData> {
+export async function recordOpen(env: Env, eventId: number, guestId: string): Promise<void> {
+  await env.DB.prepare("INSERT OR IGNORE INTO guest_opens (event_id, guest_id, opened_at) VALUES (?, ?, ?)").bind(eventId, guestId, Date.now()).run();
+}
+
+export async function loadPage(env: Env, event: EventRow, viewer: Viewer, view: GridView, partStatements: D1PreparedStatement[]): Promise<PageData> {
   const { guestId: gid, seesEveryone: everyone } = viewer;
-  const [, uploaders, photos, photoMeta, albums, welcome, others, pending, zipSize, own, ...partResults] = await env.DB.batch([
-    env.DB.prepare("INSERT OR IGNORE INTO guest_opens (event_id, guest_id, opened_at) SELECT ?1, ?2, ?3 WHERE ?4 = 0").bind(event.id, gid, Date.now(), isCounted ? 0 : 1),
+  const [uploaders, photos, photoMeta, albums, welcome, others, pending, zipSize, own, ...partResults] = await env.DB.batch([
     env.DB.prepare(
       `SELECT guest_name, COUNT(*) AS n FROM photos WHERE event_id = ?1 AND ${gridVisibleSql("?2", "?3")} GROUP BY guest_name ORDER BY guest_name`,
     ).bind(event.id, everyone ? 1 : 0, gid),

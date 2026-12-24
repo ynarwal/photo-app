@@ -2,12 +2,12 @@ import { Hono } from "hono";
 import type { Child } from "hono/jsx";
 import type { AppEnv, EventPageParts, EventPageViewer } from "../../core/feature";
 import { eventGate } from "../../core/access";
-import type { EarlyStart, SeenEvent } from "../../core/early-reads";
+import { earlyRead, type EarlyStart, type SeenEvent } from "../../core/early-reads";
 import { findEvent, type OpenEvent } from "../../core/queries";
 import { guestHead, guestIcon, guestTitle, renderPage, streamPage, type StyleDelivery } from "../../core/layout";
 import { stylesheet } from "../../pages/stylesheet";
 import { getCookie, GUEST_NAME_MAX, eventGuestId, eventGuestIdSetCookie, guestId, guestIdSetCookie, guestName, guestNameSetCookie, hasPaidFeatures, keepGuestName, reactionsOf } from "../../core/event";
-import { eventHost, actingName } from "../../core/host-session";
+import { SESSION_COOKIE, eventHost, actingName } from "../../core/host-session";
 import { componentHtml, formatEventDate, keepOutOfCache, manifestResponse, notFound } from "../../core/html";
 import { joinScreen } from "../../core/join-screen";
 import { isRevealed, parseReveal } from "../../core/reveal";
@@ -20,11 +20,11 @@ import { GridFragment } from "./grid-fragment";
 import { CompanyLogo } from "./header";
 import { Tile } from "./tile";
 import { PAGE_SIZE, PAGE_SIZE_MAX, nextCursor, parseCursor, parseLimit, parseSort, parseTab, partsCss, type GridView, type PageProps, type Viewer } from "./page";
-import { gridPage, loadArrivedPhotos, loadJoinDetails, loadPage, recordUploadFailure } from "./queries";
+import { gridPage, loadArrivedPhotos, loadJoinDetails, loadPage, recordOpen, recordUploadFailure } from "./queries";
 
 export const routes = new Hono<AppEnv>();
 
-routes.get("/", eventGate(), (c) => withServerTiming(() => showEvent(c.req.raw, c.env, c.var.event, c.var.eventPageParts)));
+routes.get("/", eventGate(), (c) => withServerTiming(() => showEvent(c.req.raw, c.env, c.var.event, c.var.eventPageParts, (recorded) => c.executionCtx.waitUntil(recorded))));
 routes.post("/name", eventGate(), (c) => withServerTiming(() => submitName(c.req.raw, c.env, c.var.event)));
 routes.get("/manifest.webmanifest", eventGate({ password: false }), (c) => eventManifest(c.var.event));
 routes.post("/upload-failed", eventGate(), (c) => reportUploadFailure(c.env, c.var.event));
@@ -41,7 +41,11 @@ export async function guestEvent(request: Request, env: Env, token: string, isNa
   return withServerTiming(async () => {
     const event = await findEvent(token, env);
     if (!event) return notFound();
-    return isNameSubmit ? submitName(request, env, event) : showEvent(request, env, event, parts);
+    if (isNameSubmit) return submitName(request, env, event);
+    const recorded: Promise<void>[] = [];
+    const page = await showEvent(request, env, event, parts, (record) => recorded.push(record));
+    await Promise.all(recorded);
+    return page;
   });
 }
 
@@ -90,11 +94,21 @@ function companyLogo(event: OpenEvent): Child {
   return logo ? <CompanyLogo shareToken={event.share_token} logo={logo} /> : null;
 }
 
+function partLoads(env: Env, event: SeenEvent, viewer: Viewer, isHost: boolean, parts: EventPageParts[]) {
+  const partViewer: EventPageViewer = { event, isHost, guestId: viewer.guestId, seesEveryone: viewer.seesEveryone, revealed: isRevealed(parseReveal(event)), hasName: viewer.name !== "" };
+  return parts.flatMap((part) => part.load?.(env, partViewer) ?? []);
+}
+
+// The parts are the same on every request, so they aren't in the key.
+const pageData = earlyRead(
+  (env: Env, event: SeenEvent, viewer: Viewer, view: GridView, isHost: boolean, parts: EventPageParts[]) =>
+    loadPage(env, event, viewer, view, partLoads(env, event, viewer, isHost, parts).map((load) => load.statement)),
+  (event, viewer, view, isHost) => JSON.stringify([event, viewer, view, isHost]),
+);
+
 async function eventBody(env: Env, { event, parts, isHost, isPreview, revealed, viewer, view }: PageRequest): Promise<Child> {
-  const isCounted = !isHost && !isPreview;
-  const partViewer: EventPageViewer = { event, isHost, guestId: viewer.guestId, seesEveryone: viewer.seesEveryone, revealed, hasName: viewer.name !== "" };
-  const loads = parts.flatMap((part) => part.load?.(env, partViewer) ?? []);
-  const data = await loadPage(env, event, viewer, view, isCounted, loads.map((load) => load.statement));
+  const loads = partLoads(env, event, viewer, isHost, parts);
+  const data = await pageData.load(env, event, viewer, view, isHost, parts);
   const spots = loads.map((load, index) => {
     const result = data.partResults[index];
     if (!result) throw new Error("D1 batch returned fewer results than statements");
@@ -142,7 +156,7 @@ async function eventBody(env: Env, { event, parts, isHost, isPreview, revealed, 
   return <EventBody p={props} />;
 }
 
-async function showEvent(request: Request, env: Env, event: OpenEvent, parts: EventPageParts[]): Promise<Response> {
+async function showEvent(request: Request, env: Env, event: OpenEvent, parts: EventPageParts[], afterReply: (work: Promise<void>) => void): Promise<Response> {
   const token = event.share_token;
   const name = (await actingName(request, env, event)) ?? "";
   const params = new URL(request.url).searchParams;
@@ -162,6 +176,7 @@ async function showEvent(request: Request, env: Env, event: OpenEvent, parts: Ev
   // The whole page always opens on every album; its script asks for a tab's photos as a fragment.
   const isOpenedInBrowser = request.headers.get("sec-fetch-dest") === "document";
   const isFirstVisit = isOpenedInBrowser && getCookie(request, STYLES_COOKIE) !== stylesheet().hash;
+  if (!isEventHost) afterReply(recordOpen(env, event.id, gid).catch((err: unknown) => console.error("could not record that a guest opened the page", err)));
   const page = await eventPage(env, { event, parts, isHost, isPreview, revealed, viewer, view: { ...view, tab: null } }, isFirstVisit ? "inline" : "linked");
   if (isFirstVisit) page.headers.append("set-cookie", `${STYLES_COOKIE}=${stylesheet().hash}; Path=/e; Max-Age=${STYLES_COOKIE_TTL_S}; HttpOnly; Secure; SameSite=Lax`);
   if (!linkGuestId && !isPreview) page.headers.append("set-cookie", guestIdSetCookie(token, gid));
@@ -174,18 +189,22 @@ function parseView(params: URLSearchParams, event: SeenEvent): GridView {
   return { sort: parseSort(params.get("sort"), reactionsOf(event)), by: params.get("by") ?? "", mine: params.get("mine") === "1", tab: parseTab(params) };
 }
 
-// Only for more of the grid, asked for by a guest who has been here before. The whole page also records the visit, so it waits for the access check.
-function startGridPage(request: Request, env: Env, event: SeenEvent): void {
-  const params = new URL(request.url).searchParams;
-  const gid = guestId(request, event.share_token);
-  const name = guestName(request);
-  const isGrid = params.get("fragment") === "1" && params.get("ids") === null;
-  if (!isGrid || !gid || !name) return;
-  const viewer: Viewer = { guestId: gid, name, seesEveryone: isRevealed(parseReveal(event)) };
-  gridPage.start(env, event, viewer, parseView(params, event), parseCursor(params.get("after")), parseLimit(params.get("limit")));
+// For a guest who has been here before, as the reads need their id. Hosts see more, so theirs wait for the access check.
+export function startPageReads(parts: EventPageParts[]): EarlyStart {
+  return {
+    path: "",
+    start: (request, env, event) => {
+      const params = new URL(request.url).searchParams;
+      const gid = guestId(request, event.share_token);
+      const isHost = getCookie(request, SESSION_COOKIE) !== null;
+      if (!gid || isHost || params.get("ids") !== null) return;
+      const viewer: Viewer = { guestId: gid, name: guestName(request) ?? "", seesEveryone: isRevealed(parseReveal(event)) };
+      const view = parseView(params, event);
+      if (params.get("fragment") === "1") gridPage.start(env, event, viewer, view, parseCursor(params.get("after")), parseLimit(params.get("limit")));
+      else pageData.start(env, event, viewer, { ...view, tab: null }, false, parts);
+    },
+  };
 }
-
-export const earlyStarts: EarlyStart[] = [{ path: "", start: startGridPage }];
 
 async function submitName(request: Request, env: Env, event: OpenEvent): Promise<Response> {
   const name = String((await request.formData()).get("name") ?? "").trim();

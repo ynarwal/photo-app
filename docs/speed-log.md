@@ -4,9 +4,11 @@ The goal is to make every action in the app at least 30% faster. This page says 
 
 Run the measurement with `npx vitest run test/action-waits.test.ts`. It counts the waits in a row that each action makes on the database, photo storage or another site before the reply starts. Calls made at the same time count as one wait, up to the six a Worker may have open. The numbers are locked in the test, so an action that gets slower fails it.
 
-An event's page streams: its top arrives first, and the photos follow. The table counts the waits before the page starts to arrive. For the whole page, an open event took 2 waits on main and still does, one with a password went from 6 to 2, an invite-only one from 7 to 2, and the host's own view from 3 to 2. The test locks those too.
+An event's page streams: its top arrives first, and the photos follow. The table counts the waits before the page starts to arrive. For the whole page, a guest coming back to an open event went from 2 waits to 1. A guest's first visit still takes 2. An event with a password went from 6 to 2, an invite-only one from 7 to 2, and the host's own view from 3 to 2. The test locks those too.
 
-Photos, thumbnails, the grid, albums, the guestbook and the slideshow take one wait only on a server that has already seen the event. On a new one they still take two.
+The zip's row counts only the start of the download. All of it went from 16 waits to 15 with the test's few files, because the files are sent one after another.
+
+The whole page for a guest coming back, photos, thumbnails, the grid, albums, the guestbook and the slideshow take one wait only on a server that has already seen the event. On a new one they still take two.
 
 Waits are not seconds. Most of an action's time on the server goes on them, so fewer waits means a faster reply, but how much faster has to be measured on the live site after a deploy. Nothing here has been timed there yet.
 
@@ -77,8 +79,9 @@ Waits are not seconds. Most of an action's time on the server goes on them, so f
 | Host turns comments on | 3 | 2 | 33% |
 | Host turns guest faces on | 3 | 2 | 33% |
 | Host deletes an event | 4 | 3 | 25% |
+| Guest sends a photo | 5 | 4 | 20% |
 
-Not faster yet (11): guest asks for a zip link (2), guest checks for known photos (2), guest follows an invite (2), guest opens the event (1), guest opens the event again (1), guest records a voice note (3), guest saves a name (1), guest sends a photo (5), guest writes in the guestbook (2), host opens the landing page (1), host signs out (1).
+Not faster yet (10): guest asks for a zip link (2), guest checks for known photos (2), guest follows an invite (2), guest opens the event (1), guest opens the event again (1), guest records a voice note (3), guest saves a name (1), guest writes in the guestbook (2), host opens the landing page (1), host signs out (1).
 
 No waits to begin with (5): host opens sign-in, visitor opens pricing, visitor opens the landing page, visitor opens the sample event, visitor opens the terms.
 <!-- /waits -->
@@ -101,10 +104,16 @@ No waits to begin with (5): host opens sign-in, visitor opens pricing, visitor o
 
 **Reads that start beside the access check.** The grid, albums, guestbook and slideshow start reading from the event as this server last saw it. The access check still runs every time, and the early answer is used only if the event and the visitor are exactly the same. Otherwise it is thrown away and read again. `src/core/early-reads.ts` does this.
 
+**The event page.** For a guest who has been before, the photos are read beside the access check in the same way. Recording the visit is now a separate write, made only after the check passes, and the page doesn't wait for it.
+
+**Ordinary uploads.** The photo's files are stored while the guest is counted towards the plan's limit. Only the photo's row waits for that answer.
+
 ## Left to do
 
 - An index on `events.site_id`. The host's event list reads every event without it, on main too. That needs a migration.
-- The whole page of an open event. Its top arrives after one wait, and its photo query also records the visit, so it can't start before the access check.
+- A guest's first visit to an event. The page's reads need the guest's id, which that visit creates.
 - Voice notes save the file before the row. Doing both together could leave a note in the guestbook that can't be played, so that stays.
-- In the browser: script sizes, and whether a tap shows its result at once.
+- Following an invite, asking for a zip link, checking for known photos and writing in the guestbook each take two waits: one for the access check and one that depends on it or writes something.
+- Saving a name, signing out and the landing page already take one wait, which is the least they can.
+- Script sizes in the browser.
 - Timing real requests on the live site, before and after a deploy.

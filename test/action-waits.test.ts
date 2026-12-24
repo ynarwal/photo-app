@@ -118,7 +118,7 @@ beforeAll(async () => {
   actions = [
     { name: "guest opens the event", path: e, headers: page, status: 200, wholePage: 2, waits: 1 },
     { name: "guest saves a name", method: "POST", path: `${e}/name`, form: { name: "Zoe" }, status: 303, waits: 1 },
-    { name: "guest opens the event again", path: e, cookie: GUEST, headers: page, status: 200, wholePage: 2, waits: 1 },
+    { name: "guest opens the event again", path: e, cookie: GUEST, headers: page, status: 200, wholePage: 1, waits: 1 },
     { name: "guest scrolls or sorts the grid", path: `${e}?fragment=1&sort=liked`, cookie: GUEST, status: 200, waits: 1 },
     { name: "guest loads a thumbnail", path: `${p}/thumb`, cookie: GUEST, status: 200, waits: 1 },
     { name: "guest opens a photo", path: `${p}/display`, cookie: GUEST, status: 200, waits: 1 },

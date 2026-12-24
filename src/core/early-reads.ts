@@ -1,7 +1,7 @@
-import type { EventRow } from "./event";
+import type { EventRow, Plan } from "./event";
 
 // An event as an earlier request saw it. It says what to start reading, never who may see it: that is checked on every request.
-export type SeenEvent = EventRow & { reveal_mode: string; reveal_at: number | null; likes_enabled: number; comments_enabled: number };
+export type SeenEvent = EventRow & { plan: Plan; reveal_mode: string; reveal_at: number | null; just_me: number; likes_enabled: number; comments_enabled: number };
 
 const SEEN_EVENTS = new Map<string, SeenEvent>();
 const REMEMBERED_EVENTS = 1000;
@@ -22,18 +22,18 @@ export type EarlyStart = { path: string; start: (request: Request, env: Env, eve
 
 // A read that can start beside the event's access check. `load` uses the started one only when its arguments are exactly the same,
 // so a changed event or another visitor is read afresh.
-export function earlyRead<Args extends unknown[], Result>(read: (env: Env, ...args: Args) => Promise<Result>) {
+export function earlyRead<Args extends unknown[], Result>(read: (env: Env, ...args: Args) => Promise<Result>, keyOf: (...args: Args) => string = (...args) => JSON.stringify(args)) {
   const started = new WeakMap<Env, { key: string; result: Promise<Result> }>();
   return {
     start(env: Env, ...args: Args): void {
       const result = read(env, ...args);
       result.catch(() => {});
-      started.set(env, { key: JSON.stringify(args), result });
+      started.set(env, { key: keyOf(...args), result });
     },
     load(env: Env, ...args: Args): Promise<Result> {
       const early = started.get(env);
       started.delete(env);
-      return early?.key === JSON.stringify(args) ? early.result : read(env, ...args);
+      return early?.key === keyOf(...args) ? early.result : read(env, ...args);
     },
   };
 }

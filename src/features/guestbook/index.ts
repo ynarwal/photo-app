@@ -5,7 +5,7 @@ import { guestbookEntries, routes } from "./routes";
 import { messageCount, messageCountStatement, messages } from "./queries";
 import { GUESTBOOK_CSS, Guestbook, GuestbookTab } from "./views";
 
-function hasGuestbook(event: OpenEvent): boolean {
+function hasGuestbook(event: Pick<OpenEvent, "just_me" | "plan">): boolean {
   return event.just_me !== 1 && hasPaidFeatures(event.plan);
 }
 
