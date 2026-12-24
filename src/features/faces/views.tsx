@@ -65,7 +65,7 @@ export function OptinSwitch({ token, opted }: { token: string; opted: boolean })
 export const FACES_TAB_CSS = `
 #found { display: none; }
 body.found-open #found { display: block; max-width: calc(var(--photos) + 2 * var(--space-md)); margin: 0 auto; padding: var(--space-md) var(--space-md) var(--space-xl); }
-body.found-open :is(#roll, #empty, #empty-mine, #chips, #highlights-note, #new-photos, #digest, #filter-btn, #select-toggle, .welcome) { display: none; }
+body.found-open :is(#roll, #empty, #empty-mine, #chips, #highlights-note, #new-photos, #digest-open, #filter-btn, #select-toggle, .welcome) { display: none; }
 #found h2 { margin: 0; font: 600 20px/1.25 var(--font); letter-spacing: -0.01em; text-wrap: balance; }
 #found p { max-width: 36rem; margin: var(--space-sm) 0 var(--space-md); color: var(--muted); line-height: 1.6; text-wrap: pretty; }
 #found #found-progress { color: var(--fg); font-variant-numeric: tabular-nums; }
