@@ -1,11 +1,12 @@
 import { byId, find } from "../../../client/dom/find";
 import { openSheet, setUpSheet } from "../../../client/dom/sheets";
+import { reloadWhenKept } from "../../../client/dom/kept-page";
 import "../../../client/dom/reveal";
 import { actionFrom, leavesPage, pageAt, pageForOldHash, saveBeforeReload, SAVED_MESSAGES } from "./_host-page";
 import { hostPagePath, SAVED_COOKIE } from "../../../core/host-pages";
 import { showError as showErrorToast, showToast } from "../../../client/dom/toast";
 import { setUpCoverPicker } from "./dom/cover-picker";
-import { askBeforeDiscarding, keepDrafts } from "./dom/drafts";
+import { askBeforeDiscarding, hasDrafts, keepDrafts, keepDraftsForBack } from "./dom/drafts";
 import { setUpReviewList } from "./dom/review-list";
 import { setUpReviewDeleteSheet, setUpReviewSheet } from "./dom/review-sheet";
 import { clearError, onlyTextField, showError } from "./dom/edit-sheets";
@@ -174,6 +175,8 @@ document.getElementById("checklist")?.addEventListener("submit", (e) => {
 setUpSettingForms(settingsSheets);
 
 askBeforeDiscarding(settingsSheets);
+keepDraftsForBack(settingsSheets);
+reloadWhenKept({ token: coverSheet.dataset.shareToken ?? "", isAny: () => hasDrafts(settingsSheets) });
 
 // The assistant can change anything on the page, so its saves refresh every part a save can change. It says itself what it saved.
 document.addEventListener("page-saved", (e) => {
