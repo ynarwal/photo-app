@@ -38,7 +38,7 @@ input[role="switch"]:checked { background: var(--switch-on); }
 input[role="switch"]:checked::before { transform: translateX(18px); background: #ffffff; }
 input[role="switch"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 input[type="file"] { padding: 8px 0; }
-fieldset.mode { border: 0; margin: 12px 0; padding: 0; }
+fieldset.mode { min-width: 0; border: 0; margin: 12px 0; padding: 0; }
 fieldset.mode legend { padding: 0; }
 fieldset.mode label { display: grid; grid-template-columns: auto 1fr; column-gap: 12px; align-items: center; margin: 8px 0; }
 fieldset.mode input { display: block; width: 20px; min-height: 0; height: 20px; margin: 0; padding: 0; }
