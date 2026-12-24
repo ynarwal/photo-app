@@ -30,7 +30,7 @@ import { watchForReveal } from "./dom/reveal-fill";
 import { setUpScrollRestore } from "./dom/scroll-restore";
 import { setUpSelectMode } from "./dom/select-mode";
 import { watchThumbnails } from "./dom/thumbnails";
-import { fetchTiles, labelTiles, setLikeLabel } from "./dom/tiles";
+import { fetchTiles, fetchTileUntilShown, labelTiles, setLikeLabel } from "./dom/tiles";
 import { renderDayHeadings } from "./dom/day-headings";
 import { openZipsOutsideApp } from "./dom/home-screen-zip";
 import { hideToast, showError as showErrorToast, showToast } from "../../../client/dom/toast";
@@ -428,11 +428,14 @@ byDeleteButton?.addEventListener("click", () => {
 document.getElementById("by-delete-cancel")?.addEventListener("click", () => byDeleteSheet!.close());
 document.getElementById("by-delete-confirm")?.addEventListener("click", async (e) => {
   const name = BY;
+  const error = find(byDeleteSheet!, "#by-delete-error");
   const res = await whileBusy(e.currentTarget as HTMLButtonElement, () => fetch(`/e/${TOKEN}/photos/delete-by`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name }) }).catch(() => null));
   if (!res || !res.ok) {
-    showError(find(byDeleteSheet!, "#by-delete-error"), "Couldn’t delete the photos. Try again.");
+    showError(error, "Couldn’t delete the photos. Try again.");
     return;
   }
+  const { left }: { left?: number } = await res.json();
+  if (left) return showError(error, "Some photos couldn’t be deleted. Try again.");
   for (const input of document.querySelectorAll<HTMLInputElement>('#view input[name="by"]')) {
     if (input.value === name) input.closest("label")?.remove();
   }
@@ -494,9 +497,9 @@ function fitArrivedTile(figure: HTMLElement): void {
   if (document.body.classList.contains("selecting")) button.setAttribute("aria-pressed", "false");
   figure.classList.add("arrived");
 }
-// The upload's local preview stays in the grid until the real tile arrives.
+// The upload's local preview stays in the grid until the real tile arrives, however long the signal is gone.
 async function addUploadedPhoto(id: string, tile: HTMLElement): Promise<void> {
-  const figure = isShown(id) ? undefined : (await fetchTiles([id])).get(id);
+  const figure = await fetchTileUntilShown(id, isShown);
   if (!figure || isShown(id)) {
     tile.remove();
     return;
@@ -564,7 +567,7 @@ async function checkNewPhotos(whileHidden = false): Promise<void> {
 const waitingTiles = new Map<string, HTMLElement>();
 async function prefetchWaitingTiles(photos: WaitingPhoto[]): Promise<void> {
   const tiles = await fetchTiles(photos.map((p) => p.id));
-  for (const [id, figure] of tiles) waitingTiles.set(id, figure);
+  for (const [id, figure] of tiles ?? []) waitingTiles.set(id, figure);
 }
 function showWaiting(): void {
   const inTab = checks.waiting.filter((p) => activeAlbum === "" || p.album === activeAlbum);
@@ -573,12 +576,20 @@ function showWaiting(): void {
   const isNewsToScreenReaders = newPhotosButton.textContent !== label;
   if (isNewsToScreenReaders) newPhotosButton.textContent = label;
 }
+const CANT_LOAD_NEW = "Couldn’t load the new photos. Check your signal and try again.";
 newPhotosButton.addEventListener("click", async () => {
   const photos = checks.waiting;
   checks = { ...checks, waiting: [] };
   newPhotosButton.hidden = true;
   scrollTo({ top: 0, behavior: "instant" });
   const missing = await fetchTiles(photos.filter((p) => !waitingTiles.has(p.id)).map((p) => p.id));
+  if (missing === null) {
+    checks = { ...checks, waiting: [...photos.filter((p) => !isShown(p.id)), ...checks.waiting] };
+    showWaiting();
+    showErrorToast(CANT_LOAD_NEW);
+    return;
+  }
+  hideToast(CANT_LOAD_NEW);
   const figures: HTMLElement[] = [];
   for (const p of photos) {
     const figure = waitingTiles.get(p.id) ?? missing.get(p.id);
@@ -671,6 +682,7 @@ document.addEventListener("photo-uploaded", (e) => {
   showOwnCount();
   markChallengeDone(album);
   ownUploads.add(id);
+  seenIds.add(id);
   offerDigest();
   offerHomeScreen(stillSending);
 });

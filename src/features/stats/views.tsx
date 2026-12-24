@@ -1,9 +1,12 @@
 import { formatCount, photoCount } from "../../core/html";
 
-export type EventStats = {
+export type EventCounts = {
   guests: number;
   counted: number;
   photos: number;
+};
+
+export type EventStats = EventCounts & {
   likes: number;
   comments: number;
   top: { name: string; photos: number }[];

@@ -88,7 +88,7 @@ export type PageData = {
   welcome: WelcomeRow | undefined;
   uploaders: { guest_name: string; n: number }[];
   albums: AlbumRow[];
-  othersCount: number;
+  hasOthersPhotos: boolean;
   hasPendingOthers: boolean;
   download: { n: number; bytes: number; clips: number };
   ownCount: number;
@@ -109,12 +109,15 @@ export async function loadPage(env: Env, event: EventRow, viewer: Viewer, view: 
     env.DB.prepare(
       `SELECT welcome_note AS note, welcome_signature AS signature, just_me, invite_only = 0 AND password_hash IS NULL AS shareable, (SELECT id FROM photos WHERE id = events.cover_photo_id AND event_id = events.id AND ${approvedVisibleSql("?1", "?2")}) AS cover FROM events WHERE id = ?3`,
     ).bind(everyone ? 1 : 0, gid, event.id),
-    env.DB.prepare(`SELECT COUNT(*) AS n FROM photos WHERE event_id = ?1 AND ${othersSharedSql("?2")}`).bind(event.id, gid),
+    env.DB.prepare(`SELECT EXISTS (SELECT 1 FROM photos WHERE event_id = ?1 AND ${othersSharedSql("?2")}) AS others`).bind(event.id, gid),
     env.DB.prepare("SELECT EXISTS (SELECT 1 FROM photos WHERE event_id = ?1 AND approved = 0 AND guest_id IS NOT ?2 AND id NOT IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?2)) AS pending").bind(event.id, gid),
     env.DB.prepare(
       `SELECT COUNT(*) AS n, COALESCE(SUM(COALESCE(original_bytes, ?4)), 0) AS bytes, COUNT(duration_ms) AS clips FROM photos WHERE event_id = ?1 AND awaiting_original = 0 AND ${approvedVisibleSql("?2", "?3")}`,
     ).bind(event.id, everyone ? 1 : 0, gid, UNKNOWN_PHOTO_BYTES),
-    env.DB.prepare("SELECT COUNT(*) AS n FROM photos WHERE event_id = ?1 AND (guest_id = ?2 OR id IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?2))").bind(event.id, gid),
+    env.DB.prepare(
+      `SELECT COUNT(*) AS n FROM (SELECT id FROM photos WHERE event_id = ?1 AND guest_id = ?2
+        UNION SELECT photos.id FROM photo_uploaders JOIN photos ON photos.id = photo_uploaders.photo_id WHERE photo_uploaders.guest_id = ?2 AND photos.event_id = ?1)`,
+    ).bind(event.id, gid),
     ...partStatements,
   ]);
   if (!uploaders || !photos || !photoMeta || !albums || !welcome || !others || !pending) {
@@ -126,7 +129,7 @@ export async function loadPage(env: Env, event: EventRow, viewer: Viewer, view: 
     welcome: welcome.results[0] as WelcomeRow | undefined,
     uploaders: uploaders.results as { guest_name: string; n: number }[],
     albums: albums.results as AlbumRow[],
-    othersCount: (others.results[0] as { n: number }).n,
+    hasOthersPhotos: (others.results[0] as { others: number }).others === 1,
     hasPendingOthers: (pending.results[0] as { pending: number }).pending === 1,
     download: zipSize!.results[0] as { n: number; bytes: number; clips: number },
     ownCount: (own!.results[0] as { n: number }).n,

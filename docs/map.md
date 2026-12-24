@@ -395,7 +395,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/event-page/client/_within-time.ts`: gives up on work that takes too long, so one photo can't hold up the rest.
 - `src/features/event-page/client/_unsent.ts`: reading back a saved unsent photo or video, dropping stored copies from an older version.
 - `src/features/event-page/client/_picked-files.ts`: leaves out picked files that are already waiting to be sent.
-- `src/features/event-page/client/_tile-state.ts`: what an unsent file's tile shows: getting ready, uploading, trying again or failed.
+- `src/features/event-page/client/_tile-state.ts`: what an unsent file's tile shows: getting ready, uploading, trying again, failed, or sent and waiting for its real tile.
 - `src/features/event-page/client/_server-words.ts`: the server's own words about what went wrong, or none when it answered with a web page.
 - `src/features/event-page/client/_clip-file.ts`: which picked files are videos, and why one can't be shared.
 - `src/features/event-page/client/_clip-lane.ts`: which video is checked, copied or sent next, beside the photos.
@@ -574,6 +574,16 @@ Browser code that several features share, and `offline.ts`, the page script ever
 - `src/client/dom/sheets.ts`: opening, closing and wiring up a sheet dialog.
 - `src/client/_toast.ts`: how long a short message stays, when a failure goes away, and which open sheet it sits in.
 - `src/client/dom/toast.ts`: shows a short message on the page or in the sheet that is open, and puts it away when it is dismissed.
+
+## e2e/
+
+Only the layout check has lines here. Most other files in `e2e/` are specs named after what they test.
+
+- `e2e/page-layout.ts`: finds a page's layout faults from inside the browser and names them in words. `e2e/page-layout.spec.ts` shows it a page with each fault and a like one without.
+- `e2e/page-layout-rules.ts`: every page the check opens, the routes that have no page, and the faults known to be on `main`. `test/page-layout-rules.test.ts` fails when a route is missing.
+- `e2e/page-layout-changes.ts`: the states of an event's pages that come after they have loaded, such as the first upload or an open album, and how to reach each.
+- `e2e/page-layout-visit.ts`: makes the event a check needs, opens the page as a guest or the host, and measures it at each size.
+- `e2e/guest-page-layout.spec.ts`, `e2e/host-page-layout.spec.ts`, `e2e/public-page-layout.spec.ts`, `e2e/changed-page-layout.spec.ts`, `e2e/phone-iphone-layout.spec.ts`: run the check, split up so no CI runner gets all of it.
 
 ## scripts/
 

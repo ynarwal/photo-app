@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
-import { expect, test } from "./test";
+import { expect, test, type Browser, type Page } from "./test";
 import { joinAs } from "./join";
 import { goToHostPage } from "./host-pages";
 import { BASE_URL, runSql } from "./worker";
@@ -13,16 +13,19 @@ const PNG = Buffer.from(
 
 test.use({ viewport: VIEWPORT });
 
-test("a guest is blocked by an event password until they enter it", async ({ browser, page }) => {
+async function signedInHost(browser: Browser, email: string): Promise<Page> {
   const token = randomBytes(32).toString("hex");
   const tokenHash = createHash("sha256").update(token).digest("hex");
-  const sql = `INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', 'pw-${RUN}@example.com', ${Date.now() + 3600_000})`;
-  runSql(sql);
+  runSql(`INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', '${email}', ${Date.now() + 3600_000})`);
   const context = await browser.newContext({ viewport: VIEWPORT });
   await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
-  const host = await context.newPage();
+  return context.newPage();
+}
+
+// Leaves the host on the event's Share page, and gives back the event's path.
+async function lockedEvent(host: Page, name: string): Promise<string> {
   await host.goto("/host/new");
-  await host.getByLabel("Event name").fill(`Secret party ${RUN}`);
+  await host.getByLabel("Event name").fill(name);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
   const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
@@ -41,6 +44,12 @@ test("a guest is blocked by an event password until they enter it", async ({ bro
   await host.keyboard.press("Escape");
   await goToHostPage(host, "Share");
   await expect(host.getByText("Guests will also need the password")).toBeVisible();
+  return path;
+}
+
+test("a guest is blocked by an event password until they enter it", async ({ browser, page }) => {
+  const host = await signedInHost(browser, `pw-${RUN}@example.com`);
+  const path = await lockedEvent(host, `Secret party ${RUN}`);
 
   await page.goto(path);
   const field = page.getByLabel("Password");
@@ -68,4 +77,20 @@ test("a guest is blocked by an event password until they enter it", async ({ bro
 
   await page.reload();
   await expect(page.locator("button.open")).toHaveCount(1);
+});
+
+test("a screen that opens the slideshow of a password event is asked for the password, then shows the slideshow", async ({ browser, page }) => {
+  const host = await signedInHost(browser, `pw-screen-${RUN}@example.com`);
+  const path = await lockedEvent(host, `Big screen ${RUN}`);
+  await host.getByRole("button", { name: "Slideshow", exact: true }).click();
+  await expect(host.locator("#slideshow-sheet")).toContainText("The venue screen will ask for the event’s password first.");
+
+  await page.goto(`${path}/slideshow`);
+  await page.getByLabel("Password").fill("wrong-one");
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByRole("alert")).toContainText("wrong");
+  await page.getByLabel("Password").fill("hunter22");
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.waitForURL((url) => url.pathname === `${path}/slideshow`);
+  await expect(page.getByText("Be the first to add a photo")).toBeVisible();
 });

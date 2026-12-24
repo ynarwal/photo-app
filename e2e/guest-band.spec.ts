@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test, type Browser } from "./test";
+import { addPhotosToEvent } from "./host-event";
 import { joinAs } from "./join";
 import { BASE_URL, distinct, runSql } from "./worker";
 
@@ -73,10 +74,10 @@ test("a long event name is cut to two lines at the top and one line when compact
   const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
   await context.close();
 
-  await page.goto(new URL(link).pathname);
+  const { pathname } = new URL(link);
+  addPhotosToEvent(pathname, 30);
+  await page.goto(pathname);
   await joinAs(page, "Cleo");
-  const files = Array.from({ length: 30 }, (_, i) => ({ name: `p${i}.png`, mimeType: "image/png", buffer: distinct(PNG) }));
-  await page.locator("#pick").setInputFiles(files);
   await expect(page.locator("button.open")).toHaveCount(30);
 
   const h1 = page.locator("#top h1");

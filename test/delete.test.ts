@@ -1,6 +1,7 @@
-import { env } from "cloudflare:test";
+import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import worker from "../src/index";
 
 const ORIGIN = "https://example.com";
 const DELETE_MARKUP = '<button type="button" id="delete"';
@@ -219,5 +220,109 @@ describe("deleting every photo by one guest", () => {
     const sam = await upload(token, "Sam");
     expect((await deleteBy(token, "Sam", "guest_name=Sam")).status).toBe(403);
     expect(await exists(sam)).toBe(true);
+  });
+});
+
+describe("a delete that fails partway", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  // Storage that turns down one photo's files, and a database that turns down another photo's rows.
+  function failingFor({ files, rows }: { files?: string; rows?: string }): Env {
+    const photos = new Proxy(env.PHOTOS, {
+      get(target, property) {
+        if (property === "delete") {
+          return async (keys: string[]) => {
+            if (files && keys.some((key) => key.includes(files))) throw new Error("storage is down");
+            await target.delete(keys);
+          };
+        }
+        const value = Reflect.get(target, property);
+        return typeof value === "function" ? value.bind(target) : value;
+      },
+    });
+    let isRefused = false;
+    const refuseWhenBound = (statement: D1PreparedStatement): D1PreparedStatement =>
+      new Proxy(statement, {
+        get(target, property) {
+          if (property === "bind") {
+            return (...values: unknown[]) => {
+              isRefused ||= values[0] === rows;
+              return target.bind(...values);
+            };
+          }
+          const value = Reflect.get(target, property);
+          return typeof value === "function" ? value.bind(target) : value;
+        },
+      });
+    const db = new Proxy(env.DB, {
+      get(target, property) {
+        if (property === "prepare") return (sql: string) => (sql.startsWith("DELETE FROM photos ") ? refuseWhenBound(target.prepare(sql)) : target.prepare(sql));
+        if (property === "batch") {
+          return async (statements: D1PreparedStatement[]) => {
+            const isThisOne = isRefused;
+            isRefused = false;
+            if (isThisOne) throw new Error("the database is down");
+            return target.batch(statements);
+          };
+        }
+        const value = Reflect.get(target, property);
+        return typeof value === "function" ? value.bind(target) : value;
+      },
+    });
+    return Object.create(env, { PHOTOS: { value: photos }, DB: { value: db } });
+  }
+
+  async function eventWithPhotos(count: number) {
+    const token = crypto.randomUUID().replaceAll("-", "");
+    const email = `${token}@example.com`;
+    await setup(token, email);
+    const { id: eventId } = (await env.DB.prepare("SELECT id FROM events WHERE share_token = ?").bind(token).first<{ id: number }>())!;
+    const ids = Array.from({ length: count }, () => crypto.randomUUID());
+    for (const id of ids) {
+      await env.DB.prepare("INSERT INTO photos (id, event_id, guest_name, content_type, created_at) VALUES (?, ?, 'Sam', 'image/jpeg', ?)").bind(id, eventId, Date.now()).run();
+      await env.PHOTOS.put(`events/${eventId}/${id}/original`, "x");
+    }
+    return { token, eventId, ids, owner: await signIn(email, `tok-${token}`) };
+  }
+
+  async function post(token: string, path: string, cookie: string, body: object, withEnv: Env = env) {
+    const ctx = createExecutionContext();
+    const request = new Request<unknown, IncomingRequestCfProperties>(`${ORIGIN}/e/${token}/photos/${path}`, { method: "POST", headers: { cookie, "content-type": "application/json" }, body: JSON.stringify(body) });
+    const response = await worker.fetch(request, withEnv, ctx);
+    await waitOnExecutionContext(ctx);
+    return response;
+  }
+
+  it("still deletes the other selected photos, and says which went", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { token, ids, owner } = await eventWithPhotos(3);
+    const response = await post(token, "delete", owner, { ids }, failingFor({ rows: ids[1]! }));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ deleted: [ids[0], ids[2]] });
+    expect(log).toHaveBeenCalledWith(`deleting photo ${ids[1]} failed: the database is down`);
+  });
+
+  it("counts a photo as gone when only its files were left behind, or when it was deleted earlier", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { token, ids, owner } = await eventWithPhotos(2);
+    const first = await post(token, "delete", owner, { ids }, failingFor({ files: ids[0]! }));
+    expect(await first.json()).toEqual({ deleted: [ids[1]], gone: [ids[0]] });
+    const again = await post(token, "delete", owner, { ids });
+    expect(await again.json()).toEqual({ deleted: [], gone: ids });
+  });
+
+  it("doesn't count another guest's photo as gone", async () => {
+    const { token, ids } = await eventWithPhotos(1);
+    const response = await post(token, "delete", `guest_name=Ann; guest_id_${token}=11111111-1111-1111-1111-111111111111`, { ids });
+    expect(await response.json()).toEqual({ deleted: [] });
+  });
+
+  it("goes on with the rest of a guest's photos, and says how many are left", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { token, ids, owner } = await eventWithPhotos(3);
+    const response = await post(token, "delete-by", owner, { name: "Sam" }, failingFor({ rows: ids[0]! }));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ deleted: 2, left: 1 });
+    expect(await (await post(token, "delete-by", owner, { name: "Sam" })).json()).toEqual({ deleted: 1 });
   });
 });

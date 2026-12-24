@@ -149,6 +149,7 @@ dialog.sheet #album-tools { display: flex; flex-direction: column; }
 #album-pick-list { list-style: none; margin: 0; padding: 0; }
 #album-pick-list button { text-align: left; }
 #album-pick-list button[aria-pressed="true"] { border-color: var(--fg); font-weight: 600; }
+body.event #tabs .tab { max-width: calc(100% - var(--space-lg)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 599px) { body.event #toolbar #tabs .tab { padding-inline: 9px; } }
 @media (min-width: 600px) { body.event #roll { grid-template-columns: repeat(4, 1fr); } }
 @media (min-width: 900px) { body.event #roll { grid-template-columns: repeat(5, 1fr); } }
