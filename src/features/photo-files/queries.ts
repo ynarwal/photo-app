@@ -184,7 +184,7 @@ async function insertPhoto(env: Env, photo: NewPhoto, room: Room, source: "just 
             AND (?18 IS NULL OR EXISTS (SELECT 1 FROM pending_uploads WHERE id = ?1 AND room_freed_at IS NULL) OR (SELECT COUNT(*) + 9 * COUNT(duration_ms) FROM photos WHERE event_id = ?2) + (SELECT COUNT(*) + 9 * COUNT(duration_ms) FROM pending_uploads WHERE event_id = ?2 AND created_at > ?19 AND room_freed_at IS NULL) + CASE WHEN ?20 IS NULL THEN 1 ELSE 10 END <= ?18)`,
       ).bind(photo.id, photo.eventId, photo.guestName, photo.contentType, Date.now(), photo.albumId, photo.guestId, isApproved ? 1 : 0, photo.contentHash, photo.originalBytes, photo.width, photo.height, photo.takenAt, photo.coordinates?.latitude ?? null, photo.coordinates?.longitude ?? null, photo.held ? 1 : 0, flag, room.limit, room.since, photo.durationMs, source === "pending upload" ? 1 : 0),
       uploaderStatement(env, photo.id, photo.eventId, photo.guestId),
-      env.DB.prepare("DELETE FROM pending_uploads WHERE id = ? RETURNING room_freed_at").bind(photo.id),
+      ...(source === "pending upload" ? [env.DB.prepare("DELETE FROM pending_uploads WHERE id = ? RETURNING room_freed_at").bind(photo.id)] : []),
     ]);
     if (inserted!.meta.changes > 0) return null;
     const pending = taken?.results[0];
