@@ -11,6 +11,8 @@ body.event.editing :is(#top .actions, #bar, #selectbar, #found, #albums, #digest
 body.event.editing #admin-bar ~ #top { position: relative; top: 0; padding-right: var(--pad); }
 body.event.editing #top h1 { margin-right: 32px; }
 body.event.editing #toolbar { position: static; }
+body.event.editing #toolbar:has(#tabs[hidden]) { display: none; }
+body.event.editing #toolbar:has(#tabs[hidden]) ~ #roll { padding-top: 8px; }
 body.editing main { padding-bottom: calc(110px + env(safe-area-inset-bottom)); }
 body.event.editing #roll { display: grid; }
 body.event.editing #grid { display: contents; }

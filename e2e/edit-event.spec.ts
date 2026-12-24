@@ -382,3 +382,12 @@ for (const viewport of [{ width: 320, height: 600 }, { width: 393, height: 760 }
     expect(pencil.y + pencil.height).toBeLessThanOrEqual(card.y);
   });
 }
+
+test("a new event with no photos or tabs shows no filter button in Edit event", async ({ browser }) => {
+  const { host, path } = await hostEvent(browser, { name: "Fresh", settings: "plan = 'free'" });
+  await host.goto(path);
+  await expect(host.locator("#tabs")).toBeHidden();
+  await startEditing(host);
+  await expect(host.getByRole("button", { name: /^Add a welcome note/ })).toBeVisible();
+  await expect(host.locator("#filter-btn")).toBeHidden();
+});
