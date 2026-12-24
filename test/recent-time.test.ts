@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { dayLabel, recentTime } from "../src/core/comment-format";
 
 describe("dayLabel", () => {
-  it("shows the weekday, day and month in capitals", () => {
-    expect(dayLabel(new Date(2027, 5, 14, 12).getTime())).toBe("MON 14 JUN");
+  it("shows the weekday, day and month the way the rest of the app does", () => {
+    expect(dayLabel(new Date(2027, 5, 14, 12).getTime())).toBe("Mon 14 Jun");
   });
 });
 

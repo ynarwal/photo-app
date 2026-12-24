@@ -66,7 +66,7 @@ export function StatsCard({ stats, justMe, hasLikes, hasComments }: { stats: Eve
           <ol class="top">
             {stats.top.map((t) => (
               <li>
-                {t.name} · <span class="count">{photoCount(t.photos)}</span>
+                <bdi>{t.name}</bdi> · <span class="count">{photoCount(t.photos)}</span>
               </li>
             ))}
           </ol>
@@ -98,7 +98,7 @@ export function StatsCard({ stats, justMe, hasLikes, hasComments }: { stats: Eve
         <span>24:00</span>
       </div>
       <p class="note" id="hour-readout" aria-live="polite">
-        Tap or hover a bar to see its count.
+        {hasUploads ? "Tap or hover a bar to see its count." : null}
       </p>
     </div>
   );

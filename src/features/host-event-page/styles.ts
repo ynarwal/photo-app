@@ -51,6 +51,7 @@ html { scroll-padding-top: calc(72px + env(safe-area-inset-top)); }
 .share-top { display: grid; grid-template-columns: 124px minmax(0, 1fr); align-items: center; gap: var(--space-md); margin: 0 0 var(--space-md); }
 .share-qr { width: 124px; height: 124px; padding: 6px; border-radius: var(--radius-control); background: #fff; box-shadow: inset 0 0 0 1px var(--hairline); line-height: 0; }
 .share-qr svg { width: 100%; height: 100%; }
+@media (max-width: 359px) { .share-top { grid-template-columns: 112px minmax(0, 1fr); } .share-qr { width: 112px; height: 112px; } }
 .hour-axis { display: flex; justify-content: space-between; margin-top: var(--space-xs); color: var(--faint); font: 500 11px/1.4 var(--mono); font-variant-numeric: tabular-nums; }
 #checklist, body.host .card, body.host .sharecard, body.host .card.stats { margin: 0 0 var(--space-md); padding: 20px; border: 0; border-radius: var(--radius-control); background: var(--raised); box-shadow: var(--shadow-1); }
 body.host .sharecard > .section-label, body.host .card > .section-label { margin: 0 0 var(--space-md); }
@@ -170,7 +171,7 @@ body.host .action:not(.paid-only):active { background: var(--line); }
 .action:focus-visible { outline: 2px solid var(--fg); outline-offset: -2px; }
 @media (hover: hover) { .sharecard .action:not(.paid-only, :active):hover { background: color-mix(in srgb, var(--fg) 4%, transparent); } }
 @media (min-width: 600px) {
-  section.event a.pill, section.event a.outline, section.event form:not(.check-row) > button:not(.action, :where(dialog.sheet *)) { width: auto; padding-left: 20px; padding-right: 20px; }
+  section.event a.pill, section.event a.outline, section.event form:not(.check-row) > button:not(.action):not(:where(dialog.sheet *)) { width: auto; padding-left: 20px; padding-right: 20px; }
 }
 div.card h2:not(.section-label) { margin: 0 0 var(--space-md); font: 600 20px/1.25 var(--font); }
 div.card form, div.card p { margin: 0; }
