@@ -35,9 +35,9 @@ export const LANDING_STEPS_CSS = `
 .landing .seen .scene { left: -45%; width: 190%; max-width: none; }
 .landing .seen .sign { bottom: 88px; width: 138px; padding: 16px 12px 12px; }
 .landing .seen .sign b { font-size: 21px; }
-.landing .seen .sign-code { width: 84px; margin: 10px auto 8px; }
+.landing .seen .sign-code { position: relative; width: 84px; margin: 14px auto; }
 .landing .seen .sign p { font-size: 10px; }
-.landing .corners { --edge: var(--gold); position: absolute; left: calc(50% - 52px); bottom: 114px; width: 104px; height: 104px; background: linear-gradient(var(--edge) 0 0) 0 0 / 22px 3px, linear-gradient(var(--edge) 0 0) 0 0 / 3px 22px, linear-gradient(var(--edge) 0 0) 100% 0 / 22px 3px, linear-gradient(var(--edge) 0 0) 100% 0 / 3px 22px, linear-gradient(var(--edge) 0 0) 0 100% / 22px 3px, linear-gradient(var(--edge) 0 0) 0 100% / 3px 22px, linear-gradient(var(--edge) 0 0) 100% 100% / 22px 3px, linear-gradient(var(--edge) 0 0) 100% 100% / 3px 22px; background-repeat: no-repeat; }
+.landing .corners { --edge: var(--gold); position: absolute; inset: -8px; background: linear-gradient(var(--edge) 0 0) 0 0 / 22px 3px, linear-gradient(var(--edge) 0 0) 0 0 / 3px 22px, linear-gradient(var(--edge) 0 0) 100% 0 / 22px 3px, linear-gradient(var(--edge) 0 0) 100% 0 / 3px 22px, linear-gradient(var(--edge) 0 0) 0 100% / 22px 3px, linear-gradient(var(--edge) 0 0) 0 100% / 3px 22px, linear-gradient(var(--edge) 0 0) 100% 100% / 22px 3px, linear-gradient(var(--edge) 0 0) 100% 100% / 3px 22px; background-repeat: no-repeat; }
 .landing .how [data-stage="scan"] button { position: absolute; left: 12px; bottom: 14px; width: calc(100% - 24px); border-radius: var(--radius-pill); background: #f8f8f8; color: #1b1b1b; }
 .landing .how [data-stage="scan"] button:focus-visible { outline-color: #f8f8f8; }
 .landing .evt { display: block; overflow: hidden; font: 600 15px/1.25 var(--font); white-space: nowrap; text-overflow: ellipsis; }
@@ -83,6 +83,5 @@ export const LANDING_STEPS_CSS = `
   .landing .sign { bottom: 100px; width: 212px; }
   .landing .sign-code { width: 128px; }
   .landing .seen .sign { bottom: 100px; width: 150px; }
-  .landing .corners { bottom: 126px; }
 }
 `;

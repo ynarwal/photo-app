@@ -33,3 +33,41 @@ for (const [answer, breakStorage] of [["is refused", refuseStorage], ["never ans
     await expect(page.locator("#status")).toHaveText("All 2 uploaded");
   });
 }
+
+function refuseSiteData(): void {
+  for (const name of ["localStorage", "sessionStorage"]) {
+    Object.defineProperty(window, name, {
+      get() {
+        throw new DOMException("The operation is insecure.", "SecurityError");
+      },
+    });
+  }
+}
+
+function blockedEvent(): string {
+  const token = randomBytes(16).toString("hex");
+  runSql(`INSERT INTO events (host_email, name, event_date, share_token, created_at, plan, welcome_note) VALUES ('storage@example.com', 'Blocked', '2027-01-15', '${token}', ${Date.now()}, 'guests_25', 'Hello all')`);
+  runSql(`INSERT INTO guestbook (id, event_id, guest_name, audio_type, duration_s, created_at) SELECT 'blocked-${token}', id, 'Eli', 'audio/webm', 30, ${Date.now()} FROM events WHERE share_token = '${token}'`);
+  return `/e/${token}`;
+}
+
+test("the slideshow starts, and its settings work, when the browser refuses to save them", async ({ page }) => {
+  await page.addInitScript(refuseSiteData);
+  await page.goto(`${blockedEvent()}/slideshow`);
+  const names = page.locator("#names");
+  await expect(names).toHaveText("Names: on");
+  await names.dispatchEvent("click");
+  await expect(names).toHaveText("Names: off");
+});
+
+test("the welcome note shows, and voice notes play faster, when the browser refuses to save settings", async ({ page }) => {
+  await page.addInitScript(refuseSiteData);
+  await page.goto(blockedEvent());
+  await expect(page.getByText("Hello all")).toBeVisible();
+  await page.locator("#guestbook-tab").click();
+  const speed = page.locator("#gb-list button.speed");
+  for (const next of ["1x", "1.5x", "2x", "1x"]) {
+    await expect(speed).toHaveText(next);
+    await speed.click();
+  }
+});

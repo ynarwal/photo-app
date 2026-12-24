@@ -405,6 +405,8 @@ it("sets the light table tokens: neutral grounds, gold, live teal and motion tha
   expect(resolve(light, "live")).toBe("#0fb6ac");
   expect(resolve(light, "switch-on")).toBe("#035d57");
   expect(resolve(dark, "switch-on")).toBe("#0fb6ac");
+  expect(resolve(light, "switch-key")).toBe("#ffffff");
+  expect(contrast(resolve(dark, "switch-key"), resolve(dark, "surface-2")), "the key of a switch that is off, in dark mode").toBeGreaterThanOrEqual(3);
   expect(resolve(dark, "flash-yellow")).toBe("#ffba00");
   expect(resolve(light, "danger-text")).toBe("#b23b1d");
   expect(page).toContain("--ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);");
