@@ -35,6 +35,7 @@ body.guestbook-open :is(#grid, #empty, #chips, #highlights-note, #new-photos, #d
 #gb-sheet textarea { display: block; width: 100%; min-height: 8rem; padding: 14px var(--space-md); font: 400 16px/1.5 var(--font); resize: vertical; }
 #gb-sheet textarea[aria-invalid="true"] { border-color: var(--danger-text); }
 #gb-count { margin: var(--space-sm) 0 0; color: var(--faint); font: 500 12px/1.4 var(--mono); text-align: right; font-variant-numeric: tabular-nums; }
+#gb-room-left { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
 #gb-or { display: flex; align-items: center; gap: var(--space-md); margin: var(--space-md) 0 0; color: var(--muted); font-size: 13px; }
 #gb-or::before, #gb-or::after { content: ""; flex: 1; border-top: 1px solid var(--hairline); }
 #gb-sheet #gb-record { display: flex; align-items: center; justify-content: center; gap: var(--space-sm); }
@@ -94,10 +95,11 @@ export function Guestbook({ token, isHost }: { token: string; isHost: boolean })
         </div>
         <form id="gb-note-form" novalidate>
           <label for="gb-note">For the hosts</label>
-          <textarea id="gb-note" autocomplete="off" maxlength={NOTE_MAX} rows={5} placeholder="Write something they’ll want to keep…" aria-describedby="gb-count"></textarea>
-          <p id="gb-count" aria-live="polite">
+          <textarea id="gb-note" autocomplete="off" maxlength={NOTE_MAX} rows={5} placeholder="Write something they’ll want to keep…" aria-describedby="gb-count gb-error"></textarea>
+          <p id="gb-count">
             0 / {NOTE_MAX}
           </p>
+          <p id="gb-room-left" role="status"></p>
           <p id="gb-error" class="error" role="alert" hidden></p>
           <button type="submit" id="gb-send-note">
             Send note

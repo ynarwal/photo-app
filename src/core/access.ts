@@ -47,12 +47,13 @@ async function accessValue(event: LockedEvent): Promise<string> {
 }
 
 function passwordPrompt(event: LockedEvent, page: DoorPage, error: string, status: number): Promise<Response> {
-  const alert = error ? safeHtml`<p role="alert">${escapeHtml(error)}</p>` : safeHtml``;
+  const invalid = error ? safeHtml` aria-invalid="true" aria-describedby="password-error"` : safeHtml``;
+  const alert = error ? safeHtml`<p id="password-error" role="alert">${escapeHtml(error)}</p>` : safeHtml``;
   const nextPage = page ? safeHtml`<input type="hidden" name="page" value="${escapeHtml(page)}">` : safeHtml``;
   const form = safeHtml`<form method="post" action="/e/${escapeHtml(event.share_token)}/password">
-${alert}${nextPage}
-<label>Password <input type="password" name="password" maxlength="${escapeHtml(String(PASSWORD_MAX))}" required autocomplete="current-password" autofocus></label>
-<button type="submit">Continue</button>
+${nextPage}
+<label>Password <input type="password" name="password" maxlength="${escapeHtml(String(PASSWORD_MAX))}" required autocomplete="current-password" autofocus${invalid}></label>
+${alert}<button type="submit">Continue</button>
 </form>`;
   const siteTheme = event.site_theme;
   return joinScreen({ title: guestTitle(event, siteTheme), head: guestHead(event, siteTheme, "inline"), icon: guestIcon(siteTheme) }, "This event is password protected. Ask the host for it.", form, null, status);

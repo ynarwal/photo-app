@@ -185,6 +185,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/guestbook/views.tsx`: the Guestbook tab and section on the event page, their styles, and the note and voice length limits.
 - `src/features/guestbook/client/guestbook.ts`: the Guestbook tab in the browser: writing notes, recording voice messages and listing them.
 - `src/features/guestbook/client/_format-seconds.ts`: writes a length in seconds as minutes and seconds, like 1:05.
+- `src/features/guestbook/client/_room-left.ts`: what a screen reader hears as a note nears its longest.
 - `src/features/guestbook/client/dom/guestbook-recorder.ts`: recording a voice message for the guestbook.
 - `src/features/guestbook/client/dom/guestbook-row.ts`: one guestbook entry in the list.
 - `src/features/host-agent/index.ts`: the AI assistant feature: its routes, and its card on the host home and host event pages when the flag is on.

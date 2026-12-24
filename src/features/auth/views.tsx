@@ -1,5 +1,5 @@
 import { escapeHtml, safeHtml, type SafeHtml } from "../../core/html";
-import { createEventPage, NEW_EVENT } from "./create-event-page";
+import { createEventPage, NEW_EVENT, type SignInRefusal } from "./create-event-page";
 import { renderSignInPage } from "./sign-in-page";
 
 export const AFTER_SIGN_IN = "/host";
@@ -9,15 +9,19 @@ function nextField(next: string): SafeHtml {
   return safeHtml`<input type="hidden" name="next" value="${escapeHtml(next)}">`;
 }
 
-export function signInPage(next: string, emailToCorrect = ""): Promise<Response> {
-  if (next === NEW_EVENT) return createEventPage(emailToCorrect);
-  const typed = emailToCorrect ? safeHtml` value="${escapeHtml(emailToCorrect)}" autofocus` : safeHtml``;
+export function signInPage(next: string, emailToCorrect = "", refusal: SignInRefusal | null = null): Promise<Response> {
+  if (next === NEW_EVENT) return createEventPage(emailToCorrect, refusal);
+  const typed = emailToCorrect ? safeHtml` value="${escapeHtml(emailToCorrect)}"` : safeHtml``;
+  const focus = emailToCorrect || refusal ? safeHtml` autofocus` : safeHtml``;
+  const invalid = refusal?.status === 400 ? safeHtml` aria-invalid="true"` : safeHtml``;
+  const described = refusal ? safeHtml` aria-describedby="email-error"` : safeHtml``;
+  const error = refusal ? safeHtml`<p id="email-error" class="field-error" role="alert">${escapeHtml(refusal.message)}</p>` : safeHtml``;
   const heading = next === AFTER_SIGN_IN ? "Sign in to your photos" : "Sign in";
   const content = safeHtml`<form method="post" action="/login">${nextField(next)}
-<label>Email <input type="email" name="email" autocapitalize="off" required autocomplete="email"${typed}></label>
-<button type="submit">Email me a sign-in link</button>
+<label>Email <input type="email" name="email" autocapitalize="off" required autocomplete="email"${typed}${focus}${invalid}${described}></label>
+${error}<button type="submit">Email me a sign-in link</button>
 </form>`;
-  return renderSignInPage({ step: "asking", title: "Sign in", heading, lead: signInLead(next), content });
+  return renderSignInPage({ step: "asking", title: "Sign in", heading, lead: signInLead(next), content, status: refusal?.status ?? 200 });
 }
 
 function signInLead(next: string): string {
@@ -28,12 +32,14 @@ function signInLead(next: string): string {
   return "Sign in to open your event. We’ll email you a link.";
 }
 
-export function signInMessage(title: string, lead: string, retryLabel: string, status = 200): Promise<Response> {
-  return renderSignInPage({ step: "stopped", title, lead, content: safeHtml`<p><a href="/login">${escapeHtml(retryLabel)}</a></p>`, status });
-}
-
 export function linkExpiredPage(): Promise<Response> {
-  return signInMessage("Link expired", "This link is invalid, expired or already used.", "Try again", 400);
+  return renderSignInPage({
+    step: "stopped",
+    title: "Link expired",
+    lead: "This link is invalid, expired or already used.",
+    content: safeHtml`<p><a href="/login">Try again</a></p>`,
+    status: 400,
+  });
 }
 
 export function confirmSignInPage(token: string, next: string): Promise<Response> {
