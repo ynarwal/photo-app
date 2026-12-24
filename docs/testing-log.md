@@ -28,8 +28,25 @@ The whole end-to-end suite then passed in CI's container, all ten parts. Three i
 
 A host could have been sent a deletion warning with no text on its button, or a summary with the wrong count of photos waiting, and no test would have failed. `test/nightly-emails.test.ts` now checks the full text of all four nightly emails and what the log says when one can't be sent. The mutation score of `src/features/expiry/jobs.ts` went from 78% to at least 92%.
 
+### 24 December 2026: stop waiting out real timers in browser tests
+
+Seven tests in six specs waited in real time for something the page's clock can skip. One always lost 15 seconds on a request that could never be sent, because the test had taken over the page's clock. The others waited for an 8-second message to go away, or for a 10-second limit. They now move the page's clock forward and keep the same limits. Together they went from about 70 seconds to 5, and passed three times each with no retries.
+
+### 24 December 2026: cover payments, photo storage and photo actions
+
+None of this code was in the mutation run. 105 new tests cover the gaps it showed: what Stripe is told, who is refused and why, limits at the exact edge, uploads that arrive half-finished, and what happens when storage or the database fails. The share of breaks caught:
+
+- photo actions: routes 86% to 97%, queries stayed at 98%
+- plans: routes 91% to 99%, queries 85% to 90%, pack refunds 81% to 87%
+- photo files: routes 89% to 90%, queries 83% to 90%
+
+Seven files joined `stryker.config.json`, which takes the run from 1,417 breaks to 2,955. The nightly run is split over two runners, because one would have needed about 150 of its 180 minutes.
+
+Two small files stay out, because most of what is left in them is type checks on database columns that no user could notice: `clips/queries.ts` (74%) and `photo-limit/queries.ts` (71%). Their new tests still run.
+
 ### Found so far, not done yet
+
+- Two browser tests at once on each runner has not been tried since the suite was split over ten. Three at once overloaded a runner on 11 December, before the split.
 
 - The scheduled run still splits by Playwright's own `--shard`, which gave its slowest runner up to 386 seconds of tests.
 - Clearing and migrating the database for each test file is 29% of the unit test time.
-- A mutation run takes about 71 minutes of its 180-minute limit, so doubling what it covers needs it to get faster too.

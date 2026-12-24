@@ -16,6 +16,10 @@ jobs:
   mutate:
     runs-on: ubuntu-latest
     timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        half: [0, 1]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -26,11 +30,11 @@ jobs:
           cache: npm
       - run: npm ci
       - id: run
-        run: npm run mutate
+        run: npm run mutate -- --mutate "$(jq -r '[.mutate | to_entries[] | select(.key % 2 == ${{ matrix.half }}) | .value] | join(",")' stryker.config.json)"
       - if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: mutation-report
+          name: mutation-report-${{ matrix.half }}
           path: reports/mutation/
       - id: app
         if: failure() && steps.run.outcome == 'failure'
