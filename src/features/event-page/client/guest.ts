@@ -3,6 +3,7 @@
 // It hands what the viewer needs to window.viewerHost, and talks to the upload module through events on document.
 // This module must be listed before the viewer script on the page, so viewerHost exists when the viewer starts.
 
+import { copyText } from "../../../client/dom/copy-text";
 import { byId, closest, find } from "../../../client/dom/find";
 import { setUpDigest, setUpFirstUploadCelebration, setUpHomeScreenOffer } from "./dom/after-upload";
 import { countedMedia } from "../../../core/clip-words";
@@ -692,8 +693,8 @@ if (hostShare) {
     if (link === undefined || name === undefined) return;
     const canShare = typeof navigator.share === "function";
     if (canShare) return navigator.share({ title: name, text: name, url: link }).catch(() => {});
-    if (!(await copyText(link))) return showErrorToast("Couldn’t copy the link.");
-    showToast("Link copied");
+    if (await copyText(link)) showToast("Link copied");
+    else showErrorToast("Couldn’t copy the link.");
   });
   find(closest(hostShare, "#host-share"), "#host-show-qr").addEventListener("click", () => document.querySelector<HTMLDialogElement>("#host-qr-sheet")?.showModal());
 }

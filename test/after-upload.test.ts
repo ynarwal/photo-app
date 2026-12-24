@@ -4,9 +4,10 @@ type AfterUpload = typeof import("../src/features/event-page/client/_after-uploa
 
 let shouldOfferHomeScreen: AfterUpload["shouldOfferHomeScreen"];
 let firstUploadHint: AfterUpload["firstUploadHint"];
+let digestProblem: AfterUpload["digestProblem"];
 
 beforeAll(async () => {
-  ({ shouldOfferHomeScreen, firstUploadHint } = await import("../src/features/event-page/client/_after-upload"));
+  ({ shouldOfferHomeScreen, firstUploadHint, digestProblem } = await import("../src/features/event-page/client/_after-upload"));
 });
 
 const SAFARI_IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Version/17.0 Mobile/15E148 Safari/604.1";
@@ -54,5 +55,20 @@ describe("firstUploadHint", () => {
 
   it("says the photos wait for the host when the guest's own photos need approval", () => {
     expect(firstUploadHint({ mineCount: 1, total: 1, waitingForHost: true })).toBe("Sent. The host approves each photo before anyone else sees it.");
+  });
+});
+
+describe("digestProblem", () => {
+  it("is nothing once the address is saved", () => {
+    expect(digestProblem(204)).toBeNull();
+  });
+
+  it("blames the address only when the server turned the address down", () => {
+    expect(digestProblem(400)).toBe("Please check the email address and try again.");
+    for (const status of [null, 403, 404, 500, 503]) expect(digestProblem(status), String(status)).toBe("Couldn’t save your email. Check your signal and try again.");
+  });
+
+  it("says when the event has no room for another address", () => {
+    expect(digestProblem(429)).toBe("This event already emails as many people as it can, so we can’t add you.");
   });
 });

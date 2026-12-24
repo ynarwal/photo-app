@@ -17,8 +17,7 @@ export function setUpPhotoLink({ host, grid, viewer, current, openViewer }: Phot
     const id = current()?.dataset.id;
     if (id === undefined) return;
     const link = photoLink(`${location.origin}/e/${host.token}`, id);
-    const isCopied = await copyText(link);
-    if (isCopied) host.showToast("Link copied");
+    if (await copyText(link)) host.showToast("Link copied");
     else host.showError("Couldn’t copy the link.");
   });
 

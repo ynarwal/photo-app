@@ -1,7 +1,7 @@
 import { byId, closest, find } from "../../../../client/dom/find";
 import { whileBusy } from "../../../../client/dom/busy";
 import { showToast } from "../../../../client/dom/toast";
-import { firstUploadHint, shouldOfferHomeScreen } from "../_after-upload";
+import { digestProblem, firstUploadHint, shouldOfferHomeScreen } from "../_after-upload";
 import { readStored, writeStored } from "../../../../client/_stored";
 
 type FirstUploadHost = {
@@ -22,13 +22,11 @@ export function setUpDigest(TOKEN: string, thank: (message: string) => void): ()
     const note = byId("digest-status");
     const email = byId("digest-email", HTMLInputElement).value;
     const button = find(digestForm, "button", HTMLButtonElement);
+    note.textContent = "";
     const res = await whileBusy(button, () => fetch(`/e/${TOKEN}/digest`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email }) }).catch(() => null));
-    if (!res) {
-      note.textContent = "No connection. Try again when you’re back online.";
-      return;
-    }
-    if (!res.ok) {
-      note.textContent = "Please check the email address and try again.";
+    const problem = digestProblem(res?.status ?? null);
+    if (problem !== null) {
+      note.textContent = problem;
       return;
     }
     digestDone = true;
