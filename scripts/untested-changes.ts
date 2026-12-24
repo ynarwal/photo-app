@@ -21,8 +21,8 @@ export type Verdict = { exitCode: 0 | 1; message: string };
 type FileChange = { path: string; addedLines: number[]; isRealChange: boolean };
 
 const TRAILER = /^Untested:[ \t]*(\S+)[ \t]+[—–-]+[ \t]*(\S.*)$/gm;
-const SOURCE_FILE = /^src\/.+\.tsx?$/;
-const OUT_OF_SCOPE = /\.d\.ts$|\.generated\.ts$|(?:^|\/)styles\.ts$/;
+export const SOURCE_FILE = /^src\/.+\.tsx?$/;
+export const OUT_OF_SCOPE = /\.d\.ts$|\.generated\.ts$|(?:^|\/)styles\.ts$/;
 const BROWSER_WIRING = /^src\/(?:.+\/)?client\/(?:.+\/)?(?!_)[^/]+$/;
 const E2E_SPEC = /^e2e\/.+\.spec\.ts$/;
 const COMMENT_OR_BLANK = /^\s*(?:$|\/\/|\/\*|\*)/;
