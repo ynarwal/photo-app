@@ -10,7 +10,7 @@ import { packsHref } from "./landing-price";
 import { PRICING_EVERY_EVENT, PRICING_GIFT_TITLE, PRICING_INCLUDES_TITLE, PRICING_NOTES, PRICING_PACK, PRICING_PAGE_GIFT_TEXT, PRICING_PAGE_TEXT, PRICING_PAGE_TITLE, PRICING_PAID_EVENTS, PRICING_QUESTION, PRICING_QUESTIONS, PRICING_START, priceSizes, pricingDescription, type PriceSize } from "./pricing-copy";
 import { CREATE_SIGN_IN, SIGNIN_SCRIPT, SIGNIN_SHEET } from "./signin-sheet";
 import { siteBar } from "./site-menu";
-import { stylesheetLink } from "./stylesheet";
+import { marketingStylesheetLinks } from "./stylesheet";
 
 function samplePhotos(): string {
   const sample = landingSample("wedding");
@@ -78,7 +78,7 @@ ${ICON_LINKS}
 <meta name="description" content="${description}">
 <link rel="canonical" href="${escapeHtml(origin)}/pricing">
 ${previewTags(PRICING_PAGE_TITLE, description)}
-${stylesheetLink()}
+${marketingStylesheetLinks()}
 ${ALBERT_FONT_PRELOAD}${ALUMNI_FONT_PRELOAD}
 </head>
 <body class="landing">

@@ -2,6 +2,7 @@ import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { clientScriptUrl } from "../src/core/client-scripts";
 import { notFoundPage } from "../src/pages/not-found";
+import { MARKETING_STYLESHEET_URL } from "../src/pages/stylesheet";
 import { servedStylesheet } from "../src";
 
 const ORIGIN = "https://example.com";
@@ -22,7 +23,7 @@ async function expectNotFound(method: string, path: string) {
 
 describe("asset routes", () => {
   it("serve every install file, script and the stylesheet to GET", async () => {
-    for (const path of [...INSTALL_PATHS, SCRIPT_URL, STYLESHEET_URL]) {
+    for (const path of [...INSTALL_PATHS, SCRIPT_URL, STYLESHEET_URL, MARKETING_STYLESHEET_URL]) {
       const res = await send("GET", path);
       expect(res.status, path).toBe(200);
       await res.arrayBuffer();
@@ -30,7 +31,7 @@ describe("asset routes", () => {
   });
 
   it("answer HEAD, POST and PUT with the not-found page", async () => {
-    for (const path of [...INSTALL_PATHS, SCRIPT_URL, STYLESHEET_URL]) {
+    for (const path of [...INSTALL_PATHS, SCRIPT_URL, STYLESHEET_URL, MARKETING_STYLESHEET_URL]) {
       for (const method of ["HEAD", "POST", "PUT"]) await expectNotFound(method, path);
     }
   });
@@ -39,6 +40,7 @@ describe("asset routes", () => {
     await expectNotFound("GET", "/assets/offline.0.js");
     await expectNotFound("GET", "/assets/nope.0.js");
     await expectNotFound("GET", "/assets/styles.0.css");
+    await expectNotFound("GET", "/assets/marketing.0.css");
   });
 
   it("answer a percent-encoded path with the not-found page", async () => {

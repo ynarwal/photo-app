@@ -526,7 +526,7 @@ These sections say how each part of a surface looks. They are not a list of thin
 
 **Uploading tiles.** Photos the guest is still uploading appear first. While queued, the image is grey, at 32% opacity, scaled to 82% with 8px corners. While uploading, it fills with colour and opacity as it progresses, and a 2px progress ring in Ink on a hairline track shows the share sent. When the upload finishes it settles to full size and colour.
 
-**Empty event.** A new event with no photos shows the header, a count of 000 and the empty state in the lower half of the screen: "No photos yet" and "Tap the + button below to add the first one." When the page has tabs, the message sits 48px under them instead, so it never covers what is on the page.
+**Empty event.** A new event with no photos shows the header, a count of 000 and the empty state in the lower half of the screen: "No photos yet" and "Tap the + button to add the first one." When the page has tabs, the message sits 48px under them instead, so it never covers what is on the page. An empty tab keeps the other tabs, and hides Select and the invitation to create an event.
 
 **New photos by email.** After a guest adds a photo, a quiet underlined "Email me when new photos are added" sits centred under the photos. It opens a sheet with one email field and a "Notify me" button.
 
