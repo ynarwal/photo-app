@@ -33,7 +33,8 @@ export const PACK_PICKER_CSS = `${SIZE_PICKER_CSS}.picker .counts .choices { gri
 .count-slider input[type="range"]:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; border-radius: 6px; }
 .ladder { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-sm); }
 .ladder button { display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; min-height: 44px; margin: 0; padding: var(--space-sm) 0; border: 0; border-top: 2px solid var(--hairline-strong); border-radius: 0; background: transparent; color: var(--muted); font: 400 13px/1.4 var(--font); text-align: left; }
-.ladder b { font: 600 15px/1.3 var(--font); }
+.ladder b { font: 600 15px/1.3 var(--font); white-space: nowrap; }
+@media (max-width: 359px) { .ladder b { font-size: 13px; } }
 .ladder button[aria-pressed="true"] { border-top-color: var(--fg); color: var(--fg); }
 .ladder button:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
 ${pickedCount} { display: contents; }

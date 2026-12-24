@@ -97,19 +97,20 @@ export function setUpReactions({ host, photoUrl, current }: ReactionsHost) {
       if (isCurrent(figure)) syncLike();
     };
     showLike(!wasLiked, LIKE_FORMAT.format(Math.max(0, Number(oldCount.replace(/,/g, "")) + (wasLiked ? -1 : 1))));
+    const kind = kindOf(buttonOf(figure));
+    const failure = wasLiked ? `Couldn’t remove your like from the ${kind}.` : `Couldn’t like the ${kind}.`;
     likesInFlight.add(id);
     button.setAttribute("data-saving", "");
     if (isCurrent(figure)) syncLike();
     try {
       const res = await fetch(`${photoUrl(id)}/like`, { method: wasLiked ? "DELETE" : "POST" });
-      if (!res.ok) {
-        showLike(wasLiked, oldCount);
-        return;
-      }
+      if (!res.ok) throw new Error(`like answered ${res.status}`);
       const data = (await res.json()) as { liked: boolean; count: number };
       showLike(data.liked, LIKE_FORMAT.format(data.count));
+      host.hideToast(failure);
     } catch {
       showLike(wasLiked, oldCount);
+      host.showError(failure);
     } finally {
       likesInFlight.delete(id);
       button.removeAttribute("data-saving");

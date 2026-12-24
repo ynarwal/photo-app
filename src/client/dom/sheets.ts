@@ -1,13 +1,14 @@
+import { refocusAfterBusy } from "./busy";
 import { mayClose } from "./may-close";
 import { onTapOutside } from "./tap-outside";
 
 const SWIPE_CLOSE = 60;
 const CLOSE_SVG =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
-let opener: Element | null = null;
+const openers = new WeakMap<HTMLDialogElement, Element>();
 
 export function openSheet(sheet: HTMLDialogElement) {
-  opener = document.activeElement;
+  if (document.activeElement) openers.set(sheet, document.activeElement);
   sheet.showModal();
 }
 
@@ -55,7 +56,14 @@ export function setUpSheet(sheet: HTMLDialogElement) {
     e.preventDefault();
     (e.shiftKey ? stops[stops.length - 1] : stops[0])!.focus();
   });
-  sheet.addEventListener("close", () => (opener as HTMLElement | null)?.focus());
+  // The browser gives focus back by itself, unless a save has replaced the button that opened the sheet.
+  sheet.addEventListener("close", () => refocusAfterBusy(openerOf(sheet)));
+}
+
+function openerOf(sheet: HTMLDialogElement): HTMLElement | null {
+  const opener = openers.get(sheet);
+  if (opener instanceof HTMLElement && opener !== document.body && opener.isConnected) return opener;
+  return document.querySelector<HTMLElement>(`[data-sheet="${sheet.id}"]`);
 }
 
 for (const sheet of document.querySelectorAll<HTMLDialogElement>("dialog.sheet")) setUpSheet(sheet);

@@ -1,6 +1,7 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { expect, test } from "./test";
+import { hostEvent } from "./host-event";
 import { joinAs } from "./join";
 import { BASE_URL, distinct, runSql } from "./worker";
 
@@ -157,6 +158,7 @@ test("the host selects three photos and deletes them after one confirmation", as
 
   await expect(page.locator("button.open")).toHaveCount(1);
   await expect(page.locator("#selectbar")).toBeHidden();
+  await expect(page.locator("#select-toggle")).toBeFocused();
   await page.reload();
   await expect(page.locator("button.open")).toHaveCount(1);
 });
@@ -192,4 +194,24 @@ test("the message that some photos couldn't be deleted goes once a later delete 
   await expect(page.locator("button.open")).toHaveCount(1);
   await expect(toast).toBeHidden();
   await context.close();
+});
+
+test("selecting by keyboard starts on a photo, says how many are chosen and ends on Select", async ({ browser, page }) => {
+  const { path } = await hostEvent(browser, { name: `Select keys ${RUN}`, photos: 3 });
+  await page.goto(path);
+  const select = page.locator("#select-toggle");
+  const tiles = page.locator("#grid button.open");
+
+  await select.focus();
+  await page.keyboard.press("Enter");
+  await expect(tiles.first()).toBeFocused();
+  await page.keyboard.press("Space");
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("Space");
+  await expect(page.getByRole("status").filter({ hasText: "2 selected" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Cancel selection" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#selectbar")).toBeHidden();
+  await expect(select).toBeFocused();
 });

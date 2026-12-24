@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "./test";
 import { BASE_URL, PNG, RUN, signedInHost } from "./regressions/helpers";
+import { hostEvent } from "./host-event";
 import { distinct } from "./worker";
 
 const ALBUMS = ["Ceremony", "Dinner", "Dancing", "Brunch"];
@@ -183,4 +184,25 @@ test("the chosen album's tab stays in view when the Select button comes back bes
   await expect(host.locator("#select-toggle")).toBeVisible();
 
   expect(await chosenTabOverflow(host)).toBeLessThanOrEqual(1);
+});
+
+test("the arrow keys move through the filter sheet's choices, and closing it applies the last one", async ({ browser, page }) => {
+  const { path } = await hostEvent(browser, { name: `Filter keys ${RUN}`, photos: 2 });
+  await page.goto(path);
+  const sheet = page.locator("#filter-sheet");
+
+  await page.locator("#filter-btn").focus();
+  await page.keyboard.press("Enter");
+  await sheet.getByRole("radio", { name: "Newest" }).focus();
+  await page.keyboard.press("ArrowDown");
+  await expect(sheet).toBeVisible();
+  await page.keyboard.press("ArrowDown");
+  await expect(sheet.getByRole("radio", { name: "Most liked" })).toBeChecked();
+  await expect(sheet).toBeVisible();
+  expect(page.url()).not.toContain("sort=");
+
+  await page.keyboard.press("Enter");
+  await expect(sheet).toBeHidden();
+  await expect(page).toHaveURL(/sort=liked/);
+  await expect(page.getByRole("button", { name: "Remove sort: Most liked" })).toBeVisible();
 });

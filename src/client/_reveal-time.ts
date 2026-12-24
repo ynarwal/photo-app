@@ -1,3 +1,5 @@
+import { dayLabel } from "../core/comment-format";
+
 const DAY_MS = 24 * 60 * 60 * 1000;
 const MINUTE_MS = 60 * 1000;
 const SOON_HOURS = 3;
@@ -13,13 +15,13 @@ export function friendlyTime(at: Date, now: Date): string {
   if (minutesLeft > 0 && minutesLeft < 60) return minutesLeft === 1 ? "in 1 minute" : `in ${minutesLeft} minutes`;
   const hoursLeft = Math.round(minutesLeft / 60);
   if (minutesLeft >= 60 && hoursLeft <= SOON_HOURS) return hoursLeft === 1 ? "in 1 hour" : `in ${hoursLeft} hours`;
-  const time = at.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+  const time = at.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }).toLowerCase();
   const days = Math.round((startOfDay(at) - startOfDay(now)) / DAY_MS);
   if (days === 0) return `today at ${time}`;
   if (days === 1) return `tomorrow at ${time}`;
   const isThisWeek = days > 1 && days < 7;
-  if (isThisWeek) return `${at.toLocaleDateString(undefined, { weekday: "long" })} at ${time}`;
-  return `${at.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" })} at ${time}`;
+  if (isThisWeek) return `${at.toLocaleDateString("en-GB", { weekday: "long" })} at ${time}`;
+  return `${dayLabel(at.getTime())} at ${time}`;
 }
 
 export function reloadWaitMs(at: number, now: number): number {

@@ -12,7 +12,7 @@ import {
   spendPackCredit,
   upgradeEvent,
 } from "./queries";
-import { checkoutCurrency, readForm, toCheckout, unknownCurrency } from "./checkout-form";
+import { checkoutCurrency, readForm, refundFailed, toCheckout, unknownCurrency } from "./checkout-form";
 import { emailGiftRecipient } from "./gift";
 import { findCreditCheckout, isSignedByStripe, openCheckout, parseFullRefund, parsePurchase, refundCheckout, packMetadata, type GiftPurchase, type PackPurchase, type Payment } from "./stripe";
 import { claimPackRefund, findRefundablePacks, releasePackRefund } from "./pack-refunds/queries";
@@ -22,6 +22,7 @@ import { packsPage } from "./packs-page";
 import type { Plan } from "../../core/event";
 
 const PACKS_PATH = "/host/packs";
+const BACK_TO_PACKS = { path: PACKS_PATH, label: "Back to event packs" };
 
 export const routes = new Hono<AppEnv>();
 
@@ -54,7 +55,7 @@ async function startCheckout(request: Request, env: Env, event: OwnedEvent): Pro
     metadata: { event_id: String(event.id), plan: tier.plan },
     reference: String(event.id),
   });
-  return toCheckout(checkoutUrl);
+  return toCheckout(checkoutUrl, { path: `/host/events/${event.id}/upgrade`, label: "Back to the prices" });
 }
 
 async function usePrepaidEvent(request: Request, env: Env, event: OwnedEvent): Promise<Response> {
@@ -93,7 +94,7 @@ async function refundPack(request: Request, env: Env): Promise<Response> {
   const paymentIntent = await refundCheckout(env, claim.sessionId, claim.paymentIntent);
   if (!paymentIntent) {
     await releasePackRefund(env, claim);
-    return badRequest("We couldn’t refund your pack just now. Your events are still here. Please try again.", 502);
+    return refundFailed(BACK_TO_PACKS);
   }
   await refundCredits(env, claim.sessionId, paymentIntent);
   return new Response(null, { status: 303, headers: { location: `${PACKS_PATH}?refunded` } });
@@ -118,7 +119,7 @@ async function buyPack(request: Request, env: Env): Promise<Response> {
     cancelUrl: packsUrl,
     metadata: packMetadata(pack, email),
   });
-  return toCheckout(checkoutUrl);
+  return toCheckout(checkoutUrl, BACK_TO_PACKS);
 }
 
 // Says what went wrong with a payment the host made, so the owner can find it in the logs and refund it.

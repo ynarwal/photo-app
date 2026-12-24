@@ -93,6 +93,7 @@ describe("buying a pack of events", () => {
     vi.spyOn(globalThis, "fetch").mockImplementation(async () => Response.json({}, { status: 500 }));
     const res = await exports.default.fetch(`${ORIGIN}/host/packs`, { method: "POST", headers: { cookie: await signIn("pack-down@example.com") }, body: new URLSearchParams({ events: "5", tier: "guests_250" }) });
     expect(res.status).toBe(502);
+    expect(await res.text()).toContain('href="/host/packs"');
   });
 
   it.each([

@@ -54,7 +54,7 @@ test("host downloads the event's QR code as an SVG", async ({ browser }) => {
   await host.getByRole("button", { name: "Create event" }).click();
   await host.getByRole("button", { name: "Show QR code" }).click();
   const downloadStarted = host.waitForEvent("download");
-  await host.getByRole("link", { name: "Download QR code" }).click();
+  await host.getByRole("link", { name: "Download for a print shop (SVG)" }).click();
   const download = await downloadStarted;
   expect(download.suggestedFilename()).toMatch(/\.svg$/);
 });
@@ -72,7 +72,7 @@ test("host downloads the event's QR code as a PNG named after the event", async 
   await host.getByRole("button", { name: "Create event" }).click();
   await host.getByRole("button", { name: "Show QR code" }).click();
   const downloadStarted = host.waitForEvent("download");
-  await host.getByRole("button", { name: "Download QR as PNG" }).click();
+  await host.getByRole("button", { name: "Download QR code" }).click();
   const download = await downloadStarted;
   expect(download.suggestedFilename()).toBe(`anna-and-ben-${RUN}-qr.png`.toLowerCase());
 });

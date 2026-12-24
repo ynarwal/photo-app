@@ -216,7 +216,7 @@ describe("password gate responses", () => {
     const photos = await get(`/e/${t}/photos`);
     expect(photos.status).toBe(401);
     expect(await photos.text()).toBe("Password required.");
-    expect(photos.headers.get("content-type")).toBe("text/plain");
+    expect(photos.headers.get("content-type")).toBe("text/plain; charset=utf-8");
     const post = await exports.default.fetch(`${ORIGIN}/e/${t}`, { method: "POST", body: new URLSearchParams({ name: "x" }) });
     expect(post.status).toBe(401);
     expect(await post.text()).toBe("Password required.");
