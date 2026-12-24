@@ -17,12 +17,14 @@ test("a guest's first upload shows a message that fades, and the second does not
     `INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('first-${RUN}@example.com', 'First ${RUN}', '2027-01-15', '${token}', ${Date.now()})`,
   );
 
+  await page.clock.install();
   await page.goto(`/e/${token}`);
   await joinAs(page, `Fay ${RUN}`);
   await page.locator("#pick").setInputFiles([{ name: "a.png", mimeType: "image/png", buffer: distinct(PNG) }]);
   const message = page.locator("#toast");
   await expect(message).toHaveText("You’re in the album. 1 of 1 photo.");
-  await expect(message).toBeHidden({ timeout: 12_000 });
+  await page.clock.fastForward(12_000);
+  await expect(message).toBeHidden();
 
   await page.locator("#pick").setInputFiles([{ name: "b.png", mimeType: "image/png", buffer: distinct(PNG) }]);
   await expect(page.locator("#grid figure")).toHaveCount(2);

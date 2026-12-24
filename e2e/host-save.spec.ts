@@ -24,6 +24,7 @@ test("saving a setting keeps the page, the scroll position and shows Saved", asy
   const context = await browser.newContext({ viewport: VIEWPORT });
   await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
   const host = await context.newPage();
+  await host.clock.install();
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(`Save party ${RUN}`);
   await host.getByLabel("Date").fill("2027-01-15");
@@ -59,7 +60,8 @@ test("saving a setting keeps the page, the scroll position and shows Saved", asy
   expect(await host.evaluate(() => (window as unknown as { marker: string }).marker)).toBe("same-page");
   await expect(host).toHaveURL(/\/host\/events\/\d+\/guest-page$/);
 
-  await expect(host.locator("#toast")).toBeHidden({ timeout: 12_000 });
+  await host.clock.fastForward(12_000);
+  await expect(host.locator("#toast")).toBeHidden();
   await goToHostPage(host, "Settings");
   navigations = 0;
   await markPage();
@@ -179,6 +181,7 @@ test("a new event shows a confirmation toast that goes away", async ({ browser }
   const context = await browser.newContext({ viewport: VIEWPORT });
   await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
   const host = await context.newPage();
+  await host.clock.install();
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(`Toast party ${RUN}`);
   await host.getByLabel("Date").fill("2027-01-15");
@@ -186,7 +189,8 @@ test("a new event shows a confirmation toast that goes away", async ({ browser }
   const toast = host.locator("#toast");
   await expect(toast).toHaveText("Event created. Share the link or print the kit.");
   await expect(toast.getByRole("status")).toHaveText("Event created. Share the link or print the kit.");
-  await expect(toast).toBeHidden({ timeout: 12_000 });
+  await host.clock.fastForward(12_000);
+  await expect(toast).toBeHidden();
   await host.reload();
   await expect(toast).toBeHidden();
   await context.close();

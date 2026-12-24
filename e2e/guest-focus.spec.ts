@@ -27,7 +27,6 @@ test("tapping new photos moves on to the first of them", async ({ browser }) => 
   const page = await guestPage(browser);
   await page.clock.install();
   await page.goto(path);
-  await page.waitForResponse((res) => res.url().includes("/slideshow/photos"), { timeout: 15_000 }).catch(() => null);
   addPhoto(id, "Ana", Date.now() - 1000);
   const newest = addPhoto(id, "Ben");
   const button = page.locator("#new-photos");
