@@ -129,7 +129,8 @@ section.event > .settings-group:first-child { margin-top: 0; }
 .check-row .visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .check-row button:active { transform: none; }
 .check-row :is(a, button) { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--fg); font: inherit; text-align: left; text-decoration: none; -webkit-tap-highlight-color: transparent; }
-.check-row button.mark { flex: none; justify-content: center; width: 44px; margin: 0 -12px; }
+.check-row button.mark { position: relative; flex: none; width: 32px; margin: 0 -12px 0 0; }
+.check-row button.mark::before { content: ""; position: absolute; inset: 0 0 0 -12px; }
 .check-row button.mark:focus-visible { outline: none; }
 .check-row button.mark:focus-visible .tick { outline: 2px solid var(--fg); outline-offset: 3px; }
 .check-row :is(a, button) .title { flex: 1; min-width: 0; }
