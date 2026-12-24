@@ -80,3 +80,30 @@ test("the ellipsis of a shortened event name is whole on the welcome sign and th
     }
   }
 });
+
+const LONG_ALBUM = "Rechtsschutzversicherungsgesellschaften und Gäste";
+
+async function expectChosenAlbumTabToFit(page: Page) {
+  const tab = page.locator("#tabs").getByRole("button", { name: LONG_ALBUM, exact: true, pressed: true });
+  await expect.poll(() => tab.evaluate((el) => {
+    const bar = el.closest("#tabs")!.getBoundingClientRect();
+    const box = el.getBoundingClientRect();
+    return Math.max(bar.left - box.left, box.right - bar.right);
+  })).toBeLessThanOrEqual(1);
+  const { textOverflow, isShortened } = await tab.evaluate((el) => ({ textOverflow: getComputedStyle(el).textOverflow, isShortened: el.scrollWidth > el.clientWidth }));
+  expect({ textOverflow, isShortened }).toEqual({ textOverflow: "ellipsis", isShortened: true });
+}
+
+test("an album tab with a long name fits in the bar when chosen, for a new album and after a reload", async ({ browser }) => {
+  const { host, path } = await hostEvent(browser, { name: "Albums", photos: 1, viewport: PHONE });
+  await host.goto(path);
+  await host.getByRole("button", { name: "Filter and sort" }).click();
+  await host.getByRole("button", { name: "New album" }).click();
+  await host.getByLabel("Album name").fill(LONG_ALBUM);
+  await host.getByRole("button", { name: "Create album" }).click();
+  await expectChosenAlbumTabToFit(host);
+
+  await host.reload();
+  await host.locator("#tabs").getByRole("button", { name: LONG_ALBUM, exact: true }).click();
+  await expectChosenAlbumTabToFit(host);
+});
