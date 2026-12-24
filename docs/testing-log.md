@@ -58,6 +58,8 @@ The local Docker run keeps to one test at a time in each container, because it r
 
 A CI runner has four processors, but they are probably slower than a laptop's. The estimate for a full CI run is 210 to 250 seconds, so the 245-second target could be narrowly missed. The median of several CI runs will settle it.
 
+The first CI run was faster but failed one Firefox test twice, with an `InvalidStateError`. Every page asks the browser to register the offline worker once it has loaded, and Firefox refuses while the page is being left. Nothing in the app handled that. `src/client/offline.ts` now ignores that one error and still reports any other. The next page asks again, so guests lose nothing. The natural failure never came back on a laptop, so the cause was found by elimination, then confirmed by making the call run as the page is left. That gives the same error every time without the fix, and is now a test in `e2e/computer-firefox-back.spec.ts`. If the error returns on CI, look again.
+
 ### Found so far, not done yet
 
 
