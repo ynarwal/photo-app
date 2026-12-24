@@ -205,8 +205,8 @@ function signUp(method: string, path: string, cookie = "guest_name=Bob") {
 }
 
 async function subscriberCount(id: number) {
-  const row = await env.DB.prepare("SELECT COUNT(*) AS n FROM digest_subscribers WHERE event_id = ?").bind(id).first<{ n: number }>();
-  return row!.n;
+  const subscribers = await env.DB.prepare("SELECT email FROM digest_subscribers WHERE event_id = ?").bind(id).all();
+  return subscribers.results.length;
 }
 
 describe("the digest sign-up behind the event gate", () => {

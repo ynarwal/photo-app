@@ -28,6 +28,12 @@ export async function originalSizes(env: Env, eventId: number, photoIds: string[
     }
     return sizes;
   }
+  return allOriginalSizes(env, eventId);
+}
+
+export async function allOriginalSizes(env: Env, eventId: number): Promise<Map<string, number>> {
+  const prefix = `events/${eventId}/`;
+  const sizes = new Map<string, number>();
   let page: R2Objects | null = null;
   do {
     page = await env.PHOTOS.list(page?.truncated ? { prefix, cursor: page.cursor } : { prefix });

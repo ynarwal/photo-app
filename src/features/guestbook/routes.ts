@@ -135,10 +135,12 @@ function parseRange(header: string | null): R2Range | null {
 }
 
 async function serveAudio(request: Request, env: Env, event: OpenEvent, id: string): Promise<Response> {
-  const audioType = await findVoiceType(env, event.id, id);
-  if (!audioType) return notFound();
   const range = parseRange(request.headers.get("range"));
-  const object = await readVoice(env, event.id, id, range);
+  const [audioType, object] = await Promise.all([findVoiceType(env, event.id, id), readVoice(env, event.id, id, range)]);
+  if (!audioType) {
+    await object?.body.cancel();
+    return notFound();
+  }
   if (!object) return range ? new Response(null, { status: 416 }) : notFound();
   const headers: Record<string, string> = {
     "content-type": audioType,

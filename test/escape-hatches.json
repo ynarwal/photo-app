@@ -152,8 +152,7 @@
     "raw-request-body": 1
   },
   "src/features/expiry/queries.ts": {
-    "non-null-assertion": 1,
-    "unchecked-d1-row": 9
+    "unchecked-d1-row": 8
   },
   "src/features/expiry/routes.ts": {
     "raw-request-body": 1

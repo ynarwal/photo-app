@@ -4,16 +4,13 @@ export async function saveFaces(env: Env, eventId: number, enabled: number): Pro
   await env.DB.prepare("UPDATE events SET faces_enabled = ? WHERE id = ?").bind(enabled, eventId).run();
 }
 
-export async function hasFacesEnabled(env: Env, eventId: number): Promise<boolean> {
-  const enabled = await env.DB.prepare("SELECT 1 AS ok FROM events WHERE id = ? AND faces_enabled = 1").bind(eventId).first();
-  return enabled !== null;
-}
-
-export async function saveFaceOptin(env: Env, eventId: number, guestId: string, optin: boolean): Promise<void> {
-  const statement = optin
-    ? env.DB.prepare("INSERT INTO face_optins (event_id, guest_id, created_at) VALUES (?, ?, ?) ON CONFLICT (event_id, guest_id) DO NOTHING").bind(eventId, guestId, Date.now())
-    : env.DB.prepare("DELETE FROM face_optins WHERE event_id = ? AND guest_id = ?").bind(eventId, guestId);
-  await statement.run();
+// False when the event has faces turned off, and then nothing is saved.
+export async function saveFaceOptin(env: Env, eventId: number, guestId: string, optin: boolean): Promise<boolean> {
+  const change = optin
+    ? env.DB.prepare("INSERT INTO face_optins (event_id, guest_id, created_at) SELECT id, ?, ? FROM events WHERE id = ? AND faces_enabled = 1 ON CONFLICT (event_id, guest_id) DO NOTHING").bind(guestId, Date.now(), eventId)
+    : env.DB.prepare("DELETE FROM face_optins WHERE event_id = (SELECT id FROM events WHERE id = ? AND faces_enabled = 1) AND guest_id = ?").bind(eventId, guestId);
+  const [enabled] = await env.DB.batch([env.DB.prepare("SELECT 1 AS ok FROM events WHERE id = ? AND faces_enabled = 1").bind(eventId), change]);
+  return enabled?.results.length === 1;
 }
 
 export function guestFacesStatement(env: Env, eventId: number, guestId: string): D1PreparedStatement {

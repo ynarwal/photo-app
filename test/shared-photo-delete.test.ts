@@ -1,6 +1,6 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 const ORIGIN = "https://example.com";
 const FILE = [1, 2, 3];
@@ -117,7 +117,7 @@ describe("a photo two guests added, deleted by the one who added it first", () =
     expect(await remove(token, guests[2]!, shared)).toBe(204);
     expect(await owner(shared)).toBeNull();
     expect(await open(token, guests[2]!, shared)).toBe(404);
-    expect((await env.PHOTOS.list()).objects.filter((file) => file.key.includes(shared))).toEqual([]);
+    await vi.waitFor(async () => expect((await env.PHOTOS.list()).objects.filter((file) => file.key.includes(shared))).toEqual([]));
   });
 
   it("is deleted for everyone when the host deletes it", async () => {

@@ -8,7 +8,7 @@ import { EMAIL_PATTERN } from "../../core/email";
 import { badRequest, notFound, safeHtml } from "../../core/html";
 import { renderAuthPage } from "../../core/layout";
 import { companyFor } from "../../core/site";
-import { addSubscriber, countSubscribers, deleteEvent, extendLifetime, removeSubscriber } from "./queries";
+import { addSubscriber, deleteEvent, extendLifetime, removeSubscriber } from "./queries";
 import { backToHostPage } from "../../core/host-pages";
 
 const DIGEST_MAX_SUBSCRIBERS = 200;
@@ -42,9 +42,8 @@ async function subscribeDigest(request: Request, env: Env, event: OpenEvent): Pr
   const raw = data && typeof data === "object" && "email" in data ? data.email : null;
   const email = typeof raw === "string" ? raw.trim().toLowerCase() : "";
   if (email.length > 254 || !EMAIL_PATTERN.test(email)) return badRequest("Enter a valid email address.");
-  if ((await countSubscribers(env, event.id)) >= DIGEST_MAX_SUBSCRIBERS) return badRequest("Too many subscribers for this event.", 429);
-  await addSubscriber(env, event.id, email, guestId(request, event.share_token));
-  return new Response(null, { status: 204 });
+  const isAdded = await addSubscriber(env, event.id, email, guestId(request, event.share_token), DIGEST_MAX_SUBSCRIBERS);
+  return isAdded ? new Response(null, { status: 204 }) : badRequest("Too many subscribers for this event.", 429);
 }
 
 async function unsubscribeDigest(env: Env, token: string, request: Request): Promise<Response> {
