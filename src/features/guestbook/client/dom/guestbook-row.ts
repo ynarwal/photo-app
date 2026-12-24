@@ -1,3 +1,4 @@
+import { readStored, writeStored } from "../../../../client/_stored";
 import { byId } from "../../../../client/dom/find";
 import { recentTime } from "../../../../core/comment-format";
 import { formatSeconds } from "../_format-seconds";
@@ -10,13 +11,15 @@ const SPEEDS = [1, 1.5, 2];
 const SPEED_KEY = "guestbook-voice-speed";
 
 function savedSpeed(): number {
-  const speed = Number(localStorage.getItem(SPEED_KEY));
+  const speed = Number(readStored(() => localStorage, SPEED_KEY));
   return SPEEDS.includes(speed) ? speed : 1;
 }
 
 type RowContext = { base: string; isHost: boolean; list: HTMLOListElement };
 
 export function setUpRows({ base, isHost, list }: RowContext): (message: Message) => HTMLLIElement {
+  let playbackSpeed = savedSpeed();
+
   function row(message: Message): HTMLLIElement {
     const item = document.createElement("li");
     item.dataset.id = message.id;
@@ -59,14 +62,15 @@ export function setUpRows({ base, isHost, list }: RowContext): (message: Message
     speed.type = "button";
     speed.className = "speed";
     const showSpeed = () => {
-      audio.playbackRate = savedSpeed();
-      speed.textContent = `${savedSpeed()}x`;
-      speed.setAttribute("aria-label", `Playback speed ${savedSpeed()}x. Change speed`);
+      audio.playbackRate = playbackSpeed;
+      speed.textContent = `${playbackSpeed}x`;
+      speed.setAttribute("aria-label", `Playback speed ${playbackSpeed}x. Change speed`);
     };
     showSpeed();
     speed.addEventListener("click", () => {
-      const next = SPEEDS[(SPEEDS.indexOf(savedSpeed()) + 1) % SPEEDS.length] ?? 1;
-      localStorage.setItem(SPEED_KEY, String(next));
+      const next = SPEEDS[(SPEEDS.indexOf(playbackSpeed) + 1) % SPEEDS.length] ?? 1;
+      playbackSpeed = next;
+      writeStored(() => localStorage, SPEED_KEY, String(next));
       for (const other of list.querySelectorAll<HTMLAudioElement>("audio")) other.playbackRate = next;
       for (const button of list.querySelectorAll<HTMLButtonElement>("button.speed")) {
         button.textContent = `${next}x`;

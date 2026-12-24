@@ -25,7 +25,7 @@ export const PHOTO_REVIEW_CSS = `
   .pending-photo > button.danger { padding: 0 20px; }
 }
 .held-photo .held-stamp { flex: none; display: inline-flex; align-items: center; height: 22px; padding: 0 7px; border-radius: var(--radius-button); background: var(--surface-2); color: var(--muted); font: 500 12px/1 var(--mono); }
-.held-photo span { flex: 1 1 auto; }
+.held-photo span { flex: 1 1 0; }
 `;
 
 function kindOf(photo: HeldPhoto): "photo" | "video" {

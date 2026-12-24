@@ -93,7 +93,7 @@ const LONG_NOTE_CHARS = 140;
 
 // Static code; the token and note arrive as data attributes, so the script's hash never changes.
 const DISMISSED_SCRIPT = trusted(
-  `const s = document.currentScript; const seen = (localStorage.getItem("welcome-dismissed-" + s.dataset.token) || "").replace(/\\r\\n?/g, "\\n"); if (seen === s.dataset.note) document.documentElement.classList.add("welcome-dismissed");`,
+  `const s = document.currentScript; let saved = null; try { saved = localStorage.getItem("welcome-dismissed-" + s.dataset.token); } catch {} const seen = (saved || "").replace(/\\r\\n?/g, "\\n"); if (seen === s.dataset.note) document.documentElement.classList.add("welcome-dismissed");`,
 );
 
 export function WelcomeNote({ event, note, signature, filtered }: { event: EventRow; note: string; signature: string | null; filtered: boolean }) {

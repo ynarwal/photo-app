@@ -1,6 +1,6 @@
-// The sign guests scan. `name` and `code` are HTML.
-export function tableSign(name: string, code: string): string {
-  return `<div class="sign">${name}<div class="sign-code" data-code>${code}</div><p>Scan to add your photos</p></div>`;
+// The sign guests scan. `name`, `code` and `frame`, which is drawn around the code, are HTML.
+export function tableSign(name: string, code: string, frame = ""): string {
+  return `<div class="sign">${name}<div class="sign-code"><div data-code>${code}</div>${frame}</div><p>Scan to add your photos</p></div>`;
 }
 
 export const TABLE_SIGN_CSS = `

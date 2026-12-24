@@ -1,4 +1,4 @@
-import { hostEvent } from "./host-event";
+import { addPhoto, hostEvent } from "./host-event";
 import { expect, test, type Page } from "./test";
 import { runSql } from "./worker";
 
@@ -106,4 +106,26 @@ test("an album tab with a long name fits in the bar when chosen, for a new album
   await host.reload();
   await host.locator("#tabs").getByRole("button", { name: LONG_ALBUM, exact: true }).click();
   await expectChosenAlbumTabToFit(host);
+});
+
+test("a held photo's row keeps the photo, a long guest name and the stamp side by side", async ({ browser }) => {
+  const { host, id } = await hostEvent(browser, { name: "Held", viewport: PHONE });
+  for (const guest of ["Maximiliana Wolfeschlegelsteinhausen-Bergerdorff", "Donaudampfschifffahrtsgesellschaftskapitan"]) {
+    runSql(`UPDATE photos SET held = 1 WHERE id = '${addPhoto(id, guest)}'`);
+  }
+  await host.goto(`/host/events/${id}`);
+  await expect(host.locator(".held-photo")).toHaveCount(2);
+  await host.evaluate(() => document.fonts.ready);
+  for (const row of await host.locator(".held-photo").all()) {
+    const { photo, words, stamp } = await row.evaluate((el) => {
+      const name = el.querySelector("span")!;
+      const text = document.createRange();
+      text.selectNodeContents(name);
+      const [photo, words, stamp] = [el.querySelector("img")!, text, el.querySelector(".held-stamp")!].map((part) => part.getBoundingClientRect().toJSON());
+      return { photo, words, stamp };
+    });
+    expect(words.left, "the name starts beside the photo").toBeGreaterThanOrEqual(photo.right);
+    expect(words.right, "the name ends before the stamp").toBeLessThanOrEqual(stamp.left);
+    expect(stamp.top, "the stamp is beside the photo").toBeLessThan(photo.bottom);
+  }
 });
