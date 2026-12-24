@@ -108,6 +108,8 @@ No waits to begin with (5): host opens sign-in, visitor opens pricing, visitor o
 
 **Ordinary uploads.** The photo's files are stored while the guest is counted towards the plan's limit. Only the photo's row waits for that answer.
 
+**Stars in the photo viewer.** A star shows as soon as the host taps it, as likes already did, and goes back if saving fails. Comments, guestbook notes and deletes still wait, because they tell the person whether it worked.
+
 ## Left to do
 
 - An index on `events.site_id`. The host's event list reads every event without it, on main too. That needs a migration.

@@ -92,3 +92,42 @@ test("opening Highlights in a 300-photo event asks the server for just the highl
   await expect(page.locator("#grid figure")).toHaveCount(120);
   await expect(page.locator("#counter")).toHaveAttribute("aria-label", "300 photos");
 });
+
+test("a star shows at once, ignores a second tap while it saves, and goes back when saving fails", async ({ browser }) => {
+  const token = randomBytes(32).toString("hex");
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  runSql(`INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', 'star-now-${RUN}@example.com', ${Date.now() + 3600_000})`);
+  const context = await browser.newContext();
+  await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
+  const host = await context.newPage();
+  await host.goto("/host/new");
+  await host.getByLabel("Event name").fill(`Star now ${RUN}`);
+  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByRole("button", { name: "Create event" }).click();
+  const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
+
+  await host.goto(new URL(link).pathname);
+  await host.locator("#pick").setInputFiles([{ name: "a.png", mimeType: "image/png", buffer: distinct(PNG) }]);
+  await expect(host.locator("#grid button.open")).toHaveCount(1);
+  await host.locator("#grid button.open").click();
+
+  const star = host.locator("#star-full");
+  await expect(star).toHaveAttribute("aria-pressed", "false");
+  let requests = 0;
+  let answer: () => void = () => {};
+  const held = new Promise<void>((resolve) => { answer = resolve; });
+  await host.route("**/star", async (route) => {
+    requests += 1;
+    await held;
+    await route.fulfill({ status: 500, body: "no" });
+  });
+
+  await star.click();
+  await expect(star).toHaveAttribute("aria-pressed", "true");
+  await star.click();
+  await expect(star).toHaveAttribute("aria-pressed", "true");
+  answer();
+  await expect(star).toHaveAttribute("aria-pressed", "false");
+  await expect(host.locator("#toast")).toHaveText("Couldn’t add the photo to Highlights.");
+  expect(requests).toBe(1);
+});
