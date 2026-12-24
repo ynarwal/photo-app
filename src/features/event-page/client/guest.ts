@@ -699,7 +699,7 @@ if (hostShare) {
   find(closest(hostShare, "#host-share"), "#host-show-qr").addEventListener("click", () => document.querySelector<HTMLDialogElement>("#host-qr-sheet")?.showModal());
 }
 
-const SHEET_BUTTONS: Record<string, string> = { "me-sheet": "me", "filter-sheet": "filter-btn", "download-sheet": "download-all", "expiry-sheet": "days-left" };
+const SHEET_BUTTONS: Record<string, string> = { "me-sheet": "me", "filter-sheet": "filter-btn", "download-sheet": "download-all", "expiry-sheet": "days-left", "bulk-delete-sheet": "select-toggle" };
 function openerOf(sheet: HTMLDialogElement): HTMLElement {
   if (sheet === nameSheet) return nameOpener;
   if (sheet === albumSheet) return photoPicker.uploadButton();

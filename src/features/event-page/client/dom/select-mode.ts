@@ -65,6 +65,7 @@ export function setUpSelectMode({ grid, TOKEN, IS_HOST, SELECTION_MAX, unloaded,
     deleteButton.hidden = n === 0 || !(IS_HOST || areAllMine);
   }
   function setSelecting(on: boolean): void {
+    const isInBar = selectBar.contains(document.activeElement);
     document.body.classList.toggle("selecting", on);
     selectBar.hidden = !on;
     for (const b of grid.querySelectorAll("button.open")) {
@@ -73,11 +74,16 @@ export function setUpSelectMode({ grid, TOKEN, IS_HOST, SELECTION_MAX, unloaded,
     }
     if (!on) for (const f of grid.querySelectorAll("figure.selected")) f.classList.remove("selected");
     syncSelection();
+    if (!on && isInBar) selectToggle.focus({ preventScroll: true });
   }
   function tooManySelected(): void {
     showToast("You can select up to " + SELECTION_MAX + " photos at a time.");
   }
-  selectToggle.addEventListener("click", () => setSelecting(!document.body.classList.contains("selecting")));
+  selectToggle.addEventListener("click", (e) => {
+    setSelecting(true);
+    const isFromKeyboard = e.detail === 0;
+    grid.querySelector<HTMLElement>('button.open[tabindex="0"]')?.focus({ preventScroll: !isFromKeyboard });
+  });
   byId("select-cancel").addEventListener("click", () => setSelecting(false));
   document.addEventListener("keydown", (e) => {
     const isEscape = e.key === "Escape";

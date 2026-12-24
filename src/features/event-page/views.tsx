@@ -140,7 +140,7 @@ export function EventBody({ p, scripts = PAGE_SCRIPTS }: { p: PageProps; scripts
       <Viewer isHost={isHost} reactions={p.reactions} />
       {p.welcome.cover ? <CoverView src={`/e/${event.share_token}/photos/${p.welcome.cover}/display`} /> : null}
       <div id="selectbar" hidden>
-        <span id="selected-count">0 selected</span>
+        <span id="selected-count" role="status">0 selected</span>
         <button type="button" id="select-cancel" class="secondary icon" aria-label="Cancel selection">
           {raw(CLOSE_ICON)}
         </button>
