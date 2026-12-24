@@ -11,6 +11,7 @@ import { setUpCoverPicker } from "./dom/cover-picker";
 import { askBeforeDiscarding, fieldsOf, hasDrafts, mayDiscard } from "./dom/drafts";
 import { removeControls, showControls } from "./dom/edit-controls";
 import { clearError, focusAgain, focusOpener, formLike, keepOpenerFocused, openSheets, sameControl, servedFields, showError, showSheets } from "./dom/edit-sheets";
+import { redrawn } from "./dom/keep-place";
 import { showSavedPage } from "./dom/saved-page";
 import { giveUpAfter, holdForm, type HeldForm, type SentForm } from "./dom/send-form";
 import { setUpSettingForms } from "./dom/setting-forms";
@@ -152,10 +153,10 @@ function isInServer({ form, sheet, fields }: Save, fresh: ParentNode): boolean {
   return hasReachedServer({ sent: fields, before: servedFields(sheet.id, form), now: now && fieldsOf(now) });
 }
 
-function onSaved({ action, sheet, control }: Save): void {
+function onSaved({ form, submitter, action, sheet, control }: Save): void {
   const next = afterSave({ isSaved: true, isSheetOpen: sheet.open, isInList: sheet.id === LIST, staysOpen: staysOpen(action), hasDrafts: hasDrafts(sheet) });
   if (next === "close-sheet") sheet.close();
-  else if (sheet.open) focusAgain(sheet, control);
+  else if (sheet.open) focusAgain(sheet, control, form.dataset.item && submitter ? redrawn(submitter) : null);
   // Extending an event takes its sheet away, and no close event reaches here from a sheet that is gone.
   if (!sheet.isConnected) focusOpener(sheet.id);
   showToast(isSeenAtOnce(action) ? "Saved. Guests see it now." : "Saved");
