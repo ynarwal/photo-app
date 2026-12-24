@@ -2,7 +2,7 @@ import { defineConfig, devices } from "@playwright/test";
 import { BASE_URL, SERVERS_READY_PORT } from "./e2e/worker";
 
 // Raising this means a server for each worker in e2e/worker.ts, before ASSISTANT_SERVER, HTTPS_SERVER and STORAGE_SERVER.
-const WORKERS = 1;
+const WORKERS = 2;
 const START_TIMEOUT_MS = 120_000;
 
 export default defineConfig({

@@ -9,9 +9,9 @@ const D1_FILES_DIR = "v3/d1/miniflare-D1DatabaseObject";
 const BUSY_TIMEOUT_MS = 5000;
 
 // Safari's engine drops the app's Secure cookies over plain http, so its specs have an https server. Chrome's stay on http: it won't load the service worker from a self-signed one.
-export const HTTPS_SERVER = 2;
+export const HTTPS_SERVER = 3;
 // Runs the app with a stand-in for R2 beside it, so photos really go straight to storage.
-export const STORAGE_SERVER = 3;
+export const STORAGE_SERVER = 4;
 const HTTPS_SERVERS = [HTTPS_SERVER, STORAGE_SERVER];
 
 function protocolOf(parallelIndex: number): "http" | "https" {
@@ -51,7 +51,7 @@ const PARALLEL_INDEX = Number(process.env.TEST_PARALLEL_INDEX ?? 0);
 export const BASE_URL = serverUrl(PARALLEL_INDEX);
 
 // The assistant's card would be in the way of every other host spec, so its own spec has a server with the flag on.
-export const ASSISTANT_SERVER = 1;
+export const ASSISTANT_SERVER = 2;
 export const ASSISTANT_URL = serverUrl(ASSISTANT_SERVER);
 const ASSISTANT_FLAGS = "--var FEATURE_FLAG_AI:on";
 
@@ -66,6 +66,7 @@ const STORAGE_FLAGS = `--var FEATURE_FLAG_PRESIGNED_URLS:on --var R2_BUCKET_URL:
 
 export const SERVERS = [
   { index: 0, flags: "", entry: "" },
+  { index: 1, flags: "", entry: "" },
   { index: ASSISTANT_SERVER, flags: ASSISTANT_FLAGS, entry: "" },
   { index: HTTPS_SERVER, flags: "", entry: "" },
   { index: STORAGE_SERVER, flags: STORAGE_FLAGS, entry: STORAGE_ENTRY },

@@ -44,9 +44,22 @@ Seven files joined `stryker.config.json`, which takes the run from 1,417 breaks 
 
 Two small files stay out, because most of what is left in them is type checks on database columns that no user could notice: `clips/queries.ts` (74%) and `photo-limit/queries.ts` (71%). Their new tests still run.
 
+### 24 December 2026: keep a photo zoomed when it is double-tapped as the viewer opens
+
+An iPhone test that sometimes needed its retry had found a real bug. A photo double-tapped before the viewer was first drawn zoomed in, then snapped back out a moment later. The viewer resets the zoom when its width changes, so that turning the phone fits the photo again, and it took its own opening for a turn. It now notes the width when a finger goes down.
+
+On a starved container the test failed 12 times out of 90 before the fix, and passed 80 times out of 80 after it. Two new tests in `e2e/viewer-zoom.spec.ts` replay the exact order of events. Two earlier fixes, sending both taps together and ignoring the first change of width, did not stop the failures.
+
+### 24 December 2026: run two browser tests at once on each runner
+
+Each runner now runs two spec files at a time, each with its own server and database. On four processors, the same as a CI runner, one part of the suite went from 145 seconds to 98 with nothing else changed. The whole suite was then run in CI's container with no retries: all 1,217 tests passed, and the ten parts took 80 to 110 seconds each. Memory peaked at 7.6 GB, and a CI runner has 16. Three at once overloaded a runner on 11 December, so this stays at two.
+
+The local Docker run keeps to one test at a time in each container, because it runs several containers side by side.
+
+These times come from a laptop. The 245-second target is not confirmed until CI runs the branch.
+
 ### Found so far, not done yet
 
-- Two browser tests at once on each runner has not been tried since the suite was split over ten. Three at once overloaded a runner on 11 December, before the split.
 
 - The scheduled run still splits by Playwright's own `--shard`, which gave its slowest runner up to 386 seconds of tests.
 - Clearing and migrating the database for each test file is 29% of the unit test time.
