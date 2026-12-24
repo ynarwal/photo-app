@@ -41,6 +41,7 @@ button.open[aria-pressed="true"] img { transform: scale(0.88); }
   body.selecting #grid button.open { cursor: default; }
 }
 #grid button.open:focus-visible { outline-offset: -2px; }
+#grid button.open:focus-visible::after { content: ""; position: absolute; inset: 2px; border: 2px solid var(--bg); pointer-events: none; }
 button.open:active img { filter: brightness(0.8); }
 @media (prefers-reduced-motion: no-preference) { button.open:active img { transform: scale(0.96); transition-duration: var(--dur-fast); } }
 ${VIEWER_STAGE_CSS}
