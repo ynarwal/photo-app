@@ -43,10 +43,18 @@ function showSavedCard(card: HTMLElement, saved: HTMLElement | null): void {
   showPart(card, saved, ":scope > .note");
 }
 
+function showCountAtTop(left: number): void {
+  const link = document.getElementById("review-link");
+  if (!link) return;
+  if (left === 0) link.remove();
+  else find(link, "b").textContent = left.toLocaleString("en");
+}
+
 // Answers can arrive in another order than they were sent, so one may still list a photo that is done.
 function dropHandled(card: HTMLElement): void {
   for (const row of rowsIn(card)) if (handled.has(keyOf(row))) row.remove();
   const left = rowsIn(card).map(keyOf);
+  if (card.id === "to-review") showCountAtTop(left.length);
   if (left.length === 0) return card.remove();
   const heading = find(card, "h2");
   heading.textContent = withCount(heading.textContent, left.length);
