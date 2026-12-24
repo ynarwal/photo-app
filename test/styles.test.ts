@@ -3,6 +3,7 @@ import { exports } from "cloudflare:workers";
 import { expect, it } from "vitest";
 import { SHARED_CSS } from "../src/pages/styles";
 import { EVENT_PAGE_CSS } from "../src/features/event-page/styles";
+import { GUESTBOOK_CSS } from "../src/features/guestbook/views";
 
 it("scales down and darkens the shutter when pressed, without scaling for reduced motion", async () => {
   const page = await textWithCss(await exports.default.fetch("https://example.com/login"));
@@ -523,4 +524,13 @@ it("leaves room under the page for a selection bar whose buttons take two rows",
 it("hides the tabs' scrollbar and shows messages in browsers that lack the newer rules", () => {
   expect(SHARED_CSS).toContain("#tabs::-webkit-scrollbar { display: none; }");
   expect(SHARED_CSS).toContain("@supports not selector(:popover-open) { #toast { display: none; } #toast.shown { display: flex; align-items: center; } }");
+});
+
+it("keeps the Show button inside the right end of a password field, clear of the words", () => {
+  expect(SHARED_CSS).toContain(".password-field label input { padding-right: 76px; }");
+  expect(SHARED_CSS).toMatch(/\.password-field button\.show-password, body\.join main form \.password-field button\.show-password \{ position: absolute; right: 4px; bottom: 4px; width: auto; min-height: 44px;/);
+});
+
+it("hides the invitation to create an event on an empty guestbook", () => {
+  expect(GUESTBOOK_CSS).toContain("body.guestbook-open:has(#gb-empty:not([hidden])) #create-event { display: none; }");
 });

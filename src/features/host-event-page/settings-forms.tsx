@@ -1,6 +1,7 @@
 import type { OwnedEvent } from "../../core/host-session";
 import { PASSWORD_MAX, PASSWORD_MIN, EVENT_LIFETIME_MS, KEPT_AFTER_DATE_DAYS } from "../../core/event";
-import { formatEventDate } from "../../core/html";
+import { formatEventDate, raw } from "../../core/html";
+import { SHOW_PASSWORD_BUTTON } from "../../core/show-password";
 import { EVENT_NAME_MAX } from "../host-home";
 
 export const WELCOME_NOTE_MAX = 280;
@@ -98,10 +99,13 @@ export function PasswordForm({ event }: { event: OwnedEvent }) {
         <input type="checkbox" role="switch" name="protect" value="1" checked={isProtected} />
       </label>
       <div class="pw" hidden={!isProtected}>
-        <label>
-          {isProtected ? "New password" : "Password"}{" "}
-          <input type="password" name="password" minlength={PASSWORD_MIN} maxlength={PASSWORD_MAX} autocomplete="new-password" disabled={!isProtected} />
-        </label>
+        <div class="password-field">
+          <label>
+            {isProtected ? "New password" : "Password"}{" "}
+            <input type="password" name="password" minlength={PASSWORD_MIN} maxlength={PASSWORD_MAX} autocomplete="new-password" disabled={!isProtected} />
+          </label>
+          {raw(SHOW_PASSWORD_BUTTON)}
+        </div>
         <button type="submit">
           {isProtected ? "Change password" : "Save password"}
         </button>

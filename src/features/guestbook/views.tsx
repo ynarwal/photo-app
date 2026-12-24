@@ -9,6 +9,7 @@ export const GUESTBOOK_CSS = `
 #guestbook { display: none; }
 body.guestbook-open #guestbook { display: block; max-width: var(--column); margin: 0 auto; padding: var(--space-md) var(--space-md) 0; }
 body.guestbook-open :is(#grid, #empty, #empty-mine, #chips, #highlights-note, #new-photos, #digest-open, #filter-btn, #select-toggle, .welcome) { display: none; }
+body.guestbook-open:has(#gb-empty:not([hidden])) #create-event { display: none; }
 #guestbook .gb-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-sm) var(--space-md); }
 #guestbook h2 { margin: 0; font: 600 20px/1.25 var(--font); letter-spacing: -0.01em; text-wrap: balance; overflow-wrap: normal; }
 #guestbook .hint { margin: var(--space-sm) 0 var(--space-md); color: var(--muted); line-height: 1.6; text-wrap: pretty; }

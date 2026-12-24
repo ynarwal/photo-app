@@ -15,6 +15,7 @@ import { ATTEMPT_WINDOW_MS, PASSWORD_MAX, getCookie, hasPaidFeatures, hashPasswo
 import { APP_NAME, badRequest, escapeHtml, notFound, previewTags, safeHtml, type SafeHtml } from "./html";
 import type { EventEnv } from "./feature";
 import { joinScreen } from "./join-screen";
+import { SHOW_PASSWORD_BUTTON } from "./show-password";
 import { companyPreview, guestHead, guestIcon, guestTitle, themeStyle } from "./layout";
 
 const PASSWORD_COOKIE = "event_access";
@@ -50,7 +51,7 @@ function passwordPrompt(event: LockedEvent, page: DoorPage, error: string, statu
   const nextPage = page ? safeHtml`<input type="hidden" name="page" value="${escapeHtml(page)}">` : safeHtml``;
   const form = safeHtml`<form method="post" action="/e/${escapeHtml(event.share_token)}/password">
 ${nextPage}
-<label>Password <input type="password" name="password" maxlength="${escapeHtml(String(PASSWORD_MAX))}" required autocomplete="current-password" autofocus${invalid}></label>
+<div class="password-field"><label>Password <input type="password" name="password" maxlength="${escapeHtml(String(PASSWORD_MAX))}" required autocomplete="current-password" autofocus${invalid}></label>${SHOW_PASSWORD_BUTTON}</div>
 ${alert}<button type="submit">Continue</button>
 </form>`;
   const siteTheme = event.site_theme;

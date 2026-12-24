@@ -1,4 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
+import { hostEvent } from "./host-event";
 import { expect, test } from "./test";
 import { BASE_URL, runSql } from "./worker";
 
@@ -141,4 +142,20 @@ test("a guest sets the voice note speed and it is remembered", async ({ browser,
   await page.reload();
   await expect(speed).toHaveText("2x");
   await expect.poll(rate).toBe(2);
+});
+
+test("an empty guestbook asks only for a note, and the invitation to create an event returns with the first one", async ({ browser, page }) => {
+  const { id, path } = await hostEvent(browser, { name: "First note", photos: 1 });
+  await page.goto(path);
+  const invitation = page.locator("#create-event");
+  await expect(invitation).toBeVisible();
+  await page.locator("#guestbook-tab").click();
+  await expect(page.locator("#gb-empty")).toBeVisible();
+  await expect(invitation).toBeHidden();
+
+  runSql(`INSERT INTO guestbook (id, event_id, guest_name, body, created_at) VALUES ('first-${RUN}', ${id}, 'Dana', 'Lovely day', ${Date.now()})`);
+  await page.reload();
+  await expect(page.locator("#gb-list li")).toHaveCount(1);
+  await expect(page.locator('#tabs .tab[aria-pressed="true"]')).toHaveText(/Guestbook/);
+  await expect(invitation).toBeVisible();
 });

@@ -35,6 +35,10 @@ input[role="switch"]::before { content: ""; position: absolute; top: 2px; left: 
 input[role="switch"]:checked { background: var(--switch-on); }
 input[role="switch"]:checked::before { transform: translateX(18px); background: #ffffff; }
 input[role="switch"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.password-field { position: relative; margin: 12px 0; }
+.password-field label { margin: 0; }
+.password-field label input { padding-right: 76px; }
+.password-field button.show-password, body.join main form .password-field button.show-password { position: absolute; right: 4px; bottom: 4px; width: auto; min-height: 44px; margin: 0; padding: 0 14px; border: 0; background: transparent; box-shadow: none; color: var(--fg); font: 600 14px/20px var(--font); }
 input[type="file"] { padding: 8px 0; }
 fieldset.mode { min-width: 0; border: 0; margin: 12px 0; padding: 0; }
 fieldset.mode legend { padding: 0; }
