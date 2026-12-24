@@ -104,6 +104,7 @@ export const ROUTES_WITHOUT_PAGE: RoutesWithoutPage[] = [
       "GET /sw.js",
       "GET /assets/:file{[a-z-]+\\.[0-9a-f]+\\.js}",
       "GET /assets/:file{styles\\.[0-9a-f]+\\.css}",
+      "GET /assets/:file{marketing\\.[0-9a-f]+\\.css}",
       "GET /theme/:file{[a-z0-9_.-]+}",
       `${EVENT}/theme/:file{[a-z0-9_.-]+}`,
       ...["icons", "previews", "headers", "fonts"].map((kind) => `GET /site-${kind}/:site{[0-9]+}/:file{[a-z0-9_.-]+}`),

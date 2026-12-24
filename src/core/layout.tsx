@@ -6,7 +6,7 @@ import { themeFileUrl, themeIconUrl, type SiteTheme } from "./theme";
 import { themeBarColours, themeCss, themeCssFile } from "./theme-css";
 import { originFor } from "./site";
 import { escapeHtml } from "./safe-html";
-import { stylesheetUrl } from "../pages/stylesheet";
+import { MARKETING_STYLESHEET_URL, stylesheetUrl } from "../pages/stylesheet";
 import { CLOSE_ICON } from "../icons";
 
 
@@ -60,7 +60,9 @@ type LayoutProps = { title: string; head?: Child; css?: string; bodyClass: strin
 
 // `css` is a page's own rules; it comes after the shared styles so it wins the cascade.
 export function Layout({ title, head, css, bodyClass, icon = null, children }: LayoutProps) {
-  const isHostPage = bodyClass.split(" ").includes("host");
+  const classes = bodyClass.split(" ");
+  const isHostPage = classes.includes("host");
+  const isMarketingPage = classes.includes("landing") || classes.includes("info");
   return (
     <>
       {raw(DOCTYPE)}
@@ -74,6 +76,7 @@ export function Layout({ title, head, css, bodyClass, icon = null, children }: L
           {head}
           {isHostPage ? raw(HOST_PAGE_TRANSITION) : null}
           <link rel="stylesheet" href={stylesheetUrl()} />
+          {isMarketingPage ? <link rel="stylesheet" href={MARKETING_STYLESHEET_URL} /> : null}
           {css ? <style>{raw(styleText(css))}</style> : null}
         </head>
         <body class={bodyClass}>{children}</body>

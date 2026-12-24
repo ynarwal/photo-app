@@ -1,7 +1,8 @@
 import { expect, it } from "vitest";
 import { servedStylesheet } from "../src";
+import { MARKETING_CSS } from "../src/pages/stylesheet";
 
-const STYLESHEET_CSS = servedStylesheet().css;
+const STYLESHEET_CSS = servedStylesheet().css + MARKETING_CSS;
 
 function rulesFor(selectorPart: string): string[] {
   const rules = Array.from(STYLESHEET_CSS.matchAll(/([^{}@]+)\{([^}]*)\}/g));

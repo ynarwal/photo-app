@@ -9,7 +9,7 @@ import { sessionEmail } from "./core/host-session";
 import { clientScriptUrl } from "./core/client-scripts";
 import { CLIENT_SCRIPTS } from "./core/client-scripts.generated";
 import { SHARED_CSS } from "./pages/styles";
-import { setStylesheet } from "./pages/stylesheet";
+import { MARKETING_CSS, MARKETING_STYLESHEET_URL, setStylesheet } from "./pages/stylesheet";
 import { offlinePage } from "./pages/not-found";
 import { offlineWorkerScript } from "./pages/offline-worker";
 import {
@@ -75,6 +75,7 @@ const ROBOTS_TXT = `User-agent: *\n${CRAWLABLE.map((path) => `Allow: ${path}\n`)
 
 const CLIENT_SCRIPT_ROUTE = "/assets/:file{[a-z-]+\\.[0-9a-f]+\\.js}";
 const STYLESHEET_ROUTE = "/assets/:file{styles\\.[0-9a-f]+\\.css}";
+const MARKETING_STYLESHEET_ROUTE = "/assets/:file{marketing\\.[0-9a-f]+\\.css}";
 const IMMUTABLE = "public, max-age=31536000, immutable";
 const ICON_CACHE = "public, max-age=86400";
 
@@ -98,8 +99,10 @@ const OFFLINE_FILES: Record<string, (page: string) => Response> = {
   [OFFLINE_PATH]: (page) => new Response(page, { headers: { "content-type": "text/html; charset=utf-8", "x-robots-tag": "noindex" } }),
 };
 
+const cssFile = (css: string) => new Response(css, { headers: { "content-type": "text/css; charset=utf-8", "cache-control": IMMUTABLE } });
 const ASSET_FILES: Record<string, () => Response> = {
-  [STYLESHEET_URL]: () => new Response(STYLESHEET_CSS, { headers: { "content-type": "text/css; charset=utf-8", "cache-control": IMMUTABLE } }),
+  [STYLESHEET_URL]: () => cssFile(STYLESHEET_CSS),
+  [MARKETING_STYLESHEET_URL]: () => cssFile(MARKETING_CSS),
 };
 for (const [name, script] of Object.entries(CLIENT_SCRIPTS)) {
   ASSET_FILES[clientScriptUrl(name)] = () => new Response(script.code, { headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": IMMUTABLE } });
@@ -182,6 +185,7 @@ for (const path of Object.keys(OFFLINE_FILES)) {
 }
 app.get(CLIENT_SCRIPT_ROUTE, (c) => staticFile(c.req.raw, ASSET_FILES));
 app.get(STYLESHEET_ROUTE, (c) => staticFile(c.req.raw, ASSET_FILES));
+app.get(MARKETING_STYLESHEET_ROUTE, (c) => staticFile(c.req.raw, ASSET_FILES));
 app.get("/health", async (c) => Response.json({ status: "ok", version: DEPLOYED_VERSION, nightly_finished_at: await nightlyFinishedAt(c.env) }));
 app.get("/robots.txt", () => new Response(ROBOTS_TXT, { headers: { "content-type": "text/plain; charset=utf-8" } }));
 app.get("/sitemap.xml", (c) => {

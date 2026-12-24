@@ -6,7 +6,7 @@ Each line starts with the file's path in backticks, then a colon. A line may nam
 
 ## src/
 
-- `src/index.ts`: the Worker's entry point. Serves the install files, browser scripts and the stylesheet it builds from the shared rules and each feature's CSS, matches each request's path to a route handler, passes announcements to the features that react to them, and runs the scheduled jobs.
+- `src/index.ts`: the Worker's entry point. Serves the install files, browser scripts, the marketing pages' stylesheet and the one it builds from the shared rules and each feature's CSS, matches each request's path to a route handler, passes announcements to the features that react to them, and runs the scheduled jobs.
 - `src/env.d.ts`: types for the Worker's bindings: the D1 database, the R2 bucket and the secrets.
 - `src/defines.d.ts`: the types of the values CI sets with `wrangler deploy --define`: `DEPLOYED_VERSION` (such as `1.0.2310`, ending in the CI run number), `SITE_ORIGIN`, `REDIRECT_DOMAIN` and `EMAIL_FROM` (from the `SITE_DOMAIN`, `REDIRECT_DOMAIN` and `EMAIL_FROM` repository secrets). `wrangler.jsonc` has the defaults used everywhere else.
 - `src/app-icon.ts`: the app icon, a crowd of dots standing in the shape of a camera.
@@ -206,7 +206,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/host-agent/client/dom/log.ts`: the rows of the assistant's conversation.
 - `src/features/host-event-page/index.ts`: the host's event page feature: its routes under `/host/events/:id` and its styles for the site's stylesheet.
 - `src/features/host-event-page/routes.ts`: the host's event page, the same page with the upgrade sheet open for the link in the limit emails, and the settings that each save one thing: details, welcome note, checklist, cover photos, likes, comments, just-me, approval, password, the download link email and revoking the link.
-- `src/features/host-event-page/queries.ts`: the one D1 batch behind the host's event page: the time of the last photo and its parts' statements, and the updates its settings make.
+- `src/features/host-event-page/queries.ts`: the one D1 batch behind the host's event page: the time of the last photo, the guest and photo counts and its parts' statements, and the updates its settings make.
 - `src/features/host-event-page/views.tsx`: the host's page for one event, putting its cards and sheets together with the parts other features add.
 - `src/features/host-event-page/settings.tsx`: the checklist and its items, and the Look, Settings and Danger groups of rows.
 - `src/features/host-event-page/setting-row.tsx`: one setting as a row on the Look or Settings page.
@@ -307,7 +307,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/reveal/views.tsx`: the host's reveal row, sheet and form, the band guests see before the reveal, the waiting page the slideshow shows until then, and their styles.
 - `src/features/reveal/client/reveal.ts`: pages that show a reveal time in the guest's own words.
 - `src/features/stats/index.ts`: the stats feature: the event's counts and the stats card, which the host event page loads and places itself, since its header shows the same counts. No routes of its own.
-- `src/features/stats/queries.ts`: counting an event's photos, guests, likes, comments, top uploaders, busy hours, time to first upload and failed uploads.
+- `src/features/stats/queries.ts`: counting an event's guests and photos for every host page, and its likes, comments, top uploaders, busy hours, time to first upload and failed uploads for the Stats page.
 - `src/features/stats/views.tsx`: the stats card on the host event page.
 - `src/features/slideshow/index.ts`: the slideshow feature, and the page builder the sample event reuses.
 - `src/features/slideshow/routes.ts`: the slideshow page and its photo feed, under the event link.
@@ -535,8 +535,8 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/pages/landing-table-tent-styles.ts`: the print section's styles.
 - `src/pages/landing-styles.ts`: the styles of the rest of the landing page.
 - `src/pages/signin-sheet.ts`: the host sign-in sheet and its script.
-- `src/pages/styles.ts`: the shared rules for app pages.
-- `src/pages/stylesheet.ts`: the hashed URL of the site's one stylesheet, which `src/index.ts` sets and pages link.
+- `src/pages/styles.ts`: the rules every page shares.
+- `src/pages/stylesheet.ts`: the hashed URL of the site's stylesheet, which `src/index.ts` sets and every page links, and the second stylesheet that only marketing pages add.
 - `src/pages/not-found.ts`: the message page behind the "link not working", error and offline pages, in our look or a company's.
 - `src/pages/offline-worker.ts`: the service worker that shows notifications and saves the offline page, its stylesheet and its font, and nothing about events.
 - `src/pages/privacy.tsx`: the privacy policy page.
