@@ -19,6 +19,8 @@ import { setUpCoverView } from "./dom/cover-view";
 import { checkDelayMs } from "./_check-delay";
 import { afterFailedView } from "./_view-answer";
 import { viewToRestore } from "./_saved-view";
+import { refreshOldCopy } from "./dom/old-copy";
+import { reloadWhenKept } from "../../../client/dom/kept-page";
 import { viewWords } from "./_view-words";
 import { checkAfter, NO_CHECKS_YET, shouldRescheduleOnTap, takeListing, waitingLabel, type WaitingPhoto } from "./_new-photo-check";
 import { createCounter } from "./dom/counter";
@@ -68,6 +70,7 @@ function targetOf(e: Event): Element {
 watchThumbnails();
 
 const config: PageConfig = JSON.parse(byId("page-config").dataset.config!);
+let ownCount = config.ownCount;
 const TOKEN = config.token;
 const IS_HOST = config.isHost;
 const SELECTION_MAX = config.selectionMax;
@@ -197,6 +200,8 @@ function askForTab(url: URL, tab: string): void {
 }
 
 let viewRequest = 0;
+let gridVersion = 0;
+let loadingPage: Promise<void> | null = null;
 let viewAbort: AbortController | null = null;
 let loadingTab: string | null = null;
 let viewError = "";
@@ -249,6 +254,9 @@ async function setView(changes: Record<string, string>, album = "", isRemembered
   if (isRemembered) writeStored(() => localStorage, VIEW_KEY, JSON.stringify({ sort: SORT, by: BY }));
   const uploading = [...grid.querySelectorAll(".uploading")];
   const newGrid = find(view, "#grid");
+  // A page still on its way belongs after the old grid.
+  gridVersion++;
+  loadingPage = null;
   serverLoaded = newGrid.children.length;
   unloaded = Number(newEnd.dataset.total) - serverLoaded;
   gridEnd.dataset.highlights = newEnd.dataset.highlights;
@@ -299,21 +307,21 @@ function syncByDelete(): void {
   byDeleteButton.textContent = `Delete all ${mediaInView()} by ${BY}`;
 }
 syncByDelete();
-let loadingPage: Promise<void> | null = null;
 function loadMore(limit?: number): Promise<void> {
   if (unloaded <= 0) return Promise.resolve();
   if (loadingPage) return loadingPage;
-  const request = viewRequest;
+  const [request, version] = [viewRequest, gridVersion];
   const url = new URL(location.href);
   url.hash = "";
   url.searchParams.set("fragment", "1");
   askForTab(url, gridAlbum);
   if (limit) url.searchParams.set("limit", String(limit));
   url.searchParams.set("after", gridEnd.dataset.cursor ?? "");
-  loadingPage = (async () => {
+  const loading = (async () => {
     const res = await fetch(url).catch(() => null);
-    if (!res || !res.ok || request !== viewRequest) return;
+    if (!res || !res.ok) return;
     const page = fromServer(await res.text());
+    if (request !== viewRequest || version !== gridVersion) return;
     const tiles = [...find(page, "#grid").children] as HTMLElement[];
     const known = new Set([...grid.querySelectorAll<HTMLElement>("button.open")].map((b) => b.dataset.id));
     const fresh = tiles.filter((f) => !known.has(find(f, "button.open").dataset.id));
@@ -327,9 +335,10 @@ function loadMore(limit?: number): Promise<void> {
     renderDays();
     updateCount();
   })().finally(() => {
-    loadingPage = null;
+    if (loadingPage === loading) loadingPage = null;
   });
-  return loadingPage;
+  loadingPage = loading;
+  return loading;
 }
 async function loadRest(): Promise<void> {
   while (unloaded > 0) {
@@ -372,7 +381,22 @@ addEventListener("online", () => {
 });
 gridEndWatcher.observe(gridEnd);
 
-setUpScrollRestore({ TOKEN, grid, pageSize: config.pageSize, unloaded: () => unloaded, serverLoaded: () => serverLoaded, loadMore });
+const newGrid = refreshOldCopy({
+  token: TOKEN,
+  tabs,
+  meButton,
+  loadsOwnGrid: savedView !== null || location.hash.startsWith("#album-"),
+  guestNow: () => ({ guest: GUEST, ownCount }),
+  showGuest: (fresh) => {
+    GUEST = fresh.guest;
+    ownCount = fresh.ownCount;
+    showOwnCount();
+  },
+  loadGrid: () => setView({}, "", false),
+});
+const isSeenByHost = document.getElementById("admin-bar") !== null;
+if (isSeenByHost) reloadWhenKept({ token: TOKEN, isAny: () => window.onbeforeunload !== null });
+setUpScrollRestore({ TOKEN, grid, pageSize: config.pageSize, newGrid, unloaded: () => unloaded, serverLoaded: () => serverLoaded, loadMore });
 
 setUpFilterSheet({ shown: () => ({ sort: SORT, by: BY }), setView: setViewAndSay });
 document.body.addEventListener("click", (e) => {
@@ -462,7 +486,6 @@ document.getElementById("by-delete-confirm")?.addEventListener("click", async (e
 });
 
 // Name pill count
-let ownCount = config.ownCount;
 function showOwnCount(): void {
   const added = ownCount === 0 ? "" : `, ${ownCount} ${ownCount === 1 ? "photo" : "photos"} added`;
   meButton.setAttribute("aria-label", "Change your name, now " + GUEST + added);

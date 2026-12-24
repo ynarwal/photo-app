@@ -71,9 +71,6 @@
     "non-null-assertion": 3,
     "html-write": 1
   },
-  "src/features/event-page/client/dom/scroll-restore.ts": {
-    "as-cast": 1
-  },
   "src/features/event-page/client/dom/select-mode.ts": {
     "as-cast": 3,
     "non-null-assertion": 2

@@ -1,11 +1,14 @@
 import { readStored, writeStored } from "../../../client/_stored";
 import { byId } from "../../../client/dom/find";
+import { reloadWhenKept } from "../../../client/dom/kept-page";
 import { keyAction } from "./_keys";
 import { clipIn, releaseClips, type SlideMedia } from "./dom/clip-slide";
 import { setUpBigScreen } from "./dom/keep-awake";
 import { setUpFrameCounter } from "./dom/frame-counter";
 import { setUpSlideLoader } from "./dom/slide-loader";
 import { createSlideTimer } from "./dom/slide-timer";
+
+reloadWhenKept();
 
 const SPEED_KEY = "slideshow-seconds";
 const SPEED_CHOICES = ["5", "6", "8", "12"];

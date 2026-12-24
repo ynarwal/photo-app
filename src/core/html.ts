@@ -86,6 +86,11 @@ export function html(body: string, status = 200): Response {
   });
 }
 
+// Only `no-store` makes every browser ask again on Back. A host's pages use it, or Back would show a link that has been revoked.
+export function keepOutOfCache(page: Response): void {
+  page.headers.set("cache-control", "no-store");
+}
+
 // Cloudflare's guess at the visitor's country, such as "GB". Requests made in tests or by other Workers may have none.
 export function requestCountry(request: Request): string | undefined {
   const cf = request.cf;
