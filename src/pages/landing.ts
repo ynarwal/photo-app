@@ -16,7 +16,7 @@ import { PRESENT_CSS } from "./present-styles";
 import { revealSection } from "./landing-reveal";
 import { howSection } from "./landing-steps";
 import { CREATE_SIGN_IN, SIGNIN_SCRIPT, SIGNIN_SHEET } from "./signin-sheet";
-import { stylesheetLink } from "./stylesheet";
+import { marketingStylesheetLinks } from "./stylesheet";
 import { bigScreenSection } from "./landing-big-screen";
 import { tableTentSection } from "./landing-table-tent";
 
@@ -93,7 +93,7 @@ ${ICON_LINKS}
 <meta name="description" content="${head.description}">
 <link rel="canonical" href="${escapeHtml(origin)}${head.path}">
 ${previewTags(head.title, head.preview)}
-${stylesheetLink()}
+${marketingStylesheetLinks()}
 <style>${OFFER_CSS}${PRESENT_CSS}${FAN_CSS}</style>
 ${ALBERT_FONT_PRELOAD}${ALUMNI_FONT_PRELOAD}
 </head>
