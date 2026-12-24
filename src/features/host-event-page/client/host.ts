@@ -65,20 +65,18 @@ if (upgradeOnLoad) {
 const welcomeForm = () => find(document, ".welcome-form", HTMLFormElement);
 const coverField = () => welcomeForm().elements.namedItem("cover") as HTMLInputElement;
 
-if (document.getElementById("cover-change")) {
-  const loadCovers = setUpCoverPicker(coverSheet, {
-    coverField,
-    save: () => {
-      coverSheet.close();
-      welcomeForm().requestSubmit();
-    },
-  });
-  document.addEventListener("click", (e) => {
-    if (!(e.target as Element).closest("#cover-change, #cover-change-hero")) return;
-    openSheet(coverSheet);
-    void loadCovers();
-  });
-}
+const loadCovers = setUpCoverPicker(coverSheet, {
+  coverField,
+  save: () => {
+    coverSheet.close();
+    welcomeForm().requestSubmit();
+  },
+});
+document.addEventListener("click", (e) => {
+  if (!(e.target as Element).closest("#cover-change, #cover-change-hero")) return;
+  openSheet(coverSheet);
+  void loadCovers();
+});
 
 setUpReviewSheet(openSheet);
 setUpReviewDeleteSheet(openSheet);
