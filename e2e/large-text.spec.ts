@@ -93,3 +93,15 @@ test("with the largest text, every size on Pricing shows all of its words", asyn
   const room = (await boxOf(page.locator(".answer"))).width;
   for (const read of await page.locator(".read").all()) expect((await boxOf(read)).width).toBeLessThanOrEqual(room);
 });
+
+test("with the largest text, both buttons of the landing page's bottom bar are on the screen", async ({ page }) => {
+  await openWithLargestText(page, "/");
+  await page.locator("section.faq").evaluate((section) => section.scrollIntoView({ block: "start" }));
+  const bar = page.locator(".sticky-bar");
+  await expect(bar).toBeVisible();
+  for (const link of await bar.getByRole("link").all()) {
+    const box = await boxOf(link);
+    expect(box.x + box.width).toBeLessThanOrEqual(PHONE.width);
+    expect(await wordsPastEdge(link)).toBe(0);
+  }
+});
