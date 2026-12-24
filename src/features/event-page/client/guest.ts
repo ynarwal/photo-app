@@ -22,6 +22,7 @@ import { checkAfter, NO_CHECKS_YET, shouldRescheduleOnTap, takeListing, waitingL
 import { createCounter } from "./dom/counter";
 import { checkViewInputs, fetchView } from "./dom/grid-view";
 import { setUpGridKeys } from "./dom/grid-keys";
+import { setUpFilterSheet } from "./dom/filter-sheet";
 import { setUpGuestSheets } from "./dom/guest-sheets";
 import { setUpPhotoPicker } from "./dom/photo-picker";
 import { watchForReveal } from "./dom/reveal-fill";
@@ -362,18 +363,11 @@ gridEndWatcher.observe(gridEnd);
 
 setUpScrollRestore({ TOKEN, grid, pageSize: config.pageSize, unloaded: () => unloaded, serverLoaded: () => serverLoaded, loadMore });
 
-for (const input of document.querySelectorAll<HTMLInputElement>("#view input")) {
-  input.addEventListener("change", () => {
-    filterSheet.close();
-    setView({ [input.name]: input.value });
-  });
-}
+setUpFilterSheet({ shown: () => ({ sort: SORT, by: BY }), setView });
 document.body.addEventListener("click", (e) => {
   const chip = targetOf(e).closest<HTMLElement>("#chips .chip");
   if (chip) setView({ [chip.dataset.clear!]: "" });
 });
-byId("filter-btn").addEventListener("click", () => filterSheet.showModal());
-byId("filter-close").addEventListener("click", () => filterSheet.close());
 
 function stopLoadingView(): void {
   viewRequest++;
