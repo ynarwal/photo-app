@@ -31,8 +31,7 @@ document.addEventListener("change", (e) => {
   if (!form || input.name !== "reveal") return;
   const isTimed = input.value === "at";
   showTimeField(form, isTimed);
-  if (isTimed) return find(form, "input[name=reveal_local]", HTMLInputElement).focus();
-  form.requestSubmit();
+  if (!isTimed) form.requestSubmit();
 });
 
 // A failed save resets the form to the saved choice. The event fires before the fields change, so wait a tick.

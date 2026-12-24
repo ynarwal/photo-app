@@ -5,7 +5,8 @@ import { actionFrom, leavesPage, pageAt, pageForOldHash } from "./_host-page";
 import { hostPagePath } from "../../../core/host-pages";
 import { showError, showToast } from "../../../client/dom/toast";
 import { setUpCoverPicker } from "./dom/cover-picker";
-import { askBeforeDiscarding } from "./dom/drafts";
+import { askBeforeDiscarding, keepDrafts } from "./dom/drafts";
+import { setUpReviewList } from "./dom/review-list";
 import { setUpReviewDeleteSheet, setUpReviewSheet } from "./dom/review-sheet";
 import { redrawn } from "./dom/keep-place";
 import { sendForm } from "./dom/send-form";
@@ -70,6 +71,7 @@ if (document.getElementById("cover-change")) {
 
 setUpReviewSheet(openSheet);
 setUpReviewDeleteSheet(openSheet);
+setUpReviewList();
 
 async function saveInPlace(form: HTMLFormElement, submitter: HTMLButtonElement | null, refresh: (page: Document) => void) {
   const pressed = submitter ?? document.activeElement;
@@ -108,13 +110,14 @@ function refreshSettings(page: Document) {
     coverSlot.innerHTML = savedCoverSlot.innerHTML;
     if (hadFocus) coverSlot.querySelector("button")?.focus();
   }
-  settingsSheets.innerHTML = find(page, "#settings-sheets").innerHTML;
-  for (const sheet of settingsSheets.querySelectorAll<HTMLDialogElement>("dialog.sheet")) setUpSheet(sheet);
-  const reopened = openId ? (document.getElementById(openId) as HTMLDialogElement | null) : null;
-  if (reopened) {
+  keepDrafts(settingsSheets, () => {
+    settingsSheets.innerHTML = find(page, "#settings-sheets").innerHTML;
+    for (const sheet of settingsSheets.querySelectorAll<HTMLDialogElement>("dialog.sheet")) setUpSheet(sheet);
+    const reopened = openId ? (document.getElementById(openId) as HTMLDialogElement | null) : null;
+    if (!reopened) return;
     reopened.style.animation = "none";
     reopened.showModal();
-  }
+  });
   document.dispatchEvent(new Event("settings-refreshed"));
 }
 

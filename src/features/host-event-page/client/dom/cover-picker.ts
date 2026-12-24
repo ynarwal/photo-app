@@ -1,6 +1,7 @@
 import { find } from "../../../../client/dom/find";
 import { hideToast, showError } from "../../../../client/dom/toast";
-import { readCoverPage } from "../_cover-page";
+import { readCoverPage, type CoverPhoto } from "../_cover-page";
+import { moveWithArrows, setTabStop } from "./cover-keys";
 
 const NEAR_END_PX = 200;
 const CANT_LOAD = "Couldn’t load the photos. Close this and try again.";
@@ -11,12 +12,12 @@ export function setUpCoverPicker(sheet: HTMLDialogElement, { coverField, save }:
   let hasMore = true;
   let isLoading = false;
 
-  function tileFor(id: string): HTMLButtonElement {
+  function tileFor({ id, name }: CoverPhoto, place: number): HTMLButtonElement {
     const tile = document.createElement("button");
     tile.type = "button";
     tile.className = "tile";
     tile.dataset.cover = id;
-    tile.setAttribute("aria-label", "Use this photo");
+    tile.setAttribute("aria-label", `Use photo ${place}, by ${name}`);
     if (id === coverField().value) tile.setAttribute("aria-current", "true");
     const img = document.createElement("img");
     img.src = `${photoBase}${id}/thumb`;
@@ -38,7 +39,9 @@ export function setUpCoverPicker(sheet: HTMLDialogElement, { coverField, save }:
     if (!page) return showError(CANT_LOAD);
     hideToast(CANT_LOAD);
     hasMore = page.more;
-    grid().append(...page.ids.map(tileFor));
+    const stop = grid().querySelector<HTMLElement>('.tile[tabindex="0"]') ?? undefined;
+    grid().append(...page.photos.map((photo, index) => tileFor(photo, loaded + index + 1)));
+    setTabStop(grid(), stop);
     if (hasMore && grid().scrollHeight <= grid().clientHeight) await loadCovers();
   }
 
@@ -48,6 +51,7 @@ export function setUpCoverPicker(sheet: HTMLDialogElement, { coverField, save }:
       if (tile.dataset.cover === coverField().value) tile.setAttribute("aria-current", "true");
       else tile.removeAttribute("aria-current");
     }
+    setTabStop(grid());
   }
 
   // The form is read as it is sent, so the field can go straight back to the saved cover until the save has worked.
@@ -59,6 +63,7 @@ export function setUpCoverPicker(sheet: HTMLDialogElement, { coverField, save }:
     field.value = saved;
   }
 
+  moveWithArrows(sheet, grid);
   sheet.addEventListener("click", (e) => {
     const button = e.target instanceof Element && e.target.closest<HTMLElement>("#cover-none, [data-cover]");
     if (button) saveCover(button.dataset.cover ?? "");

@@ -173,11 +173,12 @@ export function Viewer({ isHost, reactions }: { isHost: boolean; reactions: Reac
         <button type="button" id="delete-confirm" class="danger">
           Delete
         </button>
-        <button type="button" id="delete-cancel" class="secondary">
+        <button type="button" id="delete-cancel" class="secondary" autofocus>
           Cancel
         </button>
       </dialog>
       {isHost ? <MoreSheet /> : <ReportSheet />}
+      {isHost && reactions.comments ? <CommentDeleteSheet /> : null}
       {isHost ? (
         <dialog id="album-pick-sheet" class="sheet" aria-labelledby="album-pick-title">
           <div class="sheet-header">
@@ -203,6 +204,23 @@ export function Viewer({ isHost, reactions }: { isHost: boolean; reactions: Reac
           <ul id="likers"></ul>
         </dialog>
       ) : null}
+    </dialog>
+  );
+}
+
+function CommentDeleteSheet() {
+  return (
+    <dialog id="comment-delete-sheet" class="sheet" aria-labelledby="comment-delete-title" aria-describedby="comment-delete-hint">
+      <h2 id="comment-delete-title">Delete this comment for everyone?</h2>
+      <p id="comment-delete-hint" class="hint">
+        This can’t be undone.
+      </p>
+      <button type="button" id="comment-delete-confirm" class="danger">
+        Delete comment
+      </button>
+      <button type="button" class="secondary cancel" autofocus>
+        Cancel
+      </button>
     </dialog>
   );
 }

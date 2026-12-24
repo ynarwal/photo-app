@@ -19,7 +19,7 @@ test("a host deletes an event after confirming, and its link stops working", asy
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
   await expect(host).toHaveURL(/\/host\/events\/\d+$/);
-  const link = await host.locator("section.event .link").getAttribute("data-link");
+  const link = await host.locator("section.event .copy").getAttribute("data-link");
   const guestPath = new URL(link!).pathname;
   const sheet = host.locator("#delete-event-sheet");
 

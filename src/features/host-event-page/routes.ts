@@ -16,7 +16,7 @@ import { HostEventPage } from "./views";
 import { EditEvent } from "./edit-event";
 import {
   clearPassword,
-  coverPhotoIds,
+  coverPhotoChoices,
   loadPageData,
   replaceShareToken,
   saveApproval,
@@ -142,8 +142,9 @@ async function setApproval(request: Request, env: Env, event: OwnedEvent): Promi
 
 async function coverPhotos(request: Request, env: Env, event: OwnedEvent): Promise<Response> {
   const offset = Math.max(0, Number.parseInt(new URL(request.url).searchParams.get("offset") ?? "0", 10) || 0);
-  const ids = await coverPhotoIds(env, event.id, COVER_PAGE_SIZE + 1, offset);
-  return Response.json({ ids: ids.slice(0, COVER_PAGE_SIZE), more: ids.length > COVER_PAGE_SIZE });
+  const photos = await coverPhotoChoices(env, event.id, COVER_PAGE_SIZE + 1, offset);
+  const page = photos.slice(0, COVER_PAGE_SIZE);
+  return Response.json({ ids: page.map((photo) => photo.id), names: page.map((photo) => photo.guest_name), more: photos.length > COVER_PAGE_SIZE });
 }
 
 async function setDetails(request: Request, env: Env, event: OwnedEvent): Promise<Response> {

@@ -134,9 +134,9 @@ test("a host picks a cover and it keeps the note", async ({ browser }) => {
   await host.goto(path);
   await startEditing(host);
   await host.getByRole("button", { name: "Add a cover" }).click();
-  await expect(host.getByRole("button", { name: "Use this photo" })).toHaveCount(2);
+  await expect(host.getByRole("button", { name: /^Use photo / })).toHaveCount(2);
   await expect(host.getByRole("button", { name: "No cover" })).toBeHidden();
-  await host.getByRole("button", { name: "Use this photo" }).first().click();
+  await host.getByRole("button", { name: /^Use photo / }).first().click();
   await expect(host.getByRole("button", { name: "Edit the cover photo" })).toBeVisible();
   await doneButton(host).click();
   await expect(toast(host)).toHaveText("Done. Guests see your changes now.");

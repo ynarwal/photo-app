@@ -21,7 +21,9 @@ it("shows the host which photos to review are videos, with a player to watch the
   expect(html).toContain('data-clip="12000" aria-label="View video by Ann"');
   expect(html).toContain("<small>Video, 0:12</small>");
   expect(html).toContain('aria-label="Delete video by Ann"');
+  expect(html).toContain('aria-label="Approve video by Ann"');
   expect(html).toContain('aria-label="View photo by Bob"');
   expect(html).toContain('aria-label="Delete photo by Bob"');
+  expect(html).toContain('aria-label="Approve photo by Bob"');
   expect(html).toContain('<video id="review-clip" controls');
 });

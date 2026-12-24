@@ -43,8 +43,8 @@ describe("cover photo list", () => {
     const { eventId, photo, host } = await setup("d5".repeat(16));
     const get = (cookie: string, query = "") =>
       exports.default.fetch(`${ORIGIN}/host/events/${eventId}/cover-photos${query}`, { headers: { cookie } });
-    expect(await (await get(host)).json()).toEqual({ ids: [photo], more: false });
-    expect(await (await get(host, "?offset=1")).json()).toEqual({ ids: [], more: false });
+    expect(await (await get(host)).json()).toEqual({ ids: [photo], names: ["Ann"], more: false });
+    expect(await (await get(host, "?offset=1")).json()).toEqual({ ids: [], names: [], more: false });
     expect((await get("")).status).toBe(404);
   });
 });

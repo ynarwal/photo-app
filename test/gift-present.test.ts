@@ -1,7 +1,7 @@
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { confettiStyles } from "../src/client/_confetti";
-import { draftText, parseDraft } from "../src/features/gift/client/_gift-draft";
+import { draftText, parseDraft, unpaidDraft } from "../src/features/gift/client/_gift-draft";
 import { letterIntro, tidyName } from "../src/features/gift/gift-words";
 import { KIND_PATHS, SAMPLE_KINDS } from "../src/features/demo";
 import { PAID_TIERS } from "../src/features/plans";
@@ -99,5 +99,13 @@ describe("the gift kept for the thank-you page", () => {
   it("counts as nothing when it is missing, broken or half filled", () => {
     const broken = [null, "", "{", "null", "[]", '"Aunt Jo"', JSON.stringify({ ...draft, name: "" }), JSON.stringify({ ...draft, guests: "lots" }), JSON.stringify({ ...draft, note: 4 })];
     for (const stored of broken) expect(parseDraft(stored), String(stored)).toBeNull();
+  });
+
+  it("goes back in the form until it is paid for", () => {
+    const stored = draftText(draft);
+    expect(unpaidDraft(stored, null)).toEqual(draft);
+    expect(unpaidDraft(stored, "")).toEqual(draft);
+    expect(unpaidDraft(stored, stored)).toBeNull();
+    expect(unpaidDraft(null, null)).toBeNull();
   });
 });

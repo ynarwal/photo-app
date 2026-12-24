@@ -41,12 +41,13 @@ button.open[aria-pressed="true"] img { transform: scale(0.88); }
   body.selecting #grid button.open { cursor: default; }
 }
 #grid button.open:focus-visible { outline-offset: -2px; }
+#grid button.open:focus-visible::after { content: ""; position: absolute; inset: 2px; border: 2px solid var(--bg); pointer-events: none; }
 button.open:active img { filter: brightness(0.8); }
 @media (prefers-reduced-motion: no-preference) { button.open:active img { transform: scale(0.96); transition-duration: var(--dur-fast); } }
 ${VIEWER_STAGE_CSS}
 #top .actions { display: flex; align-items: center; gap: 4px; flex: none; }
 #top .actions a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; font-size: 14px; font-weight: 600; color: var(--fg); text-decoration: none; }
-#upload-announce, #photo-announce { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+#upload-announce, #photo-announce, #page-announce { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 #unsent-img { display: block; width: 100%; max-height: 50vh; object-fit: contain; border-radius: var(--radius-control); }
 #unsent-reason { margin: var(--space-sm) 0 0; color: var(--fg); }
 #unsent-reason.failed { color: var(--danger-text); }

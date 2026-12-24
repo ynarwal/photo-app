@@ -32,7 +32,7 @@ test("login, host and event pages fit a 360px screen with tappable controls", as
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
   const card = host.locator("section.event");
-  const link = await card.locator(".link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const link = await card.locator(".copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   for (const tab of ["Share", "Look", "Settings", "Stats"] as const) {
     await goToHostPage(host, tab);
     await expectNoSidewaysScroll(host);
@@ -75,7 +75,7 @@ test("event page is dark with an accent Add photos button", async ({ browser }) 
   await host.getByLabel("Event name").fill(name);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
 
   const guest = await browser.newContext({ viewport: VIEWPORT, colorScheme: "dark" });
   const page = await guest.newPage();
@@ -101,7 +101,7 @@ test("guest taps a round floating Add photos button and uploaded photos appear",
   await host.getByLabel("Event name").fill(name);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
 
   await page.goto(new URL(link).pathname);
   await joinAs(page, "Cleo");
@@ -156,7 +156,7 @@ for (const scheme of ["light", "dark"] as const) {
     await host.getByLabel("Event name").fill(`Layout ${scheme} ${RUN}`);
     await host.getByLabel("Date").fill("2027-01-15");
     await host.getByRole("button", { name: "Create event" }).click();
-    const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+    const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
     await expectInsideContainer(host);
     await saveScreenshot(host, "host-event", scheme);
     for (const tab of ["Look", "Settings", "Stats"] as const) {

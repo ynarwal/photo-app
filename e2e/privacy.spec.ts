@@ -24,7 +24,7 @@ async function createEvent(host: Page, name: string): Promise<string> {
   await host.getByLabel("Event name").fill(name);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   return new URL(link).pathname;
 }
 
@@ -239,7 +239,7 @@ test("a photo the AI check flagged stays hidden from other guests until the host
   await ana.reload();
   await expect(ana.getByText("May show nudity")).toBeVisible();
   await expect(ana.getByRole("button", { name: "Approve all" })).toHaveCount(0);
-  await ana.locator(".pending-photo").getByRole("button", { name: "Approve", exact: true }).click();
+  await ana.locator(".pending-photo").getByRole("button", { name: "Approve photo by Alma", exact: true }).click();
   await expect(ana.getByRole("heading", { name: /To review/ })).toHaveCount(0);
 
   await ben.reload();

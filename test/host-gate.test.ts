@@ -67,7 +67,7 @@ describe("the host event gate", () => {
     expect(page.status).toBe(200);
     expect(await page.text()).toContain("Gate party");
     const covers = await call("GET", `/host/events/${id}/cover-photos`, owner);
-    expect(await covers.json()).toEqual({ ids: [], more: false });
+    expect(await covers.json()).toEqual({ ids: [], names: [], more: false });
   });
 
   it("404s HEAD, a trailing slash and the wrong method before looking at the session", async () => {

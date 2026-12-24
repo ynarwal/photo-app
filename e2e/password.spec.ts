@@ -28,7 +28,7 @@ async function lockedEvent(host: Page, name: string): Promise<string> {
   await host.getByLabel("Event name").fill(name);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   const path = new URL(link).pathname;
   // A password comes with a paid plan; new events start free.
   runSql(`UPDATE events SET plan = 'guests_25' WHERE share_token = '${path.split("/").pop()}'`);
@@ -66,6 +66,8 @@ test("a guest is blocked by an event password until they enter it", async ({ bro
   await field.fill("wrong-one");
   await page.getByRole("button", { name: "Continue" }).click();
   await expect(page.getByRole("alert")).toContainText("wrong");
+  await expect(field).toBeFocused();
+  await expect(field).toHaveAccessibleDescription("That password is wrong. Try again.");
 
   await page.getByLabel("Password").fill("hunter22");
   await page.getByRole("button", { name: "Continue" }).click();

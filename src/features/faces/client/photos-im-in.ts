@@ -1,7 +1,9 @@
 // The "Photos I'm in" tab: the selfie sheet, the check on this phone, and the photos it finds. Nothing about the face leaves the phone.
 // The guest's face numbers and the check's progress are kept on the phone, so the check picks up where it stopped.
 
+import { refocusAfterBusy, whileBusy } from "../../../client/dom/busy";
 import { byId } from "../../../client/dom/find";
+import { hideToast, showError } from "../../../client/dom/toast";
 import { shareWork, type Helper } from "./_share-work";
 import { addSelfie, canAddSelfie, isFound, placeBefore, progressText, resumeCheck, selfieProblem, uncheckedText, type SavedCheck } from "./_photos-im-in";
 import { createCheckStore } from "./dom/check-store";
@@ -9,6 +11,9 @@ import { CheckerStopped, createFaceChecker, type FaceChecker } from "./dom/face-
 import { tileFor, tilesFor, visiblePhotoIds } from "./dom/event-photos";
 import { isTabOpen, openTab, tab } from "./dom/found-tab";
 import { onDownload, showDownload } from "./dom/found-download";
+import { saveOptin } from "./dom/optin";
+
+const CANT_SAVE = "Couldn’t save your choice. Check your signal and try again.";
 
 const section = byId("found");
 const start = byId("found-start");
@@ -40,14 +45,6 @@ function openSheet(toAdd: boolean): void {
   sheetStatus.textContent = "";
   takeSelfie.disabled = false;
   sheet.showModal();
-}
-
-async function saveOptin(optin: boolean): Promise<boolean> {
-  const response = await fetch(`/e/${token}/faces`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ optin }) }).catch(() => null);
-  const isSaved = response?.ok === true;
-  const optinSwitch = document.getElementById("optin-switch");
-  if (isSaved && optinSwitch instanceof HTMLInputElement) optinSwitch.checked = optin;
-  return isSaved;
 }
 
 function stopCheck(): void {
@@ -208,10 +205,10 @@ async function restore(): Promise<void> {
 }
 
 async function useSelfie(file: File): Promise<void> {
-  const isSaved = await (optinSaved ?? saveOptin(true));
+  const isSaved = await (optinSaved ?? saveOptin(token, true));
   optinSaved = null;
   if (!isSaved) {
-    sheetStatus.textContent = "Couldn’t save your choice. Check your signal and try again.";
+    sheetStatus.textContent = CANT_SAVE;
     return;
   }
   sheetStatus.textContent = "Getting ready. The first time downloads about 15 MB.";
@@ -256,9 +253,16 @@ tab.addEventListener("click", async () => {
 byId("found-begin", HTMLButtonElement).addEventListener("click", () => openSheet(false));
 byId("found-again", HTMLButtonElement).addEventListener("click", () => openSheet(false));
 byId("found-add", HTMLButtonElement).addEventListener("click", () => openSheet(true));
-byId("found-off", HTMLButtonElement).addEventListener("click", () => {
+const turnOff = byId("found-off", HTMLButtonElement);
+turnOff.addEventListener("click", async () => {
+  const isSaved = await whileBusy(turnOff, () => saveOptin(token, false));
+  if (!isSaved) {
+    refocusAfterBusy(turnOff);
+    showError(CANT_SAVE);
+    return;
+  }
+  hideToast(CANT_SAVE);
   emptyTab();
-  saveOptin(false);
 });
 document.getElementById("optin-switch")?.addEventListener("change", (e) => {
   const isTurnedOff = e.target instanceof HTMLInputElement && !e.target.checked;
@@ -272,7 +276,7 @@ grid.addEventListener("click", (e) => {
 // Tapping is the opt-in. It is saved while the camera opens, since the camera needs the tap itself.
 takeSelfie.addEventListener("click", () => {
   sheetStatus.textContent = "";
-  optinSaved = saveOptin(true);
+  optinSaved = saveOptin(token, true);
   selfieInput.click();
 });
 selfieInput.addEventListener("change", async () => {
