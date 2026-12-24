@@ -233,13 +233,13 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/host-event-page/client/dom/setting-forms.ts`: switches that save themselves and the note's letter count.
 - `src/features/host-event-page/client/dom/cover-keys.ts`: one Tab stop for the cover picker's photos, with the arrow keys moving between them.
 - `src/features/host-event-page/client/dom/cover-picker.ts`: fills the cover sheet with photos as the host scrolls.
-- `src/features/host-event-page/client/dom/keep-place.ts`: finds the row, switch or button the host was on after a save has redrawn it.
+- `src/features/host-event-page/client/dom/keep-place.ts`: finds the row, switch or button the host was on after a save has redrawn it, or what comes next when it is gone.
 - `src/features/host-event-page/client/dom/edit-controls.ts`: puts Edit event's outlines and buttons on the page, switches the rest off, and takes them away.
-- `src/features/host-event-page/client/dom/edit-sheets.ts`: adds and redraws Edit event's sheets, their errors and where focus goes.
+- `src/features/host-event-page/client/dom/edit-sheets.ts`: adds and redraws Edit event's sheets, ties an error to its field on every host page, and says where focus goes.
 - `src/features/host-event-page/client/dom/saved-page.ts`: shows a saved name, cover, strip, note or likes on the event page.
 - `src/features/host-event-page/client/host-share.ts`: the host's Share page: the link, QR code, copy and share buttons and the invite messages.
 - `src/features/host-event-page/client/host-stats.ts`: the host's Stats page: the busy-hours chart in the viewer's time zone.
-- `src/features/host-event-page/client/_host-page.ts`: names the page a host event save came from in its address, maps the old hash links to pages, and says which forms leave the page.
+- `src/features/host-event-page/client/_host-page.ts`: names the page a host event save came from in its address, maps the old hash links to pages, and says which forms leave the page and what to tell the host once it has loaded again.
 - `src/features/host-event-page/client/_hours.ts`: shifts hourly counts into the local time zone.
 - `src/features/host-event-page/client/dom/link-toggle.ts`: opens and shortens the event link on the share card.
 - `src/features/host-event-page/client/dom/qr-png.ts`: downloads the event's QR code as a PNG.

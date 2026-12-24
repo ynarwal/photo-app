@@ -232,7 +232,7 @@ it("clears each failure once the same action works, unless its success shows a m
     'host-home.ts: "Couldn’t copy the link."',
     'host-share.ts: "Couldn’t copy the link."',
     'host-share.ts: "Couldn’t copy the link."',
-    'host.ts: TRY_AGAIN',
+    'host.ts: sent.message',
     'photo-link.ts: "Couldn’t copy the link."',
     'review-list.ts: sent.message',
     'viewer-album-pick.ts: "Couldn’t change the album."',

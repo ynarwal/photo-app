@@ -337,3 +337,29 @@ test.describe("a keyboard host stays on the button that opened the sheet", () =>
     await expect(pencil).toBeFocused();
   });
 });
+
+test("adding a suggested challenge moves a keyboard host on to the next one, and after the last to New challenge", async ({ browser }) => {
+  const { host, path } = await hostEvent(browser, { name: "Suggested", photos: 1 });
+  await host.goto(path);
+  await startEditing(host);
+  await host.getByRole("button", { name: "Add photo challenges" }).press("Enter");
+  const sheet = host.getByRole("dialog", { name: "Photo challenges" });
+  const suggestions = sheet.locator(".suggestion");
+  const names = await suggestions.evaluateAll((buttons) => buttons.map((button) => button.getAttribute("aria-label")!));
+  const add = (name: string) => sheet.getByRole("button", { name, exact: true });
+
+  await add(names[1]!).press("Enter");
+  await expect(suggestions).toHaveCount(names.length - 1);
+  await expect(add(names[2]!)).toBeFocused();
+  await expect(add(names[2]!)).toBeInViewport();
+
+  await add(names.at(-1)!).press("Enter");
+  await expect(suggestions).toHaveCount(names.length - 2);
+  await expect(add(names.at(-2)!)).toBeFocused();
+
+  for (let left = names.length - 3; left >= 0; left--) {
+    await host.keyboard.press("Enter");
+    await expect(suggestions).toHaveCount(left);
+  }
+  await expect(sheet.getByLabel("New challenge")).toBeFocused();
+});

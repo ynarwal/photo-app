@@ -156,7 +156,7 @@ async function setDetails(request: Request, env: Env, event: OwnedEvent): Promis
   if (name.length > EVENT_NAME_MAX) return badRequest(`The event name must be ${EVENT_NAME_MAX} characters or fewer.`);
   if (!isRealDate(date)) return badRequest("Please enter a valid event date.");
   await saveDetails(env, event.id, name, date);
-  return backToHostPage(request, event.id);
+  return backToHostPage(request, event.id, "details");
 }
 
 async function setChecklist(request: Request, env: Env, event: OwnedEvent): Promise<Response> {
@@ -224,5 +224,5 @@ async function emailDownloadLink(env: Env, event: OwnedEvent): Promise<Response>
 
 async function revokeLink(request: Request, env: Env, event: OwnedEvent): Promise<Response> {
   await replaceShareToken(env, event.id, newShareToken());
-  return backToHostPage(request, event.id);
+  return backToHostPage(request, event.id, "revoke");
 }

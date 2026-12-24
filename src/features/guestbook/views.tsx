@@ -138,13 +138,15 @@ export function Guestbook({ token, isHost }: { token: string; isHost: boolean })
         </div>
       </dialog>
       {isHost ? (
-        <dialog id="gb-delete-sheet" class="sheet" aria-labelledby="gb-delete-title">
+        <dialog id="gb-delete-sheet" class="sheet" aria-labelledby="gb-delete-title" aria-describedby="gb-delete-hint">
           <h2 id="gb-delete-title">Delete this message for everyone?</h2>
-          <p class="hint">This can’t be undone.</p>
+          <p id="gb-delete-hint" class="hint">
+            This can’t be undone.
+          </p>
           <button type="button" id="gb-delete-confirm" class="danger">
             Delete message
           </button>
-          <button type="button" id="gb-delete-cancel" class="secondary">
+          <button type="button" id="gb-delete-cancel" class="secondary" autofocus>
             Cancel
           </button>
         </dialog>

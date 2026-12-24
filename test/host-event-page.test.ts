@@ -96,6 +96,18 @@ describe("host event page", () => {
     expect(everyPage).not.toContain("wait in To review");
   });
 
+  it("names each page in its title, and says what each QR code opens", async () => {
+    const cookie = await signIn("page-names@example.com", "tok-page-names");
+    const row = await env.DB.prepare("INSERT INTO events (host_email, name, event_date, share_token, created_at, plan) VALUES (?, 'Lena and Tom', '2026-06-01', ?, ?, 'guests_25') RETURNING id")
+      .bind("page-names@example.com", "ab".repeat(16), Date.now())
+      .first<{ id: number }>();
+    const pages = await Promise.all(["", ...SUBPAGES].map(async (path) => (await page(row!.id, cookie, path)).text()));
+    const titles = pages.map((body) => /<title>([^<]*)<\/title>/.exec(body)?.[1]);
+    expect(titles).toEqual(["Share · Lena and Tom", "Look · Lena and Tom", "Settings · Lena and Tom", "Stats · Lena and Tom"]);
+    expect(pages[0]).toMatch(/role="img" aria-label="QR code for the event link">\s*<svg/);
+    expect(pages[0]).toMatch(/role="img" aria-label="QR code for the slideshow">\s*<svg/);
+  });
+
   it("shows Revoke link as a red row that opens a confirmation sheet", async () => {
     const cookie = await signIn("page-revoke@example.com", "tok-page-revoke");
     const row = await env.DB.prepare(
@@ -216,7 +228,7 @@ describe("host event header", () => {
     expect(card).toContain('id="show-qr"');
     expect(body).toContain(".share-buttons { display: flex; gap: var(--space-sm); margin: 0 0 var(--space-md); }");
     expect(card).toContain('class="copy icon" data-link="');
-    expect(sheet).toMatch(/<div class="tile">\s*<svg/);
+    expect(sheet).toMatch(/<div class="tile" role="img" aria-label="QR code for the event link">\s*<svg/);
     expect(sheet).toMatch(/<span class="link-host">[^<\/]+<\/span><span class="link-path">\/e\/[^<]+…[^<]+<\/span>/);
     expect(body).toMatch(/#qr-sheet \.link \{[^}]*font: 500 15px\/1\.5 var\(--mono\);[^}]*overflow-wrap: anywhere;/);
     expect(body).toContain("#qr-sheet .link .link-host { color: var(--faint); }");
