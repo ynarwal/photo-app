@@ -24,6 +24,7 @@ import { createCounter } from "./dom/counter";
 import { checkViewInputs, fetchView } from "./dom/grid-view";
 import { setUpGridKeys } from "./dom/grid-keys";
 import { setUpGuestSheets } from "./dom/guest-sheets";
+import { setUpNameSheet } from "./dom/name-sheet";
 import { setUpPhotoPicker } from "./dom/photo-picker";
 import { watchForReveal } from "./dom/reveal-fill";
 import { setUpScrollRestore } from "./dom/scroll-restore";
@@ -66,6 +67,17 @@ const TOKEN = config.token;
 const IS_HOST = config.isHost;
 const SELECTION_MAX = config.selectionMax;
 let GUEST = config.guest;
+const shutter = byId("add");
+const nameSheet = setUpNameSheet({
+  config,
+  shutter,
+  hasName: () => Boolean(GUEST),
+  onNamed: (name) => {
+    GUEST = name;
+    showOwnCount();
+  },
+});
+const askName = nameSheet.ask;
 let SORT = config.sort;
 let BY = config.by;
 let MINE = config.mine;
@@ -684,7 +696,6 @@ const offerHomeScreen = setUpHomeScreenOffer(TOKEN);
 
 const celebrateFirstUpload = setUpFirstUploadCelebration({ TOKEN, gridFigures, unloaded: () => unloaded });
 document.addEventListener("unsent-removed", updateCount);
-const shutter = byId("add");
 const albumSheet = document.getElementById("album-sheet") as HTMLDialogElement | null;
 const photoPicker = setUpPhotoPicker({
   pick: byId("pick", HTMLInputElement),
@@ -698,10 +709,6 @@ const photoPicker = setUpPhotoPicker({
   setUploadAlbum,
 });
 
-const nameSheet = byId("name-sheet", HTMLDialogElement);
-const nameForm = byId("name-form", HTMLFormElement);
-const nameInput = byId("name-input", HTMLInputElement);
-const nameError = byId("name-error");
 const hostShare = document.getElementById("host-share-link");
 if (hostShare) {
   hostShare.addEventListener("click", async () => {
@@ -717,54 +724,12 @@ if (hostShare) {
 
 function openerOf(sheet: HTMLDialogElement): HTMLElement {
   if (sheet === meSheet) return meButton;
-  if (sheet === nameSheet) return nameOpener;
+  if (sheet === nameSheet.sheet) return nameSheet.opener();
   if (sheet === albumSheet) return photoPicker.uploadButton();
   if (sheet.id === "digest-sheet" && !byId("digest-open").hidden) return byId("digest-open");
   return shutter;
 }
 const afterSheetStepBack = setUpGuestSheets(openerOf);
-
-// Asking for the guest's name. The last name used is kept on this device only, to pre-fill the next event.
-const NAME_KEY = "guest-name";
-function rememberedName(): string {
-  return readStored(() => localStorage, NAME_KEY) ?? "";
-}
-let afterName: (() => void) | null = null;
-let nameOpener: HTMLElement = shutter;
-function askName(title: string, then: (() => void) | null, opener: HTMLElement = shutter, submitLabel = "Save"): void {
-  afterName = then;
-  nameOpener = opener;
-  byId("name-title").textContent = title;
-  find(nameForm, 'button[type="submit"]').textContent = submitLabel;
-  if (!nameInput.value) nameInput.value = rememberedName();
-  nameError.hidden = true;
-  nameSheet.showModal();
-}
-byId("name-close").addEventListener("click", () => nameSheet.close());
-document.addEventListener("guestbook-need-name", (e) => {
-  const then = (e as CustomEvent<() => void>).detail;
-  if (GUEST) then();
-  else askName("Who’s writing?", then);
-});
-nameForm.addEventListener("submit", (e) => {
-  e.preventDefault();
-  const value = nameInput.value.trim();
-  const problem = !value ? "Please enter your name." : value.length > config.nameMax ? `Your name must be ${config.nameMax} characters or fewer.` : "";
-  nameError.hidden = !problem;
-  nameError.textContent = problem;
-  if (problem) return;
-  document.cookie = `${config.guestCookie}=${encodeURIComponent(value)}; Path=/; Max-Age=${config.guestCookieTtlS}; Secure; SameSite=Lax`;
-  GUEST = value;
-  writeStored(() => localStorage, NAME_KEY, value);
-  showOwnCount();
-  byId("me-initial").textContent = (new Intl.Segmenter().segment(value)[Symbol.iterator]().next().value?.segment ?? "").toUpperCase();
-  byId("me-name").textContent = value;
-  nameSheet.close();
-  const next = afterName;
-  afterName = null;
-  next?.();
-  document.dispatchEvent(new Event("guest-named"));
-});
 
 const markChallengeDone = setUpChallenges({ selectAlbum, startUpload: (album) => photoPicker.startUpload("gallery", album) });
 
