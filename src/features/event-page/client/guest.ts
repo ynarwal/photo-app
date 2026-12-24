@@ -426,11 +426,14 @@ byDeleteButton?.addEventListener("click", () => {
 document.getElementById("by-delete-cancel")?.addEventListener("click", () => byDeleteSheet!.close());
 document.getElementById("by-delete-confirm")?.addEventListener("click", async (e) => {
   const name = BY;
+  const error = find(byDeleteSheet!, "#by-delete-error");
   const res = await whileBusy(e.currentTarget as HTMLButtonElement, () => fetch(`/e/${TOKEN}/photos/delete-by`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name }) }).catch(() => null));
   if (!res || !res.ok) {
-    showError(find(byDeleteSheet!, "#by-delete-error"), "Couldn’t delete the photos. Try again.");
+    showError(error, "Couldn’t delete the photos. Try again.");
     return;
   }
+  const { left }: { left?: number } = await res.json();
+  if (left) return showError(error, "Some photos couldn’t be deleted. Try again.");
   for (const input of document.querySelectorAll<HTMLInputElement>('#view input[name="by"]')) {
     if (input.value === name) input.closest("label")?.remove();
   }

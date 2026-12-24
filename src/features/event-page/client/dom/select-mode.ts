@@ -126,17 +126,18 @@ export function setUpSelectMode({ grid, TOKEN, IS_HOST, SELECTION_MAX, unloaded,
     }
     hideToast(CANT_DELETE);
     hideToast(CANT_DELETE_SOME);
-    const { deleted } = (await res.json()) as { deleted: string[] };
+    const { deleted, gone = [] } = (await res.json()) as { deleted: string[]; gone?: string[] };
+    const noLongerThere = new Set([...deleted, ...gone]);
     const removed: HTMLElement[] = [];
     for (const f of selectedFigures()) {
-      if (!deleted.includes(find(f, "button.open").dataset.id!)) continue;
+      if (!noLongerThere.has(find(f, "button.open").dataset.id!)) continue;
       f.remove();
       removed.push(f);
     }
     bulkDeleteSheet.close();
     setSelecting(false);
-    photosDeleted(removed, deleted.length);
-    if (deleted.length < ids.length) showError(CANT_DELETE_SOME);
+    photosDeleted(removed, noLongerThere.size);
+    if (noLongerThere.size < ids.length) showError(CANT_DELETE_SOME);
   });
   shareButton.addEventListener("click", async () => {
     if (shareButton.disabled) return;

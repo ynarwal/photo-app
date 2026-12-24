@@ -113,6 +113,13 @@ export async function loadPhotoIdsBy(env: Env, eventId: number, guestName: strin
   return rows.results.map((row) => row.id);
 }
 
+export async function loadPhotosLeft(env: Env, eventId: number, ids: string[]): Promise<Set<string>> {
+  const rows = await env.DB.prepare("SELECT id FROM photos WHERE event_id = ? AND id IN (SELECT value FROM json_each(?))")
+    .bind(eventId, JSON.stringify(ids))
+    .all();
+  return new Set(rows.results.flatMap(({ id }) => (typeof id === "string" ? [id] : [])));
+}
+
 export async function isFirstUploader(env: Env, eventId: number, photoId: string, guestId: string): Promise<boolean> {
   const first = await env.DB.prepare("SELECT 1 AS ok FROM photos WHERE id = ? AND event_id = ? AND guest_id = ?")
     .bind(photoId, eventId, guestId)
