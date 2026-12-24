@@ -133,6 +133,8 @@ export function setUpZoom({ stage, full, reducedMotion, current, canZoom, photoS
     "touchstart",
     (e) => {
       catchPhoto();
+      // The observer first runs when the viewer is drawn, and would take opening it for a turn.
+      if (zoom.scale === 1) stageWidth = stage.clientWidth;
       if (e.touches.length === 2) {
         cancelDrag();
         if (!canZoom()) return;
