@@ -19,7 +19,7 @@ test("guest name prompt focuses the name field and shows the button without scro
   await host.getByLabel("Event name").fill(`Auth party ${RUN}`);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
 
   await page.goto(new URL(link).pathname);
   await page.getByRole("button", { name: "Add photos" }).click();
@@ -159,6 +159,26 @@ test("the sample event's sign-in pop-up shows the address that was typed, and gi
   await expect(sheet.getByLabel("Email", { exact: true })).toHaveValue(typed);
   await expect(sheet.getByLabel("Email", { exact: true })).toBeFocused();
   expect(page.url()).toBe(url);
+});
+
+test("a sign-in that sends no email shows the form again, with the address and the reason beside it", async ({ page }) => {
+  for (const next of ["", "?next=/host/new"]) {
+    await page.goto(`/login${next}`);
+    const email = page.getByLabel("Email", { exact: true });
+    const before = (await email.boundingBox())!;
+    await email.fill("margaret@nowhere");
+    await page.getByRole("button", { name: "Email me a sign-in link" }).click();
+    await expect(email).toBeFocused();
+    await expect(email).toHaveValue("margaret@nowhere");
+    await expect(email).toHaveAccessibleDescription("Please enter a valid email address.");
+    const [field, reason] = [(await email.boundingBox())!, (await page.locator("#email-error").boundingBox())!];
+    expect(field.y).toBeCloseTo(before.y, 0);
+    const gap = reason.y - (field.y + field.height);
+    expect(gap).toBeGreaterThanOrEqual(0);
+    expect(gap).toBeLessThanOrEqual(8);
+    const button = (await page.getByRole("button", { name: "Email me a sign-in link" }).boundingBox())!;
+    expect(button.y - (reason.y + reason.height)).toBeGreaterThan(gap);
+  }
 });
 
 test("the full page shows the address that was typed, and gives it back to correct without putting it in the URL", async ({ page }) => {

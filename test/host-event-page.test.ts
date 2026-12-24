@@ -205,30 +205,33 @@ describe("host event header", () => {
     }
     const body = await (await page(id, cookie)).text();
     expect(body).toMatch(/#section-nav \{ position: sticky; top: 0;[^}]*display: flex;/);
-    expect(body).not.toContain("linkrow button.copy {");
+    expect(body).not.toContain("share-buttons button.copy {");
   });
 
-  it("draws the share and stats cards as Studio panels with the link in mono", async () => {
+  it("draws the share and stats cards as Studio panels", async () => {
     const { id, cookie } = await eventWithCover("hdr-panel@example.com", "tok-hdr-panel", false);
     const body = await (await page(id, cookie)).text();
     expect(body).toContain("body.host .sharecard, body.host .card.stats { margin: 0 0 var(--space-md); padding: 20px; border: 0; border-radius: var(--radius-control); background: var(--raised); box-shadow: var(--shadow-1); }");
-    expect(body).toContain(".sharecard .linkrow { display: contents; }");
-    expect(body).toMatch(/\.sharecard \.linkrow \.link \{[^}]*font: 500 13px\/1\.5 var\(--mono\); overflow-wrap: anywhere;/);
-    expect(body).toContain("  .sharecard .linkrow .link { font-size: 19px; line-height: 1.4; }\n}");
     expect(servedStylesheet().css).toContain("button.secondary, button.copy, button.share { background: var(--raised); color: var(--fg); border-color: var(--hairline); box-shadow: var(--shadow-key); }");
     expect(body).toContain(".sharecard .action { min-height: 56px; padding: 0; box-shadow: none; color: var(--fg); font: 600 14px/1.3 var(--font); }");
     expect(body).toContain(".paid-only .plan-stamp { flex: none; display: inline-flex; align-items: center; height: 22px; padding: 0 7px; border: 0; border-radius: var(--radius-button); background: var(--gold); color: var(--on-gold); font: 500 12px/1 var(--mono); letter-spacing: normal; text-transform: none; }");
     expect(body).toContain(".qr .tile { background: #fff; border-radius: var(--radius-control); padding: 6px;");
   });
 
-  it("puts the QR code beside the link, with the link's host in a quieter ink", async () => {
+  it("puts the QR code and the link only in the QR code sheet, with the link's host in a quieter ink", async () => {
     const { id, cookie } = await eventWithCover("hdr-qr@example.com", "tok-hdr-qr", false);
     const body = await (await page(id, cookie)).text();
-    expect(body).toMatch(/<div class="share-qr" aria-hidden="true">\s*<svg/);
-    expect(body).toMatch(/<span class="link-host">[^<\/]+<\/span><span class="link-path">\/e\/[^<]+…[^<]+<\/span>/);
-    expect(body).toContain(".share-qr { width: 124px; height: 124px; padding: 6px; border-radius: var(--radius-control); background: #fff;");
-    expect(body).toContain("  .share-qr { width: 172px; height: 172px; }");
-    expect(body).toContain(".linkrow .link .link-host { color: var(--faint); }");
+    const card = body.slice(body.indexOf('id="share"'), body.indexOf('id="qr-sheet"'));
+    const sheet = body.slice(body.indexOf('id="qr-sheet"'));
+    expect(card).not.toContain('class="link"');
+    expect(card).not.toContain('class="tile"');
+    expect(card).toContain('id="show-qr"');
+    expect(body).toContain(".share-buttons { display: flex; gap: var(--space-sm); margin: 0 0 var(--space-md); }");
+    expect(card).toContain('class="copy icon" data-link="');
+    expect(sheet).toMatch(/<div class="tile">\s*<svg/);
+    expect(sheet).toMatch(/<span class="link-host">[^<\/]+<\/span><span class="link-path">\/e\/[^<]+…[^<]+<\/span>/);
+    expect(body).toMatch(/#qr-sheet \.link \{[^}]*font: 500 15px\/1\.5 var\(--mono\);[^}]*overflow-wrap: anywhere;/);
+    expect(body).toContain("#qr-sheet .link .link-host { color: var(--faint); }");
   });
 
   it("draws the cover as a 40px circle in a 48px tap area, and makes Open event the primary button", async () => {

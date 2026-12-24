@@ -23,7 +23,7 @@ test("guests like and unlike a photo from the viewer", async ({ browser, page })
   await host.getByLabel("Event name").fill(name);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
 
   await page.goto(new URL(link).pathname);
   await joinAs(page, "Cleo");
@@ -61,7 +61,7 @@ test("a like shows before the server answers, ignores repeat taps and reverts on
   await host.getByLabel("Event name").fill(`Optimistic party ${RUN}`);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
 
   await page.goto(new URL(link).pathname);
   await joinAs(page, "Cleo");
@@ -118,7 +118,7 @@ test("the number beside the heart likes the photo too, and Liked by lists who li
   await host.getByLabel("Event name").fill(`Likers party ${RUN}`);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
 
   await page.goto(new URL(link).pathname);
   await joinAs(page, "Cleo Smith");
@@ -160,7 +160,7 @@ test("grid tiles sit edge to edge with 2px gaps and nothing under them", async (
   await host.getByLabel("Event name").fill(`Edge party ${RUN}`);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(new URL(link).pathname);

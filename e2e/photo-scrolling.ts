@@ -130,3 +130,41 @@ export async function scrollingStopsThePhotoLoading(page: Page, server: TestServ
   await tile.dispatchEvent("pointercancel");
   await stopped;
 }
+
+// The photo tapped is the lowest one in full view, close to the bar of buttons for the chosen photos.
+export async function selectingLeavesThePageStill(page: Page, server: TestServer, tap: (x: number, y: number) => Promise<void>): Promise<void> {
+  await openFullGrid(page, server);
+  await page.locator("#select-toggle").click();
+  const tiles = page.locator("#grid button.open");
+  const placeOnPage = () => page.evaluate(() => new Promise<number>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done(scrollY)))));
+  for (const start of [0, 900]) {
+    await page.evaluate((y) => scrollTo(0, y), start);
+    await placeOnPage();
+    const index = await tiles.evaluateAll((all) => {
+      const barTop = document.querySelector("#selectbar")!.getBoundingClientRect().top;
+      const next = all.findIndex((tile) => tile.getBoundingClientRect().bottom > barTop);
+      scrollBy(0, Math.ceil(all[next]!.getBoundingClientRect().bottom - barTop));
+      return next;
+    });
+    const before = await placeOnPage();
+    const tile = tiles.nth(index);
+    const { x, y, width, height } = (await tile.boundingBox())!;
+    await tap(x + width / 2, y + height / 2);
+    await expect(tile).toHaveAttribute("aria-pressed", "true");
+    expect(await placeOnPage()).toBe(before);
+    // Playwright's own click first brings the photo into view the way a page asks for it, which a tap never does.
+    await tile.click();
+    await expect(tile).toHaveAttribute("aria-pressed", "false");
+    expect(await placeOnPage()).toBe(before);
+  }
+}
+
+export async function arrowKeysStayClearOfTheBar(page: Page, server: TestServer): Promise<void> {
+  await openFullGrid(page, server);
+  await page.locator("#select-toggle").click();
+  for (let row = 0; row < 6; row++) {
+    await page.keyboard.press("ArrowDown");
+    const covered = await page.evaluate(() => document.activeElement!.getBoundingClientRect().bottom - document.querySelector("#selectbar")!.getBoundingClientRect().top);
+    expect(covered).toBeLessThanOrEqual(0);
+  }
+}

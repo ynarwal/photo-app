@@ -68,7 +68,7 @@ test("an open sheet and its field sit above the phone keyboard", async ({ browse
   await host.getByLabel("Event name").fill(`Keyboard party ${RUN}`);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = (await host.locator("section.event .link").getAttribute("data-link")) ?? "";
+  const link = (await host.locator("section.event .copy").getAttribute("data-link")) ?? "";
 
   await fakeVisualViewport(page);
   await page.goto(new URL(link).pathname);

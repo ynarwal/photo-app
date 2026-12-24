@@ -21,7 +21,7 @@ test("host adds a suggested challenge and a guest's photo from it lands in its a
   await host.getByLabel("Event name").fill(`Challenges ${RUN}`);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   const path = new URL(link).pathname;
 
   await goToHostPage(host, "Look");
@@ -98,7 +98,7 @@ test("viewers of a Just me event see no challenges", async ({ browser, page }) =
   await host.getByLabel("Event name").fill(`Solo ${RUN}`);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   await goToHostPage(host, "Look");
   await host.getByRole("button", { name: /^Photo challenges/ }).click();
   await host.getByRole("button", { name: "Add Someone laughing" }).click();

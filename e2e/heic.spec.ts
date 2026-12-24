@@ -21,7 +21,7 @@ test("an iPhone HEIC photo is stored as JPEG so it opens and downloads in any br
   await host.getByLabel("Event name").fill(`Heic party ${RUN}`);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
 
   // Chromium can't decode HEIC, so stand in for an iPhone's decoder: HEIC files decode as a PNG.
   await page.addInitScript((png: string) => {

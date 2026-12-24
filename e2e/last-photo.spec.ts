@@ -21,7 +21,7 @@ test("the host header shows when the last photo arrived, only once there is one"
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
   const hostPage = host.url();
-  const path = new URL(await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!)).pathname;
+  const path = new URL(await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!)).pathname;
   await expect(host.locator(".appbar .last-photo")).toHaveCount(0);
 
   await page.goto(path);

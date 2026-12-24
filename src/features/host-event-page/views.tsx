@@ -77,32 +77,19 @@ function EventHeader({ event, counts, parts }: { event: OwnedEvent; counts: Even
 
 function ShareGroup({ event, parts }: { event: OwnedEvent; parts: HostEventPageParts[] }) {
   const link = `${originFor(event)}/e/${event.share_token}`;
-  const short = shortLink(link);
-  const pathAt = short.indexOf("/e/");
   return (
     <div class="sharecard" id="share">
       <h2 class="section-label">Share with guests</h2>
       <div class="group">
-        <div class="share-top">
-          <div class="share-qr" aria-hidden="true">
-            {raw(qrSvg(link))}
-          </div>
-          <div class="linkrow">
-            <span class="link" data-link={link} data-short={short} role="button" tabindex={0} aria-expanded="false" title={link}>
-              <span class="link-host">{short.slice(0, pathAt)}</span>
-              <span class="link-path">{short.slice(pathAt)}</span>
-            </span>
-            <div class="share-buttons">
-              <button type="button" class="copy icon" data-link={link} aria-label="Copy link">
-                {raw(COPY_ICON)}
-                Copy link
-              </button>
-              <button type="button" class="share icon" data-link={link} data-name={event.name} aria-label="Share" hidden>
-                {raw(SHARE_ICON)}
-                Share
-              </button>
-            </div>
-          </div>
+        <div class="share-buttons">
+          <button type="button" class="copy icon" data-link={link} aria-label="Copy link">
+            {raw(COPY_ICON)}
+            Copy link
+          </button>
+          <button type="button" class="share icon" data-link={link} data-name={event.name} aria-label="Share" hidden>
+            {raw(SHARE_ICON)}
+            Share
+          </button>
         </div>
         <div id="pw-note">
           {event.invite_only === 1 ? <p class="note">Only guests you’ve invited can get in</p> : null}
@@ -140,6 +127,8 @@ function ShareGroup({ event, parts }: { event: OwnedEvent; parts: HostEventPageP
 
 function QrSheet({ event }: { event: OwnedEvent }) {
   const link = `${originFor(event)}/e/${event.share_token}`;
+  const short = shortLink(link);
+  const pathAt = short.indexOf("/e/");
   return (
     <dialog id="qr-sheet" class="sheet" aria-labelledby="qr-title">
       <SheetHeader>
@@ -150,6 +139,10 @@ function QrSheet({ event }: { event: OwnedEvent }) {
           {raw(qrSvg(link))}
         </div>
       </div>
+      <span class="link" data-link={link} data-short={short} role="button" tabindex={0} aria-expanded="false" title={link}>
+        <span class="link-host">{short.slice(0, pathAt)}</span>
+        <span class="link-path">{short.slice(pathAt)}</span>
+      </span>
       <button type="button" class="secondary action print">
         {raw(PRINT_ICON)}
         Print QR code

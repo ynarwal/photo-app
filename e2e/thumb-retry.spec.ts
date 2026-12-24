@@ -19,7 +19,7 @@ test("a thumbnail that fails once is retried and shows the image", async ({ brow
   await host.getByLabel("Event name").fill(`Retry ${RUN}`);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
 
   const found = JSON.parse(runSql(`SELECT id FROM events WHERE name = 'Retry ${RUN}'`));
   const eventId = found[0].results[0].id as number;

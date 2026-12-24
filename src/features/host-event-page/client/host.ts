@@ -6,6 +6,7 @@ import { hostPagePath, SAVED_COOKIE } from "../../../core/host-pages";
 import { showError as showErrorToast, showToast } from "../../../client/dom/toast";
 import { setUpCoverPicker } from "./dom/cover-picker";
 import { askBeforeDiscarding, keepDrafts } from "./dom/drafts";
+import { setUpReviewList } from "./dom/review-list";
 import { setUpReviewDeleteSheet, setUpReviewSheet } from "./dom/review-sheet";
 import { clearError, onlyTextField, showError } from "./dom/edit-sheets";
 import { redrawn } from "./dom/keep-place";
@@ -81,6 +82,7 @@ if (document.getElementById("cover-change")) {
 
 setUpReviewSheet(openSheet);
 setUpReviewDeleteSheet(openSheet);
+setUpReviewList();
 
 function showNotSaved(form: HTMLFormElement, sent: SentForm & { isSaved: false }) {
   const isReason = sent.hasAnswer && sent.message !== TRY_AGAIN;

@@ -22,7 +22,7 @@ test("on a 1280px screen the grid has six columns and the shutter floats bottom 
   await page.getByLabel("Event name").fill(`Wide ${RUN}`);
   await page.getByLabel("Date").fill("2027-01-15");
   await page.getByRole("button", { name: "Create event" }).click();
-  const link = await page.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const link = await page.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
 
   const guestContext = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   const guest = await guestContext.newPage();
@@ -95,7 +95,7 @@ test("on a 1600px screen the shutter floats inside the grid's bottom right corne
   await page.getByLabel("Event name").fill(`Huge ${RUN}`);
   await page.getByLabel("Date").fill("2027-01-15");
   await page.getByRole("button", { name: "Create event" }).click();
-  const link = await page.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const link = await page.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
 
   const guestContext = await browser.newContext({ viewport: { width: 1600, height: 800 } });
   const guest = await guestContext.newPage();

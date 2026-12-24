@@ -28,7 +28,7 @@ async function newEventLink(browser: Browser, label: string): Promise<string> {
   await host.getByLabel("Event name").fill(`Band ${label} ${RUN}`);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   await context.close();
   return new URL(link).pathname;
 }
@@ -71,7 +71,7 @@ test("a long event name is cut to two lines at the top and one line when compact
   await host.getByLabel("Event name").fill(name);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   await context.close();
 
   const { pathname } = new URL(link);
@@ -104,7 +104,7 @@ test("a 60 character name wraps to two lines at most at 320px and the counter st
   await host.getByLabel("Event name").fill(name);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   await context.close();
 
   await page.setViewportSize({ width: 320, height: 640 });

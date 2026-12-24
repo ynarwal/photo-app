@@ -17,6 +17,7 @@ test("short labels and numbers stay on one line on the narrowest phones", async 
   for (let i = 0; i < 12; i++) addPhoto(id, "Maximiliana Wolfeschlegelsteinhausen-Bergerdorff", 1000 + i);
 
   await host.goto(`/host/events/${id}`);
+  await host.locator("#show-qr").click();
   const linkHost = host.locator(".link-host");
   await linkHost.evaluate((el, name) => { el.textContent = name; }, PRODUCTION_HOST);
   expect(await linesOf(linkHost), "the host part of the event's link").toBe(1);

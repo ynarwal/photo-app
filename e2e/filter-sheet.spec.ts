@@ -20,7 +20,7 @@ test("the tab row, filter button and shutter fit a 390px phone for a host", asyn
   await host.getByLabel("Event name").fill(`Filter party ${RUN}`);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   const path = new URL(link, BASE_URL).pathname;
 
   await host.goto(path);
@@ -74,7 +74,7 @@ test("the back button closes the filter sheet and stays on the event page", asyn
   await host.getByLabel("Event name").fill(`Sheet back ${RUN}`);
   await host.getByLabel("Date").fill("2027-01-16");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   const path = new URL(link, BASE_URL).pathname;
 
   await host.goto(path);
@@ -105,7 +105,7 @@ test("the filter sheet follows a downward drag, springs back, then closes", asyn
   await host.getByLabel("Event name").fill(`Sheet drag ${RUN}`);
   await host.getByLabel("Date").fill("2027-01-17");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   await host.goto(new URL(link, BASE_URL).pathname);
 
   await host.locator("#filter-btn").click();
@@ -136,7 +136,7 @@ test("the uploader filter shows each guest's photo count", async ({ browser }) =
   await host.getByLabel("Event name").fill(`Sheet count ${RUN}`);
   await host.getByLabel("Date").fill("2027-01-18");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   const path = new URL(link, BASE_URL).pathname;
   await host.goto(path);
 
@@ -160,7 +160,7 @@ test("the chosen album's tab stays in view when the Select button comes back bes
   await host.getByLabel("Event name").fill(`Tab party ${RUN}`);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   await host.goto(new URL(link, BASE_URL).pathname);
   for (const name of ALBUMS) {
     await host.getByRole("button", { name: "Filter and sort" }).click();
