@@ -72,7 +72,7 @@ function packFiles(archive: string): void {
 
 // Without CLOUDFLARE_CF_FETCH_ENABLED=false the local server looks up where the laptop is, and shows that country's prices instead of US ones.
 async function runPart(part: Part, image: string, volume: string, archive: string, logPath: string): Promise<boolean> {
-  const inside = ["bash", "-c", 'tar -xf - && exec npx playwright test --retries=1 --reporter=list "$@"', "e2e", ...part.playwrightArgs];
+  const inside = ["bash", "-c", 'tar -xf - && exec npx playwright test --workers=1 --retries=1 --reporter=list "$@"', "e2e", ...part.playwrightArgs];
   const container = spawn(
     "docker",
     ["run", "--rm", "-i", "--init", "--ipc=host", `--memory=${GB_LIMIT}g`, "-e", "CI=1", "-e", "WRANGLER_SEND_METRICS=false", "-e", "CLOUDFLARE_CF_FETCH_ENABLED=false", "-v", `${volume}:/work/node_modules`, "-w", "/work", image, ...inside],

@@ -127,3 +127,14 @@ export async function guestGoesBackOnWeakSignal(browser: Browser) {
   await expect(guest.locator("body")).not.toHaveClass(/switching/);
   await expect.poll(() => guest.evaluate(() => Math.round(scrollY))).toBe(1500);
 }
+
+// Sends the page a second "load" as the guest leaves, because on a busy phone the first can come that late.
+export async function guestLeavesAsThePageLoads(browser: Browser) {
+  const { path } = await hostEvent(browser, { name: "Gone already" });
+  const guest = await (await browser.newContext()).newPage();
+  await guest.addInitScript(() => addEventListener("pagehide", () => dispatchEvent(new Event("load"))));
+  await guest.goto(path);
+  await guest.goto(`${path}/slideshow`);
+  await guest.goBack();
+  await expect(guest.locator("#pick")).toBeAttached();
+}

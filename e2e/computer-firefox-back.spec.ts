@@ -1,4 +1,4 @@
-import { guestGoesBackAfterAdding, guestGoesBackOnWeakSignal, guestGoesBackToTheirPlace, hostGoesBackAfterLinkChanged, hostGoesBackToUnsavedWords } from "./going-back";
+import { guestGoesBackAfterAdding, guestGoesBackOnWeakSignal, guestGoesBackToTheirPlace, guestLeavesAsThePageLoads, hostGoesBackAfterLinkChanged, hostGoesBackToUnsavedWords } from "./going-back";
 import { devices, test } from "./test";
 
 test.use({ ...devices["Desktop Firefox"] });
@@ -21,4 +21,8 @@ test("a guest who goes back in Firefox on a weak signal keeps their place while 
 
 test("a host who goes back in Firefox finds the words they hadn't saved", async ({ browser }) => {
   await hostGoesBackToUnsavedWords(browser);
+});
+
+test("a guest who leaves a page in Firefox just as it loads causes no error", async ({ browser }) => {
+  await guestLeavesAsThePageLoads(browser);
 });

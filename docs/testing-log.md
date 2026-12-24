@@ -40,13 +40,28 @@ None of this code was in the mutation run. 105 new tests cover the gaps it showe
 - plans: routes 91% to 99%, queries 85% to 90%, pack refunds 81% to 87%
 - photo files: routes 89% to 90%, queries 83% to 90%
 
-Seven files joined `stryker.config.json`, which takes the run from 1,417 breaks to 2,955. The nightly run is split over two runners, because one would have needed about 150 of its 180 minutes.
+Seven files joined `stryker.config.json`, which takes the run from 1,417 breaks to 2,955. Adding up the separate runs, tests catch 2,567 of the 2,749 scored breaks, or 93%. At the start they caught 1,181 of 1,293. The combined nightly run has not run on CI yet. The nightly run is split over two runners, because one would have needed about 150 of its 180 minutes.
 
 Two small files stay out, because most of what is left in them is type checks on database columns that no user could notice: `clips/queries.ts` (74%) and `photo-limit/queries.ts` (71%). Their new tests still run.
 
+### 24 December 2026: keep a photo zoomed when it is double-tapped as the viewer opens
+
+An iPhone test that sometimes needed its retry had found a real bug. A photo double-tapped before the viewer was first drawn zoomed in, then snapped back out a moment later. The viewer resets the zoom when its width changes, so that turning the phone fits the photo again, and it took its own opening for a turn. It now notes the width when a finger goes down.
+
+On a starved container the test failed 12 times out of 90 before the fix, and passed 80 times out of 80 after it. Two new tests in `e2e/viewer-zoom.spec.ts` replay the exact order of events. Two earlier fixes, sending both taps together and ignoring the first change of width, did not stop the failures.
+
+### 24 December 2026: run two browser tests at once on each runner
+
+Each runner now runs two spec files at a time, each with its own server and database. The assistant, Safari and direct-storage servers are shared by both. Every query the tests make there is tied to their own event, photo or session, so they can overlap. On four of a laptop's processors, one part of the suite went from 145 seconds to 98 with nothing else changed. On two and a half it went from 162 to 135, a smaller gain. The whole suite was then run in CI's container with no retries: all 1,217 tests passed, and the ten parts took 80 to 110 seconds each. Memory peaked at 7.6 GB, and a CI runner has 16. Three at once overloaded a runner on 11 December, so this stays at two.
+
+The local Docker run keeps to one test at a time in each container, because it runs several containers side by side.
+
+A CI runner has four processors, but they are probably slower than a laptop's. The estimate for a full CI run is 210 to 250 seconds, so the 245-second target could be narrowly missed. The median of several CI runs will settle it.
+
+The first CI run was faster but failed one Firefox test twice, with an `InvalidStateError`. Every page asks the browser to register the offline worker once it has loaded, and Firefox refuses while the page is being left. Nothing in the app handled that. `src/client/offline.ts` now ignores that one error and still reports any other. The next page asks again, so guests lose nothing. The natural failure never came back on a laptop, so the cause was found by elimination, then confirmed by making the call run as the page is left. That gives the same error every time without the fix, and is now a test in `e2e/computer-firefox-back.spec.ts`. If the error returns on CI, look again.
+
 ### Found so far, not done yet
 
-- Two browser tests at once on each runner has not been tried since the suite was split over ten. Three at once overloaded a runner on 11 December, before the split.
 
 - The scheduled run still splits by Playwright's own `--shard`, which gave its slowest runner up to 386 seconds of tests.
 - Clearing and migrating the database for each test file is 29% of the unit test time.
