@@ -50,6 +50,8 @@ button.secondary, button.copy, button.share { background: var(--raised); color: 
 button.icon { min-width: 44px; padding: 0; }
 button:disabled:not([aria-busy="true"]) { opacity: 0.38; cursor: default; }
 button { -webkit-tap-highlight-color: transparent; }
+/* On an iPhone a slow press on a button would otherwise select the page's text, and on a link button open a blank preview. */
+button, a.button, #bar, #selectbar, #top .actions, #viewer .pill { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 :where(button):active { background: color-mix(in srgb, var(--accent) 88%, var(--bg)); border-color: color-mix(in srgb, var(--accent) 88%, var(--bg)) }
 button:is(.secondary, .copy, .share):active { background: color-mix(in srgb, var(--fg) 10%, var(--raised)); box-shadow: none }
 :is(.tab, .tabs a, .chip, .welcome button, button.sheet-close, button.sheet-x, #select-toggle, #filter-btn):not([aria-pressed="true"], [aria-current]):active { background: color-mix(in srgb, var(--fg) 10%, transparent); }

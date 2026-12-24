@@ -25,6 +25,9 @@ export function serverUrl(parallelIndex: number): string {
 // A stand-in, so a spec can sign a Stripe webhook the way Stripe does.
 export const STRIPE_WEBHOOK_SECRET = "whsec_e2e_stub";
 
+// Who may open /admin on every test server.
+export const ADMIN_EMAIL = "admin@example.com";
+
 // One file, because `wrangler d1 migrations apply` takes about 18 seconds to go through them one at a time.
 export function migrateCommand(state: string, sqlFile: string): string {
   return `npx wrangler d1 execute photo-app --local --persist-to ${state} --file ${sqlFile}`;
@@ -35,7 +38,7 @@ export function serverCommand(parallelIndex: number, flags: string, entry: strin
   const port = FIRST_PORT + parallelIndex;
   const inspectorPort = FIRST_INSPECTOR_PORT + parallelIndex;
   const siteOrigin = `--define SITE_ORIGIN:'"${serverUrl(parallelIndex)}"'`;
-  return `npx wrangler dev ${entry} --local --local-protocol ${protocolOf(parallelIndex)} --port ${port} --inspector-port ${inspectorPort} --persist-to ${state} ${siteOrigin} --var FEATURE_FLAG_PHOTO_LOCATION:on --var STRIPE_WEBHOOK_SECRET:${STRIPE_WEBHOOK_SECRET} ${flags}`;
+  return `npx wrangler dev ${entry} --local --local-protocol ${protocolOf(parallelIndex)} --port ${port} --inspector-port ${inspectorPort} --persist-to ${state} ${siteOrigin} --var FEATURE_FLAG_PHOTO_LOCATION:on --var STRIPE_WEBHOOK_SECRET:${STRIPE_WEBHOOK_SECRET} --var ADMIN_EMAILS:${ADMIN_EMAIL} ${flags}`;
 }
 
 export function stateDir(parallelIndex: number): string {

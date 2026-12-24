@@ -1,4 +1,5 @@
 import type { Feature } from "../core/feature";
+import { admin } from "./admin";
 import { aiCheck } from "./ai-check";
 import { albums } from "./albums";
 import { auth } from "./auth";
@@ -29,6 +30,7 @@ import { slideshow } from "./slideshow";
 import { stats } from "./stats";
 
 export const FEATURES: Feature[] = [
+  admin,
   aiCheck,
   albums,
   auth,

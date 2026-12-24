@@ -3,7 +3,7 @@ import { layoutProblems } from "./page-layout";
 import type { Change } from "./page-layout-changes";
 import { type EventKind, newProblems, type Place, type Screen, type Visitor } from "./page-layout-rules";
 import { type Browser, devices, expect, type Page } from "./test";
-import { runSql, type TestServer } from "./worker";
+import { ADMIN_EMAIL, runSql, type TestServer } from "./worker";
 
 type Size = { name: string; width: number; height: number };
 
@@ -100,17 +100,38 @@ function makeEvent(kind: EventKind, { host, guest }: People, server: TestServer)
   return { token, id: found!.results[0]!.id };
 }
 
+function makeCompany(host: string, server: TestServer): Place {
+  const run = randomBytes(4).toString("hex");
+  const name = `${LONG_WORD} ${run}`;
+  const thisSite = `(SELECT id FROM sites WHERE name = '${name}')`;
+  const statements = [
+    `INSERT INTO sites (name, created_at) VALUES ('${name}', 0)`,
+    `INSERT INTO site_hostnames (hostname, site_id, is_primary) VALUES ('photos-${run}.${LONG_WORD.toLowerCase()}.test', ${thisSite}, 1), ('spare-${run}.${LONG_WORD.toLowerCase()}.test', ${thisSite}, 0)`,
+    `INSERT INTO site_members (site_id, email, created_at) VALUES (${thisSite}, '${host}', 0)`,
+    `INSERT INTO events (host_email, name, event_date, share_token, created_at, expires_at, plan, site_id) VALUES ('${host}', '${LONG_WORD}', '2027-01-15', '${randomBytes(16).toString("hex")}', 0, 1, 'guests_50', ${thisSite})`,
+  ];
+  runSql(statements.join(";"), server.index);
+  const [found] = JSON.parse(runSql(`SELECT id FROM sites WHERE name = '${name}'`, server.index)) as { results: { id: number }[] }[];
+  return { token: "", id: found!.results[0]!.id };
+}
+
+function makePlace(as: Visitor, event: EventKind | undefined, people: People, server: TestServer): Place {
+  if (as === "admin") return makeCompany(people.host, server);
+  return event ? makeEvent(event, people, server) : { token: "", id: 0 };
+}
+
 type Visit = { place: Place; open: (sizes: Size[]) => Promise<Page> };
 
 // An event of its own, and pages for one visitor to it. Its photos all look the same, because only their sizes matter here.
 function visit(browser: Browser, { as, event }: { as: Visitor; event?: EventKind }, server: TestServer): Visit {
   const people = { host: `layout-${randomBytes(6).toString("hex")}@example.com`, guest: randomUUID() };
-  const place = event ? makeEvent(event, people, server) : { token: "", id: 0 };
+  const place = makePlace(as, event, people, server);
   const cookies: Record<string, string> = {};
   if (as === "guest") Object.assign(cookies, { guest_name: "Me%20Myself", [`guest_id_${place.token}`]: people.guest, [`guest_event_${place.id}`]: people.guest });
-  if (as === "host") {
+  if (as === "host" || as === "admin") {
+    const email = as === "admin" ? ADMIN_EMAIL : people.host;
     const session = randomBytes(32).toString("hex");
-    runSql(`INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${createHash("sha256").update(session).digest("hex")}', '${people.host}', ${Date.now() + DAY_MS})`, server.index);
+    runSql(`INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${createHash("sha256").update(session).digest("hex")}', '${email}', ${Date.now() + DAY_MS})`, server.index);
     Object.assign(cookies, { session, guest_name: "Sam" });
   }
   const open = async (sizes: Size[]) => {

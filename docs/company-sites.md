@@ -1,6 +1,24 @@
 # Setting up a company's site
 
-A company gets its own web address, its own look and a list of people who may manage its events. You set each one up by hand from a folder that lives outside the repo, with `scripts/site.ts`. The folder is the truth: every run makes the site match it.
+A company gets its own web address, its own look and a list of people who may manage its events. You set each one up on the admin pages at `/admin`, or from a folder with `scripts/site.ts`.
+
+## The admin pages
+
+Only the emails in the `ADMIN_EMAILS` secret can open `/admin`, with commas between them. To everyone else, and while the secret isn't set, the address doesn't exist. Set it once, then sign in as usual:
+
+```sh
+npx wrangler secret put ADMIN_EMAILS
+```
+
+On your own computer, pass it to the dev server instead: `npm run dev -- --var ADMIN_EMAILS:you@example.com`.
+
+`/admin` lists the companies and adds new ones. A company's page shows everything about it: its name, web addresses, members, look, published looks and events. The preview beside the look changes as you edit, and lists what would be refused. Nothing changes for guests until you press Publish, and then every paid event of the company has the new look on its next page load. Each publish is kept as a version, and Restore publishes an old one again.
+
+A new address still needs the Cloudflare steps under "Pointing a hostname at the Worker" below. A company can't be deleted, because its events belong to it.
+
+## From a folder
+
+The script does the same job from a folder that lives outside the repo. The folder is the truth: every run makes the site match it. So don't run it from an old folder on a company you have since changed on the admin pages, or it puts the old name, addresses, members and look back.
 
 ```sh
 node scripts/site.ts ~/companies/acme --apply
@@ -50,7 +68,7 @@ A rerun adds the hostnames and members the folder lists and removes the ones it 
 
 ## Pointing a hostname at the Worker
 
-The script only writes rows and files. The hostnames reach the Worker through Cloudflare for SaaS on the everyone.camera zone, which you set up by hand. It is included on the Free plan for 100 custom hostnames, then costs $0.10 a month each ([plans](https://developers.cloudflare.com/cloudflare-for-platforms/cloudflare-for-saas/plans/)).
+The admin pages and the script only write rows and files. The hostnames reach the Worker through Cloudflare for SaaS on the everyone.camera zone, which you set up by hand. It is included on the Free plan for 100 custom hostnames, then costs $0.10 a month each ([plans](https://developers.cloudflare.com/cloudflare-for-platforms/cloudflare-for-saas/plans/)).
 
 Once for the zone:
 

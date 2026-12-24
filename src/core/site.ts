@@ -15,7 +15,7 @@ export type Site = { kind: "main" } | { kind: "company"; id: number };
 
 const MAIN_SITE: Site = { kind: "main" };
 const NEUTRAL_LOOK: CompanyLook = { appName: "", css: "", icons: "" };
-const MAIN_HOSTNAMES = [new URL(SITE_ORIGIN).hostname, REDIRECT_DOMAIN];
+export const MAIN_HOSTNAMES = [new URL(SITE_ORIGIN).hostname, REDIRECT_DOMAIN];
 
 // A company's address serves only these: the paths a guest's link leads to, and the files a guest page or email loads.
 // Our own preview image is not one of them: a company's pages show its own, or none.
