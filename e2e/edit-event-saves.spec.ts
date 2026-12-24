@@ -385,8 +385,8 @@ test("a host can see the event password while setting it, and a guest while typi
   const field = (await guestField.boundingBox())!;
   const button = (await show.boundingBox())!;
   expect(button.height).toBeGreaterThanOrEqual(44);
-  expect(button.y).toBeGreaterThanOrEqual(field.y);
-  expect(button.x + button.width).toBeLessThanOrEqual(field.x + field.width);
+  expect(Math.abs(button.y - field.y)).toBeLessThanOrEqual(1);
+  expect(button.x).toBeGreaterThanOrEqual(field.x + field.width);
 
   await show.click();
   await expect(guestField).toHaveAttribute("type", "text");

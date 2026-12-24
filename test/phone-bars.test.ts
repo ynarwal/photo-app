@@ -2,7 +2,7 @@ import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { expect, it } from "vitest";
 import { BAR_CSS } from "../src/features/event-page/bar-styles";
-import { EVENT_PAGE_CSS } from "../src/features/event-page/styles";
+import { SHARED_CSS } from "../src/pages/styles";
 
 const TOKEN = "5b".repeat(16);
 
@@ -23,5 +23,5 @@ it("keeps the photo actions together on a second row on phones", () => {
 });
 
 it("keeps the filter sheet's title and Close at the top while a long guest list scrolls", () => {
-  expect(EVENT_PAGE_CSS).toContain("#filter-sheet .sheet-header { position: sticky; top: calc(-1 * var(--space-lg)); z-index: 1;");
+  expect(SHARED_CSS).toContain("#filter-sheet .sheet-header { position: sticky; top: calc(-1 * var(--space-lg)); z-index: 1;");
 });

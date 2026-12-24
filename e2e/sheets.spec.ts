@@ -216,19 +216,30 @@ test("on a phone your name and Download all flank the shutter, and Select is its
 
 });
 
-test("on a wide screen the filter sheet gets a close button, hidden on a phone", async ({ browser, page }) => {
+test("on a wide screen the download sheet gets a close button, hidden on a phone, and the filter sheet has one everywhere", async ({ browser, page }) => {
   const link = await newEventLink(browser, "wide-x");
   await page.goto(link);
   await joinAs(page, "Cleo");
   await page.locator("#pick").setInputFiles([FILE]);
   await expect(page.locator("button.open")).toHaveCount(1);
-  await page.locator("#filter-btn").click();
-  const sheet = page.locator("#filter-sheet");
+  const phone = page.viewportSize()!;
+  await page.locator("#download-all").click();
+  const sheet = page.locator("#download-sheet");
+  await expect(sheet).toBeVisible();
   await expect(sheet.locator(".sheet-x")).toBeHidden();
   await page.setViewportSize({ width: 1280, height: 800 });
   await expect(sheet.locator(".sheet-x")).toBeVisible();
   await sheet.locator(".sheet-x").click();
   await expect(sheet).toBeHidden();
+
+  const filters = page.locator("#filter-sheet");
+  for (const size of [phone, { width: 1280, height: 800 }]) {
+    await page.setViewportSize(size);
+    await page.locator("#filter-btn").click();
+    await expect(filters.getByRole("button", { name: "Close" })).toBeInViewport({ ratio: 1 });
+    await filters.getByRole("button", { name: "Close" }).click();
+    await expect(filters).toBeHidden();
+  }
 });
 
 for (const scheme of ["light", "dark"] as const) {

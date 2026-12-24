@@ -39,7 +39,7 @@ What every feature shares. Core never imports a feature: `docs/architecture.md` 
 - `src/core/html.ts`: HTML escaping (re-exported from `safe-html.ts`), page responses including not-found and the error page, security headers, the QR code, the install head and manifest, the visitor's country from Cloudflare, and shared formatting.
 - `src/core/toast.tsx`: the toast element pages include for short messages.
 - `src/core/join-screen.tsx`: the join screen layout shared by the name, password and invite-only screens, with the event's date, photo count and cover when the guest may see them.
-- `src/core/show-password.ts`: the Show button inside event password fields, for guests and hosts.
+- `src/core/show-password.ts`: the Show button beside event password fields, for guests and hosts.
 - `src/core/email.ts`: the shared HTML and plain-text layout of every email, which on a paid company event uses the company's colours and logo and its app name as the From name, and `sendEmail`, the one place that posts to Resend, with a timeout and a log line on failure.
 - `src/core/email-cover/queries.ts`: the cover photo an email about an event may show, or none when it needs a sign-in, a password or a reveal.
 - `src/core/host-email.ts`: sending an event's own emails to its creator, or to the company's current members once the creator has left.

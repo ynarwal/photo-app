@@ -526,9 +526,9 @@ it("hides the tabs' scrollbar and shows messages in browsers that lack the newer
   expect(SHARED_CSS).toContain("@supports not selector(:popover-open) { #toast { display: none; } #toast.shown { display: flex; align-items: center; } }");
 });
 
-it("keeps the Show button inside the right end of a password field, clear of the words", () => {
-  expect(SHARED_CSS).toContain(".password-field label input { padding-right: 76px; }");
-  expect(SHARED_CSS).toMatch(/\.password-field button\.show-password, body\.join main form \.password-field button\.show-password \{ position: absolute; right: 4px; bottom: 4px; width: auto; min-height: 44px;/);
+it("puts the Show button beside a password field, as tall as the field", () => {
+  expect(SHARED_CSS).toContain(".password-field { display: flex; align-items: flex-end;");
+  expect(SHARED_CSS).toMatch(/\.password-field button\.show-password, body\.join main form \.password-field button\.show-password \{ flex: none; width: 76px; min-height: 52px;/);
 });
 
 it("hides the invitation to create an event on an empty guestbook", () => {
