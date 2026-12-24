@@ -354,6 +354,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/event-page/client/_viewer-loading.ts`: which photos the viewer fetches, at what priority, and when to retry.
 - `src/features/event-page/client/_zoom.ts`: the viewer's zoom limits, how far a photo gives past them, where it comes to rest and what a double-tap does.
 - `src/features/event-page/client/dom/photo-addresses.ts`: the address of each of a photo's files, on the server or held by the page.
+- `src/features/event-page/client/dom/host-share.ts`: the host's Share link and QR code buttons on the guest page.
 - `src/features/event-page/client/dom/photo-link.ts`: copying the link to the open photo, and opening the photo a link points to.
 - `src/features/event-page/client/dom/viewer-album-pick.ts`: moving the open photo to another album from the viewer.
 - `src/features/event-page/client/dom/viewer-bar.ts`: the viewer's bar of controls: hiding it over a zoomed photo, showing it again, and the arrow keys.
