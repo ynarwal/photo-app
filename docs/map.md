@@ -444,7 +444,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/event-page/client/dom/after-upload.ts`: what happens after a guest's uploads: the digest offer, the home screen offer and the first-upload celebration.
 - `src/features/event-page/client/dom/album-sheets.ts`: the album tabs and the sheets to add, rename and delete albums.
 - `src/features/event-page/client/_tabs.ts`: which tab the grid belongs to, and what tapping a tab means while another loads.
-- `src/features/event-page/client/dom/tab-bar.ts`: marks a tab as pressed, scrolls it into view and makes the Highlights tab.
+- `src/features/event-page/client/dom/tab-bar.ts`: marks a tab as pressed, keeps it in view and makes the Highlights tab.
 - `src/features/event-page/client/dom/challenges.ts`: starting an upload from a challenge into its album.
 - `src/features/event-page/client/dom/counter.ts`: the rolling photo counter in the band.
 - `src/features/event-page/client/dom/day-headings.ts`: the day headings between the grid's photos.
