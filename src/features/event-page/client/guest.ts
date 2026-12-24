@@ -23,6 +23,7 @@ import { checkAfter, NO_CHECKS_YET, shouldRescheduleOnTap, takeListing, waitingL
 import { createCounter } from "./dom/counter";
 import { checkViewInputs, fetchView } from "./dom/grid-view";
 import { setUpGridKeys } from "./dom/grid-keys";
+import { setUpFilterSheet } from "./dom/filter-sheet";
 import { setUpGuestSheets } from "./dom/guest-sheets";
 import { setUpHostShare } from "./dom/host-share";
 import { setUpPhotoPicker } from "./dom/photo-picker";
@@ -100,6 +101,7 @@ if (welcomeCard) {
   find(welcomeCard, "#welcome-dismiss").addEventListener("click", () => {
     writeStored(() => localStorage, key, config.welcomeNote);
     welcomeCard.hidden = true;
+    document.querySelector<HTMLElement>("#grid button.open")?.focus({ preventScroll: true });
   });
 }
 
@@ -363,18 +365,11 @@ gridEndWatcher.observe(gridEnd);
 
 setUpScrollRestore({ TOKEN, grid, pageSize: config.pageSize, unloaded: () => unloaded, serverLoaded: () => serverLoaded, loadMore });
 
-for (const input of document.querySelectorAll<HTMLInputElement>("#view input")) {
-  input.addEventListener("change", () => {
-    filterSheet.close();
-    setView({ [input.name]: input.value });
-  });
-}
+setUpFilterSheet({ shown: () => ({ sort: SORT, by: BY }), setView });
 document.body.addEventListener("click", (e) => {
   const chip = targetOf(e).closest<HTMLElement>("#chips .chip");
   if (chip) setView({ [chip.dataset.clear!]: "" });
 });
-byId("filter-btn").addEventListener("click", () => filterSheet.showModal());
-byId("filter-close").addEventListener("click", () => filterSheet.close());
 
 function stopLoadingView(): void {
   viewRequest++;
@@ -711,12 +706,12 @@ const nameInput = byId("name-input", HTMLInputElement);
 const nameError = byId("name-error");
 setUpHostShare();
 
+const SHEET_BUTTONS: Record<string, string> = { "me-sheet": "me", "filter-sheet": "filter-btn", "download-sheet": "download-all", "expiry-sheet": "days-left", "bulk-delete-sheet": "select-toggle", "digest-sheet": "digest-open" };
 function openerOf(sheet: HTMLDialogElement): HTMLElement {
-  if (sheet === meSheet) return meButton;
   if (sheet === nameSheet) return nameOpener;
   if (sheet === albumSheet) return photoPicker.uploadButton();
-  if (sheet.id === "digest-sheet" && !byId("digest-open").hidden) return byId("digest-open");
-  return shutter;
+  const button = document.getElementById(SHEET_BUTTONS[sheet.id] ?? "");
+  return button && !button.hidden ? button : shutter;
 }
 const afterSheetStepBack = setUpGuestSheets(openerOf);
 

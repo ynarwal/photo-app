@@ -118,6 +118,7 @@ dialog.sheet h2 { margin: 0 0 var(--space-sm); font-size: 20px; font-weight: 600
 dialog.sheet .hint { margin: 0; color: var(--muted); }
 dialog.sheet .sheet-header { margin-bottom: var(--space-sm); display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); }
 dialog.sheet .sheet-header h2 { margin: 0; }
+dialog.sheet .sheet-header button { flex: none; overflow-wrap: normal; }
 dialog.sheet .hint, dialog.sheet .note, dialog.sheet .new-sheet-hint { font-size: 0.875rem; }
 dialog.sheet button.sheet-close { display: flex; align-items: center; justify-content: center; width: 44px; min-width: 44px; min-height: 44px; margin: 0; padding: 0; border-radius: var(--radius-button); background: transparent; border-color: transparent; color: var(--muted); }
 @media (hover: hover) { dialog.sheet button.sheet-close:hover { background: var(--surface-2); color: var(--fg); } }
