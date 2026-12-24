@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { hostEvent } from "./host-event";
-import { expect, test, type Locator } from "./test";
+import { expect, test, type Locator, type Page } from "./test";
 
 const RUN = randomBytes(3).toString("hex");
 const PHONE = { width: 393, height: 740 };
@@ -52,4 +52,35 @@ test("with the phone's largest text, words stay whole and nothing is cut off", a
   await page.goto("/");
   await page.addStyleTag({ content: LARGEST_TEXT });
   expect(await linesOf(page.locator("button.menu-open"))).toBe(1);
+});
+
+async function openWithLargestText(page: Page, path: string): Promise<void> {
+  await page.goto(path);
+  await page.addStyleTag({ content: LARGEST_TEXT });
+  await page.evaluate(() => document.fonts.ready);
+}
+
+// How far the words of a part reach past the part on either side.
+function wordsPastEdge(part: Locator): Promise<number> {
+  return part.evaluate((el) => {
+    const words = document.createRange();
+    words.selectNodeContents(el);
+    const [inner, outer] = [words.getBoundingClientRect(), el.getBoundingClientRect()];
+    return Math.max(0, outer.left - inner.left, inner.right - outer.right);
+  });
+}
+
+test("with the largest text, each discount and guest count of an event pack keeps to its own place", async ({ page }) => {
+  await openWithLargestText(page, "/organisers");
+  const picker = page.locator(".picker");
+  await expect(picker.locator(".ladder button")).toHaveCount(4);
+  for (const button of await picker.locator(".ladder button").all()) expect(await wordsPastEdge(button)).toBeLessThanOrEqual(0.5);
+  const sizes = picker.locator(".choices:visible label");
+  await expect(sizes).toHaveCount(5);
+  for (const size of await sizes.all()) {
+    expect(await linesOf(size)).toBe(1);
+    expect(await wordsPastEdge(size)).toBeLessThanOrEqual(0.5);
+  }
+  await page.setViewportSize({ width: 320, height: 640 });
+  expect(await linesOf(picker.locator(".quotes .quote:visible b"))).toBe(1);
 });
