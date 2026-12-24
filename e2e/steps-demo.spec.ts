@@ -95,6 +95,35 @@ test("sending a photo saves nothing and posts nothing", async ({ page }) => {
 test.describe("with reduced motion", () => {
   test.use({ reducedMotion: "reduce" });
 
+  for (const width of [360, 1280]) {
+    test(`the camera's corners frame the QR code and leave the sign's words alone on a ${width}px screen`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      const { section } = await openDemo(page);
+      const framing = async () => {
+        await page.evaluate(() => document.fonts.ready);
+        const [corners, code, name, words] = await Promise.all([".corners", ".seen .sign-code :is(svg, img)", ".seen .sign b", ".seen .sign p"].map((part) => section.locator(part).boundingBox()));
+        return {
+          left: Math.round(code!.x - corners!.x),
+          right: Math.round(corners!.x + corners!.width - code!.x - code!.width),
+          top: Math.round(code!.y - corners!.y),
+          bottom: Math.round(corners!.y + corners!.height - code!.y - code!.height),
+          underName: corners!.y - name!.y - name!.height,
+          overWords: words!.y - corners!.y - corners!.height,
+        };
+      };
+      const expectFramed = async () => {
+        const { underName, overWords, ...edges } = await framing();
+        expect(edges).toEqual({ left: 8, right: 8, top: 8, bottom: 8 });
+        expect(underName).toBeGreaterThanOrEqual(4);
+        expect(overWords).toBeGreaterThanOrEqual(4);
+      };
+      await expectFramed();
+      await page.getByRole("radio", { name: "Trip" }).check();
+      await expect(section.locator(".seen .sign-code img")).toBeVisible();
+      await expectFramed();
+    });
+  }
+
   test("the photo joins everyone's without flying", async ({ page }) => {
     const { section, button, count } = await openDemo(page);
     await expect(section.locator(".corners")).toHaveCSS("animation-name", "none");
