@@ -1,7 +1,7 @@
 // Module worker that checks a picked video, takes its still and makes its smaller copy. dom/clip-jobs.ts is the other side.
 import { CanvasSink, type InputVideoTrack } from "mediabunny";
 import { makeCopy, openClip, type FlattenFrame } from "./_clip-media";
-import { brightness, pickStill, stillTimes } from "./_clip-still";
+import { brightness, pickStillInTime, stillTimes } from "./_clip-still";
 import { clipLocation, clipTakenAt } from "./_clip-tags";
 import { displayLongSide, drawCopies } from "./_prepare";
 import { workerCanvas } from "./dom/worker-canvas";
@@ -36,7 +36,7 @@ async function takeStill(video: InputVideoTrack, size: { width: number; height: 
     const canvas = (await sink.getCanvas(start + seconds))?.canvas;
     return canvas instanceof OffscreenCanvas ? canvas : null;
   };
-  const frame = await pickStill(stillTimes(durationMs / 1000), frameAt, brightnessOf);
+  const frame = await pickStillInTime(stillTimes(durationMs / 1000), frameAt, brightnessOf);
   return frame && drawCopies({ createCanvas: workerCanvas }, workerCanvas(frame));
 }
 
