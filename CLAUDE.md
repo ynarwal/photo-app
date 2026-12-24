@@ -68,17 +68,19 @@ For pages and components that guests or hosts see, use the impeccable skill in `
 - No co-author lines, and no "Generated with" footers anywhere.
 - Pull request text is short plain English: what changed, why, and how it was tested.
 
-### Run every test before opening a pull request
+### Test before opening a pull request
 
 This is for sessions on the owner's laptop. The builder and fixer on GitHub Actions skip it.
 
 1. Commit, then run `npm run typecheck` and `npm test`. Both must pass.
-2. If the change touches anything that makes a pull request run the whole end-to-end suite (see "Storage and tests"), run `node scripts/e2e-in-docker.ts` in the background. It runs the suite in the container CI uses, never directly on the Mac, as many parts at a time as Docker's memory allows. While you work, name only the specs you need: `node scripts/e2e-in-docker.ts e2e/viewer.spec.ts`.
-3. If a test fails, fix the cause and run its spec again. Before opening the pull request, the whole suite must have passed on the code you are about to push.
+2. Run the end-to-end specs for what you changed, including any spec you added or edited: `node scripts/e2e-in-docker.ts e2e/viewer.spec.ts`. It uses the container CI uses, never the Mac directly. If one fails, fix the cause and run it again.
+3. Open the pull request and leave the whole suite to CI. It runs there on ten runners, in about a third of the time the laptop takes, and nothing merges until it passes.
+
+Run the whole suite on the laptop (`node scripts/e2e-in-docker.ts` with no specs) only when CI can't run it.
 
 ### Open the pull request without asking
 
-This is for sessions on the owner's laptop, and it wins over a general rule to ask before pushing. When the owner has asked for a change and every test passes, push the branch and open the pull request. Don't ask "shall I push?". Tell the owner what is going live, and again when it is live.
+This is for sessions on the owner's laptop, and it wins over a general rule to ask before pushing. When the owner has asked for a change and the tests above pass, push the branch and open the pull request. Don't ask "shall I push?". Tell the owner what is going live, and again when it is live.
 
 Still ask first when the change does something the owner didn't ask for, needs a product decision, adds a cost, deletes stored data or changes `PRODUCT.md`, or when a test fails and you want to go ahead anyway. If the owner asked to see it first, or said to wait, do that.
 

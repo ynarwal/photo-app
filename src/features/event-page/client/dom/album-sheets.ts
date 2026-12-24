@@ -1,5 +1,6 @@
 import { byId, find } from "../../../../client/dom/find";
 import { whileBusy } from "../../../../client/dom/busy";
+import { serverWords } from "../_server-words";
 
 type AlbumSheetsHost = {
   TOKEN: string;
@@ -28,8 +29,8 @@ export function setUpAlbumSheets({ TOKEN, tabs, activeAlbum, onTab, setView }: A
     const save = find(form, "button[type=submit]", HTMLButtonElement);
     const res = await whileBusy(save, () => fetch(`/e/${TOKEN}/albums${path}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name }) }).catch(() => null));
     if (res?.ok) return res;
-    const refusal = res ? await res.text() : "Couldn’t save the album. Check your connection and try again.";
-    showError(albumNameError!, refusal || "Couldn’t save the album.");
+    const refusal = res ? serverWords(await res.text().catch(() => "")) : "Couldn’t save the album. Check your connection and try again.";
+    showError(albumNameError!, refusal ?? "Couldn’t save the album.");
     return null;
   }
   function openAlbumNameSheet(mode: "new" | "rename", current: string): void {
