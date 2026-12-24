@@ -94,6 +94,36 @@ test("double-tapping zooms a photo to 2.5x, loads the full size, and double-tapp
   await expect(page.locator("#stage")).toHaveAttribute("data-zoom", "1");
 });
 
+for (const { then, isTurned, zoom } of [
+  { then: "keeps its zoom", isTurned: false, zoom: "2.5" },
+  { then: "loses its zoom when the phone is turned straight away", isTurned: true, zoom: "1" },
+]) {
+  test(`a double tap before the viewer has first been drawn ${then}`, async ({ browser, page }) => {
+    await openFirstPhoto(browser, page);
+    await page.keyboard.press("Escape");
+    await expect(page.locator("#viewer")).toBeHidden();
+    await expect.poll(() => page.evaluate(() => history.state?.viewer === true)).toBe(false);
+
+    const zooms = await page.evaluate(async (isTurned) => {
+      const stage = document.querySelector<HTMLElement>("#stage")!;
+      const drawTwice = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      await drawTwice();
+      document.querySelector<HTMLElement>("button.open")!.click();
+      const { left, top, width, height } = stage.getBoundingClientRect();
+      const finger = new Touch({ identifier: 1, target: stage, clientX: left + width / 2, clientY: top + height / 2 });
+      for (let tap = 0; tap < 2; tap++) {
+        stage.dispatchEvent(new TouchEvent("touchstart", { touches: [finger], changedTouches: [finger] }));
+        stage.dispatchEvent(new TouchEvent("touchend", { touches: [], changedTouches: [finger] }));
+      }
+      const atOnce = stage.dataset.zoom;
+      if (isTurned) stage.style.width = `${width / 2}px`;
+      await drawTwice();
+      return { atOnce, onceDrawn: stage.dataset.zoom };
+    }, isTurned);
+    expect(zooms).toEqual({ atOnce: "2.5", onceDrawn: zoom });
+  });
+}
+
 test("pinching zooms a photo, loads the full size, stops swiping and resets on the next photo", async ({ browser, page }) => {
   await openFirstPhoto(browser, page);
   const first = await page.locator("#full").getAttribute("src");
