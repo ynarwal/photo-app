@@ -158,3 +158,13 @@ export async function selectingLeavesThePageStill(page: Page, server: TestServer
     expect(await placeOnPage()).toBe(before);
   }
 }
+
+export async function arrowKeysStayClearOfTheBar(page: Page, server: TestServer): Promise<void> {
+  await openFullGrid(page, server);
+  await page.locator("#select-toggle").click();
+  for (let row = 0; row < 6; row++) {
+    await page.keyboard.press("ArrowDown");
+    const covered = await page.evaluate(() => document.activeElement!.getBoundingClientRect().bottom - document.querySelector("#selectbar")!.getBoundingClientRect().top);
+    expect(covered).toBeLessThanOrEqual(0);
+  }
+}

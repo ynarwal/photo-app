@@ -22,7 +22,10 @@ export function setUpGridKeys(gridEl: HTMLElement): void {
     const tiles = shownOpenButtons();
     const rects = tiles.map((t) => t.getBoundingClientRect());
     const target = tileInDirection(rects, { index: tiles.indexOf(from), rect: from.getBoundingClientRect() }, e.key);
-    if (target !== null) tiles[target]?.focus();
+    const next = target === null ? undefined : tiles[target];
+    next?.focus();
+    // Firefox leaves a photo the bar half covers where it is.
+    next?.scrollIntoView({ block: "nearest" });
   });
   gridEl.addEventListener("focusin", (e) => {
     const tile = (e.target as HTMLElement).closest<HTMLElement>("button.open");
