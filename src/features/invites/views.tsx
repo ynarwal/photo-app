@@ -13,10 +13,11 @@ dialog.sheet .invited button { width: auto; min-height: 44px; margin: 0; font-si
 `;
 
 // On a company event the page wears its theme and names its app where ours would be.
-export function emailPage(title: string, lead: string, siteTheme: SiteTheme | null = null): Response {
+export function emailPage(title: string, lead: string, siteTheme: SiteTheme | null = null, askAgainPath: string | null = null): Response {
   const theme = siteTheme?.theme ?? null;
   const look = siteTheme ? themeStyle(siteTheme) : "";
   const name = theme ? `<span class="wordmark">${escapeHtml(theme.appName)}</span>` : wordmark();
+  const askAgain = askAgainPath === null ? "" : `<form action="${escapeHtml(askAgainPath)}"><button type="submit" class="secondary">Use a different email</button></form>`;
   return html(`<!DOCTYPE html>
 <html lang="en">
 <head><meta charset="utf-8">${VIEWPORT_META}<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex"><title>${escapeHtml(title)}</title>${iconLinks(guestIcon(siteTheme))}${HOST_PAGE_TRANSITION}${stylesheetLink()}${look}</head>
@@ -24,6 +25,7 @@ export function emailPage(title: string, lead: string, siteTheme: SiteTheme | nu
 <header class="appbar"><h1>${escapeHtml(title)}</h1>${name}</header>
 <main>
 <p>${escapeHtml(lead)}</p>
+${askAgain}
 </main>
 </body>
 </html>`);

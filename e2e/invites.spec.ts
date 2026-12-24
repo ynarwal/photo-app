@@ -68,6 +68,8 @@ test("a visitor who opens the slideshow or album of an invite-only event is aske
   await page.getByLabel("Email", { exact: true }).fill("stranger@example.com");
   await page.getByRole("button", { name: "Email me my link" }).click();
   await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
+  await page.getByRole("button", { name: "Use a different email" }).click();
+  await expect(page.getByLabel("Email", { exact: true })).toBeEmpty();
 });
 
 test("the share card and slideshow sheet say who gets in as soon as a save on the page changes it", async ({ browser }) => {
@@ -87,6 +89,10 @@ test("the share card and slideshow sheet say who gets in as soon as a save on th
     document.dispatchEvent(new CustomEvent("page-saved", { detail: new DOMParser().parseFromString(saved, "text/html") }));
   });
   await expect(invitedOnly).toBeVisible();
+  await host.getByRole("button", { name: "Invite a guest" }).click();
+  const whoCanJoin = host.getByRole("dialog", { name: "Who can join" });
+  await expect(whoCanJoin).toBeVisible();
+  await whoCanJoin.getByRole("button", { name: "Close" }).click();
   await host.getByRole("button", { name: "Slideshow", exact: true }).click();
   await expect(host.getByText("This event is invite-only, so that link opens only for invited guests.")).toBeVisible();
 });

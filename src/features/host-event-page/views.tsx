@@ -1,5 +1,5 @@
 import type { Child } from "hono/jsx";
-import { CAMERA_ICON, CARDS_ICON, COPY_ICON, EYE_ICON, PEN_ICON, PRINT_ICON, QR_ICON, SHARE_ICON, SLIDESHOW_ICON } from "../../icons";
+import { CAMERA_ICON, CARDS_ICON, COPY_ICON, EYE_ICON, MAIL_ICON, PEN_ICON, PRINT_ICON, QR_ICON, SHARE_ICON, SLIDESHOW_ICON } from "../../icons";
 import { slug } from "../../core/photos";
 import { HOST_MANIFEST_PATH, formatCount, formatEventDate, installHead, lastPhotoLine, qrSvg, raw } from "../../core/html";
 import { originFor } from "../../core/site";
@@ -94,6 +94,12 @@ function ShareGroup({ event, parts }: { event: OwnedEvent; parts: HostEventPageP
         <div id="pw-note">
           {event.invite_only === 1 ? <p class="note">Only guests you’ve invited can get in</p> : null}
           {event.protected ? <p class="note">Guests will also need the password</p> : null}
+          {event.invite_only === 1 ? (
+            <button type="button" class="secondary action" id="invite-guest" data-sheet="join-sheet">
+              {raw(MAIL_ICON)}
+              Invite a guest
+            </button>
+          ) : null}
         </div>
         <a class="action" id="cards" href={`/host/events/${event.id}/cards`}>
           {raw(CARDS_ICON)}
