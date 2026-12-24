@@ -25,8 +25,9 @@ export function serverUrl(parallelIndex: number): string {
 // A stand-in, so a spec can sign a Stripe webhook the way Stripe does.
 export const STRIPE_WEBHOOK_SECRET = "whsec_e2e_stub";
 
-export function migrateCommand(state: string): string {
-  return `npx wrangler d1 migrations apply photo-app --local --persist-to ${state}`;
+// One file, because `wrangler d1 migrations apply` takes about 18 seconds to go through them one at a time.
+export function migrateCommand(state: string, sqlFile: string): string {
+  return `npx wrangler d1 execute photo-app --local --persist-to ${state} --file ${sqlFile}`;
 }
 
 export function serverCommand(parallelIndex: number, flags: string, entry: string): string {
@@ -43,6 +44,7 @@ export function stateDir(parallelIndex: number): string {
 
 // Every server starts from a copy of this, so the migrations run once.
 export const MIGRATED_STATE = ".wrangler/e2e-migrated";
+export const MIGRATIONS_FILE = ".wrangler/e2e-migrations.sql";
 
 const PARALLEL_INDEX = Number(process.env.TEST_PARALLEL_INDEX ?? 0);
 
