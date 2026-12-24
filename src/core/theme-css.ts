@@ -1,6 +1,6 @@
 import { ALBERT_FONT_STACK, ALUMNI_FONT_STACK } from "../fonts";
 import { hashText } from "../pages/stylesheet";
-import { HEADER_SCRIM, RADII, SURFACES, mixColours, type Palette, type Theme } from "./theme";
+import { HEADER_SCRIM, RADII, paletteCss, type Theme } from "./theme";
 
 // The header takes the brand colour, and its text the on-brand colour. The bottom bar sits inside the header in the
 // markup but over the page, so it keeps the page's text colours.
@@ -13,18 +13,6 @@ html body.event #top .actions { --fg: var(--theme-text); --muted: var(--theme-mu
 const SCRIM = `color-mix(in srgb, var(--theme-brand) ${HEADER_SCRIM * 100}%, transparent)`;
 const HEADING_FAMILY = "Company Heading";
 const BODY_FAMILY = "Company Body";
-
-function paletteCss({ background, text, mutedText, brand, onBrand }: Palette): string {
-  const surfaces = SURFACES.map((surface) => `${surface.variable}: ${mixColours(background, text, surface.towardText)};`).join(" ");
-  return [
-    `--bg: ${background}; --fg: ${text}; --muted: ${mutedText}; --faint: ${mutedText}; --dim: ${mixColours(background, text, 0.4)}; --link: ${text};`,
-    `${surfaces} --line: ${mixColours(background, text, 0.16)};`,
-    `--hairline: color-mix(in srgb, ${text} 12%, transparent); --hairline-strong: color-mix(in srgb, ${text} 20%, transparent); --track: color-mix(in srgb, ${text} 12%, transparent);`,
-    `--material: color-mix(in srgb, ${background} 92%, transparent); --toast-material: color-mix(in srgb, var(--surface-3) 92%, transparent);`,
-    `--accent: ${brand}; --accent-fg: ${onBrand}; --wrapper-cobalt: ${brand};`,
-    `--theme-brand: ${brand}; --theme-on-brand: ${onBrand}; --theme-text: ${text}; --theme-muted: ${mutedText};`,
-  ].join(" ");
-}
 
 // Under the site's path like the icon, so the inline theme on a password screen loads them too.
 function siteFileUrl(folder: "site-fonts" | "site-headers", siteId: number, file: string): string {
