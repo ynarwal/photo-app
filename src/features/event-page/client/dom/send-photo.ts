@@ -3,6 +3,7 @@ import { withinTime } from "../_within-time";
 import { responseOutcome } from "../_send-photo";
 import { createTurns } from "../_turns";
 import { WORKER_MAX_AT_ONCE, type Route } from "../_upload-speed";
+import { tellGivenUp } from "./given-up";
 import { photoDetails, type Photo, type Saved, type SendWatch } from "./photo-details";
 import { sendDirect, usesDirectStorage } from "./send-direct";
 import { errorFor, watchedRequest } from "./watched-request";
@@ -41,6 +42,7 @@ async function sendThroughWorker(token: string, photo: Photo, { activity, progre
   body.append("original", prepared.original, prepared.originalName);
   body.append("thumb", prepared.thumb, "thumb.jpg");
   body.append("display", prepared.display, "display.jpg");
+  const wasTold = tellGivenUp(body);
   const speedAt = meter.start(Date.now());
   let sent = 0;
   const onSent = (bytes: number, total: number) => {
@@ -53,6 +55,7 @@ async function sendThroughWorker(token: string, photo: Photo, { activity, progre
   activity();
   const outcome = responseOutcome(status, text);
   if (outcome.kind !== "saved") throw errorFor(outcome);
+  wasTold();
   measured(speedAt(Date.now()));
   return JSON.parse(text) as Saved;
 }

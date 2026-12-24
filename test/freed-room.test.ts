@@ -121,6 +121,35 @@ describe("room in a nearly full event", () => {
     expect((await call("POST", "/photos/direct", photoDetails(), DIRECT)).status).toBe(201);
   });
 
+  describe("held by an upload straight to storage that failed", () => {
+    const BOB = "bbbbbbbb-2222-2222-2222-222222222222";
+    const png = () => new File([new Uint8Array([9, 9])], "a.png", { type: "image/png" });
+
+    async function startedWithTheLastRoom(): Promise<string> {
+      await addEvent("free");
+      await fillEvent(FREE_LIMIT - 1);
+      return (await (await call("POST", "/photos/direct", photoDetails(), DIRECT)).json<{ id: string }>()).id;
+    }
+
+    it("goes to the same photo when the phone sends it through the server instead", async () => {
+      const id = await startedWithTheLastRoom();
+      expect((await call("POST", "/photos", form({ original: png(), thumb: jpeg("thumb.jpg"), gave_up: id }))).status).toBe(201);
+    });
+
+    it("goes to the same photo when the phone starts it again", async () => {
+      const id = await startedWithTheLastRoom();
+      const again = photoDetails();
+      again.append("gave_up", id);
+      expect((await call("POST", "/photos/direct", again, DIRECT)).status).toBe(201);
+    });
+
+    it("stays held when another guest says so", async () => {
+      const id = await startedWithTheLastRoom();
+      await env.DB.prepare("UPDATE pending_uploads SET guest_id = ? WHERE id = ?").bind(BOB, id).run();
+      expect((await call("POST", "/photos", form({ original: png(), thumb: jpeg("thumb.jpg"), gave_up: id }))).status).toBe(403);
+    });
+  });
+
   it("goes to a photo sent through the server too", async () => {
     await addClip(VIDEO);
     await fillEvent(PAID_LIMIT - 20);

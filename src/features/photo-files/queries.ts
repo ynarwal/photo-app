@@ -233,9 +233,9 @@ export async function recordPendingUpload(env: Env, photo: NewPhoto, room: Room)
   return insertPhoto(env, photo, hasHeldRoom ? { limit: null, since: 0 } : room);
 }
 
-// For an upload the event doesn't need. The row stays, so a finish sent again still works and the hourly limit still counts it.
-export async function freeRoom(env: Env, id: string): Promise<void> {
-  await env.DB.prepare("UPDATE pending_uploads SET room_freed_at = ? WHERE id = ?").bind(Date.now(), id).run();
+// For uploads the event doesn't need, or that the phone gave up on. Their rows stay, so a finish sent again still works and the hourly limit still counts them.
+export async function freeRoom(env: Env, eventId: number, guestId: string, ids: string[]): Promise<void> {
+  await env.DB.prepare("UPDATE pending_uploads SET room_freed_at = ? WHERE event_id = ? AND guest_id = ? AND id IN (SELECT value FROM json_each(?))").bind(Date.now(), eventId, guestId, JSON.stringify(ids)).run();
 }
 
 export type UploadedSizes = { original: number; thumb: number; display: number };

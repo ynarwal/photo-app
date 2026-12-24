@@ -158,7 +158,7 @@ export async function finishClip(request: Request, env: Env, ctx: Pick<Execution
     durationMs: clip.duration_ms,
     readThumb: () => readThumb(env, event.id, id),
   };
-  if (checks.copy) await freeRoom(env, id);
+  if (checks.copy) await freeRoom(env, event.id, sender.existingGuestId, [id]);
   return recordPhoto(env, ctx, event, sender, upload, checks, (photo) => recordPendingUpload(env, photo, roomFor(event)));
 }
 

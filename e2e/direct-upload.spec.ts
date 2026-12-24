@@ -28,8 +28,12 @@ async function openWithDirectUploads(page: Page, name: string, bucketStatus: num
     return route.fulfill({ status: bucketStatus });
   });
   let throughWorker = 0;
+  const gaveUp: (string | undefined)[] = [];
   await page.route("**/photos", (route) => {
-    if (route.request().method() === "POST") throughWorker++;
+    if (route.request().method() === "POST") {
+      throughWorker++;
+      gaveUp.push(/name="gave_up"\r\n\r\n([^\r]*)/.exec(route.request().postDataBuffer()?.toString("latin1") ?? "")?.[1]);
+    }
     return route.continue();
   });
   await page.goto(`/e/${token}`);
@@ -37,7 +41,7 @@ async function openWithDirectUploads(page: Page, name: string, bucketStatus: num
   await page.locator("#pick").evaluate((pick) => {
     pick.dataset.direct = "1";
   });
-  return { sent, throughWorker: () => throughWorker };
+  return { sent, throughWorker: () => throughWorker, gaveUp };
 }
 
 test("a photo's three files go to their links and not through the Worker", async ({ page }) => {
@@ -51,11 +55,12 @@ test("a photo's three files go to their links and not through the Worker", async
 });
 
 test("a photo goes through the Worker when the bucket refuses it", async ({ page }) => {
-  const { sent, throughWorker } = await openWithDirectUploads(page, "Refused", 403);
+  const { sent, throughWorker, gaveUp } = await openWithDirectUploads(page, "Refused", 403);
   await page.locator("#pick").setInputFiles({ name: "a.png", mimeType: "image/png", buffer: PNG });
   await expect(page.locator("#grid figure:not(.uploading)")).toHaveCount(1, { timeout: 30_000 });
   expect(sent.length).toBeGreaterThan(0);
   expect(throughWorker()).toBe(1);
+  expect(gaveUp).toEqual([PHOTO_ID]);
 });
 
 test("photos go straight to storage again a little after the connection dropped once", async ({ page }) => {
