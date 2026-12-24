@@ -116,18 +116,6 @@ test("a photo flagged while Approve all was on screen stays, with the reason", a
   expect([isApproved("Guest 01"), isApproved("Guest 02"), isApproved("Guest 03")]).toEqual([true, false, true]);
 });
 
-test("the first photo approved shows when it was added, and no cover button that does nothing", async ({ page }) => {
-  await openReview(page, HTTP_SERVER, { waiting: 2 });
-  await expect(page.locator(".last-photo")).toHaveCount(0);
-  await approveButton(page, "Guest 01").click();
-  await expect(page.getByRole("img", { name: "1 photo", exact: true })).toBeVisible();
-  await expect(page.locator(".appbar .last-photo")).toBeVisible();
-  await expect(page.locator("#cover-change-hero")).toHaveCount(0);
-  await page.reload();
-  await page.locator("#cover-change-hero").click();
-  await expect(page.locator("#cover-sheet")).toBeVisible();
-});
-
 test("keeping the last reported photo doesn't claim nothing is left when a new one waits", async ({ page }) => {
   const { reported } = await openReview(page, HTTP_SERVER, { reported: 1 });
   runSql(`INSERT INTO photos (id, event_id, guest_name, content_type, created_at, approved) SELECT '00000000-0000-4000-8000-${reported[0]!.id.slice(-12)}', event_id, 'Late Lou', 'image/png', 9000, 0 FROM photos WHERE id = '${reported[0]!.id}'`);

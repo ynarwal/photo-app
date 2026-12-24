@@ -92,3 +92,20 @@ export async function approvesDownTheList(page: Page, server: TestServer): Promi
   await expect(page.getByText("Approve all leaves out photos")).toHaveCount(0);
   expect(reloads()).toBe(0);
 }
+
+export async function firstApprovalOffersTheCover(page: Page, server: TestServer): Promise<void> {
+  await openReview(page, server, { waiting: 2 });
+  await expect(page.locator(".last-photo")).toHaveCount(0);
+  await expect(page.locator("#cover-change-hero")).toHaveCount(0);
+  const reloads = countReloads(page);
+  await approveButton(page, "Guest 01").click();
+  await expect(page.locator(".appbar .last-photo")).toBeVisible();
+  await expect(approveButton(page, "Guest 02")).toBeFocused();
+  await page.getByRole("button", { name: "Add a cover photo" }).click();
+  const sheet = page.getByRole("dialog", { name: "Cover photo" });
+  await expect(sheet.locator(".tile")).toHaveCount(1);
+  await sheet.locator(".tile").click();
+  await expect(sheet).toBeHidden();
+  await expect(page.getByRole("button", { name: "Change the cover photo" })).toBeVisible();
+  expect(reloads()).toBe(0);
+}

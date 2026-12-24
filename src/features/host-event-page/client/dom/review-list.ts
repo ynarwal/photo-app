@@ -59,6 +59,9 @@ function dropHandled(card: HTMLElement): void {
 }
 
 function showCounts(page: Document): void {
+  // The cover is saved with the welcome note, whose sheet had no place for one before the first photo.
+  const isFirstPhoto = !document.getElementById("cover-change") && page.getElementById("cover-change") !== null;
+  if (isFirstPhoto) document.dispatchEvent(new CustomEvent("page-saved", { detail: page }));
   for (const part of [".appbar .counter", ".appbar .last-photo", ".event-header .guest-count"]) {
     const now = document.querySelector(part);
     const next = page.querySelector(part);
@@ -67,9 +70,7 @@ function showCounts(page: Document): void {
   }
   const lastPhoto = page.querySelector(".appbar .last-photo");
   if (lastPhoto) document.querySelector(".appbar .dateline")?.after(lastPhoto);
-  // The cover button works only on a page that had photos when it loaded.
-  const hasCovers = document.getElementById("cover-change") !== null;
-  for (const id of hasCovers ? ["cover-slot", "checklist"] : ["checklist"]) {
+  for (const id of ["cover-slot", "checklist"]) {
     const now = document.getElementById(id);
     const next = page.getElementById(id);
     if (now && next && now.innerHTML !== next.innerHTML) now.replaceChildren(...next.childNodes);
