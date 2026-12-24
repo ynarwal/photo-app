@@ -21,6 +21,7 @@ export const LANDING_HERO_CSS = `.landing .hero { --pad: max(80px, calc((100vw -
 .landing .hero-play { --tall: 100vh; --wide: 35rem; min-width: 0; padding: var(--space-md) var(--pad) 0; }
 @supports (height: 1svh) { .landing .hero-play { --tall: 100svh; } }
 .hero-kinds { display: flex; gap: 20px; margin: 0 calc(-1 * var(--pad)); padding: 0 var(--pad); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 40px), transparent); }
+.hero-kinds::-webkit-scrollbar { display: none; }
 .hero-kinds[hidden] { display: none; }
 .hero-tabs { display: flex; gap: 20px; }
 .hero-tabs label { position: relative; display: grid; place-items: center; min-height: 48px; margin: 0; color: var(--muted); font: 300 30px/1 var(--font-display); white-space: nowrap; cursor: pointer; }
