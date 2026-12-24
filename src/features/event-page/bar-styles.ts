@@ -2,8 +2,8 @@ import { BOTTOM_BAR_SCREEN, FLOATING_BAR_SCREEN, LAPTOP_SCREEN, SHORT_SCREEN } f
 
 export const BAR_CSS = `
 @media ${BOTTOM_BAR_SCREEN} {
-  html { scroll-padding-bottom: calc(112px + env(safe-area-inset-bottom)); }
-  html:has(body.selecting) { scroll-padding-bottom: calc(160px + env(safe-area-inset-bottom)); }
+  html:has(:focus-visible) { scroll-padding-bottom: calc(112px + env(safe-area-inset-bottom)); }
+  html:has(body.selecting :focus-visible) { scroll-padding-bottom: calc(160px + env(safe-area-inset-bottom)); }
 }
 #status { margin: 0; padding: 4px 10px; border-radius: var(--radius-pill); background: var(--toast-material); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); color: var(--muted); font: 500 12px/1.4 var(--mono); font-variant-numeric: tabular-nums; }
 .uploading[data-state="preparing"] .cloud .ring { stroke: var(--muted); }
