@@ -44,3 +44,27 @@ test("the focus ring on a photo is a dark and a light line, so it shows on any p
     expect(ring.inner).toBe(`2px ${colours[1]}`);
   }
 });
+
+test("the cover picker names each photo and is one Tab stop, with arrow keys inside", async ({ browser }) => {
+  const { host, id, path } = await hostEvent(browser, { name: "Pick one", photos: 40 });
+  runSql(`UPDATE photos SET guest_name = 'Ana' WHERE id = (SELECT id FROM photos WHERE event_id = ${id} ORDER BY created_at DESC, rowid DESC LIMIT 1 OFFSET 3)`);
+  await host.goto(path);
+  await host.getByRole("button", { name: "Edit event" }).click();
+  await host.getByRole("button", { name: "Add a cover" }).click();
+  const sheet = host.locator("#cover-sheet");
+  await expect(sheet.locator(".tile")).toHaveCount(30);
+  await expect(sheet.locator('.tile[tabindex="0"]')).toHaveCount(1);
+  await sheet.locator(".tile").first().focus();
+  await host.keyboard.press("ArrowDown");
+  await expect(sheet.getByRole("button", { name: "Use photo 4, by Ana" })).toBeFocused();
+  const tile = await focused(host).evaluate((el) => ({ offset: getComputedStyle(el).outlineOffset, inner: getComputedStyle(el, "::after").borderTopWidth }));
+  expect(tile).toEqual({ offset: "-2px", inner: "2px" });
+  await host.keyboard.press("End");
+  await expect(sheet.locator(".tile")).toHaveCount(40);
+  await expect(sheet.locator('.tile[tabindex="0"]')).toHaveCount(1);
+  await expect(sheet.locator(".tile").nth(29)).toBeFocused();
+  await host.keyboard.press("ArrowRight");
+  await expect(sheet.getByRole("button", { name: "Use photo 31, by Cleo" })).toBeFocused();
+  await host.keyboard.press("Enter");
+  await expect(host.getByRole("button", { name: "Edit the cover photo" })).toBeVisible();
+});

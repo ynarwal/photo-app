@@ -23,13 +23,12 @@ function lastPhotoAt(result: D1Result): number | null {
   throw new Error("The time of the last photo is missing");
 }
 
-export async function coverPhotoIds(env: Env, eventId: number, limit: number, offset: number): Promise<string[]> {
-  const rows = (
-    await env.DB.prepare(`SELECT id FROM photos WHERE event_id = ? AND ${SHARED_SQL} ORDER BY created_at DESC, rowid DESC LIMIT ? OFFSET ?`)
+export async function coverPhotoChoices(env: Env, eventId: number, limit: number, offset: number): Promise<Pick<PhotosRow, "id" | "guest_name">[]> {
+  return (
+    await env.DB.prepare(`SELECT id, guest_name FROM photos WHERE event_id = ? AND ${SHARED_SQL} ORDER BY created_at DESC, rowid DESC LIMIT ? OFFSET ?`)
       .bind(eventId, limit, offset)
-      .all<Pick<PhotosRow, "id">>()
+      .all<Pick<PhotosRow, "id" | "guest_name">>()
   ).results;
-  return rows.map((row) => row.id);
 }
 
 export async function saveLikesEnabled(env: Env, eventId: number, enabled: number): Promise<void> {

@@ -1,4 +1,4 @@
-import { isGridKey, tileInDirection } from "../_grid-keys";
+import { isGridKey, tileInDirection } from "../../../../client/_grid-keys";
 
 // Grid keyboard navigation: one tab stop, arrows move by row and column.
 export function setUpGridKeys(gridEl: HTMLElement): void {

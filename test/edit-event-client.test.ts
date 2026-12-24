@@ -79,6 +79,6 @@ describe("the outline round part of the header", () => {
 });
 
 it("reads a page of cover photos, and refuses anything else", () => {
-  expect(readCoverPage({ more: true, ids: ["a", "b"] })).toEqual({ more: true, ids: ["a", "b"] });
-  for (const answer of [null, "x", {}, { more: true }, { more: "yes", ids: [] }, { more: false, ids: "a" }]) expect(readCoverPage(answer)).toBeNull();
+  expect(readCoverPage({ more: true, ids: ["a", "b"], names: ["Ana", "Ben"] })).toEqual({ more: true, photos: [{ id: "a", name: "Ana" }, { id: "b", name: "Ben" }] });
+  for (const answer of [null, "x", {}, { more: true }, { more: "yes", ids: [], names: [] }, { more: false, ids: "a", names: [] }, { more: false, ids: [] }]) expect(readCoverPage(answer)).toBeNull();
 });

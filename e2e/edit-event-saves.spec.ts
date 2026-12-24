@@ -164,7 +164,7 @@ test("unsaved text is asked about before a sheet closes or Done is tapped, and a
   await expect(toast(host)).toHaveText(NO_SIGNAL);
   await host.unroute("**/welcome**");
   await host.getByRole("button", { name: "Add a cover" }).click();
-  await host.getByRole("button", { name: "Use this photo" }).first().click();
+  await host.getByRole("button", { name: /^Use photo / }).first().click();
   await expect(host.getByRole("button", { name: "Edit the cover photo" })).toBeVisible();
   // The sheet is closed, so its field has no role to find it by.
   await expect(host.locator("#welcome-sheet textarea")).toHaveValue("Half a thought");
