@@ -25,3 +25,11 @@ export function firstUploadHint({ mineCount, total, waitingForHost }: FirstUploa
   if (waitingForHost) return "Sent. The host approves each photo before anyone else sees it.";
   return `You’re in the album. ${mineCount} of ${total} ${total === 1 ? "photo" : "photos"}.`;
 }
+
+// Why the guest's email address for new photos wasn't saved, or null when it was. The status is null when no answer came.
+export function digestProblem(status: number | null): string | null {
+  if (status === 204) return null;
+  if (status === 400) return "Please check the email address and try again.";
+  if (status === 429) return "This event already emails as many people as it can, so we can’t add you.";
+  return "Couldn’t save your email. Check your signal and try again.";
+}

@@ -25,17 +25,24 @@ export function serverUrl(parallelIndex: number): string {
 // A stand-in, so a spec can sign a Stripe webhook the way Stripe does.
 export const STRIPE_WEBHOOK_SECRET = "whsec_e2e_stub";
 
-export function serverCommand(parallelIndex: number, flags = "", entry = ""): string {
+export function migrateCommand(state: string): string {
+  return `npx wrangler d1 migrations apply photo-app --local --persist-to ${state}`;
+}
+
+export function serverCommand(parallelIndex: number, flags: string, entry: string): string {
   const state = stateDir(parallelIndex);
   const port = FIRST_PORT + parallelIndex;
   const inspectorPort = FIRST_INSPECTOR_PORT + parallelIndex;
   const siteOrigin = `--define SITE_ORIGIN:'"${serverUrl(parallelIndex)}"'`;
-  return `npx wrangler d1 migrations apply photo-app --local --persist-to ${state} && npx wrangler dev ${entry} --local --local-protocol ${protocolOf(parallelIndex)} --port ${port} --inspector-port ${inspectorPort} --persist-to ${state} ${siteOrigin} --var FEATURE_FLAG_PHOTO_LOCATION:on --var STRIPE_WEBHOOK_SECRET:${STRIPE_WEBHOOK_SECRET} ${flags}`;
+  return `npx wrangler dev ${entry} --local --local-protocol ${protocolOf(parallelIndex)} --port ${port} --inspector-port ${inspectorPort} --persist-to ${state} ${siteOrigin} --var FEATURE_FLAG_PHOTO_LOCATION:on --var STRIPE_WEBHOOK_SECRET:${STRIPE_WEBHOOK_SECRET} ${flags}`;
 }
 
-function stateDir(parallelIndex: number): string {
+export function stateDir(parallelIndex: number): string {
   return `.wrangler/e2e-${parallelIndex}`;
 }
+
+// Every server starts from a copy of this, so the migrations run once.
+export const MIGRATED_STATE = ".wrangler/e2e-migrated";
 
 const PARALLEL_INDEX = Number(process.env.TEST_PARALLEL_INDEX ?? 0);
 
@@ -44,7 +51,7 @@ export const BASE_URL = serverUrl(PARALLEL_INDEX);
 // The assistant's card would be in the way of every other host spec, so its own spec has a server with the flag on.
 export const ASSISTANT_SERVER = 1;
 export const ASSISTANT_URL = serverUrl(ASSISTANT_SERVER);
-export const ASSISTANT_FLAGS = "--var FEATURE_FLAG_AI:on";
+const ASSISTANT_FLAGS = "--var FEATURE_FLAG_AI:on";
 
 export type TestServer = { index: number; url: string };
 export const HTTP_SERVER: TestServer = { index: PARALLEL_INDEX, url: BASE_URL };
@@ -52,8 +59,17 @@ export const SAFARI_SERVER: TestServer = { index: HTTPS_SERVER, url: serverUrl(H
 export const DIRECT_SERVER: TestServer = { index: STORAGE_SERVER, url: serverUrl(STORAGE_SERVER) };
 
 export const STORAGE_URL = DIRECT_SERVER.url.replace("localhost", "127.0.0.1");
-export const STORAGE_ENTRY = "e2e/storage/worker.ts";
-export const STORAGE_FLAGS = `--var FEATURE_FLAG_PRESIGNED_URLS:on --var R2_BUCKET_URL:${STORAGE_URL}/photo-app-photos --var R2_ACCESS_KEY_ID:stand-in-key --var R2_SECRET_ACCESS_KEY:stand-in-secret`;
+const STORAGE_ENTRY = "e2e/storage/worker.ts";
+const STORAGE_FLAGS = `--var FEATURE_FLAG_PRESIGNED_URLS:on --var R2_BUCKET_URL:${STORAGE_URL}/photo-app-photos --var R2_ACCESS_KEY_ID:stand-in-key --var R2_SECRET_ACCESS_KEY:stand-in-secret`;
+
+export const SERVERS = [
+  { index: 0, flags: "", entry: "" },
+  { index: ASSISTANT_SERVER, flags: ASSISTANT_FLAGS, entry: "" },
+  { index: HTTPS_SERVER, flags: "", entry: "" },
+  { index: STORAGE_SERVER, flags: STORAGE_FLAGS, entry: STORAGE_ENTRY },
+];
+// Answers once every server does.
+export const SERVERS_READY_PORT = FIRST_PORT + SERVERS.length;
 
 // The app stores a file once per event, so tests that add several photos need files with different bytes.
 let distinctCount = 0;

@@ -102,7 +102,10 @@ function ShareGroup({ event, parts }: { event: OwnedEvent; parts: HostEventPageP
             </div>
           </div>
         </div>
-        <div id="pw-note">{event.protected ? <p class="note">Guests will also need the password</p> : null}</div>
+        <div id="pw-note">
+          {event.invite_only === 1 ? <p class="note">Only guests you’ve invited can get in</p> : null}
+          {event.protected ? <p class="note">Guests will also need the password</p> : null}
+        </div>
         <a class="action" id="cards" href={`/host/events/${event.id}/cards`}>
           {raw(CARDS_ICON)}
           Print kit
@@ -159,8 +162,15 @@ function QrSheet({ event }: { event: OwnedEvent }) {
   );
 }
 
+function venueScreenNote(event: OwnedEvent): string | null {
+  if (event.invite_only === 1) return "This event is invite-only, so that link opens only for invited guests. To run the slideshow yourself, sign in on the venue screen and press Start slideshow there.";
+  if (event.protected === 1) return "The venue screen will ask for the event’s password first.";
+  return null;
+}
+
 function SlideshowSheet({ event }: { event: OwnedEvent }) {
   const slideshowLink = `${originFor(event)}/e/${event.share_token}/slideshow`;
+  const note = venueScreenNote(event);
   return (
     <dialog id="slideshow-sheet" class="sheet" aria-labelledby="slideshow-title">
       <SheetHeader>
@@ -174,6 +184,7 @@ function SlideshowSheet({ event }: { event: OwnedEvent }) {
         <div class="slideshow-qr" aria-label="QR code for the slideshow">{raw(qrSvg(slideshowLink))}</div>
         <p class="slideshow-text">Or scan to open it on the venue screen: <span class="slideshow-url">{slideshowLink.replace("https://", "")}</span></p>
       </div>
+      <div id="slideshow-note">{note ? <p class="note">{note}</p> : null}</div>
     </dialog>
   );
 }
