@@ -48,6 +48,8 @@ input[type="date"] { appearance: none; -webkit-appearance: none; min-width: 0; t
 input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
 input:is([type="date"], [type="datetime-local"]) { display: flex; align-items: center; appearance: none; -webkit-appearance: none; min-width: 0; }
 input[type="datetime-local"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
+/* Phones show an empty date field as a blank box. Chrome ignores ::before on the field itself, so its label draws the hint. */
+@media (pointer: coarse), (hover: none) { label:has(> input[type="date"]:required:invalid) { position: relative; } label:has(> input[type="date"]:required:invalid)::after { content: "Choose a date"; content: "Choose a date" / ""; position: absolute; left: 17px; bottom: 0; height: 52px; color: var(--faint); font: 400 16px/52px var(--font); pointer-events: none; } }
 button { cursor: pointer; min-height: 44px; border: 1px solid var(--accent); border-radius: var(--radius-button); background: var(--accent); color: var(--accent-fg); font-size: 15px; font-weight: 600; padding: 0 18px; }
 button.secondary, button.copy, button.share { background: var(--raised); color: var(--fg); border-color: var(--hairline); box-shadow: var(--shadow-key); }
 button.icon { min-width: 44px; padding: 0; }
