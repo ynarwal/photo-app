@@ -161,7 +161,7 @@ export function checkStaleCopy(git: Git): Verdict {
       }
     });
   }
-  if (problems.length === 0) return { exitCode: 0, message: `stale-copy: ok, no test expects the ${stale.length} strings this branch changed or removed in src/.` };
+  if (problems.length === 0) return { exitCode: 0, message: `stale-copy: ok, no test expects any of the ${stale.length} string${stale.length === 1 ? "" : "s"} this branch changed or removed in src/.` };
 
   return {
     exitCode: 1,
