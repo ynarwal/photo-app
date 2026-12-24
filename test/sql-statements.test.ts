@@ -12,7 +12,7 @@ const SOURCE_FILES = import.meta.glob<string>(["../src/**/*.{ts,tsx}", "!../src/
 
 // prepare() calls whose SQL is built at runtime, so this test can't compile them. This number only goes down.
 const MAX_RUNTIME_SQL = 24;
-const MAX_PARAMETERS = 20;
+const MAX_PARAMETERS = 21;
 const WRONG_BINDINGS = "Wrong number of parameter bindings";
 
 type Statement = { file: string; line: number; sql: string };

@@ -504,6 +504,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/photo-files/queries.ts`: the photo rows and files in D1 and R2 that uploads, photo files and the zips read and write.
 - `src/features/photo-files/clips/upload.ts`: taking a video clip in parts: the limits on length and size, starting it, each part, and recording it once all parts are in.
 - `src/features/photo-files/clips/play.ts`: playing a clip: its compressed copy or else the original, whole or by range.
+- `src/features/photo-files/pending/queries.ts`: photos on their way straight to R2: checking one and holding room for it, finding it and its files when it arrives, and clearing the ones that never did.
 - `src/features/photo-files/clips/queries.ts`: a clip's row while it uploads, its parts in R2, and reading it back to play.
 - `src/features/photo-map/flag.ts`: whether the `FEATURE_FLAG_PHOTO_LOCATION` flag is on.
 - `src/features/photo-map/index.ts`: the photo map feature: whether an event saves where photos were taken, its row and sheet on the host event page, and the notice on the guest event page. There is no map yet.

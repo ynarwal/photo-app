@@ -22,6 +22,7 @@ Waits are not seconds. Most of an action's time on the server goes on them, so f
 | Guest deletes a photo | 5 | 2 | 60% |
 | Host deletes a reported photo | 5 | 2 | 60% |
 | Host puts a photo in an album | 5 | 2 | 60% |
+| Guest finishes sending a photo | 8 | 4 | 50% |
 | Guest reports a photo | 4 | 2 | 50% |
 | Host deletes a comment | 4 | 2 | 50% |
 | Host deletes a waiting photo | 6 | 3 | 50% |
@@ -30,7 +31,6 @@ Waits are not seconds. Most of an action's time on the server goes on them, so f
 | Host adds a challenge | 5 | 3 | 40% |
 | Host asks for a sign-in email | 5 | 3 | 40% |
 | Host invites a guest | 5 | 3 | 40% |
-| Guest finishes sending a photo | 8 | 5 | 38% |
 | Guest comments | 3 | 2 | 33% |
 | Guest downloads the zip | 3 | 2 | 33% |
 | Guest likes a photo | 3 | 2 | 33% |
@@ -39,6 +39,7 @@ Waits are not seconds. Most of an action's time on the server goes on them, so f
 | Guest reads comments | 3 | 2 | 33% |
 | Guest reads likes | 3 | 2 | 33% |
 | Guest signs up for the digest | 3 | 2 | 33% |
+| Guest starts sending a photo | 3 | 2 | 33% |
 | Guest takes a like back | 3 | 2 | 33% |
 | Host approves a photo | 3 | 2 | 33% |
 | Host makes an album | 3 | 2 | 33% |
@@ -62,7 +63,7 @@ Waits are not seconds. Most of an action's time on the server goes on them, so f
 | Host turns guest faces on | 3 | 2 | 33% |
 | Host deletes an event | 4 | 3 | 25% |
 
-Not faster yet (23): guest asks for a zip link (2), guest checks for known photos (2), guest follows an invite (2), guest loads a thumbnail (2), guest opens a photo (2), guest opens albums (2), guest opens the event (1), guest opens the event again (1), guest opens the guestbook (2), guest opens the slideshow (2), guest records a voice note (3), guest saves a name (1), guest scrolls or sorts the grid (2), guest sends a photo (5), guest starts sending a photo (3), guest writes in the guestbook (2), host creates an event (3), host opens prepaid events (2), host opens the home page (2), host opens the landing page (1), host opens the new event form (2), host signs out (1), slideshow checks for photos (2).
+Not faster yet (22): guest asks for a zip link (2), guest checks for known photos (2), guest follows an invite (2), guest loads a thumbnail (2), guest opens a photo (2), guest opens albums (2), guest opens the event (1), guest opens the event again (1), guest opens the guestbook (2), guest opens the slideshow (2), guest records a voice note (3), guest saves a name (1), guest scrolls or sorts the grid (2), guest sends a photo (5), guest writes in the guestbook (2), host creates an event (3), host opens prepaid events (2), host opens the home page (2), host opens the landing page (1), host opens the new event form (2), host signs out (1), slideshow checks for photos (2).
 
 No waits to begin with (5): host opens sign-in, visitor opens pricing, visitor opens the landing page, visitor opens the sample event, visitor opens the terms.
 <!-- /waits -->

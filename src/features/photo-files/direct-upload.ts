@@ -3,14 +3,15 @@ import type { OpenEvent } from "../../core/queries";
 import { badRequest, notFound } from "../../core/html";
 import { savesLocations } from "../photo-map";
 import { directStorage, writeLink } from "./presign";
-import { addPendingUpload, findPendingUpload, freeRoom, photoKeys, readThumb, recordPendingUpload, uploadChecks, uploadedFiles, type Coordinates, type UploadedSizes } from "./queries";
+import { freeRoom, photoKeys, readThumb, recordPendingUpload, uploadChecks, type Coordinates } from "./queries";
+import { findPendingUpload, holdRoom, uploadedFiles, type UploadedSizes } from "./pending/queries";
 import {
   DISPLAY_MAX_BYTES,
   FORM_OVERHEAD_BYTES,
   IMAGE_TYPES,
   PHOTO_MAX_BYTES,
   THUMB_MAX_BYTES,
-  UPLOAD_LIMIT_WINDOW_MS,
+  UPLOAD_LIMIT,
   countSender,
   freeGivenUpRoom,
   parseCoordinates,
@@ -62,17 +63,15 @@ export async function startDirectUpload(request: Request, env: Env, event: OpenE
   if (details instanceof Response) return details;
   await freeGivenUpRoom(env, event, sender, form);
 
-  const limitGuestId = sender.isHost ? null : sender.existingGuestId;
-  const checks = await uploadChecks(env, event.id, limitGuestId, Date.now() - UPLOAD_LIMIT_WINDOW_MS, details.albumId, null);
-  const refusal = refuseOverLimit(checks) ?? refuseOtherEventsAlbum(checks, event) ?? refuseFullEvent(checks, event);
-  if (refusal) return refusal;
-
   const id = crypto.randomUUID();
   const gid = sender.existingGuestId ?? crypto.randomUUID();
   const { contentType, sizes, albumId, width, height, takenAt } = details;
   const coordinates = savesLocations(env, event) ? details.coordinates : null;
-  const hasRoom = await addPendingUpload(env, { id, event_id: event.id, guest_id: gid, content_type: contentType, album_id: albumId, width, height, taken_at: takenAt, latitude: coordinates?.latitude ?? null, longitude: coordinates?.longitude ?? null }, roomFor(event));
-  if (!hasRoom) return refuseLateArrival(event);
+  const upload = { id, event_id: event.id, guest_id: gid, content_type: contentType, album_id: albumId, width, height, taken_at: takenAt, latitude: coordinates?.latitude ?? null, longitude: coordinates?.longitude ?? null };
+  const { checks, isHeld } = await holdRoom(env, upload, { room: roomFor(event), guestId: sender.isHost ? null : sender.existingGuestId, perHour: UPLOAD_LIMIT });
+  const refusal = refuseOverLimit(checks) ?? refuseOtherEventsAlbum(checks, event) ?? refuseFullEvent(checks, event);
+  if (refusal) return refusal;
+  if (!isHeld) return refuseLateArrival(event);
   const keys = photoKeys(event.id, id);
   const [original, thumb, display] = await Promise.all([
     writeLink(storage, keys.original, contentType, sizes.original),
