@@ -463,7 +463,7 @@ The live dot is a 6px Live circle with a 3px halo of the same colour at 22% that
 - **Danger:** Danger text on a 12% Danger tint. A delete or revoke always asks for confirmation in a sheet first.
 - **Sizes:** 44px tall with 18px side padding. Small is 36px with 14px text. Large is 52px with 17px text, used for the main action at the foot of a sheet. All have 3px corners. Icon-only buttons are square at the same heights.
 - **Press:** buttons scale to 0.97 when motion is allowed; secondary and danger buttons also take a slightly stronger fill. Quiet buttons, tabs and filter chips fill with Ink at 10%, since a small scale alone is easy to miss under a finger. Disabled buttons sit at 38% opacity.
-- **Focus:** a 2px ring in Ink, offset 2px, on every control.
+- **Focus:** a 2px ring in Ink, offset 2px, on every control. On a photo in a grid the ring sits inside the photo, with a second 2px line in Ground inside it, so one of the two shows on any picture.
 - **Links** in running text are Ink with a 1px underline in the stronger hairline, offset 3px, that turns Ink on hover.
 
 ### Tracks and keys
