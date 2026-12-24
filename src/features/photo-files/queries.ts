@@ -170,7 +170,7 @@ export async function storeNewPhoto(env: Env, photo: NewPhoto, { original, thumb
 
 class AlreadyFinished extends Error {}
 
-// Adds the row of a photo whose files are already in R2, and deletes the files when the row doesn't go in.
+// Adds the row of a photo whose files are already in R2, and deletes the files when the event has the photo already or is full.
 // A pending upload's row goes in the same transaction. Its photo needs that row, and takes the room it held.
 async function insertPhoto(env: Env, photo: NewPhoto, room: Room, source: "just stored" | "pending upload"): Promise<PhotoCopy | "full" | null> {
   const files = Object.values(photoKeys(photo.eventId, photo.id));
@@ -205,7 +205,8 @@ async function insertPhoto(env: Env, photo: NewPhoto, room: Room, source: "just 
       console.warn(`saved a photo, but lost the database's answer: ${err instanceof Error ? err.message : "unknown error"}`);
       return null;
     }
-    await env.PHOTOS.delete(files);
+    // A pending upload keeps its row when the write fails, so its files stay for the phone to finish again.
+    if (source === "just stored") await env.PHOTOS.delete(files);
     throw err;
   }
 }

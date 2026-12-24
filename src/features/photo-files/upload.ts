@@ -149,6 +149,8 @@ export async function recordPhoto(
 
   const pending = event.approval_required === 1 && !isHost;
   const { id: gid } = guest;
+  // Only a guest's first photo can trip the limit, so the email goes out even when storing that photo fails.
+  ctx.waitUntil(guest.counted.then((counted) => (counted?.canTripLimitEmail ? emailHostAtLimits(env, event.id) : undefined)).catch(logLimitEmailFailure));
   const needsAiCheck = event.flag_photos === 1 && !isHost && !pending && !checks.copy;
   const aiCheck = needsAiCheck ? readThumb().then((thumb) => checkPhoto(env, event.id, thumb)) : Promise.resolve(null);
   const stored =
@@ -166,7 +168,6 @@ export async function recordPhoto(
     }));
   const counted = await guest.counted;
   const visibility = counted?.visibility ?? "shown";
-  if (counted?.canTripLimitEmail) ctx.waitUntil(emailHostAtLimits(env, event.id).catch(logLimitEmailFailure));
   if (stored === "full") return refuseLateArrival(event);
   if (!stored && isNearPhotoLimit(event.plan, checks.recent.eventPhotos + roomNeeded(upload.durationMs))) ctx.waitUntil(emailHostNearPhotoLimit(env, event.id, event.plan).catch(logLimitEmailFailure));
   const filedIn = stored ? await addUploader(env, stored.id, event.id, gid, albumId) : albumId;
