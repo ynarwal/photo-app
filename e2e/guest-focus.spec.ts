@@ -90,3 +90,26 @@ test("downloading the QR code as a picture keeps focus on its button", async ({ 
   await download;
   await expect(png).toBeFocused();
 });
+
+test("a guest changes their name without the page loading again", async ({ browser }) => {
+  const { path } = await hostEvent(browser, { name: "New name", photos: 1 });
+  const page = await guestPage(browser);
+  await page.goto(path);
+  await page.evaluate(() => document.body.setAttribute("data-same-page", ""));
+  const me = page.locator("#me");
+  await me.focus();
+  await page.keyboard.press("Enter");
+  const sheet = page.getByRole("dialog", { name: "Your name" });
+  await sheet.getByRole("textbox", { name: "Your name" }).fill("   ");
+  await sheet.getByRole("button", { name: "Save name" }).click();
+  await expect(sheet).toBeVisible();
+  await sheet.getByRole("textbox", { name: "Your name" }).fill("Evelyn");
+  await page.keyboard.press("Enter");
+  await expect(sheet).toBeHidden();
+  await expect(page.locator("#toast")).toHaveText("Name saved");
+  await expect(me).toBeFocused();
+  await expect(me).toHaveAccessibleName(/^Change your name, now Evelyn/);
+  await expect(page.locator("body")).toHaveAttribute("data-same-page", "");
+  await page.reload();
+  await expect(page.locator("#me-name")).toHaveText("Evelyn");
+});
