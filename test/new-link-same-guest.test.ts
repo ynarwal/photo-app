@@ -54,7 +54,7 @@ describe("a guest who opens the host's new link", () => {
     const eventId = await makeEvent(token);
     const id = crypto.randomUUID();
     const { cookies } = await open(token, [`guest_id_${token}=${id}`]);
-    expect(cookies).toEqual([`guest_event_${eventId}=${id}`]);
+    expect(cookies).toEqual([`guest_event_${eventId}=${id}`, NAME]);
   });
 
   it("is never taken for a guest of another event", async () => {
