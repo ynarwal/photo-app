@@ -101,7 +101,7 @@ body.event .action-icon svg { width: 20px; height: 20px; }
 body.event #me-initial { background: var(--line); box-shadow: none; font: 600 18px/1 var(--font); }
 body.event #me:not([aria-label]) #me-initial { border: 1px dashed var(--faint); background: transparent; }
 body.event #me { position: relative; }
-body.event #me-count { position: absolute; top: -4px; right: -6px; box-sizing: border-box; min-width: 18px; height: 18px; padding: 0 5px; border-radius: var(--radius-pill); background: var(--raised); border: 1px solid var(--hairline); color: var(--fg); font: 500 11px/16px var(--mono); font-variant-numeric: tabular-nums; text-align: center; }
+body.event #me-count { position: absolute; bottom: calc(100% - 14px); left: calc(100% - 12px); box-sizing: border-box; min-width: 18px; min-height: min-content; height: 18px; padding: 0 5px; border-radius: var(--radius-pill); background: var(--raised); border: 1px solid var(--hairline); color: var(--fg); font: 500 11px/16px var(--mono); font-variant-numeric: tabular-nums; text-align: center; white-space: nowrap; }
 body.event #me-count[hidden] { display: none; }
 body.event .action-label { max-width: 6rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media ${FLOATING_BAR_SCREEN} {
