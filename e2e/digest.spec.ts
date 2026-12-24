@@ -18,9 +18,15 @@ test("a guest can ask for new-photo emails after uploading", async ({ page }) =>
   await page.goto(`/e/${TOKEN}`);
   await joinAs(page, "Dee");
   await expect(page.locator("#digest")).toBeHidden();
+  const link = page.getByRole("button", { name: "Email me when new photos are added" });
+  await expect(link).toBeHidden();
   await page.locator("#pick").setInputFiles([{ name: "a.png", mimeType: "image/png", buffer: PNG }]);
   await expect(page.locator("#grid figure")).toHaveCount(1);
-  await page.getByLabel("Email me when new photos are added").fill(`dee-${RUN}@example.com`);
-  await page.getByRole("button", { name: "Notify me" }).click();
+  await link.click();
+  const sheet = page.getByRole("dialog", { name: "New photos by email" });
+  await sheet.getByLabel("Your email").fill(`dee-${RUN}@example.com`);
+  await sheet.getByRole("button", { name: "Notify me" }).click();
   await expect(page.getByText("Thanks!")).toBeVisible();
+  await expect(sheet).toBeHidden();
+  await expect(link).toBeHidden();
 });

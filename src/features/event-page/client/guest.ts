@@ -8,7 +8,7 @@ import { setUpDigest, setUpFirstUploadCelebration, setUpHomeScreenOffer } from "
 import { countedMedia } from "../../../core/clip-words";
 import { fromServer } from "../../../client/dom/server-html";
 import { answerGridRequests } from "../../../client/dom/show-view";
-import { createHighlightsTab, pressTab, scrollTabIntoView } from "./dom/tab-bar";
+import { createHighlightsTab, keepPressedTabInView, pressTab } from "./dom/tab-bar";
 import { tabKey, tabTapMeans } from "./_tabs";
 import { setUpAlbumSheets } from "./dom/album-sheets";
 import { whileBusy } from "../../../client/dom/busy";
@@ -128,6 +128,7 @@ function renderDays(): void {
   renderDayHeadings({ grid, figures: gridFigures(), sort: SORT, isHidden: activeAlbum !== "" });
 }
 const tabs = [...document.querySelectorAll<HTMLElement>("#tabs .tab[data-album]")];
+const tabSizes = keepPressedTabInView(byId("tabs"));
 const filterSheet = byId("filter-sheet", HTMLDialogElement);
 let activeAlbum = "";
 // The album whose photos the grid holds, or "" for the whole event.
@@ -179,8 +180,6 @@ function showAlbum(id: string): void {
   const allPhotosUrl = location.pathname + location.search + keptHash;
   history.replaceState(history.state, "", activeAlbum ? "#album-" + activeAlbum : allPhotosUrl);
   updateCount();
-  // After the count, which shows or hides the Select button beside the tabs.
-  scrollTabIntoView(tabs, shownTab(), byId("tabs"));
   showWaiting();
 }
 
@@ -405,6 +404,7 @@ function syncStarTab(): void {
     added.addEventListener("click", () => onTab(added));
     (document.getElementById("albums-tab") ?? tabs[1]!).after(added);
     tabs.splice(2, 0, added);
+    tabSizes.observe(added);
   } else if (!has && tab) {
     if (activeAlbum === "starred") selectAlbum("");
     tab.remove();
@@ -655,7 +655,7 @@ window.viewerHost = {
 };
 selectAlbum(location.hash.startsWith("#album-") ? location.hash.slice("#album-".length) : "");
 
-const offerDigest = setUpDigest(TOKEN);
+const offerDigest = setUpDigest(TOKEN, showToast);
 
 // Uploads
 document.addEventListener("photo-uploaded", (e) => {
@@ -708,6 +708,7 @@ function openerOf(sheet: HTMLDialogElement): HTMLElement {
   if (sheet === meSheet) return meButton;
   if (sheet === nameSheet) return nameOpener;
   if (sheet === albumSheet) return photoPicker.uploadButton();
+  if (sheet.id === "digest-sheet" && !byId("digest-open").hidden) return byId("digest-open");
   return shutter;
 }
 const afterSheetStepBack = setUpGuestSheets(openerOf);
