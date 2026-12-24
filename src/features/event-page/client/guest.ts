@@ -24,6 +24,7 @@ import { createCounter } from "./dom/counter";
 import { checkViewInputs, fetchView } from "./dom/grid-view";
 import { setUpGridKeys } from "./dom/grid-keys";
 import { setUpGuestSheets } from "./dom/guest-sheets";
+import { setUpHostShare } from "./dom/host-share";
 import { setUpPhotoPicker } from "./dom/photo-picker";
 import { watchForReveal } from "./dom/reveal-fill";
 import { setUpScrollRestore } from "./dom/scroll-restore";
@@ -696,18 +697,7 @@ const nameSheet = byId("name-sheet", HTMLDialogElement);
 const nameForm = byId("name-form", HTMLFormElement);
 const nameInput = byId("name-input", HTMLInputElement);
 const nameError = byId("name-error");
-const hostShare = document.getElementById("host-share-link");
-if (hostShare) {
-  hostShare.addEventListener("click", async () => {
-    const { link, name } = hostShare.dataset;
-    if (link === undefined || name === undefined) return;
-    const canShare = typeof navigator.share === "function";
-    if (canShare) return navigator.share({ title: name, text: name, url: link }).catch(() => {});
-    if (await copyText(link)) showToast("Link copied");
-    else showErrorToast("Couldn’t copy the link.");
-  });
-  find(closest(hostShare, "#host-share"), "#host-show-qr").addEventListener("click", () => document.querySelector<HTMLDialogElement>("#host-qr-sheet")?.showModal());
-}
+setUpHostShare();
 
 function openerOf(sheet: HTMLDialogElement): HTMLElement {
   if (sheet === meSheet) return meButton;
