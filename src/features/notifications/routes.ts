@@ -1,6 +1,6 @@
 import { Hono, type Context } from "hono";
-import { INVITE_COOKIE, eventGate } from "../../core/access";
-import { getCookie, guestId } from "../../core/event";
+import { eventGate } from "../../core/access";
+import { INVITE_COOKIE, getCookie, guestId } from "../../core/event";
 import { EVENT_BASE_PATH, HOST_EVENT_BASE_PATH, type AppEnv } from "../../core/feature";
 import { hostPagePath } from "../../core/host-pages";
 import { ownedEventGate, type OwnedEvent } from "../../core/host-session";

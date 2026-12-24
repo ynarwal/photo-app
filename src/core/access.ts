@@ -5,7 +5,6 @@ import {
   findEvent,
   findInviteOnlyEvent,
   findLockedEvent,
-  hasInvite,
   isPreloadedOpen,
   preloadOpenEvent,
   releasePasswordAttempt,
@@ -18,7 +17,6 @@ import type { EventEnv } from "./feature";
 import { joinScreen } from "./join-screen";
 import { companyPreview, guestHead, guestIcon, guestTitle, themeStyle } from "./layout";
 
-export const INVITE_COOKIE = "invite";
 const PASSWORD_COOKIE = "event_access";
 const PASSWORD_COOKIE_TTL_S = 30 * 24 * 60 * 60;
 const ATTEMPT_LIMIT = 10;
@@ -106,7 +104,7 @@ export async function inviteGate(request: Request, env: Env, pathname: string): 
   if (isPreloadedOpen(env, match[1]!)) return null;
   const event = await findInviteOnlyEvent(env, match[1]!);
   if (!event) return null;
-  if (await hasInvite(env, event.id, getCookie(request, INVITE_COOKIE) ?? "")) return null;
+  if (event.is_invited) return null;
   if (await eventHost(request, env, event)) return null;
   const page = doorPage(request, pathname);
   if (page === null) return notFound();

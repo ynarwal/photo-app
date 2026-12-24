@@ -99,6 +99,15 @@ describe("event access edges", () => {
     expect((await exports.default.fetch(`${ORIGIN}/e/${t}/manifest.webmanifest`)).status).toBe(200);
   });
 
+  it("keeps an event locked when its password has no salt", async () => {
+    const t = "c7".repeat(16);
+    const id = await makeEvent("edge8@example.com", t);
+    await env.DB.prepare("UPDATE events SET password_hash = 'x', password_salt = NULL WHERE id = ?").bind(id).run();
+    const requestEnv = await preloadOpenEvent(env, new Request(`${ORIGIN}/e/${t}`), `/e/${t}`);
+    expect(isPreloadedOpen(requestEnv, t)).toBe(false);
+    expect((await exports.default.fetch(`${ORIGIN}/e/${t}`)).status).toBe(401);
+  });
+
   it("reads only as many password characters as the form allows", async () => {
     const t = "c6".repeat(16);
     const longest = "p".repeat(200);
