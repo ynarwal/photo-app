@@ -32,6 +32,7 @@ What every feature shares. Core never imports a feature: `docs/architecture.md` 
 - `src/core/safe-html.ts`: the `SafeHtml` type, HTML escaping and the site wordmark, kept apart from `html.ts` so the not-found page can use them without an import cycle.
 - `src/core/site.ts`: which site a request is for, from its hostname. `siteGate` keeps a company's address to guest paths and each event on its own site, and gives a not-found page there the company's name and theme. `originFor` is the web address an event's guest links are built on: its company site's primary hostname, or the main site. Used by pages and by emails sent without a request.
 - `src/core/theme.ts`: a company's theme: the `Theme` type, the one parser that turns saved JSON into it and refuses text under 4.5:1 contrast, and the addresses of its files.
+- `src/core/site-setup.ts`: the checks a company's name, web addresses, members' emails and theme files must pass, shared by the admin pages, their live preview and `scripts/site.ts`.
 - `src/core/theme-css.ts`: the stylesheet a company's theme becomes: its colours, corners, filled or image header and fonts, and the file name it is kept under.
 - `src/core/https.ts`: which plain HTTP visits are sent to the same address over HTTPS.
 - `src/core/redirect-domain.ts`: which visits to the second address go to the site, and which stay because the visitor has used that address before.
@@ -55,6 +56,20 @@ What every feature shares. Core never imports a feature: `docs/architecture.md` 
 
 One folder per feature, each listed in the registry. A feature's browser code is in its `client/` folder. `docs/architecture.md` describes the pattern.
 
+- `src/features/admin/index.ts`: the admin feature: the owner's pages for company sites, at `/admin`.
+- `src/features/admin/gate.ts`: who may open `/admin`: the emails in the `ADMIN_EMAILS` secret. Everyone else gets the not-found page.
+- `src/features/admin/routes.ts`: listing and adding companies, and changing one's name, addresses, members and look.
+- `src/features/admin/queries.ts`: the admin pages' D1 and R2 calls: companies with their addresses, members, saved themes and events.
+- `src/features/admin/site-details.ts`: the types of what those queries return.
+- `src/features/admin/theme-form.ts`: the look form's fields as a theme, and the variables of its preview, read the same way by the save and the live preview.
+- `src/features/admin/views.tsx`: the two pages: the list of companies, and one company's page made of the cards below.
+- `src/features/admin/look-card.tsx`: the look form and its light and dark preview.
+- `src/features/admin/site-cards.tsx`: the cards for a company's web addresses, members, published looks and events.
+- `src/features/admin/parts.tsx`: what both pages use: a text field with its error, a look's swatches, and counts and dates in words.
+- `src/features/admin/styles.ts`: the admin pages' styles, inline on those pages so guests never load them.
+- `src/features/admin/client/admin-site.ts`: the company page's script: the message after a save and asking before something is removed.
+- `src/features/admin/client/_look-files.ts`: which files a look would have once published, from the saved ones and what was chosen or removed on the page.
+- `src/features/admin/client/dom/look.ts`: the live preview: redraws it and lists the problems on every change.
 - `src/features/index.ts`: the registry, a plain array of every feature. Only `src/index.ts` imports it.
 - `src/features/ai-check/index.ts`: the AI photo check feature: its route under `/host/events/:id`, the host's row and sheet on the host event page, and the check and email that photo uploads use.
 - `src/features/ai-check/routes.ts`: the host turning the AI photo check on or off.
@@ -571,7 +586,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 Browser code that several features share, and `offline.ts`, the page script every page loads. Files without a leading `_` are the entry points a page loads. `_` modules hold pure logic, each with a unit test, and `dom/` holds the helpers that touch the page.
 
 - `src/client/page-fade.ts`: lets host pages fade from one to the next, but not back into the page a form was on, and sends a form once when it is tapped twice.
-- `src/client/offline.ts`: registers the service worker that shows the offline page, once the page has loaded.
+- `src/client/offline.ts`: registers the service worker that shows the offline page, once the page has loaded, and keeps Chrome's install bar off the page.
 - `src/client/sheet-keyboard.ts`: keeps an open sheet and its focused field above the phone keyboard.
 - `src/client/_grid-keys.ts`: which grid tile an arrow, Home or End key moves to.
 - `src/client/_sheet-keyboard.ts`: how far to lift a sheet and how tall it may be while the keyboard is open.
@@ -625,4 +640,4 @@ Only the layout check has lines here. Most other files in `e2e/` are specs named
 - `scripts/stale-copy.ts`: run by `npm test` after `scripts/tests-not-removed.ts`. Fails when a file in `test/` or `e2e/` still expects, word for word, a string of four or more words that the branch changed or removed in `src/`, naming the test line and the source file.
 - `scripts/fixer.ts`: the fixer's bookkeeping. Decides whether to try a failing factory pull request or one that conflicts with `main`, gathers what failed into a file, reports each attempt, and hands the pull request to a human when nothing more would run. `fixer.yml` runs `main`'s copy, so it imports nothing else from the repo.
 - `scripts/site.ts`: the owner's hand-run setup of a company's site from a folder outside the repo. Reads the database, prints the plan and the SQL, and with `--apply` uploads the logo, icon and preview image and writes the rows. `docs/company-sites.md` explains it.
-- `scripts/site-plan.ts`: the pure half of `scripts/site.ts`, tested in `test/site-plan.test.ts`. Parses the folder with the Worker's theme parser, finds the site its hostnames already belong to, and plans the SQL that makes the site, hostnames, members and a new theme version match the folder.
+- `scripts/site-plan.ts`: the pure half of `scripts/site.ts`, tested in `test/site-plan.test.ts`. Parses the folder with the Worker's theme parser and `src/core/site-setup.ts`, finds the site its hostnames already belong to, and plans the SQL that makes the site, hostnames, members and a new theme version match the folder.

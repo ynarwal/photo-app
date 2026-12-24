@@ -1,10 +1,11 @@
 // The pure half of `node scripts/site.ts`: parses a company's folder, reads where its site stands, and plans the SQL.
+import { parseHostname, parseMemberEmail, parseSiteFile, parseSiteName, type SiteFile, type SiteFileField, type SiteUpload } from "../src/core/site-setup.ts";
 import { parseTheme, type Theme } from "../src/core/theme.ts";
 
-export type FolderFile = { readonly bytes: Uint8Array; readonly sha256: string };
+export type FolderFile = SiteUpload;
 
 // A file from the folder to upload: the logo, the app icon, the link preview or header image, or a font.
-export type SiteImage = { readonly source: string; readonly file: string; readonly contentType: string };
+export type SiteImage = SiteFile & { readonly source: string };
 
 export type SiteFolder = {
   readonly name: string;
@@ -12,13 +13,9 @@ export type SiteFolder = {
   readonly others: readonly string[];
   readonly members: readonly string[];
   readonly theme: Theme;
-  readonly logo: SiteImage | null;
-  readonly icon: SiteImage | null;
-  readonly preview: SiteImage | null;
-  readonly headingFont: SiteImage | null;
-  readonly bodyFont: SiteImage | null;
-  readonly headerImage: SiteImage | null;
-};
+} & ThemeImages;
+
+type ThemeImages = { readonly [field in SiteFileField]: SiteImage | null };
 
 export type HostnameRow = { readonly hostname: string; readonly isPrimary: boolean };
 
@@ -46,40 +43,6 @@ type Parse<T> = { ok: true; value: T } | { ok: false; errors: string[] };
 
 const SITE_FIELDS = ["name", "hostnames", "members"];
 const HOSTNAME_FIELDS = ["primary", "others"];
-const NAME_MAX = 80;
-const CONTROL_CHARACTER = /[\u0000-\u001f\u007f]/;
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const HOSTNAME_LABEL = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/;
-const HOSTNAME_MAX = 253;
-const NOT_A_BARE_HOSTNAME = /[/:@?#\s]|\.$/;
-const LOGO_MAX_BYTES = 2 * 1024 * 1024;
-const LOGO_TYPES: Record<string, { contentType: string; starts: (bytes: Uint8Array) => boolean }> = {
-  png: { contentType: "image/png", starts: (bytes) => startsWith(bytes, 0, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]) },
-  jpg: { contentType: "image/jpeg", starts: (bytes) => startsWith(bytes, 0, [0xff, 0xd8, 0xff]) },
-  jpeg: { contentType: "image/jpeg", starts: (bytes) => startsWith(bytes, 0, [0xff, 0xd8, 0xff]) },
-  gif: { contentType: "image/gif", starts: (bytes) => startsWith(bytes, 0, [0x47, 0x49, 0x46, 0x38]) },
-  webp: { contentType: "image/webp", starts: (bytes) => startsWith(bytes, 0, [0x52, 0x49, 0x46, 0x46]) && startsWith(bytes, 8, [0x57, 0x45, 0x42, 0x50]) },
-};
-const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
-const PNG_HEADER_CHUNK = [0x49, 0x48, 0x44, 0x52];
-// The manifest lists the icon at this size, and phones scale it down for the home screen.
-const ICON_SIZE = 512;
-const ICON_MAX_BYTES = 1024 * 1024;
-const PREVIEW_WIDTH = 1200;
-const PREVIEW_HEIGHT = 630;
-const PREVIEW_MAX_BYTES = 300 * 1024;
-const FONT_MAX_BYTES = 2 * 1024 * 1024;
-const HEADER_IMAGE_MAX_BYTES = 2 * 1024 * 1024;
-const WOFF2_SIGNATURE = [0x77, 0x4f, 0x46, 0x32];
-const PREVIEW_TYPES: Record<string, { contentType: string; size: (bytes: Uint8Array) => { width: number; height: number } | null }> = {
-  png: { contentType: "image/png", size: (bytes) => pngSize(bytes) },
-  jpg: { contentType: "image/jpeg", size: (bytes) => jpegSize(bytes) },
-  jpeg: { contentType: "image/jpeg", size: (bytes) => jpegSize(bytes) },
-};
-
-function startsWith(bytes: Uint8Array, offset: number, expected: number[]): boolean {
-  return expected.every((byte, index) => bytes[offset + index] === byte);
-}
 
 function fieldsOf(value: unknown): Map<string, unknown> | null {
   const isObject = typeof value === "object" && value !== null && !Array.isArray(value);
@@ -88,6 +51,14 @@ function fieldsOf(value: unknown): Map<string, unknown> | null {
 
 function unknownFields(prefix: string, fields: Map<string, unknown>, known: string[]): string[] {
   return [...fields.keys()].filter((key) => !known.includes(key)).map((key) => `${prefix}${key}: not a setting. Use ${known.join(", ")}.`);
+}
+
+// Core's checks name the field at fault, and the folder's reader needs the file it is in too.
+function inFile<T>(name: string, errors: string[], parse: (found: string[]) => T): T {
+  const found: string[] = [];
+  const value = parse(found);
+  errors.push(...found.map((error) => `${name}: ${error}`));
+  return value;
 }
 
 function readJson(files: ReadonlyMap<string, FolderFile>, name: string, errors: string[]): unknown {
@@ -104,26 +75,6 @@ function readJson(files: ReadonlyMap<string, FolderFile>, name: string, errors: 
   }
 }
 
-function parseName(value: unknown, errors: string[]): string | null {
-  const name = typeof value === "string" ? value.trim() : "";
-  const isValid = name !== "" && name.length <= NAME_MAX && !CONTROL_CHARACTER.test(name);
-  if (isValid) return name;
-  errors.push(`site.json: name: give the company's name as text of 1 to ${NAME_MAX} characters.`);
-  return null;
-}
-
-// Lower-cased, and in punycode when it has other letters, as a request's hostname arrives.
-export function parseHostname(field: string, value: unknown, errors: string[]): string | null {
-  const given = typeof value === "string" ? value.trim() : "";
-  const url = given !== "" && !NOT_A_BARE_HOSTNAME.test(given) && URL.canParse(`https://${given}`) ? new URL(`https://${given}`) : null;
-  const hostname = url?.hostname ?? "";
-  const labels = hostname.split(".");
-  const isValid = labels.length >= 2 && hostname.length <= HOSTNAME_MAX && labels.every((label) => HOSTNAME_LABEL.test(label));
-  if (isValid) return hostname;
-  errors.push(`site.json: ${field}: give a bare hostname like "photos.acme.com", without https://, a port, a path or a trailing dot.`);
-  return null;
-}
-
 function parseHostnames(value: unknown, errors: string[]): { primary: string; others: string[] } | null {
   const fields = fieldsOf(value);
   if (!fields) {
@@ -131,13 +82,13 @@ function parseHostnames(value: unknown, errors: string[]): { primary: string; ot
     return null;
   }
   errors.push(...unknownFields("site.json: hostnames.", fields, HOSTNAME_FIELDS));
-  const primary = parseHostname("hostnames.primary", fields.get("primary"), errors);
+  const primary = inFile("site.json", errors, (found) => parseHostname("hostnames.primary", fields.get("primary"), found));
   const givenOthers = fields.get("others") ?? [];
   if (!Array.isArray(givenOthers)) {
     errors.push("site.json: hostnames.others: give a list of hostnames.");
     return null;
   }
-  const others = givenOthers.map((other: unknown, index) => parseHostname(`hostnames.others[${index}]`, other, errors));
+  const others = givenOthers.map((other: unknown, index) => inFile("site.json", errors, (found) => parseHostname(`hostnames.others[${index}]`, other, found)));
   if (primary === null || others.some((other) => other === null)) return null;
   const all = [primary, ...others.filter((other) => other !== null)];
   const repeated = all.filter((hostname, index) => all.indexOf(hostname) !== index);
@@ -152,15 +103,15 @@ function parseMembers(value: unknown, errors: string[]): string[] | null {
   }
   const members: string[] = [];
   value.forEach((given: unknown, index) => {
-    const email = typeof given === "string" ? given.trim().toLowerCase() : "";
-    if (!EMAIL_PATTERN.test(email)) errors.push(`site.json: members[${index}]: give an email address like "ann@acme.com".`);
-    else if (members.includes(email)) errors.push(`site.json: members: ${email} is listed more than once.`);
+    const email = inFile("site.json", errors, (found) => parseMemberEmail(`members[${index}]`, given, found));
+    if (email === null) return;
+    if (members.includes(email)) errors.push(`site.json: members: ${email} is listed more than once.`);
     else members.push(email);
   });
   return members.length === value.length ? members : null;
 }
 
-function parseSiteJson(value: unknown, errors: string[]): Omit<SiteFolder, "theme" | "logo" | "icon" | "preview" | "headingFont" | "bodyFont" | "headerImage"> | null {
+function parseSiteJson(value: unknown, errors: string[]): Omit<SiteFolder, "theme" | SiteFileField> | null {
   if (value === undefined) return null;
   const fields = fieldsOf(value);
   if (!fields) {
@@ -168,155 +119,49 @@ function parseSiteJson(value: unknown, errors: string[]): Omit<SiteFolder, "them
     return null;
   }
   errors.push(...unknownFields("site.json: ", fields, SITE_FIELDS));
-  const name = parseName(fields.get("name"), errors);
+  const name = inFile("site.json", errors, (found) => parseSiteName(fields.get("name"), found));
   const hostnames = parseHostnames(fields.get("hostnames"), errors);
   const members = parseMembers(fields.get("members"), errors);
   if (name === null || hostnames === null || members === null) return null;
   return { name, ...hostnames, members };
 }
 
-// The logo is saved under a name made from its contents, since browsers keep a logo for a year by its name.
-function parseLogo(files: ReadonlyMap<string, FolderFile>, source: string, errors: string[]): SiteImage | null {
-  const file = files.get(source);
-  const extension = source.split(".").pop()?.toLowerCase() ?? "";
-  const type = LOGO_TYPES[extension];
-  if (!file) {
-    errors.push(`theme.json: logo: ${source} is not in the folder.`);
-    return null;
-  }
-  if (!type) {
-    errors.push(`theme.json: logo: ${source} must end in ${Object.keys(LOGO_TYPES).map((name) => `.${name}`).join(", ")}.`);
-    return null;
-  }
-  if (!type.starts(file.bytes)) errors.push(`theme.json: logo: ${source} is not a ${extension.toUpperCase()} image.`);
-  if (file.bytes.length > LOGO_MAX_BYTES) errors.push(`theme.json: logo: ${source} must be under ${LOGO_MAX_BYTES / 1024 / 1024} MB.`);
-  if (file.bytes.length === 0) errors.push(`theme.json: logo: ${source} is empty.`);
-  return { source, file: `logo-${file.sha256.slice(0, 8)}.${extension}`, contentType: type.contentType };
-}
-
-function pngSize(bytes: Uint8Array): { width: number; height: number } | null {
-  const isPng = startsWith(bytes, 0, PNG_SIGNATURE) && startsWith(bytes, 12, PNG_HEADER_CHUNK) && bytes.length >= 24;
-  if (!isPng) return null;
-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  return { width: view.getUint32(16), height: view.getUint32(20) };
-}
-
-// The icon is named by its contents like the logo. It must be a square PNG, which every phone and browser takes.
-function parseIcon(files: ReadonlyMap<string, FolderFile>, source: string, errors: string[]): SiteImage | null {
-  const file = files.get(source);
-  if (!file) {
-    errors.push(`theme.json: icon: ${source} is not in the folder.`);
-    return null;
-  }
-  if (!source.toLowerCase().endsWith(".png")) {
-    errors.push(`theme.json: icon: ${source} must end in .png.`);
-    return null;
-  }
-  const size = pngSize(file.bytes);
-  const isRightSize = size !== null && size.width === ICON_SIZE && size.height === ICON_SIZE;
-  if (size === null) errors.push(`theme.json: icon: ${source} is not a PNG image.`);
-  else if (!isRightSize) errors.push(`theme.json: icon: ${source} is ${size.width} by ${size.height} pixels. Make it ${ICON_SIZE} by ${ICON_SIZE}.`);
-  if (file.bytes.length > ICON_MAX_BYTES) errors.push(`theme.json: icon: ${source} must be under ${ICON_MAX_BYTES / 1024 / 1024} MB.`);
-  return { source, file: `icon-${file.sha256.slice(0, 8)}.png`, contentType: "image/png" };
-}
-
-// Reads the size from the first frame header, walking the segments before it.
-function jpegSize(bytes: Uint8Array): { width: number; height: number } | null {
-  if (!startsWith(bytes, 0, [0xff, 0xd8])) return null;
-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  let offset = 2;
-  while (offset + 9 <= bytes.length && bytes[offset] === 0xff) {
-    const marker = bytes[offset + 1]!;
-    const isFrameHeader = marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker);
-    if (isFrameHeader) return { width: view.getUint16(offset + 7), height: view.getUint16(offset + 5) };
-    offset += 2 + view.getUint16(offset + 2);
-  }
-  return null;
-}
-
-// The preview is named by its contents like the logo. Chat apps show it at this size, and skip a big file.
-function parsePreview(files: ReadonlyMap<string, FolderFile>, source: string, errors: string[]): SiteImage | null {
-  const file = files.get(source);
-  const extension = source.split(".").pop()?.toLowerCase() ?? "";
-  const type = PREVIEW_TYPES[extension];
-  if (!file) {
-    errors.push(`theme.json: preview: ${source} is not in the folder.`);
-    return null;
-  }
-  if (!type) {
-    errors.push(`theme.json: preview: ${source} must end in .png, .jpg or .jpeg.`);
-    return null;
-  }
-  const size = type.size(file.bytes);
-  const isRightSize = size !== null && size.width === PREVIEW_WIDTH && size.height === PREVIEW_HEIGHT;
-  if (size === null) errors.push(`theme.json: preview: ${source} is not a ${extension.toUpperCase()} image.`);
-  else if (!isRightSize) errors.push(`theme.json: preview: ${source} is ${size.width} by ${size.height} pixels. Make it ${PREVIEW_WIDTH} by ${PREVIEW_HEIGHT}.`);
-  if (file.bytes.length > PREVIEW_MAX_BYTES) errors.push(`theme.json: preview: ${source} must be under ${PREVIEW_MAX_BYTES / 1024} KB, or chat apps leave it out. Try a JPEG.`);
-  return { source, file: `preview-${file.sha256.slice(0, 8)}.${extension}`, contentType: type.contentType };
-}
-
-// Any size works, since the header covers it; a wide photo suits it best.
-function parseHeaderImage(files: ReadonlyMap<string, FolderFile>, source: string, errors: string[]): SiteImage | null {
-  const file = files.get(source);
-  const extension = source.split(".").pop()?.toLowerCase() ?? "";
-  const type = PREVIEW_TYPES[extension];
-  if (!file) {
-    errors.push(`theme.json: headerImage: ${source} is not in the folder.`);
-    return null;
-  }
-  if (!type) {
-    errors.push(`theme.json: headerImage: ${source} must end in .png, .jpg or .jpeg.`);
-    return null;
-  }
-  if (type.size(file.bytes) === null) errors.push(`theme.json: headerImage: ${source} is not a ${extension.toUpperCase()} image.`);
-  if (file.bytes.length > HEADER_IMAGE_MAX_BYTES) errors.push(`theme.json: headerImage: ${source} must be under ${HEADER_IMAGE_MAX_BYTES / 1024 / 1024} MB.`);
-  return { source, file: `header-${file.sha256.slice(0, 8)}.${extension}`, contentType: type.contentType };
-}
-
-// A font is named by its contents like the logo. Only woff2, which every browser the app supports reads.
-function parseFont(files: ReadonlyMap<string, FolderFile>, field: "headingFont" | "bodyFont", source: string, errors: string[]): SiteImage | null {
-  const file = files.get(source);
-  if (!file) {
+function parseImage(files: ReadonlyMap<string, FolderFile>, field: SiteFileField, source: unknown, errors: string[]): SiteImage | null {
+  if (typeof source !== "string") return null;
+  const upload = files.get(source);
+  if (!upload) {
     errors.push(`theme.json: ${field}: ${source} is not in the folder.`);
     return null;
   }
-  if (!source.toLowerCase().endsWith(".woff2")) {
-    errors.push(`theme.json: ${field}: ${source} must end in .woff2.`);
-    return null;
-  }
-  if (!startsWith(file.bytes, 0, WOFF2_SIGNATURE)) errors.push(`theme.json: ${field}: ${source} is not a woff2 font.`);
-  if (file.bytes.length > FONT_MAX_BYTES) errors.push(`theme.json: ${field}: ${source} must be under ${FONT_MAX_BYTES / 1024 / 1024} MB.`);
-  return { source, file: `font-${file.sha256.slice(0, 8)}.woff2`, contentType: "font/woff2" };
+  const file = inFile("theme.json", errors, (found) => parseSiteFile(field, source, upload, found));
+  return file ? { source, ...file } : null;
 }
 
 // The theme as saved names each file by the name it is uploaded as, not the one in the folder.
-function parseThemeJson(files: ReadonlyMap<string, FolderFile>, value: unknown, errors: string[]): Pick<SiteFolder, "theme" | "logo" | "icon" | "preview" | "headingFont" | "bodyFont" | "headerImage"> | null {
+function parseThemeJson(files: ReadonlyMap<string, FolderFile>, value: unknown, errors: string[]): Pick<SiteFolder, "theme" | SiteFileField> | null {
   if (value === undefined) return null;
   const fields = fieldsOf(value);
-  const logoSource = fields?.get("logo");
-  const iconSource = fields?.get("icon");
-  const previewSource = fields?.get("preview");
-  const headingSource = fields?.get("headingFont");
-  const bodySource = fields?.get("bodyFont");
-  const headerImageSource = fields?.get("headerImage");
-  const logo = typeof logoSource === "string" ? parseLogo(files, logoSource, errors) : null;
-  const icon = typeof iconSource === "string" ? parseIcon(files, iconSource, errors) : null;
-  const preview = typeof previewSource === "string" ? parsePreview(files, previewSource, errors) : null;
-  const headingFont = typeof headingSource === "string" ? parseFont(files, "headingFont", headingSource, errors) : null;
-  const bodyFont = typeof bodySource === "string" ? parseFont(files, "bodyFont", bodySource, errors) : null;
-  const headerImage = typeof headerImageSource === "string" ? parseHeaderImage(files, headerImageSource, errors) : null;
-  if (fields && typeof logoSource === "string") fields.set("logo", logo?.file ?? null);
-  if (fields && typeof iconSource === "string") fields.set("icon", icon?.file ?? null);
-  if (fields && typeof previewSource === "string") fields.set("preview", preview?.file ?? null);
-  if (fields && typeof headingSource === "string") fields.set("headingFont", headingFont?.file ?? null);
-  if (fields && typeof bodySource === "string") fields.set("bodyFont", bodyFont?.file ?? null);
-  if (fields && typeof headerImageSource === "string") fields.set("headerImage", headerImage?.file ?? null);
-  const parsed = parseTheme(fields ? Object.fromEntries(fields) : value);
-  if (!parsed.ok) {
-    errors.push(...parsed.errors.map((error) => `theme.json: ${error}`));
+  const image = (field: SiteFileField): SiteImage | null => {
+    const source = fields?.get(field);
+    const parsed = parseImage(files, field, source, errors);
+    if (typeof source === "string") fields?.set(field, parsed?.file ?? null);
+    return parsed;
+  };
+  const images: ThemeImages = {
+    logo: image("logo"),
+    icon: image("icon"),
+    preview: image("preview"),
+    headingFont: image("headingFont"),
+    bodyFont: image("bodyFont"),
+    headerImage: image("headerImage"),
+  };
+  const theme = inFile("theme.json", errors, (found) => {
+    const parsed = parseTheme(fields ? Object.fromEntries(fields) : value);
+    if (parsed.ok) return parsed.theme;
+    found.push(...parsed.errors);
     return null;
-  }
-  return { theme: parsed.theme, logo, icon, preview, headingFont, bodyFont, headerImage };
+  });
+  return theme ? { theme, ...images } : null;
 }
 
 // Every problem with the folder's site.json, theme.json and images, or the company they describe.

@@ -178,6 +178,19 @@ const COVERED_ROUTES = [
   "GET /host/events/:id{[0-9]+}/upgrade",
   "POST /host/events/:id{[0-9]+}/upgrade",
   "POST /host/events/:id{[0-9]+}/use-prepaid",
+  // The owner's pages for company sites. test/admin.test.ts checks that only an admin reaches each one.
+  "GET /admin",
+  "POST /admin/sites",
+  "GET /admin/sites/:id{[0-9]+}",
+  "POST /admin/sites/:id{[0-9]+}/name",
+  "POST /admin/sites/:id{[0-9]+}/hostnames",
+  "POST /admin/sites/:id{[0-9]+}/hostnames/primary",
+  "POST /admin/sites/:id{[0-9]+}/hostnames/remove",
+  "POST /admin/sites/:id{[0-9]+}/members",
+  "POST /admin/sites/:id{[0-9]+}/members/remove",
+  "POST /admin/sites/:id{[0-9]+}/theme",
+  "POST /admin/sites/:id{[0-9]+}/theme/restore",
+  "GET /admin/sites/:id{[0-9]+}/files/:file{[a-z0-9_.-]+}",
 ];
 
 let aId = 0;
