@@ -50,3 +50,17 @@ test("the questions before deleting an event and replacing its link start on Can
   await host.locator('[data-sheet="revoke-sheet"]').press("Enter");
   await startsOnCancel(host.locator("#revoke-sheet"), /shared links will stop working/);
 });
+
+test("deleting an album keeps the host's place in the sheet it was deleted from", async ({ browser }) => {
+  const { host, id, path } = await hostEvent(browser, { name: "One album fewer", viewport: PHONE });
+  runSql(`INSERT INTO albums (event_id, name, created_at) VALUES (${id}, 'Vows', ${Date.now()})`);
+  await host.goto(path);
+  await host.getByRole("button", { name: "Vows" }).click();
+  await host.getByRole("button", { name: "Filter and sort" }).press("Enter");
+  const sheet = host.locator("#filter-sheet");
+  await sheet.getByRole("button", { name: "Delete album" }).press("Enter");
+  await host.locator("#album-delete-confirm").press("Enter");
+  await expect(host.locator("#tabs .tab", { hasText: "Vows" })).toHaveCount(0);
+  await expect(sheet.getByRole("button", { name: "Delete album" })).toBeHidden();
+  await expect(sheet.getByRole("button", { name: "New album" })).toBeFocused();
+});
