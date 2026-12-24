@@ -68,7 +68,7 @@ export function JoinSheet({ event, spots }: { event: OwnedEvent; spots: HostEven
         field="invite_only"
         label="Invite-only"
         checked={event.invite_only === 1}
-        note="Only guests you invite by email get in, each through their own link. The shared link and QR code stop working."
+        note="Only guests you invite by email get in, each through their own link. Anyone who opens the shared link or QR code is asked for their email, and an invited guest gets their link sent again."
       />
       {spots.map((spot) => spot.joinSheetSection)}
       <PasswordForm event={event} />

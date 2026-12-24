@@ -1,7 +1,8 @@
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test } from "./test";
+import { addPhotosToEvent } from "./host-event";
 import { joinAs } from "./join";
-import { BASE_URL, distinct, runSql } from "./worker";
+import { BASE_URL, runSql } from "./worker";
 
 const RUN = randomBytes(3).toString("hex");
 const VIEWPORT = { width: 360, height: 740 };
@@ -65,10 +66,10 @@ test("the band shows a long name in full, collapses to one short row on scroll a
   await host.getByRole("button", { name: "Create event" }).click();
   const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
 
-  await page.goto(new URL(link).pathname);
+  const { pathname } = new URL(link);
+  addPhotosToEvent(pathname, 30);
+  await page.goto(pathname);
   await joinAs(page, "Cleo");
-  const files = Array.from({ length: 30 }, (_, i) => ({ name: `p${i}.png`, mimeType: "image/png", buffer: distinct(PNG) }));
-  await page.locator("#pick").setInputFiles(files);
   await expect(page.locator("button.open")).toHaveCount(30);
 
   const band = page.locator("#top");
@@ -105,10 +106,10 @@ test.describe("reduced motion", () => {
     await host.getByLabel("Date").fill("2027-01-15");
     await host.getByRole("button", { name: "Create event" }).click();
     const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
-    await page.goto(new URL(link).pathname);
+    const { pathname } = new URL(link);
+    addPhotosToEvent(pathname, 30);
+    await page.goto(pathname);
     await joinAs(page, "Cleo");
-    const files = Array.from({ length: 30 }, (_, i) => ({ name: `p${i}.png`, mimeType: "image/png", buffer: distinct(PNG) }));
-    await page.locator("#pick").setInputFiles(files);
     await expect(page.locator("button.open")).toHaveCount(30);
     await page.evaluate(() => window.scrollTo(0, 400));
     await expect(page.locator("#top")).toHaveClass(/compact/);
