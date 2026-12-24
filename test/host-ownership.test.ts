@@ -3,9 +3,9 @@ import type { EventHost, OwnedEvent } from "../src/core/host-session";
 
 const SOURCE_FILES = import.meta.glob<string>("../src/**/*.{ts,tsx,js}", { query: "?raw", import: "default", eager: true });
 const HOST_FILE = "../src/core/queries.ts";
-const OWNERSHIP_CLAUSE = /host_email\s*=\s*(\?|signed_in_email)/i;
+const OWNERSHIP_CLAUSE = /host_email\s*=\s*(\?|signed_in_email|\()/i;
 // The ownership check in ownedEvent, and the list of a host's own events on /host.
-const ALLOWED_QUERIES = ["LEFT JOIN events ON events.id = ? AND (site_id IS NULL AND host_email = signed_in_email OR site_id IN", "FROM events WHERE site_id IS NULL AND host_email = ? OR site_id IN"];
+const ALLOWED_QUERIES = ["LEFT JOIN events ON events.id = ? AND (site_id IS NULL AND host_email = signed_in_email OR site_id IN", "FROM events WHERE site_id IS NULL AND host_email = (${SIGNED_IN}) OR site_id IN"];
 
 function ownershipClauses(files: Record<string, string>): string[] {
   const found: string[] = [];

@@ -7,14 +7,14 @@ function refundCutoff(now: number): number {
 }
 
 // A pack is refundable while none of its credits are used, it was bought less than 14 days ago, and it isn't a gift.
-export async function findRefundablePacks(env: Env, email: string, now: number): Promise<RefundablePack[]> {
+export async function findRefundablePacks(env: Env, tokenHash: string, now: number): Promise<RefundablePack[]> {
   const cutoff = refundCutoff(now);
   const { results } = await env.DB.prepare(
     `SELECT stripe_session_id, plan, COUNT(*) AS events, MIN(created_at) AS bought FROM pack_credits
-      WHERE buyer_email = ?1 AND NOT EXISTS (SELECT 1 FROM gifts WHERE gifts.stripe_session_id = pack_credits.stripe_session_id)
+      WHERE buyer_email = (SELECT email FROM sessions WHERE token_hash = ?1 AND expires_at > ?3) AND NOT EXISTS (SELECT 1 FROM gifts WHERE gifts.stripe_session_id = pack_credits.stripe_session_id)
       GROUP BY stripe_session_id HAVING COUNT(used_at) = 0 AND MIN(created_at) > ?2 ORDER BY bought`,
   )
-    .bind(email, cutoff)
+    .bind(tokenHash, cutoff, now)
     .all();
   return results.flatMap((row) => {
     const sessionId: unknown = Object(row).stripe_session_id;
