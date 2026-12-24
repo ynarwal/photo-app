@@ -143,6 +143,14 @@ describe("room in a nearly full event", () => {
       expect((await call("POST", "/photos/direct", again, DIRECT)).status).toBe(201);
     });
 
+    it("isn't used twice when the phone gave up on a photo and then finishes it anyway", async () => {
+      const id = await startedWithTheLastRoom();
+      for (const kind of ["original", "thumb", "display"]) await env.PHOTOS.put(`events/${eventId}/${id}/${kind}`, new Uint8Array([1, 2, 3, 4]));
+      expect((await call("POST", "/photos", form({ original: png(), thumb: jpeg("thumb.jpg"), gave_up: id }))).status).toBe(201);
+      expect((await call("POST", `/photos/direct/${id}`, null, DIRECT)).status).toBe(403);
+      expect(await env.DB.prepare("SELECT COUNT(*) AS photos FROM photos WHERE event_id = ?").bind(eventId).first()).toEqual({ photos: FREE_LIMIT });
+    });
+
     it("stays held when another guest says so", async () => {
       const id = await startedWithTheLastRoom();
       await env.DB.prepare("UPDATE pending_uploads SET guest_id = ? WHERE id = ?").bind(BOB, id).run();
