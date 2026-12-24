@@ -164,9 +164,11 @@ export async function deletePhotoAndFiles(env: Env, eventId: number, photoId: st
 }
 
 // With an owner, they match nothing once the photo belongs to someone else. The photo's own row goes last.
+// The first notes the files for the nightly job that clears old uploads, in case storage fails.
 function deleteStatements(env: Env, eventId: number, photoId: string, owner: string | null): D1PreparedStatement[] {
   const photo = "SELECT id FROM photos WHERE id = ?1 AND event_id = ?2 AND (?3 IS NULL OR guest_id = ?3)";
   const statements = [
+    `INSERT OR IGNORE INTO pending_uploads (id, event_id, guest_id, content_type, created_at) SELECT id, event_id, '', content_type, 0 FROM photos WHERE id IN (${photo})`,
     `UPDATE events SET cover_photo_id = NULL WHERE id = ?2 AND cover_photo_id IN (${photo})`,
     ...PHOTO_TABLES.map((table) => `DELETE FROM ${table} WHERE photo_id IN (${photo})`),
     `DELETE FROM photos WHERE id IN (${photo})`,
@@ -179,5 +181,6 @@ async function runDelete(env: Env, eventId: number, photoId: string, statements:
   const isDeleted = (results.at(-1)?.meta.changes ?? 0) > 0;
   if (!isDeleted) return false;
   await env.PHOTOS.delete([`events/${eventId}/${photoId}/original`, `events/${eventId}/${photoId}/thumb`, `events/${eventId}/${photoId}/display`, `events/${eventId}/${photoId}/clip`]);
+  await env.DB.prepare("DELETE FROM pending_uploads WHERE id = ?").bind(photoId).run();
   return true;
 }
