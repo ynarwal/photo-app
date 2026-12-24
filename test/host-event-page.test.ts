@@ -228,7 +228,7 @@ describe("host event header", () => {
     expect(card).toContain('id="show-qr"');
     expect(body).toContain(".share-buttons { display: flex; gap: var(--space-sm); margin: 0 0 var(--space-md); }");
     expect(card).toContain('class="copy icon" data-link="');
-    expect(sheet).toMatch(/<div class="tile">\s*<svg/);
+    expect(sheet).toMatch(/<div class="tile" role="img" aria-label="QR code for the event link">\s*<svg/);
     expect(sheet).toMatch(/<span class="link-host">[^<\/]+<\/span><span class="link-path">\/e\/[^<]+…[^<]+<\/span>/);
     expect(body).toMatch(/#qr-sheet \.link \{[^}]*font: 500 15px\/1\.5 var\(--mono\);[^}]*overflow-wrap: anywhere;/);
     expect(body).toContain("#qr-sheet .link .link-host { color: var(--faint); }");
