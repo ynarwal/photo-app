@@ -10,10 +10,8 @@ import {
   albumExists,
   deleteAlbum,
   deleteComment,
-  deletePhotoAndFiles,
-  dropUploaderClaim,
-  isFirstUploader,
-  leaveOwnPhoto,
+  deletePhotoRow,
+  leavePhoto,
   isOwnPhoto,
   loadComments,
   loadLikers,
@@ -27,6 +25,7 @@ import {
   savePhotoAlbum,
   saveReport,
   saveStar,
+  type ClearFiles,
 } from "./queries";
 
 const PHOTO_ID_PATTERN = /^[0-9a-f-]{36}$/;
@@ -37,7 +36,7 @@ export const routes = new Hono<AppEnv>();
 
 routes.post("/photos/delete", eventGate(), (c) => deleteSelectedPhotos(c.req.raw, c.env, c.var.event));
 routes.post("/photos/delete-by", eventGate(), (c) => deleteAllBy(c.req.raw, c.env, c.var.event));
-routes.post("/photos/:id{[0-9a-f-]{36}}/delete", eventGate(), (c) => deletePhoto(c.req.raw, c.env, c.var.event, c.req.param("id")));
+routes.post("/photos/:id{[0-9a-f-]{36}}/delete", eventGate(), (c) => deletePhoto(c.req.raw, c.env, c.executionCtx, c.var.event, c.req.param("id")));
 routes.post("/albums", eventGate(), (c) => createAlbum(c.req.raw, c.env, c.var.event));
 routes.post("/albums/:id{[0-9]+}/rename", eventGate(), (c) => renameAlbum(c.req.raw, c.env, c.var.event, Number(c.req.param("id"))));
 routes.post("/albums/:id{[0-9]+}/delete", eventGate(), (c) => removeAlbum(c.req.raw, c.env, c.var.event, Number(c.req.param("id"))));
@@ -198,20 +197,28 @@ async function deleteSelectedPhotos(request: Request, env: Env, event: OpenEvent
   const gid = guestId(request, event.share_token);
 
   const selected = [...new Set(ids as string[])];
-  const deleted: string[] = [];
-  for (const id of selected) {
-    const res = await deleteAllowed(env, event, host, gid, id).catch((error: unknown) => logDeleteFailure(id, error));
-    if (res?.status === 204) deleted.push(id);
-  }
+  const areDeleted = await Promise.all(selected.map((id) => isDeletedWithFiles(id, deleteAllowed(env, event, host, gid, id))));
+  const deleted = selected.filter((_, i) => areDeleted[i]);
   const others = selected.filter((id) => !deleted.includes(id));
   const left = await loadPhotosLeft(env, event.id, others);
   const gone = others.filter((id) => !left.has(id));
   return Response.json({ deleted, gone: gone.length > 0 ? gone : undefined });
 }
 
-function logDeleteFailure(id: string, error: unknown): null {
+// One photo that fails never stops the others.
+async function isDeletedWithFiles(id: string, deleting: Promise<Deletion>): Promise<boolean> {
+  try {
+    const { response, clearFiles } = await deleting;
+    await clearFiles?.();
+    return response.status === 204;
+  } catch (error) {
+    logDeleteFailure(id, error);
+    return false;
+  }
+}
+
+function logDeleteFailure(id: string, error: unknown): void {
   console.error(`deleting photo ${id} failed: ${error instanceof Error ? error.message : "unknown error"}`);
-  return null;
 }
 
 async function deleteAllBy(request: Request, env: Env, event: OpenEvent): Promise<Response> {
@@ -222,46 +229,37 @@ async function deleteAllBy(request: Request, env: Env, event: OpenEvent): Promis
   if (typeof name !== "string" || name === "") return badRequest("Say whose photos to delete.");
 
   const ids = await loadPhotoIdsBy(env, host.eventId, name);
-  for (const id of ids) await deletePhotoAndFiles(env, event.id, id).catch((error: unknown) => logDeleteFailure(id, error));
+  await Promise.all(ids.map((id) => isDeletedWithFiles(id, deleteAsHost(env, event.id, id))));
   const left = (await loadPhotosLeft(env, host.eventId, ids)).size;
   return Response.json({ deleted: ids.length - left, left: left > 0 ? left : undefined });
 }
 
-async function deletePhoto(request: Request, env: Env, event: OpenEvent, id: string): Promise<Response> {
+async function deletePhoto(request: Request, env: Env, ctx: Pick<ExecutionContext, "waitUntil">, event: OpenEvent, id: string): Promise<Response> {
   const host = await eventHost(request, env, event);
-  return deletedOnceGone(env, event.id, id, deleteAllowed(env, event, host, guestId(request, event.share_token), id));
+  return answerThenClear(ctx, id, await deleteAllowed(env, event, host, guestId(request, event.share_token), id));
 }
 
-async function deleteAllowed(env: Env, event: OpenEvent, host: EventHost | null, gid: string | null, id: string): Promise<Response> {
+type Deletion = { response: Response; clearFiles: ClearFiles | null };
+
+async function deleteAllowed(env: Env, event: OpenEvent, host: EventHost | null, gid: string | null, id: string): Promise<Deletion> {
   if (host) return deleteAsHost(env, event.id, id);
-  const denied = () => badRequest("Only the host or the uploader can delete a photo.", 403);
-  if (!gid) return denied();
-  if (await isFirstUploader(env, event.id, id, gid)) {
-    await leaveOwnPhoto(env, event.id, id, gid);
-    return new Response(null, { status: 204 });
-  }
-  const dropped = await dropUploaderClaim(env, event.id, id, gid);
-  if (!dropped) return denied();
-  return new Response(null, { status: 204 });
+  const left = gid ? await leavePhoto(env, event.id, id, gid) : null;
+  if (!left || left.kind === "not-theirs") return { response: badRequest("Only the host or the uploader can delete a photo.", 403), clearFiles: null };
+  return { response: new Response(null, { status: 204 }), clearFiles: left.kind === "deleted" ? left.clearFiles : null };
 }
 
-async function deleteAsHost(env: Env, eventId: number, id: string): Promise<Response> {
-  const deleted = await deletePhotoAndFiles(env, eventId, id);
-  return deleted ? new Response(null, { status: 204 }) : notFound();
+async function deleteAsHost(env: Env, eventId: number, id: string): Promise<Deletion> {
+  const deleted = await deletePhotoRow(env, eventId, id);
+  if (!deleted) return { response: notFound(), clearFiles: null };
+  return { response: new Response(null, { status: 204 }), clearFiles: deleted.clearFiles };
 }
 
 // When storage fails, the photo has already left the event and its files go tonight, so there is nothing to try again.
-async function deletedOnceGone(env: Env, eventId: number, id: string, deleting: Promise<Response>): Promise<Response> {
-  try {
-    return await deleting;
-  } catch (error) {
-    const isLeft = (await loadPhotosLeft(env, eventId, [id])).has(id);
-    if (isLeft) throw error;
-    logDeleteFailure(id, error);
-    return new Response(null, { status: 204 });
-  }
+function answerThenClear(ctx: Pick<ExecutionContext, "waitUntil">, id: string, { response, clearFiles }: Deletion): Response {
+  if (clearFiles) ctx.waitUntil(clearFiles().catch((error: unknown) => logDeleteFailure(id, error)));
+  return response;
 }
 
-export function removePhoto(env: Env, event: EventRow, id: string): Promise<Response> {
-  return deletedOnceGone(env, event.id, id, deleteAsHost(env, event.id, id));
+export async function removePhoto(env: Env, ctx: Pick<ExecutionContext, "waitUntil">, event: EventRow, id: string): Promise<Response> {
+  return answerThenClear(ctx, id, await deleteAsHost(env, event.id, id));
 }

@@ -11,11 +11,13 @@ const INVITE = "d4".repeat(16);
 const PHOTO = "aaaaaaaa-0000-0000-0000-000000000001";
 const OLDER_PHOTO = "aaaaaaaa-0000-0000-0000-000000000002";
 const WAITING_PHOTO = "aaaaaaaa-0000-0000-0000-000000000003";
+const OTHER_WAITING_PHOTO = "aaaaaaaa-0000-0000-0000-000000000008";
 const REPORTED_PHOTO = "aaaaaaaa-0000-0000-0000-000000000004";
 const DOOMED_PHOTO = "aaaaaaaa-0000-0000-0000-000000000005";
 const SELECTED = Array.from({ length: 10 }, (_, i) => `cccccccc-0000-0000-0000-00000000000${i}`);
 const RUDE = Array.from({ length: 10 }, (_, i) => `dddddddd-0000-0000-0000-00000000000${i}`);
 const SENT_PHOTO = "aaaaaaaa-0000-0000-0000-000000000007";
+const LOCKED_PHOTO = "aaaaaaaa-0000-0000-0000-000000000009";
 const VOICE = "bbbbbbbb-0000-0000-0000-000000000001";
 const NOTE = "bbbbbbbb-0000-0000-0000-000000000002";
 const GUEST_ID = "33333333-3333-3333-3333-333333333333";
@@ -86,10 +88,11 @@ beforeAll(async () => {
   const id = await addEvent(OPEN);
   await env.DB.prepare("UPDATE events SET faces_enabled = 1 WHERE id = ?").bind(id).run();
   const lockedId = await addEvent(LOCKED);
+  await addPhoto(lockedId, LOCKED_PHOTO, 1);
   const invitedId = await addEvent(INVITED);
   const doomedId = await addEvent("f6".repeat(16));
   for (const [i, photo] of [PHOTO, OLDER_PHOTO, REPORTED_PHOTO, DOOMED_PHOTO].entries()) await addPhoto(id, photo, i);
-  await addPhoto(id, WAITING_PHOTO, 1, 0);
+  for (const photo of [WAITING_PHOTO, OTHER_WAITING_PHOTO]) await addPhoto(id, photo, 1, 0);
   for (const photo of SELECTED) await addPhoto(id, photo, 60);
   for (const photo of RUDE) await addPhoto(id, photo, 60, 1, "Rude");
   await env.DB.prepare("INSERT INTO photo_reports (photo_id, guest_id, created_at) VALUES (?, ?, ?)").bind(REPORTED_PHOTO, GUEST_ID, Date.now()).run();
@@ -126,13 +129,13 @@ beforeAll(async () => {
     { name: "guest takes a like back", method: "DELETE", path: `${p}/like`, cookie: GUEST, status: 200, waits: 2 },
     { name: "guest reads comments", path: `${p}/comments`, cookie: GUEST, status: 200, waits: 2 },
     { name: "guest comments", method: "POST", path: `${p}/comments`, cookie: GUEST, json: { body: "Lovely" }, status: 201, waits: 2 },
-    { name: "host deletes a comment", method: "POST", path: `${p}/comments/${comment!.id}/delete`, cookie: HOST_AS_GUEST, status: 204, waits: 3 },
-    { name: "host makes an album", method: "POST", path: `${e}/albums`, cookie: HOST_AS_GUEST, json: { name: "Dance" }, status: 201, waits: 3 },
-    { name: "host renames an album", method: "POST", path: `${e}/albums/${album!.id}/rename`, cookie: HOST_AS_GUEST, json: { name: "Cakes" }, status: 200, waits: 3 },
-    { name: "host puts a photo in an album", method: "POST", path: `${p}/album`, cookie: HOST_AS_GUEST, json: { album: album!.id }, status: 200, waits: 5 },
+    { name: "host deletes a comment", method: "POST", path: `${p}/comments/${comment!.id}/delete`, cookie: HOST_AS_GUEST, status: 204, waits: 2 },
+    { name: "host makes an album", method: "POST", path: `${e}/albums`, cookie: HOST_AS_GUEST, json: { name: "Dance" }, status: 201, waits: 2 },
+    { name: "host renames an album", method: "POST", path: `${e}/albums/${album!.id}/rename`, cookie: HOST_AS_GUEST, json: { name: "Cakes" }, status: 200, waits: 2 },
+    { name: "host puts a photo in an album", method: "POST", path: `${p}/album`, cookie: HOST_AS_GUEST, json: { album: album!.id }, status: 200, waits: 4 },
     { name: "guest opens albums", path: `${e}/albums`, cookie: GUEST, status: 200, waits: 2 },
     { name: "guest reports a photo", method: "POST", path: `${p}/report`, cookie: OTHER_GUEST, status: 204, waits: 3 },
-    { name: "guest deletes a photo", method: "POST", path: `${e}/photos/${DOOMED_PHOTO}/delete`, cookie: GUEST, status: 204, waits: 5 },
+    { name: "guest deletes a photo", method: "POST", path: `${e}/photos/${DOOMED_PHOTO}/delete`, cookie: GUEST, status: 204, waits: 2 },
     { name: "guest opens the guestbook", path: `${e}/guestbook`, cookie: GUEST, status: 200, waits: 2 },
     { name: "guest writes in the guestbook", method: "POST", path: `${e}/guestbook`, cookie: GUEST, json: { body: "Congratulations", id: NOTE }, status: 201, waits: 2 },
     { name: "guest records a voice note", method: "POST", path: `${e}/guestbook/voice?duration=3`, cookie: GUEST, body: new Uint8Array([0x1a, 0x45, 0xdf, 0xa3]), headers: { "content-type": "audio/webm" }, status: 201, waits: 3 },
@@ -145,6 +148,7 @@ beforeAll(async () => {
     { name: "guest signs up for the digest", method: "POST", path: `${e}/digest`, cookie: GUEST, json: { email: "zoe@example.com" }, status: 204, waits: 3 },
     { name: "guest meets the password page", path: `/e/${LOCKED}`, headers: page, status: 401, waits: 1 },
     { name: "guest enters the password", method: "POST", path: `/e/${LOCKED}/password`, form: { password: PASSWORD }, status: 303, waits: 3 },
+    { name: "guest with the password loads a thumbnail", path: `/e/${LOCKED}/photos/${LOCKED_PHOTO}/thumb`, cookie: `guest_name=Zoe; ${unlocked}`, status: 200, waits: 2 },
     { name: "guest with the password opens the event", path: `/e/${LOCKED}`, headers: page, cookie: `guest_name=Zoe; ${unlocked}`, status: 200, waits: 1 },
     { name: "guest meets the invite-only page", path: `/e/${INVITED}`, headers: page, status: 200, waits: 1 },
     { name: "guest follows an invite", path: `/i/${INVITE}`, headers: page, status: 303, waits: 2 },
@@ -164,7 +168,7 @@ beforeAll(async () => {
     { name: "host opens Guest page", path: `${h}/guest-page`, cookie: HOST, status: 200, waits: 2 },
     { name: "host opens Settings", path: `${h}/settings`, cookie: HOST, status: 200, waits: 2 },
     { name: "host opens Stats", path: `${h}/stats`, cookie: HOST, status: 200, waits: 2 },
-    { name: "host opens the guest page", path: e, cookie: HOST_AS_GUEST, headers: page, status: 200, waits: 2 },
+    { name: "host opens the guest page", path: e, cookie: HOST_AS_GUEST, headers: page, status: 200, waits: 1 },
     { name: "host opens print cards", path: `${h}/cards`, cookie: HOST, status: 200, waits: 1 },
     { name: "host opens the upgrade page", path: `${h}/upgrade`, cookie: HOST, status: 200, waits: 3 },
     { name: "host picks a cover photo", path: `${h}/cover-photos`, cookie: HOST, status: 200, waits: 2 },
@@ -173,14 +177,16 @@ beforeAll(async () => {
     { name: "host turns comments on", method: "POST", path: `${h}/comments`, cookie: HOST, form: { comments: "1" }, status: 303, waits: 2 },
     { name: "host turns approval on", method: "POST", path: `${h}/approval`, cookie: HOST, form: { approval: "1" }, status: 303, waits: 2 },
     { name: "host approves a photo", method: "POST", path: `${h}/review/${WAITING_PHOTO}/approve`, cookie: HOST, status: 303, waits: 2 },
+    { name: "host deletes a waiting photo", method: "POST", path: `${h}/review/${OTHER_WAITING_PHOTO}/delete`, cookie: HOST, status: 303, waits: 3 },
+    { name: "host deletes a reported photo", method: "POST", path: `${h}/reports/${REPORTED_PHOTO}/delete`, cookie: HOST, status: 303, waits: 2 },
     { name: "host sets the reveal", method: "POST", path: `${h}/reveal`, cookie: HOST, form: { reveal: "now" }, status: 303, waits: 2 },
     { name: "host adds a challenge", method: "POST", path: `${h}/challenges`, cookie: HOST, form: { name: "The cake" }, status: 303, waits: 4 },
     { name: "host sets a password", method: "POST", path: `/host/events/${lockedId}/password`, cookie: HOST, form: { protect: "1", password: PASSWORD }, status: 303, waits: 2 },
     { name: "host invites a guest", method: "POST", path: `/host/events/${invitedId}/invites`, cookie: HOST, form: { email: "bob@example.com" }, status: 303, waits: 4 },
-    { name: "host stars a photo", method: "POST", path: `${p}/star`, cookie: HOST_AS_GUEST, status: 200, waits: 3 },
-    { name: "host sets the cover", method: "POST", path: `${p}/cover`, cookie: HOST_AS_GUEST, status: 204, waits: 3 },
-    { name: "host deletes ten photos", method: "POST", path: `${e}/photos/delete`, cookie: HOST_AS_GUEST, json: { ids: SELECTED }, status: 200, waits: 33 },
-    { name: "host deletes a guest's ten photos", method: "POST", path: `${e}/photos/delete-by`, cookie: HOST_AS_GUEST, json: { name: "Rude" }, status: 200, waits: 34 },
+    { name: "host stars a photo", method: "POST", path: `${p}/star`, cookie: HOST_AS_GUEST, status: 200, waits: 2 },
+    { name: "host sets the cover", method: "POST", path: `${p}/cover`, cookie: HOST_AS_GUEST, status: 204, waits: 2 },
+    { name: "host deletes ten photos", method: "POST", path: `${e}/photos/delete`, cookie: HOST_AS_GUEST, json: { ids: SELECTED }, status: 200, waits: 7 },
+    { name: "host deletes a guest's ten photos", method: "POST", path: `${e}/photos/delete-by`, cookie: HOST_AS_GUEST, json: { name: "Rude" }, status: 200, waits: 8 },
     { name: "host starts checkout", method: "POST", path: `${h}/upgrade`, cookie: HOST, form: { tier: "guests_250" }, status: 303, waits: 2 },
     { name: "host opens prepaid events", path: "/host/packs", cookie: HOST, status: 200, waits: 2 },
     { name: "host resets the link", method: "POST", path: `/host/events/${doomedId}/revoke`, cookie: HOST, status: 303, waits: 2 },

@@ -120,28 +120,16 @@ export async function loadPhotosLeft(env: Env, eventId: number, ids: string[]): 
   return new Set(rows.results.flatMap(({ id }) => (typeof id === "string" ? [id] : [])));
 }
 
-export async function isFirstUploader(env: Env, eventId: number, photoId: string, guestId: string): Promise<boolean> {
-  const first = await env.DB.prepare("SELECT 1 AS ok FROM photos WHERE id = ? AND event_id = ? AND guest_id = ?")
-    .bind(photoId, eventId, guestId)
-    .first();
-  return first !== null;
-}
-
-// A co-uploader only drops their own claim; the first uploader's photo stays.
-export async function dropUploaderClaim(env: Env, eventId: number, photoId: string, guestId: string): Promise<boolean> {
-  const dropped = await env.DB.prepare(
-    "DELETE FROM photo_uploaders WHERE guest_id = ?1 AND photo_id IN (SELECT id FROM photos WHERE id = ?2 AND event_id = ?3)",
-  )
-    .bind(guestId, photoId, eventId)
-    .run();
-  return dropped.meta.changes !== 0;
-}
+export type ClearFiles = () => Promise<void>;
+export type LeftPhoto = { kind: "deleted"; clearFiles: ClearFiles } | { kind: "left" } | { kind: "not-theirs" };
 
 // A guest's own photo goes to another guest who added the same file, or is deleted when nobody else did. It is all one
 // batch, and every step needs the guest to still own the photo, so a second tap can't delete the next guest's photo.
 // The next guest is the one counted earliest, and the plan's limit decides whether their photo is held.
 // Claims don't record a name, so it comes from that guest's latest other photo, if they have one.
-export async function leaveOwnPhoto(env: Env, eventId: number, photoId: string, guestId: string): Promise<void> {
+// A co-uploader only drops their own claim; the first uploader's photo stays.
+export async function leavePhoto(env: Env, eventId: number, photoId: string, guestId: string): Promise<LeftPhoto> {
+  const own = env.DB.prepare("SELECT 1 AS ok FROM photos WHERE id = ? AND event_id = ? AND guest_id = ?").bind(photoId, eventId, guestId);
   const handOver = env.DB.prepare(
     `UPDATE photos SET guest_id = next.guest_id,
         guest_name = COALESCE(
@@ -156,11 +144,18 @@ export async function leaveOwnPhoto(env: Env, eventId: number, photoId: string, 
       WHERE photos.id = ?1 AND photos.event_id = ?2 AND photos.guest_id = ?3`,
   ).bind(photoId, eventId, guestId, JSON.stringify(GUEST_LIMITS));
   const dropClaim = env.DB.prepare("DELETE FROM photo_uploaders WHERE photo_id = ?1 AND guest_id = (SELECT guest_id FROM photos WHERE id = ?1 AND event_id = ?2)").bind(photoId, eventId);
-  await runDelete(env, eventId, photoId, [handOver, dropClaim, ...deleteStatements(env, eventId, photoId, guestId)]);
+  const dropOwnClaim = env.DB.prepare("DELETE FROM photo_uploaders WHERE guest_id = ?1 AND photo_id IN (SELECT id FROM photos WHERE id = ?2 AND event_id = ?3)").bind(guestId, photoId, eventId);
+  const results = await env.DB.batch([own, dropOwnClaim, handOver, dropClaim, ...deleteStatements(env, eventId, photoId, guestId)]);
+  const [owned, droppedClaim] = results;
+  if (isPhotoDeleted(results)) return { kind: "deleted", clearFiles: () => clearFiles(env, eventId, photoId) };
+  const hasLeft = owned?.results.length === 1 || droppedClaim?.meta.changes === 1;
+  return hasLeft ? { kind: "left" } : { kind: "not-theirs" };
 }
 
-export async function deletePhotoAndFiles(env: Env, eventId: number, photoId: string): Promise<boolean> {
-  return runDelete(env, eventId, photoId, deleteStatements(env, eventId, photoId, null));
+// Null when the photo isn't in the event. Its files can go later, because nobody can reach them once the row is gone.
+export async function deletePhotoRow(env: Env, eventId: number, photoId: string): Promise<{ clearFiles: ClearFiles } | null> {
+  const results = await env.DB.batch(deleteStatements(env, eventId, photoId, null));
+  return isPhotoDeleted(results) ? { clearFiles: () => clearFiles(env, eventId, photoId) } : null;
 }
 
 // With an owner, they match nothing once the photo belongs to someone else. The photo's own row goes last.
@@ -176,11 +171,11 @@ function deleteStatements(env: Env, eventId: number, photoId: string, owner: str
   return statements.map((sql) => env.DB.prepare(sql).bind(photoId, eventId, owner));
 }
 
-async function runDelete(env: Env, eventId: number, photoId: string, statements: D1PreparedStatement[]): Promise<boolean> {
-  const results = await env.DB.batch(statements);
-  const isDeleted = (results.at(-1)?.meta.changes ?? 0) > 0;
-  if (!isDeleted) return false;
+function isPhotoDeleted(results: D1Result[]): boolean {
+  return (results.at(-1)?.meta.changes ?? 0) > 0;
+}
+
+async function clearFiles(env: Env, eventId: number, photoId: string): Promise<void> {
   await env.PHOTOS.delete([`events/${eventId}/${photoId}/original`, `events/${eventId}/${photoId}/thumb`, `events/${eventId}/${photoId}/display`, `events/${eventId}/${photoId}/clip`]);
   await env.DB.prepare("DELETE FROM pending_uploads WHERE id = ?").bind(photoId).run();
-  return true;
 }
