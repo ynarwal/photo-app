@@ -46,3 +46,10 @@ it("links the stylesheet for anything but a browser opening the page, such as a 
   expect(stylesCookie(response)).toBeUndefined();
   expect(await response.text()).toContain(`<link rel="stylesheet" href="${STYLESHEET_URL}">`);
 });
+
+it("asks for only the first row of photos straight away, so a slow connection shows them sooner", async () => {
+  const html = await (await open({ "sec-fetch-dest": "document" })).text();
+  const thumbs = html.match(/<img[^>]*class="thumb"[^>]*>/g)!;
+  expect(thumbs.length).toBeGreaterThan(12);
+  expect(thumbs.map((thumb) => thumb.includes('loading="eager"')).lastIndexOf(true)).toBe(2);
+});
