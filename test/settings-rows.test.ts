@@ -33,6 +33,13 @@ function rowText(body: string, sheet: string): string | null {
 }
 
 describe("host settings rows", () => {
+  it("puts a Show button in the password field", async () => {
+    const body = await page(await makeEvent("a0".repeat(16)), "/settings");
+    const field = body.match(/<div class="password-field">.*?<\/div>/s)?.[0] ?? "";
+    expect(field).toMatch(/<input type="password" name="password"/);
+    expect(field).toContain('class="show-password" aria-label="Show password"');
+  });
+
   it("shows each setting’s current value on its row", async () => {
     const id = await makeEvent("a1".repeat(16));
     let body = await page(id, "/settings");

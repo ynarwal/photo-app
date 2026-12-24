@@ -3,7 +3,7 @@ import { find } from "../../../../client/dom/find";
 import { historyVisit } from "../../../../client/dom/history-visit";
 import { fromServer } from "../../../../client/dom/server-html";
 import { fetchView } from "./grid-view";
-import { pressTab } from "./tab-bar";
+import { leaveTabToOpenSection } from "./tab-bar";
 
 export type Guest = { guest: string; ownCount: number };
 
@@ -38,8 +38,7 @@ async function refreshGuest(host: OldCopyHost): Promise<void> {
 async function refreshGrid({ tabs, loadsOwnGrid, loadGrid }: OldCopyHost): Promise<void> {
   if (loadsOwnGrid) return;
   await loadGrid();
-  const isOtherSectionOpen = document.querySelector('#tabs .tab:not([data-album])[aria-pressed="true"]') !== null;
-  if (isOtherSectionOpen) pressTab(tabs, "none");
+  leaveTabToOpenSection(tabs);
 }
 
 // Null when the page is up to date, else resolves once its grid is. With no signal the old copy stays, which beats no page at all.
