@@ -146,7 +146,8 @@ export async function finishClip(request: Request, env: Env, ctx: Pick<Execution
   const [original] = await Promise.all([joinParts(env, clip, "original", etags.original), clip.sizes.clip > 0 ? joinParts(env, clip, "clip", etags.clip) : null]);
   // The etag is made from the parts' checksums, so the same file always gets the same one, and the Worker never reads 100 MB to hash it.
   const contentHash = `clip-${original.etag}`;
-  const [checks, guest] = await Promise.all([uploadChecks(env, event.id, null, 0, clip.album_id, contentHash), countSender(env, event, sender)]);
+  const guest = countSender(env, event, sender);
+  const checks = await uploadChecks(env, event.id, null, 0, clip.album_id, contentHash);
   const upload = {
     id,
     contentType: clip.content_type,

@@ -21,7 +21,7 @@ export type NewPhoto = {
   originalBytes: number;
   albumId: number | null;
   pending: boolean;
-  held: boolean;
+  held: Promise<boolean>;
   flag: Promise<Flag | null>;
   contentHash: string | null;
   width: number | null;
@@ -175,14 +175,14 @@ class AlreadyFinished extends Error {}
 async function insertPhoto(env: Env, photo: NewPhoto, room: Room, source: "just stored" | "pending upload"): Promise<PhotoCopy | "full" | null> {
   const files = Object.values(photoKeys(photo.eventId, photo.id));
   try {
-    const flag = await photo.flag;
+    const [flag, isHeld] = await Promise.all([photo.flag, photo.held]);
     const isApproved = !photo.pending && flag === null;
     const [inserted, , taken] = await env.DB.batch([
       env.DB.prepare(
         `INSERT OR IGNORE INTO photos (id, event_id, guest_name, content_type, created_at, album_id, guest_id, approved, content_hash, original_bytes, width, height, taken_at, latitude, longitude, held, flag, duration_ms)
           SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?20 WHERE (?21 = 0 OR EXISTS (SELECT 1 FROM pending_uploads WHERE id = ?1))
             AND (?18 IS NULL OR EXISTS (SELECT 1 FROM pending_uploads WHERE id = ?1 AND room_freed_at IS NULL) OR (SELECT COUNT(*) + 9 * COUNT(duration_ms) FROM photos WHERE event_id = ?2) + (SELECT COUNT(*) + 9 * COUNT(duration_ms) FROM pending_uploads WHERE event_id = ?2 AND created_at > ?19 AND room_freed_at IS NULL) + CASE WHEN ?20 IS NULL THEN 1 ELSE 10 END <= ?18)`,
-      ).bind(photo.id, photo.eventId, photo.guestName, photo.contentType, Date.now(), photo.albumId, photo.guestId, isApproved ? 1 : 0, photo.contentHash, photo.originalBytes, photo.width, photo.height, photo.takenAt, photo.coordinates?.latitude ?? null, photo.coordinates?.longitude ?? null, photo.held ? 1 : 0, flag, room.limit, room.since, photo.durationMs, source === "pending upload" ? 1 : 0),
+      ).bind(photo.id, photo.eventId, photo.guestName, photo.contentType, Date.now(), photo.albumId, photo.guestId, isApproved ? 1 : 0, photo.contentHash, photo.originalBytes, photo.width, photo.height, photo.takenAt, photo.coordinates?.latitude ?? null, photo.coordinates?.longitude ?? null, isHeld ? 1 : 0, flag, room.limit, room.since, photo.durationMs, source === "pending upload" ? 1 : 0),
       uploaderStatement(env, photo.id, photo.eventId, photo.guestId),
       ...(source === "pending upload" ? [env.DB.prepare("DELETE FROM pending_uploads WHERE id = ? RETURNING room_freed_at").bind(photo.id)] : []),
     ]);

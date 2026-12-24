@@ -103,7 +103,8 @@ export async function finishDirectUpload(request: Request, env: Env, ctx: Pick<E
   }
   const contentHash = await sha256Hex(files.original);
 
-  const [checks, guest] = await Promise.all([uploadChecks(env, event.id, null, 0, pending.album_id, contentHash), countSender(env, event, sender)]);
+  const guest = countSender(env, event, sender);
+  const checks = await uploadChecks(env, event.id, null, 0, pending.album_id, contentHash);
   const upload = {
     id,
     contentType: pending.content_type,
