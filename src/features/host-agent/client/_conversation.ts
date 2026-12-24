@@ -24,7 +24,7 @@ export function packHandoff(path: string, turns: Turn[]): string {
 
 // The conversation that created the event at this path, or null when it belongs to another page.
 export function unpackHandoff(saved: string | null, path: string): Turn[] | null {
-  if (saved === null) return null;
+  if (!saved) return null;
   const handoff: Handoff = JSON.parse(saved);
   return handoff.path === path ? handoff.turns : null;
 }
