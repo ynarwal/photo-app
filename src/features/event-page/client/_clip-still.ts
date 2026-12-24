@@ -1,7 +1,9 @@
 // Which frame of a video stands for it in the grid.
+import { withinTime } from "./_within-time";
 
 const DARK_BELOW = 24;
 const SOON_SECONDS = 1;
+const STILL_LIMIT_MS = 4000;
 
 // A little way in first, then further on, then the very start, for a video that opens on black.
 export function stillTimes(durationSeconds: number): number[] {
@@ -27,4 +29,9 @@ export async function pickStill<Frame>(times: number[], frameAt: (seconds: numbe
     if (!best || light > best.light) best = { frame, light };
   }
   return best?.frame ?? null;
+}
+
+// Null when no frame comes in time: some phones say they can decode a video, then never give a picture.
+export function pickStillInTime<Frame>(...search: Parameters<typeof pickStill<Frame>>): Promise<Frame | null> {
+  return withinTime(pickStill(...search), STILL_LIMIT_MS, "No picture came from the video in time.").catch(() => null);
 }

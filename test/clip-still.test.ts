@@ -1,5 +1,5 @@
-import { expect, it } from "vitest";
-import { brightness, pickStill, stillTimes } from "../src/features/event-page/client/_clip-still";
+import { expect, it, vi } from "vitest";
+import { brightness, pickStill, pickStillInTime, stillTimes } from "../src/features/event-page/client/_clip-still";
 
 it("looks a little way in first, and stays inside a very short video", () => {
   expect(stillTimes(20)).toEqual([1, 10, 15, 0]);
@@ -30,4 +30,23 @@ it("takes the lightest frame of a dark video, and skips frames it can't read", a
   };
   expect(await pickStill([1, 2, 3, 10, 15], frameAt, (time) => light[time] ?? 0)).toBe(10);
   expect(await pickStill([2, 3], frameAt, () => 0)).toBeNull();
+});
+
+it("gives up after four seconds on a phone that never gives a picture", async () => {
+  vi.useFakeTimers();
+  try {
+    const search = pickStillInTime([1, 2], () => new Promise<number>(() => {}), () => 90);
+    let answer: number | null | undefined;
+    void search.then((frame) => (answer = frame));
+    await vi.advanceTimersByTimeAsync(3900);
+    expect(answer).toBeUndefined();
+    await vi.advanceTimersByTimeAsync(200);
+    expect(answer).toBeNull();
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it("takes the picture as usual when it comes in time", async () => {
+  expect(await pickStillInTime([1, 2], async (time) => time, () => 90)).toBe(1);
 });
