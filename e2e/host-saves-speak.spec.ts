@@ -63,3 +63,22 @@ test("a bad address in Invite only is refused beside the field, with the reason"
   await expect(host.locator("#join-sheet").getByRole("alert")).toHaveCount(0);
   await expect(field).toHaveAccessibleDescription("");
 });
+
+test("adding a suggested challenge moves on to the next suggestion, and from the last one back to the one before", async ({ browser }) => {
+  const { host, id } = await hostEvent(browser, { name: "Challenged" });
+  await host.goto(`/host/events/${id}/guest-page`);
+  await settingRow(host, /^Photo challenges/).click();
+  const sheet = host.locator("#challenges-sheet");
+  const suggestions = sheet.locator(".suggestion");
+  const names = await suggestions.evaluateAll((buttons) => buttons.map((button) => button.getAttribute("aria-label")!));
+  const add = (name: string) => sheet.getByRole("button", { name, exact: true });
+
+  await add(names[1]!).click();
+  await expect(suggestions).toHaveCount(names.length - 1);
+  await expect(add(names[2]!)).toBeFocused();
+  await expect(add(names[2]!)).toBeInViewport();
+
+  await add(names.at(-1)!).click();
+  await expect(suggestions).toHaveCount(names.length - 2);
+  await expect(add(names.at(-2)!)).toBeFocused();
+});
