@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto";
+import { doneButton, startEditing } from "./edit-event";
 import { hostEvent } from "./host-event";
 import { expect, test, type Locator, type Page } from "./test";
 
@@ -104,4 +105,13 @@ test("with the largest text, both buttons of the landing page's bottom bar are o
     expect(box.x + box.width).toBeLessThanOrEqual(PHONE.width);
     expect(await wordsPastEdge(link)).toBe(0);
   }
+});
+
+test("with the largest text, Done in Edit event stays on one line", async ({ browser }) => {
+  const { host, path } = await hostEvent(browser, { name: `Large edit ${RUN}`, viewport: PHONE });
+  await host.goto(path);
+  await startEditing(host);
+  await host.addStyleTag({ content: LARGEST_TEXT });
+  await expect.poll(() => linesOf(doneButton(host))).toBe(1);
+  expect(await wordsPastEdge(doneButton(host))).toBe(0);
 });
