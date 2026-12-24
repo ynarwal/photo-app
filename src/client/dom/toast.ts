@@ -13,7 +13,7 @@ let speakTimer: ReturnType<typeof setTimeout> | undefined;
 let focusBefore: EventTarget | null = null;
 
 // Safari before 17 and Chrome before 114 have no popovers, so there a class shows the message.
-const hasPopovers = "showPopover" in toast;
+const hasPopovers = "showPopover" in HTMLElement.prototype;
 const isShown = () => (hasPopovers ? toast.matches(":popover-open") : toast.classList.contains("shown"));
 const lastTurn = () => Number(toast.dataset.turn ?? 0);
 

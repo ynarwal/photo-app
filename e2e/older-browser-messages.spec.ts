@@ -23,8 +23,11 @@ test("a phone whose browser has no popovers still shows messages, on the page an
   await host.locator("#toast-dismiss").evaluate((button: HTMLElement) => button.click());
   await expect(host.locator("#toast.shown")).toHaveCount(0);
 
+  await host.evaluate(() => {
+    navigator.clipboard.writeText = () => Promise.reject(new DOMException("Write permission denied.", "NotAllowedError"));
+  });
   await host.getByRole("button", { name: "Messages" }).click();
   await host.getByRole("button", { name: "Copy invite" }).click();
-  await expect(host.locator("dialog[open] > #toast.shown")).toHaveCount(1);
+  await expect(host.locator("dialog[open] #toast.shown")).toContainText("Couldn’t copy it.");
   expect(pageErrors).toEqual([]);
 });
