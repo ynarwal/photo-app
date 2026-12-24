@@ -61,6 +61,7 @@ export function newShareToken(): string {
   return toHex(crypto.getRandomValues(new Uint8Array(16)));
 }
 
+export const INVITE_COOKIE = "invite";
 export const GUEST_COOKIE = "guest_name";
 export const GUEST_NAME_MAX = 100;
 export const GUEST_COOKIE_TTL_S = 365 * 24 * 60 * 60;

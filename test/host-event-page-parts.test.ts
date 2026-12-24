@@ -2,7 +2,7 @@ import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import type { HostEventPageParts } from "../src/core/feature";
-import { findOwnedEvent, type OwnedEvent } from "../src/core/queries";
+import { findSignedInHost, type OwnedEvent } from "../src/core/queries";
 import type { HostPage } from "../src/core/host-pages";
 import type { Setting } from "../src/core/setting";
 import { challenges } from "../src/features/challenges";
@@ -16,6 +16,7 @@ import { PHOTO_LIMITS, UPGRADE_CSS, plans } from "../src/features/plans";
 import { reveal } from "../src/features/reveal";
 
 const HOST = "host-parts@example.com";
+const SESSION_HASH = "host-parts-session";
 const LATER = Date.now() + 86_400_000;
 const PARTS = [invites, messages, challenges, reveal].flatMap((feature) => feature.hostEventPage ?? []);
 const MAX_ROUND_TRIPS = 2;
@@ -29,9 +30,10 @@ async function makeEvent(plan: string, options: EventOptions = {}): Promise<Owne
   )
     .bind(HOST, crypto.randomUUID().replace(/-/g, ""), Date.now(), plan, options.justMe ? 1 : 0, options.inviteOnly ? 1 : 0, options.revealAt ? "at" : "now", options.revealAt ?? null)
     .first<{ id: number }>();
-  const event = await findOwnedEvent(env, String(row!.id), HOST);
-  if (!event) throw new Error("The test event wasn't saved");
-  return event;
+  await env.DB.prepare("INSERT OR IGNORE INTO sessions (token_hash, email, expires_at) VALUES (?, ?, ?)").bind(SESSION_HASH, HOST, LATER).run();
+  const host = await findSignedInHost(env, SESSION_HASH, String(row!.id));
+  if (!host?.event) throw new Error("The test event wasn't saved");
+  return host.event;
 }
 
 async function addChallenge(eventId: number, name: string, position: number) {

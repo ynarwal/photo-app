@@ -1,14 +1,16 @@
 const D1_READS = ["first", "all", "run", "raw"];
 const R2_CALLS = ["get", "head", "put", "delete", "list", "createMultipartUpload"];
 const QUIET_MS = 10;
+// A Worker request can have this many connections open at once; the rest queue.
+const MAX_CONNECTIONS = 6;
 
 type Held = { label: string; start: () => Promise<unknown>; settle: (result: Promise<unknown>) => void };
 
-// Holds every storage and network call until nothing else is starting, then runs all the held ones together.
+// Holds every storage and network call until nothing else is starting, then runs the held ones together.
 // Each such round is one wait on the network, however many calls it carries.
 export class Waits {
   readonly rounds: string[][] = [];
-  private held: Held[] = [];
+  private readonly held: Held[] = [];
   private timer: ReturnType<typeof setTimeout> | undefined;
   private isRunning = false;
 
@@ -26,8 +28,7 @@ export class Waits {
   }
 
   private async release(): Promise<void> {
-    const round = this.held;
-    this.held = [];
+    const round = this.held.splice(0, MAX_CONNECTIONS);
     this.isRunning = true;
     this.rounds.push(round.map((call) => call.label));
     const results = round.map((call) => call.start());

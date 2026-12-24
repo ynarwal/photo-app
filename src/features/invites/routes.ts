@@ -1,13 +1,13 @@
 import { Hono } from "hono";
 import { EVENT_BASE_PATH, HOST_EVENT_BASE_PATH, type AppEnv } from "../../core/feature";
 import { ownedEventGate, type OwnedEvent } from "../../core/host-session";
-import { INVITE_COOKIE, inviteLinkGate } from "../../core/access";
+import { inviteLinkGate } from "../../core/access";
 import { EMAIL_PATTERN, emailBody, emailCompany, sendEmail } from "../../core/email";
 import type { SiteTheme } from "../../core/theme";
 import { badRequest, notFound } from "../../core/html";
 import { originFor } from "../../core/site";
 import { findInviteOnlyEvent } from "../../core/queries";
-import { hasPaidFeatures, paidPlanOnly } from "../../core/event";
+import { INVITE_COOKIE, hasPaidFeatures, paidPlanOnly } from "../../core/event";
 import { findInviteToken, findInvitedEventToken, findLiveInviteOnlyEvent, inviteGuest, removeGuest, saveInviteOnly } from "./queries";
 import { emailPage } from "./views";
 import { backToHostPage } from "../../core/host-pages";

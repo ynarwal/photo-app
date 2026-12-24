@@ -1,6 +1,6 @@
 import type { MiddlewareHandler } from "hono";
 import { getCookie, guestName, toHex, type EventRow } from "./event";
-import { findOwnedEvent, findSessionEmail, isSiteMember, type OwnedEvent } from "./queries";
+import { findSessionEmail, findSignedInHost, isSiteMember, type OwnedEvent, type SignedInHost } from "./queries";
 import { hostOnly, keepOutOfCache, notFound } from "./html";
 import type { HostEnv } from "./feature";
 
@@ -50,15 +50,22 @@ export async function eventHost(request: Request, env: Env, event: { id: number;
   return (await isSiteMember(env, event.site_id, email)) ? host : null;
 }
 
+async function signedInHost(request: Request, env: Env, id: string): Promise<SignedInHost | null> {
+  const token = getCookie(request, SESSION_COOKIE);
+  if (!token) return null;
+  const host = await findSignedInHost(env, await hashToken(token), id);
+  SESSION_LOOKUPS.set(request, Promise.resolve(host?.email ?? null));
+  return host;
+}
+
 // The only place that builds an OwnedEvent: handlers that take one never check ownership again.
 export async function ownedEvent(request: Request, env: Env, id: string): Promise<OwnedEvent | Response> {
-  const email = await sessionEmail(request, env);
-  const event = email ? await findOwnedEvent(env, id, email) : null;
-  if (event) return event;
+  const host = await signedInHost(request, env, id);
+  if (host?.event) return host.event;
   const url = new URL(request.url);
   const isPage = request.method === "GET";
   if (isPage && url.searchParams.has("sign-in")) return Response.redirect(new URL(`/login?next=${encodeURIComponent(url.pathname)}`, url).href, 302);
-  if (email || isPage) return hostOnly();
+  if (host || isPage) return hostOnly();
   return Response.redirect(new URL("/login", url).href, 302);
 }
 

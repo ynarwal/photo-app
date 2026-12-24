@@ -1,4 +1,4 @@
-import { EVENT_COLUMNS, EVENT_LIVE, EVENT_SITE_THEME, guestId, type EventRow, type Plan } from "./event";
+import { EVENT_COLUMNS, EVENT_SITE_ORIGIN, EVENT_SITE_THEME, INVITE_COOKIE, getCookie, guestId, type EventRow, type Plan } from "./event";
 import type { EventsRow, SessionsRow } from "./db-rows.generated";
 import { parseThemeJson, type SiteTheme, type Theme } from "./theme";
 
@@ -11,32 +11,13 @@ export type OpenEvent = EventRow & { readonly [OPEN]: true; reveal_mode: string;
 
 type OpenEventRow = Omit<OpenEvent, "site_theme"> & { site_theme: string | null };
 
-// Open events found by preloadOpenEvent, per request env, so the gates and findEvent share one query.
-// The map is empty when the preload found no open event, so a second preload of the same request env costs nothing.
-const PRELOADED = new WeakMap<object, Map<string, OpenEvent>>();
-// The site id of the request's hostname, looked up in the same query as the preloaded event.
-const PRELOADED_REQUEST_SITE_IDS = new WeakMap<object, number | null>();
-const REQUEST_SITE_ID = "(SELECT site_id FROM site_hostnames WHERE hostname = ?) AS request_site_id";
-
 // URL already lowercases the hostname. A fully qualified name ends in a dot, which names the same host.
 export function requestHostname(request: Request): string {
   return new URL(request.url).hostname.replace(/\.$/, "");
 }
-type RequestSiteRow = { request_site_id: number | null };
-const EVENT_PATH_TOKEN_PATTERN = /^\/e\/([0-9a-f]{32})(\/|$)/;
-const PHOTO_FILE_PRELOAD_PATTERN = /^\/e\/([0-9a-f]{32})\/photos\/([0-9a-f-]{36})\/(thumb|display|original)$/;
+const VISITED_PATH = /^\/e\/([0-9a-f]{32})(?:\/photos\/([0-9a-f-]{36}))?(?:\/|$)/;
 
 export type PreloadedPhoto = { approved: number; held: number; guest_id: string | null; content_type: string; awaiting_original: number; is_co_uploader: number };
-
-// The photo row fetched together with its open event, for photo file requests. Null when the photo isn't in that event.
-const PRELOADED_PHOTOS = new WeakMap<object, Map<string, PreloadedPhoto | null>>();
-
-export function takePreloadedPhoto(env: Env, id: string): PreloadedPhoto | null | undefined {
-  const photos = PRELOADED_PHOTOS.get(env);
-  const photo = photos?.get(id);
-  photos?.delete(id);
-  return photo;
-}
 
 // The setup script refuses a theme that doesn't parse, so one that fails here was saved before a stricter parser.
 export function siteTheme(siteId: number | null, json: string | null): SiteTheme | null {
@@ -51,71 +32,78 @@ export function withSiteTheme<T extends { site_id: number | null; site_theme: st
   return { ...row, site_theme: siteTheme(row.site_id, row.site_theme) };
 }
 
-function preloadedEnv(env: Env, token: string, row: (OpenEventRow & RequestSiteRow) | null): Env {
-  const requestEnv: Env = Object.create(env);
-  if (!row) {
-    PRELOADED.set(requestEnv, new Map());
-    return requestEnv;
-  }
-  const { request_site_id, ...event } = row;
-  PRELOADED.set(requestEnv, new Map([[token, withSiteTheme(event)]]));
-  PRELOADED_REQUEST_SITE_IDS.set(requestEnv, request_site_id);
-  return requestEnv;
-}
+type Visitor = { hostname: string; gid: string | null; inviteToken: string | null; photoId: string | null };
 
-type PhotoJoinRow = OpenEventRow & RequestSiteRow & {
-  photo_approved: number | null;
-  photo_held: number | null;
-  photo_guest_id: string | null;
-  photo_content_type: string | null;
-  photo_awaiting_original: number | null;
-  photo_is_co_uploader: number | null;
+// The event a guest's link leads to and what each gate in front of it needs, all read in one round trip.
+// Only the first findEvent takes it, so a later one in the same request reads the event as it is by then.
+type Visit = { token: string; placement: EventPlacement | null; live: OpenEvent | null; wasTaken: boolean; locked: LockedEvent | null; inviteOnly: InviteGateEvent | null; photo: PreloadedPhoto | null; photoId: string | null };
+
+type VisitRow = OpenEventRow & {
+  request_site_id: number | null;
+  is_invite_only: number;
+  is_invited: number;
+  password_hash: string | null;
+  password_salt: string | null;
+  password_version: number;
+  photo: string | null;
 };
 
-// One query for the event and the photo, so serving a file costs a single D1 round trip.
-async function preloadOpenPhotoFile(env: Env, request: Request, token: string, photoId: string): Promise<Env> {
-  const gid = guestId(request, token);
-  const hostname = requestHostname(request);
+const NOBODY: Visitor = { hostname: "", gid: null, inviteToken: null, photoId: null };
+const VISITS = new WeakMap<object, Visit>();
+
+async function loadVisit(env: Env, token: string, { hostname, gid, inviteToken, photoId }: Visitor): Promise<Visit> {
   // Without a guest id there is no co-uploader to look for.
-  const coUploaderFlag = gid
-    ? "EXISTS (SELECT 1 FROM photo_uploaders WHERE photo_id = photos.id AND guest_id = ?) AS photo_is_co_uploader"
-    : "0 AS photo_is_co_uploader";
+  const isCoUploader = gid ? "EXISTS (SELECT 1 FROM photo_uploaders WHERE photo_id = photos.id AND guest_id = ?4)" : "0";
   const row = await env.DB.prepare(
-    `WITH open_event AS (
-       SELECT ${EVENT_COLUMNS}, reveal_mode, reveal_at, just_me, approval_required, flag_photos, photo_map, likes_enabled, comments_enabled, plan, ${EVENT_SITE_THEME} FROM events
-       WHERE share_token = ? AND ${EVENT_LIVE} AND invite_only = 0 AND password_hash IS NULL
-     )
-     SELECT open_event.*, ${REQUEST_SITE_ID}, photos.approved AS photo_approved, photos.held AS photo_held, photos.guest_id AS photo_guest_id, photos.content_type AS photo_content_type, photos.awaiting_original AS photo_awaiting_original,
-       ${coUploaderFlag}
-     FROM open_event LEFT JOIN photos ON photos.event_id = open_event.id AND photos.id = ?`,
+    `SELECT ${EVENT_COLUMNS}, reveal_mode, reveal_at, just_me, approval_required, flag_photos, photo_map, likes_enabled, comments_enabled, plan, ${EVENT_SITE_THEME},
+       (SELECT site_id FROM site_hostnames WHERE hostname = ?2) AS request_site_id, invite_only AS is_invite_only, password_hash, password_salt, password_version,
+       invite_only = 1 AND EXISTS (SELECT 1 FROM invites WHERE event_id = events.id AND token = ?3) AS is_invited,
+       (SELECT json_object('approved', approved, 'held', held, 'guest_id', guest_id, 'content_type', content_type, 'awaiting_original', awaiting_original,
+          'is_co_uploader', ${isCoUploader}) FROM photos WHERE photos.id = ?5 AND photos.event_id = events.id) AS photo
+     FROM events WHERE share_token = ?1`,
   )
-    .bind(...(gid ? [token, Date.now(), hostname, gid, photoId] : [token, Date.now(), hostname, photoId]))
-    .first<PhotoJoinRow>();
-  if (!row) return preloadedEnv(env, token, null);
-  const { photo_approved, photo_held, photo_guest_id, photo_content_type, photo_awaiting_original, photo_is_co_uploader, ...event } = row;
-  const photo =
-    photo_content_type === null
-      ? null
-      : { approved: photo_approved!, held: photo_held!, guest_id: photo_guest_id, content_type: photo_content_type, awaiting_original: photo_awaiting_original ?? 0, is_co_uploader: photo_is_co_uploader! };
-  const requestEnv = preloadedEnv(env, token, event);
-  PRELOADED_PHOTOS.set(requestEnv, new Map([[photoId, photo]]));
+    .bind(token, hostname, inviteToken, gid, photoId)
+    .first<VisitRow>();
+  if (!row) return { token, placement: null, live: null, locked: null, inviteOnly: null, photo: null, photoId, wasTaken: false };
+  const { request_site_id, is_invite_only, is_invited, password_hash, password_salt, password_version, photo, ...columns } = row;
+  const event = withSiteTheme(columns);
+  const isLive = event.expires_at > Date.now();
+  return {
+    token,
+    placement: { event, requestSiteId: request_site_id },
+    live: isLive ? event : null,
+    // Locked whenever there is a hash, so a missing salt can never open the event.
+    locked: isLive && password_hash !== null ? { ...event, password_hash, password_salt: password_salt ?? "", password_version } : null,
+    inviteOnly: is_invite_only === 1 ? { ...event, is_invited: is_invited === 1 } : null,
+    photo: photo === null ? null : JSON.parse(photo),
+    photoId,
+    wasTaken: false,
+  };
+}
+
+// Returns the env to use for the rest of the request, which remembers the visit.
+export async function preloadOpenEvent(env: Env, request: Request, pathname: string): Promise<Env> {
+  if (VISITS.has(env)) return env;
+  const match = VISITED_PATH.exec(pathname);
+  if (!match) return env;
+  const token = match[1]!;
+  const requestEnv: Env = Object.create(env);
+  const visitor = { hostname: requestHostname(request), gid: guestId(request, token), inviteToken: getCookie(request, INVITE_COOKIE), photoId: match[2] ?? null };
+  VISITS.set(requestEnv, await loadVisit(env, token, visitor));
   return requestEnv;
 }
 
-// Looks up an event that is live, not invite-only and has no password. Returns the env to use for the rest of the request.
-export async function preloadOpenEvent(env: Env, request: Request, pathname: string): Promise<Env> {
-  if (PRELOADED.has(env)) return env;
-  const fileMatch = PHOTO_FILE_PRELOAD_PATTERN.exec(pathname);
-  if (fileMatch) return preloadOpenPhotoFile(env, request, fileMatch[1]!, fileMatch[2]!);
-  const match = EVENT_PATH_TOKEN_PATTERN.exec(pathname);
-  if (!match) return env;
-  const token = match[1]!;
-  const event = await env.DB.prepare(
-    `SELECT ${EVENT_COLUMNS}, reveal_mode, reveal_at, just_me, approval_required, flag_photos, photo_map, likes_enabled, comments_enabled, plan, ${EVENT_SITE_THEME}, ${REQUEST_SITE_ID} FROM events WHERE share_token = ? AND ${EVENT_LIVE} AND invite_only = 0 AND password_hash IS NULL`,
-  )
-    .bind(requestHostname(request), token, Date.now())
-    .first<OpenEventRow & RequestSiteRow>();
-  return preloadedEnv(env, token, event);
+async function visitOf(env: Env, token: string): Promise<Visit> {
+  const visit = VISITS.get(env);
+  return visit?.token === token ? visit : loadVisit(env, token, NOBODY);
+}
+
+// The photo in the request's address, read with its event. Null when it isn't in that event, undefined when it wasn't read or was taken already.
+export function takePreloadedPhoto(env: Env, id: string): PreloadedPhoto | null | undefined {
+  const visit = VISITS.get(env);
+  if (visit?.photoId !== id) return undefined;
+  visit.photoId = null;
+  return visit.photo;
 }
 
 export type EventTokenKind = "share" | "invite" | "download" | "unsubscribe";
@@ -133,32 +121,17 @@ function parsePlacement(row: Record<string, unknown> | null): EventPlacement | n
   return { event: { id, host_email: hostEmail, site_id, site_origin }, requestSiteId: request_site_id };
 }
 
-function placementStatement(env: Env, kind: EventTokenKind): D1PreparedStatement {
-  if (kind === "share") {
-    return env.DB.prepare(
-      "SELECT id, host_email, site_id, (SELECT 'https://' || hostname FROM site_hostnames WHERE site_hostnames.site_id = events.site_id AND is_primary = 1) AS site_origin, (SELECT site_id FROM site_hostnames WHERE hostname = ?1) AS request_site_id FROM events WHERE share_token = ?2",
-    );
-  }
-  if (kind === "invite") {
-    return env.DB.prepare(
-      "SELECT id, host_email, site_id, (SELECT 'https://' || hostname FROM site_hostnames WHERE site_hostnames.site_id = events.site_id AND is_primary = 1) AS site_origin, (SELECT site_id FROM site_hostnames WHERE hostname = ?1) AS request_site_id FROM events WHERE id = (SELECT event_id FROM invites WHERE token = ?2)",
-    );
-  }
-  if (kind === "download") {
-    return env.DB.prepare(
-      "SELECT id, host_email, site_id, (SELECT 'https://' || hostname FROM site_hostnames WHERE site_hostnames.site_id = events.site_id AND is_primary = 1) AS site_origin, (SELECT site_id FROM site_hostnames WHERE hostname = ?1) AS request_site_id FROM events WHERE download_token = ?2",
-    );
-  }
-  return env.DB.prepare(
-    "SELECT id, host_email, site_id, (SELECT 'https://' || hostname FROM site_hostnames WHERE site_hostnames.site_id = events.site_id AND is_primary = 1) AS site_origin, (SELECT site_id FROM site_hostnames WHERE hostname = ?1) AS request_site_id FROM events WHERE id = (SELECT event_id FROM digest_subscribers WHERE token = ?2)",
-  );
-}
+const EVENT_OF_TOKEN: Record<Exclude<EventTokenKind, "share">, string> = {
+  invite: "id = (SELECT event_id FROM invites WHERE token = ?2)",
+  download: "download_token = ?2",
+  unsubscribe: "id = (SELECT event_id FROM digest_subscribers WHERE token = ?2)",
+};
 
 // The event a token leads to, live or not, with the site id of the request's hostname (null when it has none).
 export async function findEventPlacement(env: Env, hostname: string, kind: EventTokenKind, token: string): Promise<EventPlacement | null> {
-  const preloaded = kind === "share" ? PRELOADED.get(env)?.get(token) : undefined;
-  if (preloaded) return { event: preloaded, requestSiteId: PRELOADED_REQUEST_SITE_IDS.get(env) ?? null };
-  return parsePlacement(await placementStatement(env, kind).bind(hostname, token).first());
+  if (kind === "share") return (await visitOf(env, token)).placement;
+  const placement = env.DB.prepare(`SELECT id, host_email, site_id, ${EVENT_SITE_ORIGIN}, (SELECT site_id FROM site_hostnames WHERE hostname = ?1) AS request_site_id FROM events WHERE ${EVENT_OF_TOKEN[kind]}`);
+  return parsePlacement(await placement.bind(hostname, token).first());
 }
 
 export type CompanySite = { id: number; name: string; theme: Theme | null };
@@ -174,30 +147,23 @@ export async function findCompanySite(env: Env, hostname: string): Promise<Compa
 }
 
 export function isPreloadedOpen(env: Env, token: string): boolean {
-  return PRELOADED.get(env)?.has(token) ?? false;
+  const visit = VISITS.get(env);
+  if (visit?.token !== token || visit.wasTaken) return false;
+  return visit.live !== null && visit.locked === null && visit.inviteOnly === null;
 }
 
 export async function findEvent(token: string, env: Env): Promise<OpenEvent | null> {
   if (!SHARE_TOKEN_PATTERN.test(token)) return null;
-  const preloaded = PRELOADED.get(env);
-  const event = preloaded?.get(token);
-  if (event) {
-    preloaded!.delete(token);
-    return event;
-  }
-  const row = await env.DB.prepare(`SELECT ${EVENT_COLUMNS}, reveal_mode, reveal_at, just_me, approval_required, flag_photos, photo_map, likes_enabled, comments_enabled, plan, ${EVENT_SITE_THEME} FROM events WHERE share_token = ? AND ${EVENT_LIVE}`)
-    .bind(token, Date.now())
-    .first<OpenEventRow>();
-  return row ? withSiteTheme(row) : null;
+  const preloaded = await visitOf(env, token);
+  const visit = preloaded.wasTaken ? await loadVisit(env, token, NOBODY) : preloaded;
+  visit.wasTaken = true;
+  return visit.live;
 }
 
 export type LockedEvent = EventRow & { password_hash: string; password_salt: string; password_version: number; site_theme: SiteTheme | null };
 
 export async function findLockedEvent(token: string, env: Env): Promise<LockedEvent | null> {
-  if (!SHARE_TOKEN_PATTERN.test(token)) return null;
-  const sql = `SELECT ${EVENT_COLUMNS}, password_hash, password_salt, password_version, ${EVENT_SITE_THEME} FROM events WHERE share_token = ? AND password_hash IS NOT NULL AND ${EVENT_LIVE}`;
-  const row = await env.DB.prepare(sql).bind(token, Date.now()).first<Omit<LockedEvent, "site_theme"> & { site_theme: string | null }>();
-  return row ? { ...row, site_theme: siteTheme(row.site_id, row.site_theme) } : null;
+  return (await visitOf(env, token)).locked;
 }
 
 declare const OWNED: unique symbol;
@@ -229,14 +195,23 @@ export type OwnedEvent = EventRow & {
 
 const MEMBER_SITES = "SELECT site_id FROM site_members WHERE email = ?";
 
+export type SignedInHost = { email: string; event: OwnedEvent | null };
+
+type SignedInHostRow = Omit<OwnedEvent, "site_theme" | "id"> & { site_theme: string | null; id: number | null };
+
+// The session and the event in one round trip. Null when nobody is signed in, and a null event when it isn't theirs.
 // A personal event belongs to its creator. A company event belongs to the company, so only its current members match.
-export async function findOwnedEvent(env: Env, id: string, email: string): Promise<OwnedEvent | null> {
+export async function findSignedInHost(env: Env, tokenHash: string, eventId: string): Promise<SignedInHost | null> {
   const row = await env.DB.prepare(
-    `SELECT ${EVENT_COLUMNS}, extended, kit_line, faces_enabled, password_hash IS NOT NULL AS protected, cover_photo_id, welcome_note, welcome_signature, checklist_done, approval_required, flag_photos, photo_map, invite_only, just_me, likes_enabled, comments_enabled, reveal_mode, reveal_at, plan, ? AS signed_in_email, ${EVENT_SITE_THEME} FROM events WHERE id = ? AND (site_id IS NULL AND host_email = ? OR site_id IN (${MEMBER_SITES}))`,
+    `WITH session AS (SELECT email AS signed_in_email FROM sessions WHERE token_hash = ? AND expires_at > ?)
+     SELECT ${EVENT_COLUMNS}, extended, kit_line, faces_enabled, password_hash IS NOT NULL AS protected, cover_photo_id, welcome_note, welcome_signature, checklist_done, approval_required, flag_photos, photo_map, invite_only, just_me, likes_enabled, comments_enabled, reveal_mode, reveal_at, plan, signed_in_email, ${EVENT_SITE_THEME}
+     FROM session LEFT JOIN events ON events.id = ? AND (site_id IS NULL AND host_email = signed_in_email OR site_id IN (SELECT site_id FROM site_members WHERE email = signed_in_email))`,
   )
-    .bind(email, id, email, email)
-    .first<Omit<OwnedEvent, "site_theme"> & { site_theme: string | null }>();
-  return row ? withSiteTheme(row) : null;
+    .bind(tokenHash, Date.now(), eventId)
+    .first<SignedInHostRow>();
+  if (!row) return null;
+  const { id, ...rest } = row;
+  return { email: row.signed_in_email, event: id === null ? null : withSiteTheme({ ...rest, id }) };
 }
 
 export async function isSiteMember(env: Env, siteId: number, email: string): Promise<boolean> {
@@ -269,21 +244,15 @@ export async function findSessionEmail(env: Env, tokenHash: string): Promise<str
   return row?.email ?? null;
 }
 
-// Invite-only events never become an OpenEvent, so this finds only what the invite gate and its screen need.
-export type InviteGateEvent = Pick<EventRow, "id" | "host_email" | "site_id" | "site_origin"> & { site_theme: SiteTheme | null };
+// What the invite gate and its screen need, and whether the visitor's cookie holds an invite.
+export type InviteGateEvent = Pick<EventRow, "id" | "host_email" | "site_id" | "site_origin"> & { site_theme: SiteTheme | null; is_invited: boolean };
+
 export async function findInviteOnlyEvent(env: Env, token: string): Promise<InviteGateEvent | null> {
-  const row = await env.DB.prepare("SELECT id, host_email, site_id, (SELECT 'https://' || hostname FROM site_hostnames WHERE site_hostnames.site_id = events.site_id AND is_primary = 1) AS site_origin, CASE WHEN events.plan = 'free' OR events.site_id IS NULL THEN NULL ELSE (SELECT theme FROM site_themes WHERE site_themes.site_id = events.site_id ORDER BY version DESC LIMIT 1) END AS site_theme FROM events WHERE share_token = ? AND invite_only = 1")
-    .bind(token).first<Omit<InviteGateEvent, "site_theme"> & { site_theme: string | null }>();
-  return row ? { ...row, site_theme: siteTheme(row.site_id, row.site_theme) } : null;
+  return (await visitOf(env, token)).inviteOnly;
 }
 
 export async function findRevealColumns(env: Env, eventId: number): Promise<Pick<EventsRow, "reveal_mode" | "reveal_at"> | null> {
   return env.DB.prepare("SELECT reveal_mode, reveal_at FROM events WHERE id = ?").bind(eventId).first<Pick<EventsRow, "reveal_mode" | "reveal_at">>();
-}
-
-export async function hasInvite(env: Env, eventId: number, inviteToken: string): Promise<boolean> {
-  const invited = await env.DB.prepare("SELECT 1 AS ok FROM invites WHERE event_id = ? AND token = ?").bind(eventId, inviteToken).first();
-  return invited !== null;
 }
 
 // Counts an attempt before its password is checked, so guesses sent together can't pass the limit. Null when none are left.
