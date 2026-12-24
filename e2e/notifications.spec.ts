@@ -51,6 +51,8 @@ test("a host turns photo notifications on and off for this device", async ({ pag
   await sheet.getByRole("button", { name: "Turn on" }).click();
   await expect(sheet.getByRole("button", { name: "Turn off" })).toBeVisible();
   await expect(row.locator(".value")).toHaveText("On");
+  await expect(sheet.getByRole("status")).toContainText("Notifications are on.");
+  await expect(sheet.getByRole("button", { name: "Turn off" })).toHaveClass("secondary");
   await sheet.getByRole("button", { name: "Turn off" }).click();
   await expect(sheet.getByRole("button", { name: "Turn on" })).toBeVisible();
   await expect(row.locator(".value")).toHaveText("Off");
@@ -69,6 +71,7 @@ test("a guest turns photo notifications on and off under Your name", async ({ pa
   await expect(setting).toContainText("At most one notification an hour");
   await setting.getByRole("button", { name: "Turn on" }).click();
   await expect(setting.getByRole("button", { name: "Turn off" })).toBeVisible();
+  await expect(setting.getByRole("status")).toHaveText(/^Notifications are on\. .* when others add photos, .* one notification an hour\.$/);
   await setting.getByRole("button", { name: "Turn off" }).click();
   await expect(setting.getByRole("button", { name: "Turn on" })).toBeVisible();
   expect(sent).toEqual([`/on ${DEVICE}`, `/off ${DEVICE}`]);
