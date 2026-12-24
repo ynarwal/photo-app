@@ -215,3 +215,20 @@ test.describe("without scripts", () => {
     expect(isApproved("Guest 01")).toBe(true);
   });
 });
+
+test("a row at the top says how many photos wait, leads down to them, and leaves with the last one", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  await openReview(page, HTTP_SERVER, { waiting: 2 });
+  const row = page.getByRole("link", { name: "2 waiting for you to review" });
+  await expect(row).toBeInViewport({ ratio: 1 });
+  await expect(approveButton(page, "Guest 01")).not.toBeInViewport();
+
+  await row.click();
+  await expect(page.getByRole("heading", { name: "To review (2)" })).toBeInViewport({ ratio: 1 });
+  await approveButton(page, "Guest 01").click();
+  await expect(page.getByRole("link", { name: "1 waiting for you to review" })).toHaveCount(1);
+  await look(page);
+  await approveButton(page, "Guest 02").click();
+  await expect(page.locator("#to-review")).toHaveCount(0);
+  await expect(page.locator("#review-link")).toHaveCount(0);
+});

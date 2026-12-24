@@ -295,6 +295,7 @@ describe("host event page parts", () => {
     const after = spots.cardAfterShare;
     const sheets = spots.sheetAtEnd;
 
+    expect(top).toMatch(/^<a id="review-link" href="#to-review"><span><b>2<\/b> waiting for you to review<\/span>/);
     expect(top).toContain("Reported by guests (2)");
     expect(top.indexOf("Ed")).toBeLessThan(top.indexOf("Di"));
     expect(top).not.toContain("Al");
