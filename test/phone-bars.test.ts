@@ -1,16 +1,23 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
-import { expect, it } from "vitest";
+import { beforeAll, expect, it } from "vitest";
 import { BAR_CSS } from "../src/features/event-page/bar-styles";
 import { SHARED_CSS } from "../src/pages/styles";
 
 const TOKEN = "5b".repeat(16);
 
-it("puts Delete between Share and Download, so the main action is last", async () => {
-  await env.DB.prepare("INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('select-bar@example.com', 'Select bar', '2027-01-15', ?, ?)")
+beforeAll(async () => {
+  await env.DB.prepare("INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('phone-bars@example.com', 'Phone bars', '2027-01-15', ?, ?)")
     .bind(TOKEN, Date.now())
     .run();
-  const page = await (await exports.default.fetch(`https://example.com/e/${TOKEN}`)).text();
+});
+
+async function eventPage(): Promise<string> {
+  return (await exports.default.fetch(`https://example.com/e/${TOKEN}`)).text();
+}
+
+it("puts Delete between Share and Download, so the main action is last", async () => {
+  const page = await eventPage();
   const bar = page.slice(page.indexOf('id="selectbar"'), page.indexOf('id="bulk-delete-sheet"'));
   const ids = [...bar.matchAll(/<button[^>]* id="([^"]+)"/g)].map((match) => match[1]);
   expect(ids).toEqual(["select-cancel", "select-all", "selected-share", "selected-delete", "selected-download"]);
@@ -22,6 +29,9 @@ it("keeps the photo actions together on a second row on phones", () => {
   expect(phoneRules).toContain("#selectbar :is(#selected-share, #selected-delete, #selected-download) { order: 5; flex: 1 1 auto; padding-inline: 12px; }");
 });
 
-it("keeps the filter sheet's title and Close at the top while a long guest list scrolls", () => {
+it("keeps the filter sheet's title and Close at the top while a long guest list scrolls", async () => {
+  const page = await eventPage();
+  const sheet = page.slice(page.indexOf('<dialog id="filter-sheet"'));
+  expect(sheet).toMatch(/^<dialog id="filter-sheet" class="sheet" aria-labelledby="filter-title"><div class="sheet-header"><h2 id="filter-title">Filter and sort<\/h2><button type="button" id="filter-close" class="sheet-close" aria-label="Close">/);
   expect(SHARED_CSS).toContain("#filter-sheet .sheet-header { position: sticky; top: calc(-1 * var(--space-lg)); z-index: 1;");
 });
