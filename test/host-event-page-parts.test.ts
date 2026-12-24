@@ -3,6 +3,7 @@ import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import type { HostEventPageParts } from "../src/core/feature";
 import { findOwnedEvent, type OwnedEvent } from "../src/core/queries";
+import type { HostPage } from "../src/core/host-pages";
 import type { Setting } from "../src/core/setting";
 import { challenges } from "../src/features/challenges";
 import { faces } from "../src/features/faces";
@@ -387,10 +388,10 @@ describe("the host event page with parts", () => {
     await invite(full.id, "amy@example.com", 1);
     const justMe = await makeEvent("guests_50", { justMe: true });
 
-    const load = async (event: OwnedEvent) => {
+    const load = async (event: OwnedEvent, page?: HostPage) => {
       const counter = { trips: 0, batches: [] as number[] };
       const request = new Request(`https://example.com/host/events/${event.id}`);
-      const response = await renderHostEventPage(request, { ...env, DB: countRoundTrips(env.DB, counter) }, event, PARTS);
+      const response = await renderHostEventPage(request, { ...env, DB: countRoundTrips(env.DB, counter) }, event, PARTS, [], page);
       expect(response.status).toBe(200);
       await response.text();
       return counter;
@@ -398,7 +399,10 @@ describe("the host event page with parts", () => {
     const fullLoad = await load(full);
     const justMeLoad = await load(justMe);
 
-    expect(fullLoad.batches).toEqual([justMeLoad.batches[0]! + 2, STATS_STATEMENTS]);
+    const statsLoad = await load(full, "stats");
+    expect(fullLoad.batches).toEqual([justMeLoad.batches[0]! + 2]);
+    expect(statsLoad.batches).toEqual([...fullLoad.batches, STATS_STATEMENTS]);
+    expect(statsLoad.trips).toBeLessThanOrEqual(MAX_ROUND_TRIPS);
     expect(fullLoad.trips).toBeLessThanOrEqual(MAX_ROUND_TRIPS);
     expect(justMeLoad.trips).toBe(fullLoad.trips);
   });
