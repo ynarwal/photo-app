@@ -60,7 +60,14 @@ export function focusOpener(sheetId: string): void {
   const openers = `[data-sheet="${sheetId}"]`;
   const behind = openSheets().at(-1);
   const opener = behind ? behind.querySelector<HTMLElement>(openers) : document.querySelector<HTMLElement>(`.edit-only${openers}, .edit-only ${openers}`);
-  (opener ?? behind?.querySelector<HTMLElement>(".sheet-close"))?.focus();
+  (opener ?? behind?.querySelector<HTMLElement>(".sheet-close"))?.focus({ preventScroll: true });
+}
+
+// The buttons that open sheets are made again each time the page is drawn, and sit inside parts of it that are replaced.
+export function keepOpenerFocused(draw: () => void): void {
+  const focused = document.activeElement?.closest<HTMLElement>(".edit-only[data-sheet], .edit-only [data-sheet]")?.dataset.sheet;
+  draw();
+  if (focused) focusOpener(focused);
 }
 
 export function showError(form: HTMLFormElement, message: string): void {

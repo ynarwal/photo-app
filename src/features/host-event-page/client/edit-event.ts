@@ -10,7 +10,7 @@ import { saveQueue } from "./_save-queue";
 import { setUpCoverPicker } from "./dom/cover-picker";
 import { askBeforeDiscarding, fieldsOf, hasDrafts, mayDiscard } from "./dom/drafts";
 import { removeControls, showControls } from "./dom/edit-controls";
-import { clearError, focusAgain, focusOpener, formLike, openSheets, sameControl, servedFields, showError, showSheets } from "./dom/edit-sheets";
+import { clearError, focusAgain, focusOpener, formLike, keepOpenerFocused, openSheets, sameControl, servedFields, showError, showSheets } from "./dom/edit-sheets";
 import { showSavedPage } from "./dom/saved-page";
 import { giveUpAfter, holdForm, type HeldForm, type SentForm } from "./dom/send-form";
 import { setUpSettingForms } from "./dom/setting-forms";
@@ -73,7 +73,7 @@ function showParts(served: ParentNode, justSaved = new Set<string>()): void {
   for (const fallback of served.querySelectorAll("noscript")) fallback.remove();
   container ??= makeContainer(served);
   shownParts = served;
-  showControls(served);
+  keepOpenerFocused(() => showControls(served));
   showSheets(container, served, justSaved, setUpNewSheet);
 }
 
@@ -138,11 +138,10 @@ async function refreshPage(): Promise<void> {
   const refresh = pageRefreshes;
   const html = await fetchText(EVENT_PAGE);
   if (html === null || refresh !== pageRefreshes) return;
-  showSavedPage(new DOMParser().parseFromString(html, "text/html"));
-  if (!isEditing() || !shownParts) return;
-  const focused = document.activeElement?.closest<HTMLElement>(".edit-only[data-sheet], .edit-only [data-sheet]")?.dataset.sheet;
-  showControls(shownParts);
-  if (focused) focusOpener(focused);
+  keepOpenerFocused(() => {
+    showSavedPage(new DOMParser().parseFromString(html, "text/html"));
+    if (isEditing() && shownParts) showControls(shownParts);
+  });
 }
 
 type Save = { form: HTMLFormElement; submitter: HTMLButtonElement | null; action: string; sheet: HTMLDialogElement; control: string | null; fields: Field[]; held: HeldForm };

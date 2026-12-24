@@ -51,23 +51,30 @@ describe("the answer to a save", () => {
 
 describe("the outline round part of the header", () => {
   const header = { left: 0, top: 50, right: 360, bottom: 120 };
+  const gaps = { above: 4, left: 4, right: 4, edge: 0 };
   const name = { left: 16, top: 60, right: 100, bottom: 80 };
   const date = { left: 16, top: 84, right: 200, bottom: 100 };
 
   it("goes round the pieces, measured from the header's corner", () => {
-    expect(outlineBox([name, date], header, { gap: 4, rowEnd: null })).toEqual({ left: 12, top: 6, right: 204, bottom: 54 });
+    expect(outlineBox([name, date], header, { gaps, rowEnd: null })).toEqual({ left: 12, top: 6, right: 204, bottom: 54 });
   });
 
   it("reaches the end of the row when it fills it, but never past the header", () => {
-    expect(outlineBox([name], header, { gap: 4, rowEnd: 344 })?.right).toBe(348);
-    expect(outlineBox([name], header, { gap: 4, rowEnd: 359 })?.right).toBe(360);
-    expect(outlineBox([{ left: 0, top: 50, right: 40, bottom: 120 }], header, { gap: 4, rowEnd: null })).toEqual({ left: 0, top: 0, right: 44, bottom: 70 });
+    expect(outlineBox([name], header, { gaps, rowEnd: 344 })?.right).toBe(348);
+    expect(outlineBox([name], header, { gaps, rowEnd: 359 })?.right).toBe(360);
+    expect(outlineBox([{ left: 0, top: 50, right: 40, bottom: 120 }], header, { gaps, rowEnd: null })).toEqual({ left: 0, top: 0, right: 44, bottom: 70 });
+  });
+
+  it("stands further out at the sides, but keeps clear of the screen's edge", () => {
+    const wide = { above: 4, left: 12, right: 12, edge: 8 };
+    expect(outlineBox([name], header, { gaps: wide, rowEnd: 344 })).toEqual({ left: 8, top: 6, right: 352, bottom: 34 });
+    expect(outlineBox([{ ...name, left: 40 }], header, { gaps: wide, rowEnd: 320 })).toEqual({ left: 28, top: 6, right: 332, bottom: 34 });
   });
 
   it("isn't drawn when every piece is hidden", () => {
-    expect(outlineBox([], header, { gap: 4, rowEnd: 344 })).toBeNull();
-    expect(outlineBox([{ left: 0, top: 0, right: 0, bottom: 0 }], header, { gap: 4, rowEnd: 344 })).toBeNull();
-    expect(outlineBox([{ left: 0, top: 0, right: 0, bottom: 0 }, name], header, { gap: 4, rowEnd: null })?.left).toBe(12);
+    expect(outlineBox([], header, { gaps, rowEnd: 344 })).toBeNull();
+    expect(outlineBox([{ left: 0, top: 0, right: 0, bottom: 0 }], header, { gaps, rowEnd: 344 })).toBeNull();
+    expect(outlineBox([{ left: 0, top: 0, right: 0, bottom: 0 }, name], header, { gaps, rowEnd: null })?.left).toBe(12);
   });
 });
 

@@ -47,7 +47,7 @@ export function GuestNotifications({ token }: { token: string }) {
   return (
     <>
       <div id="notify-me" hidden>
-        <h3>Tell me when new photos are added</h3>
+        <h3>Notify me about new photos</h3>
         <p id="notifications-note" role="status"></p>
         <button type="button" id="notifications-switch" class="secondary" data-route={`/e/${token}/notifications`} data-for="guest">
           Turn on

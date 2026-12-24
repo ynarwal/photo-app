@@ -31,9 +31,15 @@ describe("what a device can do about notifications", () => {
     expect(withButton.map(([state]) => state)).toEqual(["on", "off"]);
   });
 
+  it("says so once notifications are on", () => {
+    expect(notifyView("on", false).note).toBe(`Notifications are on. ${NOTIFY_VIEWS.off.note}`);
+  });
+
   it("promises a guest at most one an hour, and says the same as to a host otherwise", () => {
     expect(notifyView("off", true).note).toContain("At most one notification an hour");
     expect(notifyView("off", false)).toBe(NOTIFY_VIEWS.off);
+    const guestIsOn = notifyView("on", true).note;
+    expect(guestIsOn).toBe(`Notifications are on. ${notifyView("off", true).note}`);
     expect(notifyView("blocked", true)).toBe(NOTIFY_VIEWS.blocked);
   });
 });
