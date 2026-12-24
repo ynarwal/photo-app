@@ -142,8 +142,6 @@ export const KNOWN_PROBLEMS: KnownProblem[] = [
   { screens: ["the print kit of a long words event"], starts: "text cut off: h2", reason: "A word in the event's name that is wider than a card is cut at both ends." },
   { screens: ["the guest page with an album of a very long name open"], starts: "tab out of view: button.tab", reason: "A tab wider than its bar shows the end of the album's name, not the start." },
   { screens: EVERY_HOST_PAGE, starts: "tab out of view: a", reason: "At 320px the tabs scroll before their font arrives, so the last one can end up short of view." },
-  { screens: ["the slideshow of a busy event with its buttons showing"], starts: "control off screen: #album", reason: "A long album name makes the list of albums wider than a phone." },
-  { screens: ["the slideshow of an event with no photos with its buttons showing"], starts: "control covered", reason: "The message for an event with no photos lies over the buttons." },
 ];
 
 export function newProblems(screen: string, found: string[], known = KNOWN_PROBLEMS): string[] {
