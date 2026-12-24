@@ -123,8 +123,7 @@ export function siteGate(): MiddlewareHandler<AppEnv> {
     const refusal = tokenPath ? await eventRefusal(c, tokenPath.kind, tokenPath.token) : null;
     if (refusal) c.res = refusal;
     else await next();
-    const dropped = dropEarlyFile(c.env);
-    if (dropped) c.executionCtx.waitUntil(dropped);
+    void dropEarlyFile(c.env);
     if (!isHtmlNotFound(c.res) || c.var.isInviteForm) return;
     const company = await companyFor(c.req.raw, c.env);
     if (company) c.res = companyNotFound(company);

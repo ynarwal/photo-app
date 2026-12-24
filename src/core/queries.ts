@@ -1,6 +1,6 @@
 import { EVENT_COLUMNS, EVENT_SITE_ORIGIN, EVENT_SITE_THEME, INVITE_COOKIE, getCookie, guestId, type EventRow, type Plan } from "./event";
 import type { EventsRow, SessionsRow } from "./db-rows.generated";
-import { rememberEventId, startEarlyFile } from "./early-files/queries";
+import { dropEarlyFile, rememberEventId, startEarlyFile } from "./early-files/queries";
 import { parseThemeJson, type SiteTheme, type Theme } from "./theme";
 
 const SHARE_TOKEN_PATTERN = /^[0-9a-f]{32}$/;
@@ -91,8 +91,11 @@ export async function preloadOpenEvent(env: Env, request: Request, pathname: str
   const requestEnv: Env = Object.create(env);
   const visitor = { hostname: requestHostname(request), gid: guestId(request, token), inviteToken: getCookie(request, INVITE_COOKIE), photoId: match[2] ?? null };
   const [, , photoId, kind] = match;
-  if (photoId && kind) startEarlyFile(requestEnv, token, photoId, kind, request.headers);
-  const visit = await loadVisit(env, token, visitor);
+  if (photoId && kind && request.method === "GET") startEarlyFile(requestEnv, token, photoId, kind, request.headers);
+  const visit = await loadVisit(env, token, visitor).catch((err: unknown) => {
+    void dropEarlyFile(requestEnv);
+    throw err;
+  });
   if (visit.live) rememberEventId(token, visit.live.id);
   VISITS.set(requestEnv, visit);
   return requestEnv;

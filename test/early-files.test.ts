@@ -1,6 +1,7 @@
 import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:test";
 import { beforeEach, expect, it, vi } from "vitest";
 import worker from "../src/index";
+import { Waits, heldEnv } from "./waits";
 
 const PHOTO = "11111111-2222-3333-4444-555555555555";
 let token = "";
@@ -19,9 +20,9 @@ async function addPhoto(approved = 1) {
   await env.DB.prepare("INSERT INTO photos (id, event_id, guest_name, content_type, created_at, approved) VALUES (?, ?, 'Ann', 'image/png', ?, ?)").bind(PHOTO, eventId, Date.now(), approved).run();
 }
 
-async function get(path: string, headers: Record<string, string> = {}) {
+async function get(path: string, headers: Record<string, string> = {}, withEnv: Env = env) {
   const ctx = createExecutionContext();
-  const response = await worker.fetch(new Request(`https://example.com/e/${token}${path}`, { headers }), env, ctx);
+  const response = await worker.fetch(new Request(`https://example.com/e/${token}${path}`, { headers }), withEnv, ctx);
   const text = await response.text();
   await waitOnExecutionContext(ctx);
   return { status: response.status, text, etag: response.headers.get("etag") };
@@ -67,4 +68,15 @@ it("asks again when the file was not there yet but the photo is", async () => {
   const reads = vi.spyOn(env.PHOTOS, "get").mockResolvedValueOnce(null);
   expect(await thumb()).toMatchObject({ status: 200, text: "thumb-bytes" });
   expect(reads).toHaveBeenCalledTimes(2);
+});
+
+it("takes one wait once the server has seen the event, and two before that", async () => {
+  await addPhoto();
+  const waitsFor = async () => {
+    const waits = new Waits();
+    expect((await get(`/photos/${PHOTO}/thumb`, {}, heldEnv(env, waits) as Env)).status).toBe(200);
+    return waits.rounds.length;
+  };
+  expect(await waitsFor()).toBe(2);
+  expect(await waitsFor()).toBe(1);
 });

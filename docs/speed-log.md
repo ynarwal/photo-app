@@ -4,6 +4,10 @@ The goal is to make every action in the app at least 30% faster. This page says 
 
 Run the measurement with `npx vitest run test/action-waits.test.ts`. It counts the waits in a row that each action makes on the database, photo storage or another site before the reply starts. Calls made at the same time count as one wait, up to the six a Worker may have open. The numbers are locked in the test, so an action that gets slower fails it.
 
+An event's page streams: its top arrives first, and the photos follow. The table counts the waits before the page starts to arrive. For the whole page, an open event took 2 waits on main and still does, one with a password went from 6 to 2, an invite-only one from 7 to 2, and the host's own view from 3 to 2. The test locks those too.
+
+Photos and thumbnails take one wait only on a server that has already seen the event. On a new one they still take two.
+
 Waits are not seconds. Most of an action's time on the server goes on them, so fewer waits means a faster reply, but how much faster has to be measured on the live site after a deploy. Nothing here has been timed there yet.
 
 ## Where each action stands
@@ -88,7 +92,7 @@ No waits to begin with (5): host opens sign-in, visitor opens pricing, visitor o
 
 **Host pages that start from the session.** The home page, new event form, new event and prepaid events page look the session up inside each query, so the session check and the data travel together. An expired session finds no rows, and the page still sends that host to sign in.
 
-**Thumbnails and photos.** Each server remembers which event a link belongs to, and starts fetching the file while the database checks who may see it. A refused visitor gets nothing, and the file is dropped. This needs a server that has seen the event since it started. The first photo on a new server still takes two waits.
+**Thumbnails and photos.** Each server remembers which event a link belongs to, and starts fetching the file while the database checks who may see it. A refused visitor gets nothing, and the file is dropped.
 
 ## Left to do
 
