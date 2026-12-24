@@ -7,6 +7,7 @@ import { showError, showToast } from "../../../client/dom/toast";
 import { setUpCoverPicker } from "./dom/cover-picker";
 import { askBeforeDiscarding } from "./dom/drafts";
 import { setUpReviewDeleteSheet, setUpReviewSheet } from "./dom/review-sheet";
+import { redrawn } from "./dom/keep-place";
 import { sendForm } from "./dom/send-form";
 import { setUpSettingForms } from "./dom/setting-forms";
 import { TRY_AGAIN } from "./_save-answer";
@@ -68,9 +69,14 @@ setUpReviewSheet(openSheet);
 setUpReviewDeleteSheet(openSheet);
 
 async function saveInPlace(form: HTMLFormElement, submitter: HTMLButtonElement | null, refresh: (page: Document) => void) {
+  const pressed = submitter ?? document.activeElement;
   const sent = await sendForm(form, submitter);
+  // Sending turns the pressed control off, which drops its focus, unless the host has already moved on.
+  const isPlaceLost = document.activeElement === document.body;
+  const place = isPlaceLost ? pressed : document.activeElement;
+  if (sent.isSaved) refresh(sent.page);
+  if (place instanceof HTMLElement) redrawn(place)?.focus({ preventScroll: true });
   if (!sent.isSaved) return showError(TRY_AGAIN);
-  refresh(sent.page);
   showToast("Saved");
 }
 
