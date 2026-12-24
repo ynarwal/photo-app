@@ -3,7 +3,7 @@ import type { OpenEvent } from "../../core/queries";
 import { badRequest, notFound } from "../../core/html";
 import { savesLocations } from "../photo-map";
 import { directStorage, writeLink } from "./presign";
-import { addPendingUpload, findPendingUpload, photoKeys, readOriginal, readThumb, recordPendingUpload, uploadChecks, uploadedSizes, type Coordinates, type UploadedSizes } from "./queries";
+import { addPendingUpload, findPendingUpload, freeRoom, photoKeys, readOriginal, readThumb, recordPendingUpload, uploadChecks, uploadedSizes, type Coordinates, type UploadedSizes } from "./queries";
 import {
   DISPLAY_MAX_BYTES,
   FORM_OVERHEAD_BYTES,
@@ -110,7 +110,8 @@ export async function finishDirectUpload(request: Request, env: Env, ctx: Pick<E
     durationMs: null,
     readThumb: () => readThumb(env, event.id, id),
   };
-  return recordPhoto(env, ctx, event, sender, upload, checks, (photo) => recordPendingUpload(env, photo));
+  if (checks.copy) await freeRoom(env, id);
+  return recordPhoto(env, ctx, event, sender, upload, checks, (photo) => recordPendingUpload(env, photo, roomFor(event)));
 }
 
 function refuseWrongSize({ original, thumb, display }: UploadedSizes): Response | null {
