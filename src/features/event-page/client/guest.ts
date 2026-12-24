@@ -12,7 +12,7 @@ import { answerGridRequests } from "../../../client/dom/show-view";
 import { createHighlightsTab, keepPressedTabInView, pressTab } from "./dom/tab-bar";
 import { tabKey, tabTapMeans } from "./_tabs";
 import { setUpAlbumSheets } from "./dom/album-sheets";
-import { whileBusy } from "../../../client/dom/busy";
+import { refocusAfterBusy, whileBusy } from "../../../client/dom/busy";
 import { setUpBand } from "./dom/band";
 import { setUpChallenges } from "./dom/challenges";
 import { setUpCoverView } from "./dom/cover-view";
@@ -583,7 +583,8 @@ function showWaiting(): void {
   if (isNewsToScreenReaders) newPhotosButton.textContent = label;
 }
 const CANT_LOAD_NEW = "Couldn’t load the new photos. Check your signal and try again.";
-newPhotosButton.addEventListener("click", async () => {
+newPhotosButton.addEventListener("click", async (e) => {
+  const isFromKeyboard = e.detail === 0;
   const photos = checks.waiting;
   checks = { ...checks, waiting: [] };
   newPhotosButton.hidden = true;
@@ -592,6 +593,7 @@ newPhotosButton.addEventListener("click", async () => {
   if (missing === null) {
     checks = { ...checks, waiting: [...photos.filter((p) => !isShown(p.id)), ...checks.waiting] };
     showWaiting();
+    refocusAfterBusy(newPhotosButton);
     showErrorToast(CANT_LOAD_NEW);
     return;
   }
@@ -603,6 +605,9 @@ newPhotosButton.addEventListener("click", async () => {
   }
   waitingTiles.clear();
   addWaitingTiles(figures);
+  const firstNew = gridFigures().find((figure) => figures.includes(figure) && !figure.hidden);
+  const hasLostPlace = document.activeElement === document.body || document.activeElement === newPhotosButton;
+  if (firstNew && hasLostPlace) find(firstNew, "button.open").focus({ preventScroll: !isFromKeyboard });
 });
 function scheduleCheck(): void {
   clearTimeout(checkTimer);

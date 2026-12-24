@@ -21,3 +21,22 @@ test("pressing Mine with no photos of their own keeps a guest's place and says w
   await expect(mine).toBeFocused();
   await expect(readOut(page, "Photos you add show up here")).toHaveCount(1);
 });
+
+test("tapping new photos moves on to the first of them", async ({ browser }) => {
+  const { id, path } = await hostEvent(browser, { name: "More photos", photos: 2 });
+  const page = await guestPage(browser);
+  await page.clock.install();
+  await page.goto(path);
+  await page.waitForResponse((res) => res.url().includes("/slideshow/photos"), { timeout: 15_000 }).catch(() => null);
+  addPhoto(id, "Ana", Date.now() - 1000);
+  const newest = addPhoto(id, "Ben");
+  const button = page.locator("#new-photos");
+  await expect(async () => {
+    await page.clock.fastForward(20_000);
+    await expect(button).toHaveText("2 new photos", { timeout: 1000 });
+  }).toPass();
+  await button.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#grid figure")).toHaveCount(4);
+  await expect(page.locator(`button.open[data-id="${newest}"]`)).toBeFocused();
+});
