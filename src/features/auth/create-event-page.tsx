@@ -1,5 +1,5 @@
 import { clientScriptUrl } from "../../core/client-scripts";
-import { SHARE_ORIGIN, homeLink, qrSvg, raw } from "../../core/html";
+import { HOST_PAGE_TRANSITION, SHARE_ORIGIN, homeLink, qrSvg, raw } from "../../core/html";
 import { Layout, renderPage } from "../../core/layout";
 import { NearbyScripts } from "../../pages/nearby-scripts";
 import { TABLE_SIGN_CSS } from "../../pages/table-sign";
@@ -12,7 +12,7 @@ export const NEW_EVENT = "/host/new";
 // The name never leaves the browser: it has no `name`, and the new event form picks it up from there.
 export function createEventPage(emailToCorrect: string): Promise<Response> {
   return renderPage(
-    <Layout title="Create your event" css={CREATE_EVENT_CSS} bodyClass="create">
+    <Layout title="Create your event" css={CREATE_EVENT_CSS} bodyClass="create" head={raw(HOST_PAGE_TRANSITION)}>
       <header>{raw(homeLink())}</header>
       <main data-nearby-script={clientScriptUrl("create-event")}>
         <form method="post" action="/login">

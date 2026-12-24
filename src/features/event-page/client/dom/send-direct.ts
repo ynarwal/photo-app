@@ -1,4 +1,5 @@
 import { parseLinks, parseSaved, sentPercent, startOutcome, type WriteLink } from "../_direct-upload";
+import { giveUp, tellGivenUp } from "./given-up";
 import { photoDetails, type Photo, type Saved, type SendWatch } from "./photo-details";
 import { errorFor, watchedRequest } from "./watched-request";
 
@@ -17,10 +18,12 @@ export async function sendDirect(token: string, photo: Photo, { activity, progre
   details.append("original_bytes", String(original.size));
   details.append("thumb_bytes", String(thumb.size));
   details.append("display_bytes", String(display.size));
+  const wasTold = tellGivenUp(details);
   const start = await watchedRequest({ method: "POST", url: `/e/${token}/photos/direct`, body: details, onSent: activity });
   const outcome = startOutcome(start.status, start.text);
   if (outcome.kind === "switched-off") return outcome;
   if (outcome.kind !== "ready") throw errorFor(outcome);
+  wasTold();
   const links = parseLinks(start.text);
 
   const files: [WriteLink, Blob][] = [[links.original, original], [links.thumb, thumb], [links.display, display]];
@@ -50,7 +53,8 @@ export async function sendDirect(token: string, photo: Photo, { activity, progre
     return { kind: "saved", saved: parseSaved(finish.text) };
   } catch (error) {
     stop.abort();
-    console.warn("Sending straight to storage failed, so photos now go through the server.", error);
+    giveUp(links.id);
+    console.warn("Sending straight to storage failed, so photos go through the server for a while.", error);
     return { kind: "failed" };
   }
 }

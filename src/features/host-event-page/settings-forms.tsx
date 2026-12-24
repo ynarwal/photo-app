@@ -43,7 +43,7 @@ export function WelcomeForm({ event, cover }: { event: OwnedEvent; cover: CoverR
       <p class="note char-count" data-max={WELCOME_NOTE_MAX} data-near={WELCOME_NOTE_NEAR}>
         {(event.welcome_note ?? "").length} / {WELCOME_NOTE_MAX}
       </p>
-      <p class="note">Guests see it at the top of the event page. Up to {WELCOME_NOTE_MAX} characters.</p>
+      <p class="note">Guests see it at the top of the event page.</p>
       <label>
         Signed{" "}
         <input type="text" name="signature" autocomplete="off" maxlength={WELCOME_SIGNATURE_MAX} value={event.welcome_signature ?? ""} placeholder="Maya & Theo" />
