@@ -127,6 +127,7 @@ The fields a feature can set, one line each. `test/hooks-docs.test.ts` fails whe
 - `basePath`: where the feature's routes mount. Leave it out with `routes` when there are none.
 - `routes`: the feature's Hono app, mounted at `basePath`.
 - `zipFiles`: files added to the host's photos zip, under the feature's own folder.
+- `earlyStarts`: reads to start beside the access check, for a GET of one path under the event link. They work from the event as an earlier request saw it, and `earlyRead` in `src/core/early-reads.ts` uses the answer only when the checked event and visitor match.
 - `css`: rules added to the site's shared stylesheet, after the shared rules.
 - `hostEventPage`: parts the feature adds to the host event page.
 - `eventPage`: parts the feature adds to the guest event page.

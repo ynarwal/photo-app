@@ -1,6 +1,7 @@
 import { EVENT_COLUMNS, EVENT_SITE_ORIGIN, EVENT_SITE_THEME, INVITE_COOKIE, getCookie, guestId, type EventRow, type Plan } from "./event";
 import type { EventsRow, SessionsRow } from "./db-rows.generated";
-import { dropEarlyFile, rememberEventId, startEarlyFile } from "./early-files/queries";
+import { dropEarlyFile, startEarlyFile } from "./early-files/queries";
+import { rememberEvent, seenEvent, type EarlyStart } from "./early-reads";
 import { parseThemeJson, type SiteTheme, type Theme } from "./theme";
 
 const SHARE_TOKEN_PATTERN = /^[0-9a-f]{32}$/;
@@ -83,7 +84,7 @@ async function loadVisit(env: Env, token: string, { hostname, gid, inviteToken, 
 }
 
 // Returns the env to use for the rest of the request, which remembers the visit.
-export async function preloadOpenEvent(env: Env, request: Request, pathname: string): Promise<Env> {
+export async function preloadOpenEvent(env: Env, request: Request, pathname: string, earlyStarts: EarlyStart[] = []): Promise<Env> {
   if (VISITS.has(env)) return env;
   const match = VISITED_PATH.exec(pathname);
   if (!match) return env;
@@ -91,12 +92,14 @@ export async function preloadOpenEvent(env: Env, request: Request, pathname: str
   const requestEnv: Env = Object.create(env);
   const visitor = { hostname: requestHostname(request), gid: guestId(request, token), inviteToken: getCookie(request, INVITE_COOKIE), photoId: match[2] ?? null };
   const [, , photoId, kind] = match;
-  if (photoId && kind && request.method === "GET") startEarlyFile(requestEnv, token, photoId, kind, request.headers);
+  const seen = request.method === "GET" ? seenEvent(token) : undefined;
+  if (seen && photoId && kind) startEarlyFile(requestEnv, token, photoId, kind, request.headers);
+  if (seen) earlyStarts.find(({ path }) => pathname === `/e/${token}${path}`)?.start(request, requestEnv, seen);
   const visit = await loadVisit(env, token, visitor).catch((err: unknown) => {
     void dropEarlyFile(requestEnv);
     throw err;
   });
-  if (visit.live) rememberEventId(token, visit.live.id);
+  if (visit.live) rememberEvent(token, visit.live);
   VISITS.set(requestEnv, visit);
   return requestEnv;
 }

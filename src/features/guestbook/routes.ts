@@ -8,7 +8,7 @@ import { badRequest, notFound } from "../../core/html";
 import { attachmentHeader, slug } from "../../core/photos";
 import { zipStream, type ZipEntry } from "../../core/zip";
 import { NOTE_MAX, VOICE_MAX_SECONDS } from "./views";
-import { deleteMessage, findVoiceType, loadMessages, messageExists, readVoice, saveNote, saveVoice, type AudioType, type Message, type Note, type Voice } from "./queries";
+import { deleteMessage, findVoiceType, loadMessages, messageExists, messages, readVoice, saveNote, saveVoice, type AudioType, type Message, type Note, type Voice } from "./queries";
 
 const VOICE_MAX_BYTES = 4 * 1024 * 1024;
 const RANGE_PATTERN = /^bytes=(\d*)-(\d*)$/;
@@ -26,7 +26,7 @@ routes.get("/guestbook/:id{[0-9a-f-]{36}}/audio", eventGate(), (c) => serveAudio
 routes.post("/guestbook/:id{[0-9a-f-]{36}}/delete", eventGate(), (c) => removeMessage(c.req.raw, c.env, c.var.event, c.req.param("id")));
 
 async function listMessages(env: Env, event: OpenEvent): Promise<Response> {
-  return Response.json({ messages: await loadMessages(env, event.id) }, { headers: { "cache-control": "private, no-store" } });
+  return Response.json({ messages: await messages.load(env, event.id) }, { headers: { "cache-control": "private, no-store" } });
 }
 
 // guestId is null for the host, who never counts as a guest; setCookie is set when the guest had no id yet.

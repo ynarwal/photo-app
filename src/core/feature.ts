@@ -1,5 +1,6 @@
 import type { Hono } from "hono";
 import type { Child } from "hono/jsx";
+import type { EarlyStart, SeenEvent } from "./early-reads";
 import type { EventRow, Plan } from "./event";
 import type { OpenEvent, OwnedEvent } from "./queries";
 import type { Setting } from "./setting";
@@ -35,7 +36,7 @@ export type HostEventPageSpots = {
 // The host's unused events of one size, bought in packs or given as gifts, that would upgrade this event.
 export type PrepaidEvents = { plan: Plan; guests: number; packs: number; gifts: number };
 
-export type EventPageViewer = { event: OpenEvent; isHost: boolean; guestId: string; seesEveryone: boolean; revealed: boolean; hasName: boolean };
+export type EventPageViewer = { event: SeenEvent; isHost: boolean; guestId: string; seesEveryone: boolean; revealed: boolean; hasName: boolean };
 
 export type EventPageSpots = {
   tabAfterMine?: Child;
@@ -97,6 +98,7 @@ type FeatureRoutes = { basePath: string; routes: Hono<AppEnv> } | { basePath?: u
 export type Feature = FeatureRoutes & {
   name: string;
   zipFiles?: ZipFiles;
+  earlyStarts?: EarlyStart[];
   // Rules for the site's one stylesheet. They follow the shared rules, in FEATURES order.
   css?: string;
   hostEventPage?: HostEventPageParts;

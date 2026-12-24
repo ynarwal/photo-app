@@ -9,7 +9,8 @@ import { themeFileUrl } from "../../core/theme";
 import type { OpenEvent } from "../../core/queries";
 import { isRevealed, parseReveal, seesEveryone } from "../../core/reveal";
 import { revealWaitingPage, type ScreenLook } from "../reveal";
-import { findAnchor, loadAlbums, loadFeed } from "./queries";
+import type { EarlyStart } from "../../core/early-reads";
+import { albums, feed } from "./queries";
 import { screenThemeCss, slideshowDocument } from "./views";
 
 export const routes = new Hono<AppEnv>();
@@ -17,14 +18,25 @@ export const routes = new Hono<AppEnv>();
 routes.get("/slideshow", eventGate(), paidOnly(notFound), (c) => showScreen(c.env, c.var.event));
 routes.get("/slideshow/photos", eventGate(), (c) => slideshowPhotos(c.req.raw, c.env, c.var.event));
 
+export const earlyStarts: EarlyStart[] = [
+  { path: "/slideshow", start: (_request, env, event) => albums.start(env, event.id) },
+  {
+    path: "/slideshow/photos",
+    start: (request, env, event) => feed.start(env, event.id, { guestId: guestId(request, event.share_token), seesEveryone: isRevealed(parseReveal(event)) }, photoAfter(request)),
+  },
+];
+
+function photoAfter(request: Request): string {
+  return new URL(request.url).searchParams.get("after") ?? "";
+}
+
 // Also the guest page's "new photos" check, so it follows the same reveal rule as the grid.
 async function slideshowPhotos(request: Request, env: Env, event: OpenEvent): Promise<Response> {
   const reveal = parseReveal(event);
   const viewer = { guestId: guestId(request, event.share_token), seesEveryone: await seesEveryone(request, env, event) };
   // `?after=<photo id>` lists only photos newer than that one; an unknown id gets the full list, and `after` comes back empty.
-  const afterId = new URL(request.url).searchParams.get("after") ?? "";
-  const anchor = await findAnchor(env, event.id, afterId);
-  const photos = await loadFeed(env, event.id, viewer, anchor);
+  const afterId = photoAfter(request);
+  const { anchor, photos } = await feed.load(env, event.id, viewer, afterId);
   // `reveal` is the event's setting, not the viewer's: the venue screen keeps the surprise even when a host is signed in.
   const body = { after: anchor ? afterId : "", ids: photos.map((r) => r.id), starred: photos.filter((r) => r.starred_at !== null).map((r) => r.id),photos: photos.map((r) => ({ id: r.id, name: r.guest_name, album: r.album_id === null ? "" : String(r.album_id), at: r.created_at, ...(r.taken_at !== null ? { taken: r.taken_at } : {}),...(r.width && r.height ? { w: r.width, h: r.height } : {}), ...(r.duration_ms !== null ? { ms: r.duration_ms } : {}) })), reveal, revealed: isRevealed(reveal) };
   const text = JSON.stringify(body);
@@ -63,6 +75,6 @@ async function slideshowPage(env: Env, event: OpenEvent): Promise<Response> {
   const reveal = parseReveal(event);
   const look = screenLook(event);
   if (!isRevealed(reveal)) return revealWaitingPage(event, reveal, hint, look);
-  const albums = await loadAlbums(env, event.id);
-  return slideshowDocument({ name: event.name, ...look, base, joinUrl: `${originFor(event)}/e/${event.share_token}`, hint, samplePhotoIds: null, albums, logoSrc: companyLogoUrl(event) });
+  const names = await albums.load(env, event.id);
+  return slideshowDocument({ name: event.name, ...look, base, joinUrl: `${originFor(event)}/e/${event.share_token}`, hint, samplePhotoIds: null, albums: names, logoSrc: companyLogoUrl(event) });
 }

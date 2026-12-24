@@ -47,6 +47,7 @@ import { siteAddressFor } from "./core/redirect-domain";
 import { companyFor, companyLook, errorLook, siteGate } from "./core/site";
 import { passwordForm, refusedOrNotFound } from "./core/access";
 import { KIND_PATHS, SAMPLE_KINDS } from "./features/demo";
+import { startPageReads } from "./features/event-page";
 import { currencyFor } from "./features/plans";
 import { FEATURES } from "./features";
 import type { AppEnv, Emit } from "./core/feature";
@@ -60,6 +61,7 @@ const CRAWLABLE_FILES = ["/assets/", "/fonts/", "/icon.svg$", "/icon-180.png$", 
 const ZIP_FILES = FEATURES.flatMap((feature) => feature.zipFiles ?? []);
 const HOST_EVENT_PAGE_PARTS = FEATURES.flatMap((feature) => feature.hostEventPage ?? []);
 const EVENT_PAGE_PARTS = FEATURES.flatMap((feature) => feature.eventPage ?? []);
+const EARLY_STARTS = [startPageReads(EVENT_PAGE_PARTS), ...FEATURES.flatMap((feature) => feature.earlyStarts ?? [])];
 const ASSISTANT_CARDS = FEATURES.flatMap((feature) => feature.assistantCards ?? []);
 const REACTIONS = FEATURES.flatMap((feature) => feature.on ?? []);
 const STYLESHEET_CSS = SHARED_CSS + FEATURES.map((feature) => feature.css ?? "").join("");
@@ -152,7 +154,7 @@ app.use(async (c, next) => {
   return next();
 });
 
-app.use(siteGate());
+app.use(siteGate(EARLY_STARTS));
 
 app.use(async (c, next) => {
   c.set("zipFiles", ZIP_FILES);
