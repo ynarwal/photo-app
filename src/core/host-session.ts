@@ -1,7 +1,7 @@
 import type { MiddlewareHandler } from "hono";
 import { getCookie, guestName, toHex, type EventRow } from "./event";
 import { findOwnedEvent, findSessionEmail, isSiteMember, type OwnedEvent } from "./queries";
-import { hostOnly, notFound } from "./html";
+import { hostOnly, keepOutOfCache, notFound } from "./html";
 import type { HostEnv } from "./feature";
 
 export type { OwnedEvent };
@@ -73,7 +73,10 @@ export function ownedEventGate(): MiddlewareHandler<HostEnv> {
     const event = await ownedEvent(c.req.raw, c.env, id);
     if (event instanceof Response) return event;
     c.set("event", event);
-    return next();
+    await next();
+    const isPage = c.res.headers.get("content-type")?.startsWith("text/html") === true;
+    if (isPage) keepOutOfCache(c.res);
+    return undefined;
   };
 }
 

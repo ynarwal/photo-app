@@ -229,7 +229,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/host-event-page/client/_cover-page.ts`: reads one page of photos for the cover sheet.
 - `src/features/host-event-page/client/_save-answer.ts`: whether a save worked, and what to tell the host when it didn't.
 - `src/features/host-event-page/client/dom/send-form.ts`: sends a setting's form, keeps it busy, and hands back the page it saved to.
-- `src/features/host-event-page/client/dom/drafts.ts`: finds unsaved text and switches in a sheet, asks before discarding them, and keeps them through a redraw.
+- `src/features/host-event-page/client/dom/drafts.ts`: finds unsaved text and switches in a sheet, asks before discarding them, and keeps them through a redraw and through Back.
 - `src/features/host-event-page/client/dom/setting-forms.ts`: switches that save themselves and the note's letter count.
 - `src/features/host-event-page/client/dom/cover-keys.ts`: one Tab stop for the cover picker's photos, with the arrow keys moving between them.
 - `src/features/host-event-page/client/dom/cover-picker.ts`: fills the cover sheet with photos as the host scrolls.
@@ -474,6 +474,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/event-page/client/dom/grid-view.ts`: fetching another view of the grid, and the filter sheet's choices that match it.
 - `src/features/event-page/client/dom/report-failure.ts`: tells the host's stats that a photo didn't upload, once per photo.
 - `src/features/event-page/client/dom/reveal-fill.ts`: fills the guest grid when the reveal happens while the page is open.
+- `src/features/event-page/client/dom/old-copy.ts`: brings the grid, name and count up to date when Back shows an old copy of the event.
 - `src/features/event-page/client/dom/scroll-restore.ts`: brings a guest back to where they were in the grid.
 - `src/features/event-page/client/_home-screen-zip.ts`: whether a tapped link or sent form is a photos zip, and which photos it asks for.
 - `src/features/event-page/client/dom/home-screen-zip.ts`: opens photo zips outside an iPhone's Home Screen app, which would get stuck on them.
@@ -590,6 +591,9 @@ Browser code that several features share, and `offline.ts`, the page script ever
 - `src/client/dom/copy-text.ts`: copies text, and says whether it worked.
 - `src/client/dom/busy.ts`: marks a button busy while its work runs, and gives its focus back.
 - `src/client/dom/find.ts`: finds an element the page must have, and throws an error naming it when it is missing or the wrong kind.
+- `src/client/_history-visit.ts`: whether Back opened the page, and whether from an old copy.
+- `src/client/dom/history-visit.ts`: how the browser opened this page: a link, a reload or Back.
+- `src/client/dom/kept-page.ts`: loads a page again when Back brings it from the browser's memory, so a revoked link goes away.
 - `src/client/dom/reveal.ts`: shows reveal times in friendly local words and reloads the page when the reveal comes.
 - `src/client/dom/sheets.ts`: opening, closing and wiring up a sheet dialog.
 - `src/client/_toast.ts`: how long a short message stays, when a failure goes away, and which open sheet it sits in.

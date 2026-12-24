@@ -1,4 +1,7 @@
-import { isDraft, matching, type Field } from "../_drafts";
+import { isBackVisit } from "../../../../client/_history-visit";
+import { readStored, writeStored } from "../../../../client/_stored";
+import { historyVisit } from "../../../../client/dom/history-visit";
+import { draftsToStore, isDraft, matching, parseDrafts, type Field } from "../_drafts";
 import { showFormState } from "./setting-forms";
 
 type Control = HTMLInputElement | HTMLTextAreaElement;
@@ -72,6 +75,20 @@ export function askBeforeDiscarding(root: HTMLElement): void {
   root.addEventListener("beforeclose", (e) => {
     if (e.target instanceof HTMLDialogElement && !mayDiscard(e.target)) e.preventDefault();
   });
+}
+
+// Firefox forgets what was typed on a page it was told not to store.
+export function keepDraftsForBack(root: ParentNode): void {
+  const key = `drafts-${location.pathname}`;
+  const stored = isBackVisit(historyVisit()) ? parseDrafts(readStored(() => sessionStorage, key)) : [];
+  const fields = [...root.querySelectorAll("form")].flatMap(filledIn);
+  for (const { form, name, value } of stored) {
+    const typed = fields.find(({ field }) => field.form === form && field.name === name);
+    if (!typed) continue;
+    fill(typed.control, value);
+    showFormState(typed.form);
+  }
+  addEventListener("pagehide", () => writeStored(() => sessionStorage, key, draftsToStore(draftsIn(root).map(({ field }) => field))));
 }
 
 // Redraws the element without losing what the host typed in it, or their place in it.

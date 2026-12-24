@@ -7,7 +7,7 @@ import { guestHead, guestIcon, guestTitle, renderPage, streamPage, type StyleDel
 import { stylesheet } from "../../pages/stylesheet";
 import { getCookie, GUEST_NAME_MAX, eventGuestId, eventGuestIdSetCookie, guestId, guestIdSetCookie, guestNameSetCookie, hasPaidFeatures, keepGuestName, reactionsOf } from "../../core/event";
 import { eventHost, actingName } from "../../core/host-session";
-import { componentHtml, formatEventDate, manifestResponse, notFound } from "../../core/html";
+import { componentHtml, formatEventDate, keepOutOfCache, manifestResponse, notFound } from "../../core/html";
 import { joinScreen } from "../../core/join-screen";
 import { isRevealed, parseReveal } from "../../core/reveal";
 import { themeBarColours } from "../../core/theme-css";
@@ -165,6 +165,7 @@ async function showEvent(request: Request, env: Env, event: OpenEvent, parts: Ev
   if (isFirstVisit) page.headers.append("set-cookie", `${STYLES_COOKIE}=${stylesheet().hash}; Path=/e; Max-Age=${STYLES_COOKIE_TTL_S}; HttpOnly; Secure; SameSite=Lax`);
   if (!linkGuestId && !isPreview) page.headers.append("set-cookie", guestIdSetCookie(token, gid));
   if (!knownGuestId && !isPreview) page.headers.append("set-cookie", eventGuestIdSetCookie(event.id, gid));
+  if (isEventHost) keepOutOfCache(page);
   return isPreview ? page : keepGuestName(request, page);
 }
 
