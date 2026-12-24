@@ -574,6 +574,16 @@ Browser code that several features share, and `offline.ts`, the page script ever
 - `src/client/_toast.ts`: how long a short message stays, when a failure goes away, and which open sheet it sits in.
 - `src/client/dom/toast.ts`: shows a short message on the page or in the sheet that is open, and puts it away when it is dismissed.
 
+## e2e/
+
+Only the layout check has lines here. Most other files in `e2e/` are specs named after what they test.
+
+- `e2e/page-layout.ts`: finds a page's layout faults from inside the browser and names them in words. `e2e/page-layout.spec.ts` shows it a page with each fault and a like one without.
+- `e2e/page-layout-rules.ts`: every page the check opens, the routes that have no page, and the faults known to be on `main`. `test/page-layout-rules.test.ts` fails when a route is missing.
+- `e2e/page-layout-changes.ts`: the states of an event's pages that come after they have loaded, such as the first upload or an open album, and how to reach each.
+- `e2e/page-layout-visit.ts`: makes the event a check needs, opens the page as a guest or the host, and measures it at each size.
+- `e2e/guest-page-layout.spec.ts`, `e2e/host-page-layout.spec.ts`, `e2e/public-page-layout.spec.ts`, `e2e/changed-page-layout.spec.ts`, `e2e/phone-iphone-layout.spec.ts`: run the check, split up so no CI runner gets all of it.
+
 ## scripts/
 
 `test/source-map.test.ts` checks only `src/`, and not every script has a line here yet.

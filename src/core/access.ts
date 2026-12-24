@@ -24,15 +24,33 @@ const PASSWORD_COOKIE_TTL_S = 30 * 24 * 60 * 60;
 const ATTEMPT_LIMIT = 10;
 const EVENT_ROUTE_PATTERN = /^\/e\/([0-9a-f]{32})(\/.*)?$/;
 
+// The pages people open straight from a link, by what follows the event's address. A visitor who isn't let in yet
+// gets the password or email form there, and a plain refusal everywhere else.
+const DOOR_PAGES = ["", "/slideshow", "/album"] as const;
+type DoorPage = (typeof DOOR_PAGES)[number];
+
+function doorPage(request: Request, pathname: string): DoorPage | null {
+  const match = EVENT_ROUTE_PATTERN.exec(pathname);
+  if (!match || request.method !== "GET") return null;
+  const rest = match[2] ?? "";
+  return DOOR_PAGES.find((page) => page === rest) ?? null;
+}
+
+function parseDoorPage(form: FormData | null): DoorPage {
+  const sent = form?.get("page");
+  return DOOR_PAGES.find((page) => page === sent) ?? "";
+}
+
 async function accessValue(event: LockedEvent): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${event.password_hash}:${event.password_version}`));
   return toHex(new Uint8Array(digest));
 }
 
-function passwordPrompt(event: LockedEvent, error: string, status: number): Promise<Response> {
+function passwordPrompt(event: LockedEvent, page: DoorPage, error: string, status: number): Promise<Response> {
   const alert = error ? safeHtml`<p role="alert">${escapeHtml(error)}</p>` : safeHtml``;
+  const nextPage = page ? safeHtml`<input type="hidden" name="page" value="${escapeHtml(page)}">` : safeHtml``;
   const form = safeHtml`<form method="post" action="/e/${escapeHtml(event.share_token)}/password">
-${alert}
+${alert}${nextPage}
 <label>Password <input type="password" name="password" maxlength="${escapeHtml(String(PASSWORD_MAX))}" required autocomplete="current-password" autofocus></label>
 <button type="submit">Continue</button>
 </form>`;
@@ -42,25 +60,26 @@ ${alert}
 
 async function submitPassword(request: Request, env: Env, token: string): Promise<Response> {
   if (request.method !== "POST") return notFound();
+  const form = await request.formData().catch(() => null);
+  const page = parseDoorPage(form);
   const event = await findLockedEvent(token, env);
   if (!event) {
     const open = await findEvent(token, env);
-    return open ? new Response(null, { status: 303, headers: { location: `/e/${token}` } }) : notFound();
+    return open ? new Response(null, { status: 303, headers: { location: `/e/${token}${page}` } }) : notFound();
   }
   const ip = request.headers.get("cf-connecting-ip") ?? "unknown";
-  const form = await request.formData().catch(() => null);
   const attemptId = await claimPasswordAttempt(env, event.id, ip, Date.now() - ATTEMPT_WINDOW_MS, ATTEMPT_LIMIT);
-  if (attemptId === null) return passwordPrompt(event, "Too many wrong passwords. Try again in a few minutes.", 429);
+  if (attemptId === null) return passwordPrompt(event, page, "Too many wrong passwords. Try again in a few minutes.", 429);
   const password = String(form?.get("password") ?? "").slice(0, PASSWORD_MAX);
   const attempt = new TextEncoder().encode(await hashPassword(password, event.password_salt));
   const stored = new TextEncoder().encode(event.password_hash);
   const isCorrect = attempt.byteLength === stored.byteLength && crypto.subtle.timingSafeEqual(attempt, stored);
-  if (!isCorrect) return passwordPrompt(event, "That password is wrong. Try again.", 401);
+  if (!isCorrect) return passwordPrompt(event, page, "That password is wrong. Try again.", 401);
   await releasePasswordAttempt(env, attemptId);
   return new Response(null, {
     status: 303,
     headers: {
-      location: `/e/${event.share_token}`,
+      location: `/e/${event.share_token}${page}`,
       "set-cookie": `${PASSWORD_COOKIE}=${await accessValue(event)}; Path=/e/${event.share_token}; Max-Age=${PASSWORD_COOKIE_TTL_S}; HttpOnly; Secure; SameSite=Lax`,
     },
   });
@@ -74,7 +93,8 @@ async function passwordGate(request: Request, env: Env, pathname: string): Promi
   if (!event) return null;
   if (getCookie(request, PASSWORD_COOKIE) === (await accessValue(event))) return null;
   if (await eventHost(request, env, event)) return null;
-  if (match[2] === undefined && request.method === "GET") return passwordPrompt(event, "", 401);
+  const page = doorPage(request, pathname);
+  if (page !== null) return passwordPrompt(event, page, "", 401);
   return badRequest("Password required.", 401);
 }
 
@@ -87,13 +107,13 @@ export async function inviteGate(request: Request, env: Env, pathname: string): 
   if (!event) return null;
   if (await hasInvite(env, event.id, getCookie(request, INVITE_COOKIE) ?? "")) return null;
   if (await eventHost(request, env, event)) return null;
-  const isEventPage = pathname === `/e/${match[1]}` && request.method === "GET";
-  if (!isEventPage) return notFound();
+  const page = doorPage(request, pathname);
+  if (page === null) return notFound();
   const form = safeHtml`<form method="post" action="/e/${escapeHtml(match[1]!)}/invite-link">
 <label>Email <input type="email" name="email" autocapitalize="off" required autocomplete="off" autofocus></label>
 <button type="submit">Email me my link</button>
 </form>`;
-  return joinScreen(inviteOnlyLook(event), "This event is invite-only. Enter your email and we’ll send your personal link if you’re invited.", form, null);
+  return joinScreen(inviteOnlyLook(event), "This event is invite-only. Enter your email and we’ll send your personal link if you’re invited.", form, null, page === "" ? 200 : 404);
 }
 
 // Named after the app, never the event, so the screen doesn't say which event the link is for.
@@ -144,7 +164,10 @@ export function eventGate(checks = { password: true }): MiddlewareHandler<EventE
     // Handlers get the preloaded env too, so a photo file reuses the photo row fetched with its event.
     c.env = env;
     const notInvited = await inviteGate(c.req.raw, env, path);
-    if (notInvited) return notInvited;
+    if (notInvited) {
+      c.set("isInviteForm", doorPage(c.req.raw, path) !== null);
+      return notInvited;
+    }
     const locked = checks.password ? await passwordGate(c.req.raw, env, path) : null;
     if (locked) return locked;
     // Hono also routes HEAD and percent-decoded paths here, which no event route answers.

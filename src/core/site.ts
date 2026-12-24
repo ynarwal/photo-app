@@ -100,6 +100,7 @@ async function eventRefusal(c: Context<AppEnv>, kind: EventTokenKind, token: str
 
 // Runs before every route, on the path as sent, because Hono also routes percent-decoded paths. On a company's address
 // a not-found page, from here or from any route, names the company's app and wears its theme instead of ours.
+// The invite email form is a 404 on some pages and already wears the theme, so it stays.
 export function siteGate(): MiddlewareHandler<AppEnv> {
   return async (c, next) => {
     const { pathname } = new URL(c.req.url);
@@ -112,7 +113,7 @@ export function siteGate(): MiddlewareHandler<AppEnv> {
     const refusal = tokenPath ? await eventRefusal(c, tokenPath.kind, tokenPath.token) : null;
     if (refusal) c.res = refusal;
     else await next();
-    if (!isHtmlNotFound(c.res)) return;
+    if (!isHtmlNotFound(c.res) || c.var.isInviteForm) return;
     const company = await companyFor(c.req.raw, c.env);
     if (company) c.res = companyNotFound(company);
   };
