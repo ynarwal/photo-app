@@ -35,9 +35,12 @@ test("every photo picked together is shared when the first checks for a known ph
     checks++;
     if (checks > 2) return route.continue();
   });
+  await page.clock.install();
   await page.goto(`/e/${createEvent("Checks")}`);
   await joinAs(page, "Cleo");
   await page.locator("#pick").setInputFiles(photoFiles(6));
+  await expect.poll(() => checks).toBe(2);
+  await page.clock.fastForward(10_000);
   await expectAllShared(page, 6);
 });
 

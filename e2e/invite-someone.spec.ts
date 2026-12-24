@@ -29,13 +29,15 @@ test("a guest copies the event link from the menu and sees a short confirmation"
   const context = await browser.newContext({ viewport: VIEWPORT });
   await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: BASE_URL });
   const page = await context.newPage();
+  await page.clock.install();
   await page.goto(new URL(link).pathname);
   await joinAs(page, "Cleo");
   await page.getByRole("button", { name: /^Change your name/ }).click();
   await page.getByRole("button", { name: "Invite someone" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Link copied" })).toBeVisible();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(link);
-  await expect(page.locator("#toast")).toBeHidden({ timeout: 12_000 });
+  await page.clock.fastForward(12_000);
+  await expect(page.locator("#toast")).toBeHidden();
 });
 
 test("a guest of an invite-only event has no Invite someone option", async ({ browser }) => {

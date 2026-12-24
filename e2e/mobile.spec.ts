@@ -103,6 +103,7 @@ test("guest taps a round floating Add photos button and uploaded photos appear",
   await host.getByRole("button", { name: "Create event" }).click();
   const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
 
+  await page.clock.install();
   await page.goto(new URL(link).pathname);
   await joinAs(page, "Cleo");
   const add = page.getByRole("button", { name: "Add photos" });
@@ -133,7 +134,8 @@ test("guest taps a round floating Add photos button and uploaded photos appear",
     }
   }
   await expect(add).toBeInViewport();
-  await expect(page.locator("#status")).toBeHidden({ timeout: 12_000 });
+  await page.clock.fastForward(12_000);
+  await expect(page.locator("#status")).toBeHidden();
 });
 
 for (const scheme of ["light", "dark"] as const) {
