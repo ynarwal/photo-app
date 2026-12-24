@@ -395,6 +395,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/event-page/client/_unsent.ts`: reading back a saved unsent photo or video, dropping stored copies from an older version.
 - `src/features/event-page/client/_picked-files.ts`: leaves out picked files that are already waiting to be sent.
 - `src/features/event-page/client/_tile-state.ts`: what an unsent file's tile shows: getting ready, uploading, trying again, failed, or sent and waiting for its real tile.
+- `src/features/event-page/client/_server-words.ts`: the server's own words about what went wrong, or none when it answered with a web page.
 - `src/features/event-page/client/_clip-file.ts`: which picked files are videos, and why one can't be shared.
 - `src/features/event-page/client/_clip-lane.ts`: which video is checked, copied or sent next, beside the photos.
 - `src/features/event-page/client/_clip-copy.ts`: how a video's smaller copy is made: its size, bits, frame rate and sound.
@@ -439,7 +440,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/event-page/client/_drop-photos.ts`: which drags and pastes over the guest page add photos.
 - `src/features/event-page/client/_few-at-a-time.ts`: runs async work over a list with a limit on how many run at once.
 - `src/features/event-page/client/_new-photo-check.ts`: deciding what the check for new photos asks for and which photos are new.
-- `src/features/event-page/client/_after-upload.ts`: which offers show after an upload: the digest, the home screen sheet and the first-upload message.
+- `src/features/event-page/client/_after-upload.ts`: which offers show after an upload: the digest, the home screen sheet and the first-upload message, and why a digest address wasn't saved.
 - `src/features/event-page/client/_sheet-swipe.ts`: how far a sheet follows a downward drag and whether the swipe closes it.
 - `src/features/event-page/client/dom/after-upload.ts`: what happens after a guest's uploads: the digest offer, the home screen offer and the first-upload celebration.
 - `src/features/event-page/client/dom/album-sheets.ts`: the album tabs and the sheets to add, rename and delete albums.
@@ -546,7 +547,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 
 Browser code that several features share, and `offline.ts`, the page script every page loads. Files without a leading `_` are the entry points a page loads. `_` modules hold pure logic, each with a unit test, and `dom/` holds the helpers that touch the page.
 
-- `src/client/page-fade.ts`: lets host pages fade from one to the next, but not back into the page a form was on.
+- `src/client/page-fade.ts`: lets host pages fade from one to the next, but not back into the page a form was on, and sends a form once when it is tapped twice.
 - `src/client/offline.ts`: registers the service worker that shows the offline page.
 - `src/client/sheet-keyboard.ts`: keeps an open sheet and its focused field above the phone keyboard.
 - `src/client/_sheet-keyboard.ts`: how far to lift a sheet and how tall it may be while the keyboard is open.
@@ -565,6 +566,7 @@ Browser code that several features share, and `offline.ts`, the page script ever
 - `src/client/dom/server-html.ts`: turns HTML the server rendered into page elements.
 - `src/client/dom/show-view.ts`: how the albums view asks the guest page's grid for photos.
 - `src/client/dom/event-name-draft.ts`: keeps that name until the host has signed in, then fills the new event form with it.
+- `src/client/dom/copy-text.ts`: copies text, and says whether it worked.
 - `src/client/dom/busy.ts`: marks a button busy while its work runs, and gives its focus back.
 - `src/client/dom/find.ts`: finds an element the page must have, and throws an error naming it when it is missing or the wrong kind.
 - `src/client/dom/reveal.ts`: shows reveal times in friendly local words and reloads the page when the reveal comes.
@@ -577,7 +579,7 @@ Browser code that several features share, and `offline.ts`, the page script ever
 `test/source-map.test.ts` checks only `src/`, and not every script has a line here yet.
 
 - `scripts/flaky-tests.ts`: picks the tests that passed only on their retry out of the scheduled e2e run's merged report, and files a `ready` "Flaky e2e test" issue for each, or comments on the one already open.
-- `scripts/e2e-in-docker.ts`: run by a laptop session before it opens a pull request. Runs the end-to-end suite, or the specs it is given, in the container CI uses, with as many parts at a time as Docker's memory allows.
+- `scripts/e2e-in-docker.ts`: run by a laptop session before it opens a pull request, with the specs for its change. Runs those, or the whole end-to-end suite when given none, in the container CI uses, with as many parts at a time as Docker's memory allows.
 - `scripts/watch-pr.ts`: run in the background by a laptop session after it opens a pull request. Exits when the pull request merges, closes, fails a required check or conflicts with `main`, and says what to do next.
 - `scripts/untested-changes.ts`: run by `npm test` after `vitest run --coverage`. Names the changed lines in `src/` that no unit test ran, and fails when browser wiring (a `client/` file without a leading `_`) changes with no e2e spec changed. An `Untested: <path> — <why>` commit trailer skips a file.
 - `scripts/fixer.ts`: the fixer's bookkeeping. Decides whether to try a failing factory pull request, gathers what failed into a file, reports each attempt, and hands the pull request to a human when nothing more would run. `fixer.yml` runs `main`'s copy, so it imports nothing else from the repo.
