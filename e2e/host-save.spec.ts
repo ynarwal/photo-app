@@ -246,3 +246,32 @@ test("saving by keyboard keeps the host's place in the sheet, on the page and in
   await expect(printed).toHaveAttribute("aria-pressed", "true");
   await expect(printed).toBeFocused();
 });
+
+test("saving one setting keeps what was typed in another form of the same sheet", async ({ browser }) => {
+  const { host, id } = await hostEvent(browser, { name: `Two forms ${RUN}`, viewport: VIEWPORT });
+  await host.goto(`/host/events/${id}/settings`);
+  await host.locator('#settings-card [data-sheet="join-sheet"]').click();
+  const sheet = host.getByRole("dialog", { name: "Who can join" });
+  await sheet.getByRole("switch", { name: "Password protect this event" }).click();
+  await sheet.getByLabel("Password", { exact: true }).fill("sunflower");
+  await sheet.getByRole("switch", { name: "Invite-only" }).click();
+  await expect(host.locator("#toast")).toContainText("Saved");
+  await expect(sheet.getByRole("switch", { name: "Invite-only" })).toBeChecked();
+  await expect(sheet.getByRole("switch", { name: "Password protect this event" })).toBeChecked();
+  await expect(sheet.getByLabel("Password", { exact: true })).toHaveValue("sunflower");
+  await sheet.getByRole("button", { name: "Save password" }).click();
+  await expect(sheet.getByRole("button", { name: "Change password" })).toBeVisible();
+  await expect(sheet.getByLabel("New password")).toHaveValue("");
+});
+
+test("a new challenge's field is empty again once the challenge is saved", async ({ browser }) => {
+  const { host, id } = await hostEvent(browser, { name: `Challenge ${RUN}`, viewport: VIEWPORT });
+  await host.goto(`/host/events/${id}/guest-page`);
+  await host.locator('#guest-card [data-sheet="challenges-sheet"]').click();
+  const sheet = host.getByRole("dialog", { name: "Photo challenges" });
+  await sheet.getByLabel("New challenge").fill("The cake");
+  await host.keyboard.press("Enter");
+  await expect(host.locator("#toast")).toContainText("Saved");
+  await expect(sheet).toContainText("The cake");
+  await expect(sheet.getByLabel("New challenge")).toHaveValue("");
+});

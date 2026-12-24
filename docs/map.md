@@ -176,7 +176,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/gift/views.tsx`: the gift page: the present beside the form, and the page after payment.
 - `src/features/gift/styles.ts`: that page's styles.
 - `src/features/gift/gift-words.ts`: the first words of the letter in the present, and tidying the giver's name.
-- `src/features/gift/client/gift-form.ts`: puts the name and note in the present as they are typed, and keeps them for the page after payment.
+- `src/features/gift/client/gift-form.ts`: puts the name and note in the present as they are typed, keeps them for the page after payment, and puts them back when payment didn’t happen.
 - `src/features/gift/client/gift-sent.ts`: opens the present after payment on what the giver typed.
 - `src/features/gift/client/_gift-draft.ts`: writes and reads what the giver typed.
 - `src/features/guestbook/index.ts`: the guestbook feature: its routes under the event link, its folder in the host's photos zip, its styles for the site's stylesheet, and its section and tab on the event page.
