@@ -1,3 +1,6 @@
+// Chrome on Android would lay its "Add to Home screen" bar over the Add photos button and the open photo's actions.
+addEventListener("beforeinstallprompt", (e) => e.preventDefault());
+
 // After the page has loaded, so the copies the worker saves don't slow it down.
 if ("serviceWorker" in navigator) {
   addEventListener("load", () => {

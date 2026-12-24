@@ -586,7 +586,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 Browser code that several features share, and `offline.ts`, the page script every page loads. Files without a leading `_` are the entry points a page loads. `_` modules hold pure logic, each with a unit test, and `dom/` holds the helpers that touch the page.
 
 - `src/client/page-fade.ts`: lets host pages fade from one to the next, but not back into the page a form was on, and sends a form once when it is tapped twice.
-- `src/client/offline.ts`: registers the service worker that shows the offline page, once the page has loaded.
+- `src/client/offline.ts`: registers the service worker that shows the offline page, once the page has loaded, and keeps Chrome's install bar off the page.
 - `src/client/sheet-keyboard.ts`: keeps an open sheet and its focused field above the phone keyboard.
 - `src/client/_grid-keys.ts`: which grid tile an arrow, Home or End key moves to.
 - `src/client/_sheet-keyboard.ts`: how far to lift a sheet and how tall it may be while the keyboard is open.
