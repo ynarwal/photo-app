@@ -90,7 +90,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npx playwright test --shard=${{ matrix.shard }}/10 --retries=1
+      - run: node scripts/e2e-part.ts --shard=${{ matrix.shard }}/10 --retries=1
         env:
           WRANGLER_SEND_METRICS: "false"
       - if: failure()
