@@ -78,7 +78,6 @@ dialog.sheet.springing { transition: transform 200ms ease-out; }
 @media (max-width: 389px) { #top.has-cover:has(#days-left) .count-word { display: none; } }
 #download-sheet a.button { display: flex; align-items: center; justify-content: center; min-height: 52px; margin-top: var(--space-md); border-radius: var(--radius-button); background: var(--accent); color: var(--accent-fg); text-decoration: none; font: 600 17px/1 var(--font); }
 #download-sheet a.button:is(:hover, :active) { background: color-mix(in srgb, var(--accent) 88%, var(--bg)); }
-#download-sheet .hint + .hint { margin-top: var(--space-sm); }
 body.event #top.has-cover { padding-left: calc(var(--pad) + 52px); }
 body.event #top #cover-open { position: absolute; left: var(--pad); top: calc(6px + env(safe-area-inset-top)); bottom: 10px; width: 40px; height: 40px; min-height: 0; margin: auto 0; padding: 0; border: 0; border-radius: 50%; background: var(--line); box-shadow: 0 0 0 1px var(--hairline); }
 body.event #top #cover-open::after { content: ""; position: absolute; inset: -4px; }

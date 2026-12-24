@@ -116,6 +116,7 @@ dialog.sheet::backdrop { background: var(--scrim); }
 .section-label, dialog.sheet h2.section-label { margin: 0 0 var(--space-sm); color: var(--muted); font: 600 13px/1.25 var(--font); letter-spacing: normal; text-transform: none; }
 dialog.sheet h2 { margin: 0 0 var(--space-sm); font-size: 20px; font-weight: 600; line-height: 1.25; letter-spacing: -0.02em; }
 dialog.sheet .hint { margin: 0; color: var(--muted); }
+dialog.sheet .hint + .hint { margin-top: var(--space-sm); }
 dialog.sheet .sheet-header { margin-bottom: var(--space-sm); display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); }
 dialog.sheet .sheet-header h2 { margin: 0; }
 dialog.sheet .sheet-header button { flex: none; overflow-wrap: normal; }
