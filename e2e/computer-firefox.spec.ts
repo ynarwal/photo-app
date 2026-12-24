@@ -1,3 +1,4 @@
+import { createdMessageLeavesSharingClear } from "./created-message";
 import { addAndDownloadFormat, addGoodPhotosAmongBadFiles, FORMATS } from "./photo-formats";
 import { addReloadAndDownload, JOURNEY_TIMEOUT_MS } from "./photo-journey";
 import { devices, test } from "./test";
@@ -20,4 +21,8 @@ for (const format of FORMATS) {
 
 test("files that can't be shared in Firefox say so and don't hold up the good photos", async ({ page }) => {
   await addGoodPhotosAmongBadFiles(page, HTTP_SERVER);
+});
+
+test("the message about a new event leaves the ways to share it clear on a small Firefox window", async ({ browser }) => {
+  await createdMessageLeavesSharingClear(browser, HTTP_SERVER);
 });

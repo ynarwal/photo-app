@@ -37,6 +37,7 @@ export const SETTING_SHEET_CSS = `
 `;
 
 export const HOST_EVENT_CSS = `
+#toast { bottom: calc(var(--space-md) + env(safe-area-inset-bottom)); }
 html { scroll-padding-top: calc(72px + env(safe-area-inset-top)); }
 #section-nav { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); margin: 0 0 var(--space-sm); padding: calc(6px + env(safe-area-inset-top)) 0 6px; background: var(--bg); }
 #section-nav .tabs { display: flex; min-width: 0; overflow-x: auto; scrollbar-width: none; }
