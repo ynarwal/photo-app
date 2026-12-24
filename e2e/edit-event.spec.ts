@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { expect, test } from "./test";
+import { expect, test, type Locator } from "./test";
 import { doneButton, editButton, openMore, startEditing, toast } from "./edit-event";
 import { addPhoto, hostEvent, signedInPage } from "./host-event";
 import { runSql } from "./worker";
@@ -333,4 +333,22 @@ test("deleting the event asks first, then takes it away", async ({ browser }) =>
   await host.locator("#delete-event-sheet").getByRole("button", { name: "Delete event and photos" }).click();
   await expect(host).toHaveURL(/\/host$/);
   expect((await host.request.get(path)).status()).toBe(404);
+});
+
+const boxOf = async (part: Locator) => (await part.boundingBox())!;
+
+test("on a small phone the outline of the name and date goes round the whole photo count", async ({ browser }) => {
+  for (const cover of ["NULL", "(SELECT id FROM photos WHERE event_id = events.id LIMIT 1)"]) {
+    const { host, path } = await hostEvent(browser, { name: "Sam’s one-photo party", photos: 1, settings: `cover_photo_id = ${cover}`, viewport: { width: 320, height: 600 } });
+    await host.goto(path);
+    await startEditing(host);
+    const outline = await boxOf(host.getByRole("button", { name: "Edit name and date" }));
+    const count = await boxOf(host.locator("#top .photo-count"));
+    const dot = await boxOf(host.locator("#top .live-dot"));
+    const digits = await boxOf(host.locator("#counter"));
+    expect(count.y + count.height).toBeLessThan(outline.y + outline.height);
+    expect(count.x + count.width).toBeLessThan(outline.x + outline.width);
+    expect(dot.y).toBeGreaterThan(digits.y);
+    expect(dot.y).toBeLessThan(digits.y + digits.height);
+  }
 });
