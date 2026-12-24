@@ -39,10 +39,10 @@ type Rgb = { r: number; g: number; b: number };
 const THEME_FIELDS = ["appName", "colours", "corners", "header", "logo", "icon", "preview", "headingFont", "bodyFont", "headerImage", "privacyUrl"];
 const MODES = ["light", "dark"];
 const ROLES = ["background", "text", "mutedText", "brand", "onBrand"];
-const CORNERS: Corners[] = ["square", "soft", "round"];
-const HEADER_STYLES: HeaderStyle[] = ["rule", "filled", "image"];
-const APP_NAME_MAX = 40;
-const COLOUR_PATTERN = /^#[0-9a-f]{6}$/i;
+export const CORNERS: Corners[] = ["square", "soft", "round"];
+export const HEADER_STYLES: HeaderStyle[] = ["rule", "filled", "image"];
+export const APP_NAME_MAX = 40;
+export const COLOUR_PATTERN = /^#[0-9a-f]{6}$/i;
 const CONTROL_CHARACTER = /[\u0000-\u001f\u007f]/;
 const LOGO_PATTERN = /^[a-z0-9][a-z0-9_-]{0,63}\.(png|jpg|jpeg|webp|gif)$/;
 const ICON_PATTERN = /^[a-z0-9][a-z0-9_-]{0,63}\.png$/;
@@ -93,6 +93,19 @@ export function mixColours(from: string, to: string, share: number): string {
   const a = rgbOf(from);
   const b = rgbOf(to);
   return hexOf({ r: a.r + (b.r - a.r) * share, g: a.g + (b.g - a.g) * share, b: a.b + (b.b - a.b) * share });
+}
+
+// One mode's colours as the variables the pages' rules read.
+export function paletteCss({ background, text, mutedText, brand, onBrand }: Palette): string {
+  const surfaces = SURFACES.map((surface) => `${surface.variable}: ${mixColours(background, text, surface.towardText)};`).join(" ");
+  return [
+    `--bg: ${background}; --fg: ${text}; --muted: ${mutedText}; --faint: ${mutedText}; --dim: ${mixColours(background, text, 0.4)}; --link: ${text};`,
+    `${surfaces} --line: ${mixColours(background, text, 0.16)};`,
+    `--hairline: color-mix(in srgb, ${text} 12%, transparent); --hairline-strong: color-mix(in srgb, ${text} 20%, transparent); --track: color-mix(in srgb, ${text} 12%, transparent);`,
+    `--material: color-mix(in srgb, ${background} 92%, transparent); --toast-material: color-mix(in srgb, var(--surface-3) 92%, transparent);`,
+    `--accent: ${brand}; --accent-fg: ${onBrand}; --wrapper-cobalt: ${brand};`,
+    `--theme-brand: ${brand}; --theme-on-brand: ${onBrand}; --theme-text: ${text}; --theme-muted: ${mutedText};`,
+  ].join(" ");
 }
 
 function luminance(hex: string): number {
