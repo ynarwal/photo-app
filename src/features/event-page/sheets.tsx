@@ -77,7 +77,7 @@ export function Sheets({ p, hasPhotos }: { p: PageProps; hasPhotos: boolean }) {
       {p.sheetsAfterYourName}
       <dialog id="download-sheet" class="sheet" aria-labelledby="download-title" data-count={p.download.n}>
         <h2 id="download-title">Download all {p.download.clips === 0 ? "photos" : "photos and videos"}</h2>
-        <p class="hint" id="download-summary">
+        <p class="hint" id="download-summary" aria-live="polite">
           {downloadSummary(p.download.n, p.download.bytes, p.download.clips)}
         </p>
         <p class="hint" id="download-wifi" hidden={p.download.bytes <= WIFI_SUGGESTED_BYTES}>

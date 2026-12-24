@@ -38,6 +38,18 @@ test("Download all says how many photos and how big, and suggests wifi for a big
   await expect(page.locator("#download-wifi")).toBeHidden();
 });
 
+test("Download all counts the photos there are now, not those there were when the page opened", async ({ page }) => {
+  await page.context().addCookies([{ name: "guest_name", value: "Cleo", url: BASE_URL }]);
+  const path = eventWithSizes("now", [2 * MB, 3 * MB]);
+  await page.goto(path);
+  runSql(
+    `INSERT INTO photos (id, event_id, guest_name, content_type, created_at, original_bytes) SELECT 'sznow${RUN}-late', id, 'Ana', 'image/jpeg', 2000, ${800 * MB} FROM events WHERE share_token = '${path.slice("/e/".length)}'`,
+  );
+  await page.locator("#download-all").click();
+  await expect(page.locator("#download-summary")).toHaveText("3 photos, about 805 MB");
+  await expect(page.locator("#download-wifi")).toBeVisible();
+});
+
 test("a zip arrives with its size, so the browser can show how much is left", async ({ page, request }) => {
   const path = createEvent(HTTP_SERVER);
   await addPhotos(page, path);

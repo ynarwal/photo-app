@@ -24,6 +24,7 @@ import { createCounter } from "./dom/counter";
 import { checkViewInputs, fetchView } from "./dom/grid-view";
 import { setUpGridKeys } from "./dom/grid-keys";
 import { setUpFilterSheet } from "./dom/filter-sheet";
+import { setUpDownloadSheet } from "./dom/download-sheet";
 import { setUpGuestSheets } from "./dom/guest-sheets";
 import { announceOnPage } from "./dom/page-announce";
 import { setUpHostShare } from "./dom/host-share";
@@ -92,18 +93,7 @@ if (expirySheet) {
   find(expirySheet, "#expiry-download").addEventListener("click", () => expirySheet.close());
 }
 
-const downloadSheet = document.getElementById("download-sheet") as HTMLDialogElement | null;
-if (downloadSheet) {
-  byId("download-all").addEventListener("click", (e) => {
-    // Photos that arrived after the page loaded aren't in the summary; download directly.
-    if (downloadSheet.dataset.count === "0") return;
-    e.preventDefault();
-    downloadSheet.showModal();
-  });
-  byId("download-close").addEventListener("click", () => downloadSheet.close());
-  byId("download-start").addEventListener("click", () => downloadSheet.close());
-}
-
+setUpDownloadSheet();
 setUpCoverView();
 openZipsOutsideApp(TOKEN);
 
