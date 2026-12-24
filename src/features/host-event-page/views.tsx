@@ -13,7 +13,7 @@ import { StatsCard, type EventCounts, type EventStats } from "../stats";
 import { hasPaidFeatures } from "../../core/event";
 import { AppBar, BACK_TO_EVENTS, HOST_THEME_COLOUR, HostMain } from "../../core/host-layout";
 import { HOST_EVENT_CSS } from "./styles";
-import { hostPagePath, type HostPage } from "../../core/host-pages";
+import { HOST_PAGES, hostPagePath, type HostPage } from "../../core/host-pages";
 import { Checklist, DangerGroup, LookGroup, SettingsGroup } from "./settings";
 import { eventSettings } from "./settings-list";
 import { SettingsSheets } from "./settings-sheets";
@@ -146,7 +146,9 @@ function QrSheet({ event }: { event: OwnedEvent }) {
         <h2 id="qr-title">QR code</h2>
       </SheetHeader>
       <div class="qr">
-        <div class="tile">{raw(qrSvg(link))}</div>
+        <div class="tile" role="img" aria-label="QR code for the event link">
+          {raw(qrSvg(link))}
+        </div>
       </div>
       <button type="button" class="secondary action print">
         {raw(PRINT_ICON)}
@@ -183,7 +185,7 @@ function SlideshowSheet({ event }: { event: OwnedEvent }) {
         Start slideshow
       </a>
       <div class="slideshow-device" id="slideshow-device">
-        <div class="slideshow-qr" aria-label="QR code for the slideshow">{raw(qrSvg(slideshowLink))}</div>
+        <div class="slideshow-qr" role="img" aria-label="QR code for the slideshow">{raw(qrSvg(slideshowLink))}</div>
         <p class="slideshow-text">Or scan to open it on the venue screen: <span class="slideshow-url">{slideshowLink.replace("https://", "")}</span></p>
       </div>
       <div id="slideshow-note">{note ? <p class="note">{note}</p> : null}</div>
@@ -191,20 +193,15 @@ function SlideshowSheet({ event }: { event: OwnedEvent }) {
   );
 }
 
-const PAGE_LINKS: { page: HostPage; label: string }[] = [
-  { page: "share", label: "Share" },
-  { page: "guest-page", label: "Look" },
-  { page: "settings", label: "Settings" },
-  { page: "stats", label: "Stats" },
-];
+const PAGE_LABELS: Record<HostPage, string> = { share: "Share", "guest-page": "Look", settings: "Settings", stats: "Stats" };
 
 function PageNav({ eventId, shareToken, current }: { eventId: number; shareToken: string; current: HostPage }) {
   return (
     <nav id="section-nav" aria-label="Event pages">
       <div class="tabs">
-        {PAGE_LINKS.map(({ page, label }) => (
+        {HOST_PAGES.map((page) => (
           <a href={hostPagePath(eventId, page)} aria-current={page === current ? "page" : undefined}>
-            {label}
+            {PAGE_LABELS[page]}
           </a>
         ))}
       </div>
@@ -245,7 +242,7 @@ export function HostEventPage(props: HostEventProps) {
   const { event, page, counts, hasPhotos, lastPhotoAt, url, country, parts, spots } = props;
   const partsCss = parts.map((part) => part.css ?? "").join("");
   return (
-    <Layout title={event.name} head={raw(installHead(HOST_MANIFEST_PATH, HOST_THEME_COLOUR))} css={HOST_EVENT_CSS + partsCss} bodyClass="host">
+    <Layout title={`${PAGE_LABELS[page]} · ${event.name}`} head={raw(installHead(HOST_MANIFEST_PATH, HOST_THEME_COLOUR))} css={HOST_EVENT_CSS + partsCss} bodyClass="host">
       <AppBar title={event.name} back={BACK_TO_EVENTS} beforeTitle={page === "share" ? <CoverSlot event={event} hasPhotos={hasPhotos} /> : null} count={counts.photos} dateline={`${formatEventDate(event.event_date)} · ${daysLeft(event.expires_at).text}`} lastPhoto={lastPhotoAt === null ? null : lastPhotoLine(lastPhotoAt)} />
       <HostMain>
         <PageNav eventId={event.id} shareToken={event.share_token} current={page} />
