@@ -84,3 +84,12 @@ test("with the largest text, each discount and guest count of an event pack keep
   await page.setViewportSize({ width: 320, height: 640 });
   expect(await linesOf(picker.locator(".quotes .quote:visible b"))).toBe(1);
 });
+
+test("with the largest text, every size on Pricing shows all of its words", async ({ page }) => {
+  await openWithLargestText(page, "/pricing");
+  await expect(page.locator(".size[data-near]")).toHaveCount(1);
+  for (const card of await page.locator(".size-card").all()) expect(await wordsPastEdge(card)).toBeLessThanOrEqual(0.5);
+  for (const read of await page.locator(".read").all()) expect(await wordsPastEdge(read)).toBeLessThanOrEqual(0.5);
+  const room = (await boxOf(page.locator(".answer"))).width;
+  for (const read of await page.locator(".read").all()) expect((await boxOf(read)).width).toBeLessThanOrEqual(room);
+});
