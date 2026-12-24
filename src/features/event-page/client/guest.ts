@@ -661,6 +661,8 @@ function resetCheckDelay(): void {
 scheduleCheck();
 document.addEventListener("pointerdown", resetCheckDelay, { passive: true });
 document.addEventListener("visibilitychange", onVisibilityChange);
+// It may have left the queue because another tab added it.
+document.addEventListener("unsent-removed", () => void checkNewPhotos());
 
 watchForReveal({ grid, gridFigures, setView, counter });
 

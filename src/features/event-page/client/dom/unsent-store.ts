@@ -1,7 +1,9 @@
 import type { Prepared } from "../_prepare";
+import { withinTime } from "../_within-time";
 import { parseUnsent, UNSENT_VERSION, type StoredClip, type UnsentEntry } from "../_unsent";
 
 const UNSENT_STORE = "unsent";
+const LOOK_MS = 2000;
 
 // Writes to one database wait for each other, so videos have their own and storing a big one never holds up a photo.
 export type UnsentDatabase = "photo-app-unsent" | "photo-app-unsent-clips";
@@ -77,9 +79,15 @@ export function createUnsentStore(token: string, name: UnsentDatabase) {
     return !clip?.copy || (await isReadable(clip.copy)) ? entry : rest;
   }
 
-  function forgetUnsent(id: IDBValidKey | undefined): void {
+  async function forgetUnsent(id: IDBValidKey | undefined): Promise<void> {
     if (id === undefined) return;
-    void unsentRequest("readwrite", (s) => s.delete(id));
+    await unsentRequest("readwrite", (s) => s.delete(id));
+  }
+
+  // Only when the browser says so. One that can't look, or takes too long, may still have it.
+  async function isForgotten(id: IDBValidKey): Promise<boolean> {
+    const found = unsentRequest("readonly", (s) => s.count(id));
+    return (await withinTime(found, LOOK_MS, "no answer").catch(() => undefined)) === 0;
   }
 
   async function readUnsent(): Promise<UnsentEntry[]> {
@@ -88,5 +96,5 @@ export function createUnsentStore(token: string, name: UnsentDatabase) {
     return Promise.all(entries.map(withReadableCopy));
   }
 
-  return { saveUnsent, saveCopies, readCopies, forgetUnsent, readUnsent };
+  return { saveUnsent, saveCopies, readCopies, forgetUnsent, isForgotten, readUnsent };
 }

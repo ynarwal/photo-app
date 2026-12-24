@@ -20,6 +20,7 @@ import { startsAgain, waitingForSignal } from "./_signal";
 import { connectionDropped, findKnown, permanent, sendPhoto, uploadRoute, type Saved, type UploadError } from "./dom/send-photo";
 import { createItem, showProgress, showState, showThumb, type Item, type Picked } from "./dom/unsent-item";
 import { createUnsentSheet } from "./dom/unsent-sheet";
+import { createRemoveUnsent } from "./dom/remove-unsent";
 import { reportFailure } from "./dom/report-failure";
 
 const RETRY_BASE_MS = 2000;
@@ -79,7 +80,6 @@ function showStatus(): void {
 }
 
 const prepare = createPreparer(prepareWorkerUrl, heicUrl);
-
 const kept = createKeptFiles(token, unsent);
 
 function addUnsent(picked: Picked): Item {
@@ -96,7 +96,7 @@ function addUnsent(picked: Picked): Item {
 const getNextReady = createReadyPhotos<Item>({
   unsent,
   makeCopies: async (item) => (await kept.copiesOf(item)) ?? (await prepare(item.file)),
-  findKnown: async (item, original) => (refusalMessage(item.file, maxBytes) ? null : findKnown(token, original, item.album)),
+  findKnown: async (item, original) => (refusalMessage(item.file, maxBytes) || (await kept.isGone(item)) ? null : findKnown(token, original, item.album)),
   onPrepared: (item) => {
     kept.keepCopies(item);
     showThumb(item);
@@ -122,6 +122,7 @@ const clipLane = createClipLane<Item>({
   jobs: createClipJobs(pick.dataset.clipWorkerUrl ?? ""),
   meter: slots.meter,
   photosSending: slots.inFlight,
+  claim: kept.claim,
   show: (item, state) => {
     setState(item, state);
     showStatus();
@@ -173,6 +174,7 @@ async function upload(item: Item, filesSent: () => void): Promise<void> {
       finishUnsent(item, item.known);
       return;
     }
+    await kept.claim(item);
     const saved = await sendPhoto(token, { prepared, album: item.album, details: await readPhotoDetails(file, item.sharesLocation) }, {
       activity: connectionMoved,
       progress: (pct) => showProgress(item, pct),
@@ -187,6 +189,8 @@ async function upload(item: Item, filesSent: () => void): Promise<void> {
 }
 
 function handleFailure(item: Item, err: UploadError): void {
+  if (err.isGone) return takeOut(item);
+  kept.release(item);
   Object.assign(item, NOT_READY);
   item.limited = Boolean(err.limited);
   item.refused = Boolean(err.permanent);
@@ -230,6 +234,17 @@ function dropUnsent(item: Item): void {
   kept.forget(item);
   if (item.thumbUrl) URL.revokeObjectURL(item.thumbUrl);
   unsentSheet.closeFor(item);
+}
+
+function takeOut(item: Item): void {
+  if (item.final) blocked--;
+  else if (item.state === "failed") failed--;
+  total--;
+  if (item.clip) videos--;
+  dropUnsent(item);
+  item.tile.remove();
+  document.dispatchEvent(new Event("unsent-removed"));
+  showStatus();
 }
 
 function finishUnsent(item: Item, saved: Saved): void {
@@ -280,16 +295,7 @@ function retryByHand(item: Item): void {
 
 const unsentSheet = createUnsentSheet<Item>({
   onRetry: retryByHand,
-  onRemove: (item) => {
-    if (item.final) blocked--;
-    else failed--;
-    total--;
-    if (item.clip) videos--;
-    dropUnsent(item);
-    item.tile.remove();
-    document.dispatchEvent(new Event("unsent-removed"));
-    showStatus();
-  },
+  onRemove: createRemoveUnsent({ unsent, kept, takeOut }),
 });
 
 function retryNow(): void {
