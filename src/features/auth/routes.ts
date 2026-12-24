@@ -7,7 +7,7 @@ import { createSession, deleteSession, isLoginTokenUsable, isOverSignInLimit, sa
 import { AFTER_SIGN_IN, checkEmailPage, confirmSignInPage, linkExpiredPage, signInPage } from "./views";
 
 const INVALID_EMAIL = "Please enter a valid email address.";
-const RETURN_PAGE = /^\/host\/(new|packs(\?events=\d{1,2}&tier=guests_\d{1,3})?|events\/\d+(\/upgrade|\/cards)?)$/;
+const RETURN_PAGE = /^\/(admin(\/sites\/\d+)?|host\/(new|packs(\?events=\d{1,2}&tier=guests_\d{1,3})?|events\/\d+(\/upgrade|\/cards)?))$/;
 
 export const routes = new Hono<AppEnv>();
 
@@ -18,7 +18,7 @@ routes.post("/login/verify", (c) => verifyLogin(c.req.raw, c.env));
 routes.post("/login/code", (c) => verifyCode(c.req.raw, c.env));
 routes.post("/logout", (c) => logout(c.req.raw, c.env));
 
-// Only a host page path is allowed back, so the sign-in link can't send anyone to another site.
+// Only a host or admin page path is allowed back, so the sign-in link can't send anyone to another site.
 function returnPath(value: unknown): string {
   const isAllowed = typeof value === "string" && RETURN_PAGE.test(value);
   return isAllowed ? value : AFTER_SIGN_IN;

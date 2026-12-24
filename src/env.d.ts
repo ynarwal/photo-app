@@ -7,6 +7,8 @@ declare namespace Cloudflare {
     STRIPE_SECRET_KEY: string;
     STRIPE_WEBHOOK_SECRET?: string;
     VAPID_PRIVATE_KEY?: string;
+    // Who may open /admin: emails with commas between them. With none, there is no /admin.
+    ADMIN_EMAILS?: string;
     FEATURE_FLAG_AI?: string;
     FEATURE_FLAG_PHOTO_LOCATION?: string;
     FEATURE_FLAG_PRESIGNED_URLS?: string;

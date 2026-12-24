@@ -1,7 +1,8 @@
 // Which pages the layout check opens, and which of their faults are known. A unit test reads this list too, and fails when a page's route is missing from it.
 
 export type EventKind = "new" | "challenges" | "busy" | "full" | "long words" | "hidden" | "password" | "invite-only" | "just me";
-export type Visitor = "stranger" | "guest" | "host";
+export type Visitor = "stranger" | "guest" | "host" | "admin";
+// For an admin, `id` is a company's.
 export type Place = { token: string; id: number };
 
 export type Screen = {
@@ -20,6 +21,7 @@ export type Screen = {
 const EVENT = "GET /e/:token{[0-9a-f]{32}}";
 const HOST_EVENT = "GET /host/events/:id{[0-9]+}";
 const HOST_PAGE = `${HOST_EVENT}/:page{guest-page|settings|stats}`;
+const ADMIN_COMPANY = "GET /admin/sites/:id{[0-9]+}";
 const NOBODYS_TOKEN = "0".repeat(32);
 
 const guestPage = (event: EventKind, as: Visitor, shows = "#toolbar"): Screen => ({ name: `the guest page of a ${event} event for a ${as}`, route: EVENT, path: ({ token }) => `/e/${token}`, as, event, shows });
@@ -65,6 +67,8 @@ export const HOST_SCREENS: Screen[] = [
   { name: "the host's first visit", route: "GET /host", path: () => "/host", as: "host", shows: "#empty-title" },
   { name: "the new event form", route: "GET /host/new", path: () => "/host/new", as: "host", shows: "form.card input[name=name]" },
   { name: "the host's packs", route: "GET /host/packs", path: () => "/host/packs", as: "host", shows: "#pack-title" },
+  { name: "the admin's companies", route: "GET /admin", path: () => "/admin", as: "admin", shows: "form.card input[name=hostname]" },
+  { name: "the admin's page of a company", route: ADMIN_COMPANY, path: ({ id }) => `/admin/sites/${id}`, as: "admin", shows: "#look .mock" },
 ];
 
 const page = (path: string, shows: string, route = `GET ${path}`): Screen => ({ name: path, route, path: () => path, as: "stranger", shows });
@@ -109,6 +113,7 @@ export const ROUTES_WITHOUT_PAGE: RoutesWithoutPage[] = [
       `${EVENT}/theme/:file{[a-z0-9_.-]+}`,
       ...["icons", "previews", "headers", "fonts"].map((kind) => `GET /site-${kind}/:site{[0-9]+}/:file{[a-z0-9_.-]+}`),
       `${HOST_EVENT}/qr.svg`,
+      `${ADMIN_COMPANY}/files/:file{[a-z0-9_.-]+}`,
     ],
   },
   { reason: "Read by phones, crawlers and monitors.", routes: ["GET /manifest.webmanifest", `${EVENT}/manifest.webmanifest`, "GET /robots.txt", "GET /sitemap.xml", "GET /health"] },
