@@ -16,6 +16,7 @@ type LaneHost<Item> = {
   jobs: ClipJobs;
   meter: SpeedMeter;
   photosSending(): number;
+  claim(item: Item): Promise<void>;
   show(item: Item, state: "preparing" | "waiting" | "uploading"): void;
   progress(item: Item, pct: number): void;
   onChecked(item: Item): void;
@@ -81,6 +82,7 @@ export function createClipLane<Item extends LaneItem>(host: LaneHost<Item>) {
       meter: host.meter,
       photosSending: host.photosSending,
     };
+    await host.claim(item);
     return sendClip(token, { file: item.file, type, album: item.album, checked: work.checked, work }, watch);
   }
 

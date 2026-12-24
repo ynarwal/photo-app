@@ -1,11 +1,18 @@
 import { CONNECTION_DROPPED, isStalled, stallTiming, type SendFailure } from "../_send-photo";
 
-export type UploadError = Error & { permanent?: boolean; final?: boolean; limited?: boolean; noAnswer?: boolean };
+export type UploadError = Error & { permanent?: boolean; final?: boolean; limited?: boolean; noAnswer?: boolean; isGone?: boolean };
 
 export function permanent(message: string, final = false): UploadError {
   const err: UploadError = new Error(message);
   err.permanent = true;
   err.final = final;
+  return err;
+}
+
+// Another of the guest's tabs sent the photo or removed it, so this one has nothing left to do.
+export function goneElsewhere(): UploadError {
+  const err: UploadError = new Error("Another tab took care of it.");
+  err.isGone = true;
   return err;
 }
 

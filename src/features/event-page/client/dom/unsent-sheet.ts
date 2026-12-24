@@ -1,3 +1,4 @@
+import { refocusAfterBusy, whileBusy } from "../../../../client/dom/busy";
 import { byId } from "../../../../client/dom/find";
 import { isPreparing, type ClipWork } from "../_clip-lane";
 import type { Prepared } from "../_prepare";
@@ -6,7 +7,7 @@ type SheetItem = { file: File; tile: HTMLElement; prepared: Prepared | null; cli
 
 type SheetParts<T> = {
   onRetry(item: T): void;
-  onRemove(item: T): void;
+  onRemove(item: T): Promise<void>;
 };
 
 // A video shows its still, once there is one.
@@ -69,7 +70,8 @@ export function createUnsentSheet<T extends SheetItem>({ onRetry, onRemove }: Sh
     if (item) onRetry(item);
   });
   remove.addEventListener("click", () => {
-    if (current) onRemove(current);
+    const item = current;
+    if (item) void whileBusy(remove, () => onRemove(item)).then(() => refocusAfterBusy(remove));
   });
 
   return { open, refresh, closeFor };

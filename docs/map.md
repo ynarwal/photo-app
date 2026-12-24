@@ -459,13 +459,15 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/event-page/client/dom/after-upload.ts`: what happens after a guest's uploads: the digest offer, the home screen offer and the first-upload celebration.
 - `src/features/event-page/client/dom/album-sheets.ts`: the album tabs and the sheets to add, rename and delete albums.
 - `src/features/event-page/client/_tabs.ts`: which tab the grid belongs to, and what tapping a tab means while another loads.
+- `src/features/event-page/client/dom/tab-lock.ts`: a lock only one of the browser's open tabs holds at a time, so two tabs don't send the same photo.
 - `src/features/event-page/client/dom/tab-bar.ts`: marks a tab as pressed, keeps it in view and makes the Highlights tab.
 - `src/features/event-page/client/dom/challenges.ts`: starting an upload from a challenge into its album.
 - `src/features/event-page/client/dom/counter.ts`: the rolling photo counter in the band.
 - `src/features/event-page/client/dom/day-headings.ts`: the day headings between the grid's photos.
 - `src/features/event-page/client/dom/grid-keys.ts`: arrow key movement around the photo grid.
 - `src/features/event-page/client/dom/guest-sheets.ts`: how the guest page's sheets close: swiping down, Escape and the back button, keeping focus inside.
-- `src/features/event-page/client/dom/kept-files.ts`: keeps unsent photos and videos on the phone, and reads them back after a reload.
+- `src/features/event-page/client/dom/remove-unsent.ts`: the Remove button for a photo or video that didn't upload, unless another tab is sending it.
+- `src/features/event-page/client/dom/kept-files.ts`: keeps unsent photos and videos on the phone, reads them back after a reload, and lets one tab at a time send or remove each.
 - `src/features/event-page/client/dom/name-sheet.ts`: the sheet that asks for the guest's name, and tells the rest of the page once it has it.
 - `src/features/event-page/client/dom/photo-picker.ts`: the shutter and camera buttons, and which picker each opens after the album and name sheets.
 - `src/features/event-page/client/dom/drop-photos.ts`: adding photos by dropping or pasting them onto the guest page.
