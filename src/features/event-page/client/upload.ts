@@ -11,7 +11,7 @@ import { setUpPickFiles } from "./dom/pick-files";
 import type { UploadState } from "./_tile-state";
 import { createClipJobs } from "./dom/clip-jobs";
 import { createClipLane } from "./dom/clip-lane";
-import { createUnsentStore } from "./dom/unsent-store";
+import { createKeptFiles } from "./dom/kept-files";
 import { readPhotoDetails } from "./_exif";
 import { createWakeLock } from "./_wake-lock";
 import { createUploadStatus } from "./_upload-status";
@@ -20,6 +20,7 @@ import { startsAgain, waitingForSignal } from "./_signal";
 import { connectionDropped, findKnown, permanent, sendPhoto, uploadRoute, type Saved, type UploadError } from "./dom/send-photo";
 import { createItem, showProgress, showState, showThumb, type Item, type Picked } from "./dom/unsent-item";
 import { createUnsentSheet } from "./dom/unsent-sheet";
+import { reportFailure } from "./dom/report-failure";
 
 const RETRY_BASE_MS = 2000;
 const RETRY_MAX_MS = 30000;
@@ -50,7 +51,8 @@ let lastProgressAt = Date.now();
 const slots = createUploadSlots();
 
 function retryAllFailed(): void {
-  for (const item of unsent.filter((i) => i.state === "failed" && !i.final)) retryByHand(item);
+  if (unsent.some((i) => i.needsName)) asksForName();
+  for (const item of unsent.filter((i) => i.state === "failed" && !i.final && !i.needsName)) retryByHand(item);
 }
 
 const renderStatus = createUploadStatus({
@@ -78,9 +80,7 @@ function showStatus(): void {
 
 const prepare = createPreparer(prepareWorkerUrl, heicUrl);
 
-const photoStore = createUnsentStore(token, "photo-app-unsent");
-const clipStore = createUnsentStore(token, "photo-app-unsent-clips");
-const storeOf = (item: Item) => (item.clip ? clipStore : photoStore);
+const kept = createKeptFiles(token, unsent);
 
 function addUnsent(picked: Picked): Item {
   const item = createItem(picked);
@@ -95,10 +95,10 @@ function addUnsent(picked: Picked): Item {
 
 const getNextReady = createReadyPhotos<Item>({
   unsent,
-  makeCopies: async (item) => (await photoStore.readCopies(item.id)) ?? (await prepare(item.file)),
+  makeCopies: async (item) => (await kept.copiesOf(item)) ?? (await prepare(item.file)),
   findKnown: async (item, original) => (refusalMessage(item.file, maxBytes) ? null : findKnown(token, original, item.album)),
   onPrepared: (item) => {
-    keepCopies(item);
+    kept.keepCopies(item);
     showThumb(item);
   },
   onUnreadable: (item) => item.tile.classList.add("no-preview"),
@@ -128,7 +128,7 @@ const clipLane = createClipLane<Item>({
   },
   progress: showProgress,
   onChecked: showThumb,
-  onReady: keepCopies,
+  onReady: kept.keepCopies,
   onSent: finishUnsent,
   onFailed: handleFailure,
   onMove: connectionMoved,
@@ -212,7 +212,7 @@ function giveUp(item: Item, reason: string, final: boolean | undefined): void {
   item.reason = reason;
   item.final = Boolean(final);
   setState(item, "failed");
-  if (item.clip && item.final) clipStore.forgetUnsent(item.id);
+  if (item.clip && item.final) kept.forget(item);
   if (item.final) blocked++;
   else failed++;
   showStatus();
@@ -221,19 +221,13 @@ function giveUp(item: Item, reason: string, final: boolean | undefined): void {
       if (item.state === "failed") retryItem(item);
     }, LIMIT_RETRY_MS);
   }
-  if (!item.isReported) void reportFailure(item);
-}
-
-// A photo that starts again by itself counts once in the host's failed uploads, however often it fails.
-async function reportFailure(item: Item): Promise<void> {
-  const res = await fetch("/e/" + token + "/upload-failed", { method: "POST", keepalive: true }).catch(() => null);
-  item.isReported = res !== null && res.ok;
+  if (!item.isReported) void reportFailure(token, item);
 }
 
 function dropUnsent(item: Item): void {
   clearTimeout(item.timer);
   unsent.splice(unsent.indexOf(item), 1);
-  storeOf(item).forgetUnsent(item.id);
+  kept.forget(item);
   if (item.thumbUrl) URL.revokeObjectURL(item.thumbUrl);
   unsentSheet.closeFor(item);
 }
@@ -257,7 +251,28 @@ function retryItem(item: Item): void {
   pump();
 }
 
+// The browser can forget the guest's name before the phone lets go of their photos, and the server takes none without one.
+function asksForName(): boolean {
+  return !document.dispatchEvent(new Event("photos-need-name", { cancelable: true }));
+}
+
+function holdForName(item: Item): void {
+  Object.assign(item, { needsName: true, refused: true, isReported: true });
+  giveUp(item, "Enter your name first.", false);
+}
+
+document.addEventListener("guest-named", () => {
+  for (const item of unsent.filter((i) => i.needsName)) {
+    item.needsName = false;
+    retryByHand(item);
+  }
+});
+
 function retryByHand(item: Item): void {
+  if (item.needsName) {
+    asksForName();
+    return;
+  }
   item.isReported = false;
   if (item.clip) Object.assign(item.clip, { upload: null, timesLost: 0 });
   retryItem(item);
@@ -310,40 +325,26 @@ function addPicked(files: File[], album: string): void {
     const item = addUnsent({ file, album, sharesLocation: pick.dataset.savesLocation === "1", id: undefined });
     const refusal = item.clip ? clipRefusal(file, clipRules) : null;
     if (refusal) handleFailure(item, permanent(refusal, true));
-    else void keepOnPhone(item);
+    else void kept.keep(item);
   }
   showStatus();
   pump();
 }
 
-// Sending never waits for this: it can take a while, and a phone short of space may refuse or never answer.
-async function keepOnPhone(item: Item): Promise<void> {
-  item.id = await storeOf(item).saveUnsent(item.file, item.album, item.sharesLocation);
-  const isRefusedClip = item.clip !== null && item.final;
-  const isStillNeeded = unsent.includes(item) && !isRefusedClip;
-  if (isStillNeeded) keepCopies(item);
-  else storeOf(item).forgetUnsent(item.id);
-}
-
-function keepCopies({ id, clip, prepared }: Item): void {
-  if (id === undefined) return;
-  if (prepared) photoStore.saveCopies(id, { prepared });
-  if (clip?.checked && clip.isCopyDone) clipStore.saveCopies(id, { clip: { checked: clip.checked, copy: clip.copy } });
-}
-
 setUpPickFiles({ pick, hasReducedMotion: () => reducedMotion.matches, waitingFiles: () => unsent.map((i) => i.file), add: addPicked });
 
 async function restoreUnsent(): Promise<void> {
-  const stored = await Promise.all([photoStore.readUnsent(), clipStore.readUnsent()]);
-  const mine = stored.flat().filter((entry) => entry.token === token);
+  const mine = await kept.readKept();
+  if (!mine.length) return;
+  const isNameLost = asksForName();
   for (const entry of mine) {
     const item = addUnsent(entry);
     if (entry.prepared) item.prepared = entry.prepared;
     if (item.clip && entry.clip) Object.assign(item.clip, entry.clip, { isCopyDone: true });
     showThumb(item);
-    setState(item, "waiting");
+    if (isNameLost) holdForName(item);
+    else setState(item, "waiting");
   }
-  if (!mine.length) return;
   showStatus();
   pump();
 }
