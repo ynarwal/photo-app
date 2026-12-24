@@ -51,6 +51,10 @@ html { scroll-padding-top: calc(72px + env(safe-area-inset-top)); }
 .qr .tile { background: #fff; border-radius: var(--radius-control); padding: 6px; width: 100%; max-width: 232px; box-sizing: border-box; line-height: 0; }
 .qr svg { width: 100%; height: auto; }
 .hour-axis { display: flex; justify-content: space-between; margin-top: var(--space-xs); color: var(--faint); font: 500 11px/1.4 var(--mono); font-variant-numeric: tabular-nums; }
+.hour-axis span { flex: none; white-space: nowrap; }
+/* An hour between two others drops to a second line, out of sight, when large text leaves it no room. */
+.hour-axis span:nth-child(even) { flex: 1 1 0; min-width: 0; overflow: hidden; contain: size; text-align: center; white-space: normal; overflow-wrap: normal; }
+.hour-axis span:nth-child(even)::before { content: ""; display: inline-block; width: 1px; }
 #checklist, body.host .card, body.host .sharecard, body.host .card.stats { margin: 0 0 var(--space-md); padding: 20px; border: 0; border-radius: var(--radius-control); background: var(--raised); box-shadow: var(--shadow-1); }
 body.host .sharecard > .section-label, body.host .card > .section-label { margin: 0 0 var(--space-md); }
 .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 0; margin: -8px -20px var(--space-md); overflow: hidden; }
@@ -72,6 +76,8 @@ body.host .sharecard > .section-label, body.host .card > .section-label { margin
 .chart { position: relative; }
 .chart-empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; margin: 0; text-align: center; color: var(--muted); pointer-events: none; }
 .hours .bar:hover, .hours .bar:focus { fill: var(--line); outline: none; }
+#stats svg.hours { overflow: visible; }
+.hours .bar:focus-visible { fill: transparent; stroke: var(--fg); stroke-width: 2px; vector-effect: non-scaling-stroke; }
 .share-buttons svg { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .event-header { margin: 0 0 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .event-header .extend-soon { order: 1; flex: none; width: auto; min-height: 44px; margin: 0; padding: 0 14px; border: 1px solid var(--hairline); border-radius: var(--radius-button); background: var(--raised); box-shadow: var(--shadow-key); color: var(--fg); font: 600 14px/1 var(--font); }
