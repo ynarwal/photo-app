@@ -145,6 +145,7 @@ export type GuestPushSubscriptionsRow = {
   auth: string;
   created_at: number;
   notified_at: number;
+  failed_at: number | null;
 };
 
 export type GuestbookRow = {
@@ -287,6 +288,7 @@ export type PushSubscriptionsRow = {
   auth: string;
   created_at: number;
   notified_at: number;
+  failed_at: number | null;
 };
 
 export type SessionsRow = {

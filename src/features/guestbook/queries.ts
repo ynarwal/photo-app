@@ -67,6 +67,11 @@ export async function saveVoice(env: Env, eventId: number, guestId: string | nul
     );
     await env.DB.batch(withGuestCount(env, eventId, guestId, insert));
   } catch (err) {
+    // The database can save the row and still lose its answer. If this check fails too, the file stays, and goes with the event.
+    if (await messageExists(env, eventId, voice.id)) {
+      console.warn(`saved a voice message, but lost the database's answer: ${err instanceof Error ? err.message : "unknown error"}`);
+      return;
+    }
     await env.PHOTOS.delete(key);
     throw err;
   }

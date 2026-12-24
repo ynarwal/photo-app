@@ -139,14 +139,14 @@ export function EventBody({ p, scripts = PAGE_SCRIPTS }: { p: PageProps; scripts
         ) : (
           <div id="empty" hidden={photos.length > 0 || p.mine}>
             <h2>No photos yet</h2>
-            <p>{p.viewOnly ? "Photos will appear here." : "Tap the + button below to add the first one."}</p>
+            <p>{p.viewOnly ? "Photos will appear here." : "Tap the + button to add the first one."}</p>
             {isHost ? <HostShareActions link={`${originFor(event)}/e/${event.share_token}`} name={event.name} /> : null}
           </div>
         )}
         {isHost ? <HostQrSheet link={`${originFor(event)}/e/${event.share_token}`} /> : null}
         {p.sections}
         {p.offersDigest ? <DigestOffer /> : null}
-        {p.offersNewEvent ? <CreateEventInvitation isShown={hasPhotos} /> : null}
+        {p.offersNewEvent ? <CreateEventInvitation isShown={photos.length > 0} /> : null}
       </main>
       <Viewer isHost={isHost} reactions={p.reactions} />
       {p.welcome.cover ? <CoverView src={`/e/${event.share_token}/photos/${p.welcome.cover}/display`} /> : null}

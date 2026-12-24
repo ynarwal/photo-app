@@ -88,7 +88,7 @@ function addUnsent(picked: Picked): Item {
   unsent.push(item);
   total++;
   if (item.clip) videos++;
-  setState(item, "saving");
+  setState(item, "waiting");
   grid.prepend(item.tile);
   return item;
 }
@@ -97,8 +97,8 @@ const getNextReady = createReadyPhotos<Item>({
   unsent,
   makeCopies: async (item) => (await photoStore.readCopies(item.id)) ?? (await prepare(item.file)),
   findKnown: async (item, original) => (refusalMessage(item.file, maxBytes) ? null : findKnown(token, original, item.album)),
-  onPrepared: (item, prepared) => {
-    if (item.id !== undefined) photoStore.saveCopies(item.id, { prepared });
+  onPrepared: (item) => {
+    keepCopies(item);
     showThumb(item);
   },
   onUnreadable: (item) => item.tile.classList.add("no-preview"),
@@ -240,6 +240,8 @@ function dropUnsent(item: Item): void {
 
 function finishUnsent(item: Item, saved: Saved): void {
   finished++;
+  setState(item, "sent");
+  showProgress(item, 100);
   dropUnsent(item);
   document.dispatchEvent(new CustomEvent("photo-uploaded", { detail: { id: saved.id, tile: item.tile, album: saved.album === item.album ? item.album : "", stillSending: total - finished - failed - blocked } }));
   showStatus();
@@ -306,36 +308,27 @@ function addPicked(files: File[], album: string): void {
   }
   for (const file of files) {
     const item = addUnsent({ file, album, sharesLocation: pick.dataset.savesLocation === "1", id: undefined });
-    if (item.clip) startClip(item);
-    else void photoStore.saveUnsent(file, album, item.sharesLocation).then((id) => {
-      item.id = id;
-      if (id !== undefined && item.prepared) photoStore.saveCopies(id, { prepared: item.prepared });
-      setState(item, "waiting");
-      pump();
-    });
+    const refusal = item.clip ? clipRefusal(file, clipRules) : null;
+    if (refusal) handleFailure(item, permanent(refusal, true));
+    else void keepOnPhone(item);
   }
   showStatus();
   pump();
 }
 
-// A video doesn't wait to be stored: that can take a while, and a phone short of space may refuse.
-function startClip(item: Item): void {
-  const refusal = clipRefusal(item.file, clipRules);
-  if (refusal) {
-    handleFailure(item, permanent(refusal, true));
-    return;
-  }
-  setState(item, "waiting");
-  void clipStore.saveUnsent(item.file, item.album, item.sharesLocation).then((id) => {
-    item.id = id;
-    const isStillNeeded = unsent.includes(item) && !item.final;
-    if (isStillNeeded) keepCopies(item);
-    else clipStore.forgetUnsent(id);
-  });
+// Sending never waits for this: it can take a while, and a phone short of space may refuse or never answer.
+async function keepOnPhone(item: Item): Promise<void> {
+  item.id = await storeOf(item).saveUnsent(item.file, item.album, item.sharesLocation);
+  const isRefusedClip = item.clip !== null && item.final;
+  const isStillNeeded = unsent.includes(item) && !isRefusedClip;
+  if (isStillNeeded) keepCopies(item);
+  else storeOf(item).forgetUnsent(item.id);
 }
 
-function keepCopies({ id, clip }: Item): void {
-  if (id !== undefined && clip?.checked && clip.isCopyDone) clipStore.saveCopies(id, { clip: { checked: clip.checked, copy: clip.copy } });
+function keepCopies({ id, clip, prepared }: Item): void {
+  if (id === undefined) return;
+  if (prepared) photoStore.saveCopies(id, { prepared });
+  if (clip?.checked && clip.isCopyDone) clipStore.saveCopies(id, { clip: { checked: clip.checked, copy: clip.copy } });
 }
 
 setUpPickFiles({ pick, hasReducedMotion: () => reducedMotion.matches, waitingFiles: () => unsent.map((i) => i.file), add: addPicked });

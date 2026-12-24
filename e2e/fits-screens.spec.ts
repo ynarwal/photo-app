@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test, type Browser, type Locator, type Page } from "./test";
+import { hostEvent } from "./host-event";
 import { joinAs } from "./join";
 import { BASE_URL, distinct, runSql } from "./worker";
 
@@ -253,6 +254,22 @@ test("a phone on its side scrolls the header away and floats the add button", as
   await expect(guest.locator("#top")).not.toBeInViewport();
   await expect(guest.locator("#top")).not.toHaveClass("compact");
   await context.close();
+});
+
+test("the floating add buttons cover nothing a guest can press on a phone on its side", async ({ browser }) => {
+  const { id, path } = await hostEvent(browser, { name: "Sideways", photos: 1, settings: "welcome_note = 'Thank you all for coming'" });
+  runSql(`INSERT INTO albums (event_id, name, created_at) VALUES (${id}, 'A selfie with the couple', ${Date.now()})`);
+  const guest = await (await browser.newContext({ viewport: LANDSCAPE_PHONE, hasTouch: true })).newPage();
+  await guest.goto(path);
+  const camera = await box(guest.locator("#camera"));
+
+  for (const name of ["Filter and sort", "Select", "Got it"]) {
+    const control = await box(guest.getByRole("button", { name, exact: true }));
+    expect(control.right, name).toBeLessThanOrEqual(camera.left);
+  }
+  await guest.locator("#guestbook-tab").click();
+  const write = await box(guest.locator("#gb-write"));
+  expect(write.right).toBeLessThanOrEqual(camera.left);
 });
 
 test("a keyboard open on an upright phone changes neither bar", async ({ browser }) => {

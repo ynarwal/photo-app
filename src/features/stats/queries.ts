@@ -1,8 +1,21 @@
-import type { EventStats } from "./views";
+import type { EventCounts, EventStats } from "./views";
 
 function toNumber(value: unknown): number {
   if (typeof value !== "number") throw new Error("A number is missing from the event's stats");
   return value;
+}
+
+// What every page of a host's event shows. The likes, comments and upload times that eventStats adds cost far more reads.
+export function eventCountsStatement(env: Env, eventId: number): D1PreparedStatement {
+  return env.DB.prepare(
+    `SELECT COUNT(DISTINCT guest_name) AS guests, COUNT(*) AS photos, (SELECT COUNT(*) FROM event_guests WHERE event_id = ?1) AS counted
+    FROM photos WHERE event_id = ?1 AND approved = 1`,
+  ).bind(eventId);
+}
+
+export function eventCounts(result: D1Result): EventCounts {
+  const row = Object(result.results[0]);
+  return { guests: toNumber(row.guests), counted: toNumber(row.counted), photos: toNumber(row.photos) };
 }
 
 export async function eventStats(env: Env, eventId: number): Promise<EventStats> {

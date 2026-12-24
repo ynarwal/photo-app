@@ -23,9 +23,9 @@ function expectWholeWords(html: string, selector: string, isClamped = true) {
   const rules = rulesFor(html, selector);
   expect(rules.length).toBeGreaterThan(0);
   const joined = rules.join(";");
-  // body sets overflow-wrap: anywhere, so the title must override it explicitly
-  expect(joined).toMatch(/overflow-wrap:\s*normal/);
-  expect(joined).not.toMatch(/overflow-wrap:\s*(anywhere|break-word)/);
+  // break-word splits a word only when it can't fit on a line of its own; body's `anywhere` can split it sooner
+  expect(joined).toMatch(/overflow-wrap:\s*break-word/);
+  expect(joined).not.toMatch(/overflow-wrap:\s*(anywhere|normal)/);
   expect(joined).not.toMatch(/word-break:\s*(break-all|break-word)/);
   if (isClamped) expect(joined).toMatch(/-webkit-line-clamp:\s*2/);
 }

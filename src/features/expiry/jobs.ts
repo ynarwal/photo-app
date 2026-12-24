@@ -160,7 +160,7 @@ export async function runHostSummaries(env: Env, now = Date.now()): Promise<void
 export async function runExpiry(env: Env, now = Date.now()): Promise<void> {
   await keepForDate(env).run();
   let failed = await eachItem("expiry deletion", await expiredEventIds(env, now), (id) => deleteEvent(env, id));
-  await deleteStaleAccess(env, now);
+  failed += await eachItem("old access cleanup", [now], (time) => deleteStaleAccess(env, time));
 
   for (const warning of WARNINGS) {
     failed += await eachItem("expiry warnings", await dueWarnings(env, warning, now), async (event) => {

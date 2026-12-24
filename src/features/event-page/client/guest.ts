@@ -24,12 +24,13 @@ import { createCounter } from "./dom/counter";
 import { checkViewInputs, fetchView } from "./dom/grid-view";
 import { setUpGridKeys } from "./dom/grid-keys";
 import { setUpGuestSheets } from "./dom/guest-sheets";
+import { setUpHostShare } from "./dom/host-share";
 import { setUpPhotoPicker } from "./dom/photo-picker";
 import { watchForReveal } from "./dom/reveal-fill";
 import { setUpScrollRestore } from "./dom/scroll-restore";
 import { setUpSelectMode } from "./dom/select-mode";
 import { watchThumbnails } from "./dom/thumbnails";
-import { fetchTiles, labelTiles, setLikeLabel } from "./dom/tiles";
+import { fetchTiles, fetchTileUntilShown, labelTiles, setLikeLabel } from "./dom/tiles";
 import { renderDayHeadings } from "./dom/day-headings";
 import { openZipsOutsideApp } from "./dom/home-screen-zip";
 import { hideToast, showError as showErrorToast, showToast } from "../../../client/dom/toast";
@@ -427,11 +428,14 @@ byDeleteButton?.addEventListener("click", () => {
 document.getElementById("by-delete-cancel")?.addEventListener("click", () => byDeleteSheet!.close());
 document.getElementById("by-delete-confirm")?.addEventListener("click", async (e) => {
   const name = BY;
+  const error = find(byDeleteSheet!, "#by-delete-error");
   const res = await whileBusy(e.currentTarget as HTMLButtonElement, () => fetch(`/e/${TOKEN}/photos/delete-by`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name }) }).catch(() => null));
   if (!res || !res.ok) {
-    showError(find(byDeleteSheet!, "#by-delete-error"), "Couldn’t delete the photos. Try again.");
+    showError(error, "Couldn’t delete the photos. Try again.");
     return;
   }
+  const { left }: { left?: number } = await res.json();
+  if (left) return showError(error, "Some photos couldn’t be deleted. Try again.");
   for (const input of document.querySelectorAll<HTMLInputElement>('#view input[name="by"]')) {
     if (input.value === name) input.closest("label")?.remove();
   }
@@ -454,6 +458,7 @@ const counter = createCounter(byId("counter"));
 // Kept up to date on add and delete; only rescanned when the view or the loaded tiles change.
 let shownCount = 0;
 let readyCount = 0;
+let eventHasPhotos = MINE || BY !== "";
 function updateCount(): void {
   const ready = gridFigures().filter((f) => !f.classList.contains("uploading"));
   readyCount = ready.length;
@@ -465,12 +470,17 @@ function showCount(): void {
   counter.set(n + unloaded);
   byId("empty").hidden = n > 0 || MINE;
   byId("empty-mine").hidden = n > 0 || !MINE;
-  const any = readyCount > 0 || MINE || BY !== "";
-  for (const el of document.querySelectorAll<HTMLElement>(".needs-photos")) el.hidden = !any;
-  byId("filter-btn").hidden = !any && !IS_HOST;
+  const isWholeEvent = gridAlbum === "" && !MINE && BY === "";
+  if (isWholeEvent || readyCount > 0) eventHasPhotos = readyCount > 0;
+  const canActOnPhotos = n > 0 || BY !== "";
+  for (const el of document.querySelectorAll<HTMLElement>(".needs-photos")) el.hidden = !canActOnPhotos;
+  for (const el of document.querySelectorAll<HTMLElement>("#tabs .needs-photos, #download-all")) el.hidden = !eventHasPhotos;
+  const waitingMessage = document.querySelector<HTMLElement>("#empty.to-shutter");
+  if (waitingMessage) waitingMessage.textContent = activeAlbum === "" ? "Add your first photo" : "No photos here yet";
+  byId("filter-btn").hidden = !canActOnPhotos && !IS_HOST;
   const hasAlbumTab = !!document.querySelector('#tabs .tab[data-album]:not([data-album=""]):not([data-album="mine"])');
   const hasGuestbookTab = !!document.getElementById("guestbook-tab");
-  byId("tabs").hidden = !any && !hasAlbumTab && !hasGuestbookTab;
+  byId("tabs").hidden = !eventHasPhotos && !hasAlbumTab && !hasGuestbookTab;
 }
 
 // Tiles
@@ -487,9 +497,9 @@ function fitArrivedTile(figure: HTMLElement): void {
   if (document.body.classList.contains("selecting")) button.setAttribute("aria-pressed", "false");
   figure.classList.add("arrived");
 }
-// The upload's local preview stays in the grid until the real tile arrives.
+// The upload's local preview stays in the grid until the real tile arrives, however long the signal is gone.
 async function addUploadedPhoto(id: string, tile: HTMLElement): Promise<void> {
-  const figure = isShown(id) ? undefined : (await fetchTiles([id])).get(id);
+  const figure = await fetchTileUntilShown(id, isShown);
   if (!figure || isShown(id)) {
     tile.remove();
     return;
@@ -557,7 +567,7 @@ async function checkNewPhotos(whileHidden = false): Promise<void> {
 const waitingTiles = new Map<string, HTMLElement>();
 async function prefetchWaitingTiles(photos: WaitingPhoto[]): Promise<void> {
   const tiles = await fetchTiles(photos.map((p) => p.id));
-  for (const [id, figure] of tiles) waitingTiles.set(id, figure);
+  for (const [id, figure] of tiles ?? []) waitingTiles.set(id, figure);
 }
 function showWaiting(): void {
   const inTab = checks.waiting.filter((p) => activeAlbum === "" || p.album === activeAlbum);
@@ -566,12 +576,20 @@ function showWaiting(): void {
   const isNewsToScreenReaders = newPhotosButton.textContent !== label;
   if (isNewsToScreenReaders) newPhotosButton.textContent = label;
 }
+const CANT_LOAD_NEW = "Couldn’t load the new photos. Check your signal and try again.";
 newPhotosButton.addEventListener("click", async () => {
   const photos = checks.waiting;
   checks = { ...checks, waiting: [] };
   newPhotosButton.hidden = true;
   scrollTo({ top: 0, behavior: "instant" });
   const missing = await fetchTiles(photos.filter((p) => !waitingTiles.has(p.id)).map((p) => p.id));
+  if (missing === null) {
+    checks = { ...checks, waiting: [...photos.filter((p) => !isShown(p.id)), ...checks.waiting] };
+    showWaiting();
+    showErrorToast(CANT_LOAD_NEW);
+    return;
+  }
+  hideToast(CANT_LOAD_NEW);
   const figures: HTMLElement[] = [];
   for (const p of photos) {
     const figure = waitingTiles.get(p.id) ?? missing.get(p.id);
@@ -664,6 +682,7 @@ document.addEventListener("photo-uploaded", (e) => {
   showOwnCount();
   markChallengeDone(album);
   ownUploads.add(id);
+  seenIds.add(id);
   offerDigest();
   offerHomeScreen(stillSending);
 });
@@ -690,18 +709,7 @@ const nameSheet = byId("name-sheet", HTMLDialogElement);
 const nameForm = byId("name-form", HTMLFormElement);
 const nameInput = byId("name-input", HTMLInputElement);
 const nameError = byId("name-error");
-const hostShare = document.getElementById("host-share-link");
-if (hostShare) {
-  hostShare.addEventListener("click", async () => {
-    const { link, name } = hostShare.dataset;
-    if (link === undefined || name === undefined) return;
-    const canShare = typeof navigator.share === "function";
-    if (canShare) return navigator.share({ title: name, text: name, url: link }).catch(() => {});
-    if (await copyText(link)) showToast("Link copied");
-    else showErrorToast("Couldn’t copy the link.");
-  });
-  find(closest(hostShare, "#host-share"), "#host-show-qr").addEventListener("click", () => document.querySelector<HTMLDialogElement>("#host-qr-sheet")?.showModal());
-}
+setUpHostShare();
 
 function openerOf(sheet: HTMLDialogElement): HTMLElement {
   if (sheet === meSheet) return meButton;
