@@ -1,5 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { readdirSync } from "node:fs";
+import { SPEC_SECONDS } from "../e2e/spec-seconds.ts";
 
 export type Part = { number: number; of: number };
 
@@ -11,9 +12,35 @@ export function parsePart(arg: string | undefined): Part {
   return part;
 }
 
-// Dealt out in turn. Playwright's own --shard cuts the alphabet into blocks, and the slow specs (iPhone, Safari, video) sit side by side in it.
+function median(values: number[]): number {
+  return [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)] ?? 1;
+}
+
+export function secondsOf(specs: string[], known = SPEC_SECONDS): number {
+  const typical = median(Object.values(known));
+  return specs.reduce((sum, spec) => sum + (known[spec] ?? typical), 0);
+}
+
+// Neighbours in the alphabet are often slow together (iPhone, Safari, video), so each group of neighbours is dealt one to a part, slowest to the part with least to do.
+export function dealSpecs(parts: number, specs: string[], known = SPEC_SECONDS): string[][] {
+  const seconds = (spec: string) => secondsOf([spec], known);
+  const sorted = [...specs].sort();
+  const groups = Array.from({ length: Math.ceil(sorted.length / parts) }, (_, index) =>
+    sorted.slice(index * parts, (index + 1) * parts).sort((a, b) => seconds(b) - seconds(a)),
+  );
+  const unevenness = (group: string[]) => seconds(group[0]!) - seconds(group.at(-1)!);
+  groups.sort((a, b) => unevenness(b) - unevenness(a));
+
+  const dealt: string[][] = Array.from({ length: parts }, () => []);
+  for (const group of groups) {
+    const leastBusyFirst = [...dealt].sort((a, b) => secondsOf(a, known) - secondsOf(b, known));
+    group.forEach((spec, index) => leastBusyFirst[index]!.push(spec));
+  }
+  return dealt;
+}
+
 export function specsIn({ number, of }: Part, specs: string[]): string[] {
-  return [...specs].sort().filter((_, index) => index % of === number - 1);
+  return dealSpecs(of, specs)[number - 1]!;
 }
 
 export function allSpecs(): string[] {
