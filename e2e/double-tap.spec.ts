@@ -33,3 +33,24 @@ test("tapping Create event twice on a slow connection makes one event", async ({
   const [found] = JSON.parse(runSql(`SELECT COUNT(*) AS n FROM events WHERE host_email = '${email}'`));
   expect(found.results[0].n).toBe(1);
 });
+
+test("tapping Email me a sign-in link twice on Create your event sends one email", async ({ page }) => {
+  await page.goto("/login?next=/host/new");
+  await page.getByLabel("Email").fill("twice@example.com");
+  let sent = 0;
+  await page.route("**/login", async (route) => {
+    sent++;
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    await route.fulfill({ contentType: "text/html", body: "<h1>Check your email</h1>" }).catch(() => {});
+  });
+  const send = page.getByRole("button", { name: "Email me a sign-in link" });
+  await send.scrollIntoViewIfNeeded();
+  const { x, y, width, height } = (await send.boundingBox())!;
+  // A locator's click would wait for the first tap's page to load.
+  const tap = () => page.mouse.click(x + width / 2, y + height / 2);
+  await tap();
+  await expect.poll(() => sent).toBe(1);
+  await tap();
+  await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
+  expect(sent).toBe(1);
+});
