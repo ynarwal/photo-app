@@ -26,7 +26,7 @@ form.reveal .reveal-status { margin: var(--space-sm) 0 0; color: var(--muted); f
 `;
 
 // The browser rewrites this in the viewer's own time zone; the server only knows UTC.
-function RevealTime({ at }: { at: number }) {
+export function RevealTime({ at }: { at: number }) {
   const iso = new Date(at).toISOString();
   return (
     <time datetime={iso} data-reveal-time="">
