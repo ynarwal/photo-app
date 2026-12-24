@@ -1,0 +1,9 @@
+import { approvesDownTheList } from "./photo-review";
+import { devices, test } from "./test";
+import { HTTP_SERVER } from "./worker";
+
+test.use({ ...devices["Pixel 7"] });
+
+test("approving several photos in a row keeps the host's place on an Android phone", async ({ page }) => {
+  await approvesDownTheList(page, HTTP_SERVER);
+});
