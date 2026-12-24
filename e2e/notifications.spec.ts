@@ -68,6 +68,7 @@ test("a guest turns photo notifications on and off under Your name", async ({ pa
   await page.reload();
   await page.locator("#me").click();
   const setting = page.locator("#me-sheet #notify-me");
+  await expect(setting.getByRole("heading", { name: "Notify me about new photos" })).toBeVisible();
   await expect(setting).toContainText("At most one notification an hour");
   await setting.getByRole("button", { name: "Turn on" }).click();
   await expect(setting.getByRole("button", { name: "Turn off" })).toBeVisible();
