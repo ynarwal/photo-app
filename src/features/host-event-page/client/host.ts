@@ -20,7 +20,10 @@ if (movedPage) location.replace(hostPagePath(EVENT_ID, movedPage));
 
 const pageTabs = find(document, "#section-nav .tabs");
 const openTab = find(pageTabs, "a[aria-current]");
-pageTabs.scrollTo({ left: openTab.offsetLeft - (pageTabs.clientWidth - openTab.offsetWidth) / 2 });
+const centreOpenTab = () => pageTabs.scrollTo({ left: openTab.offsetLeft - (pageTabs.clientWidth - openTab.offsetWidth) / 2 });
+// The tabs grow when the web font arrives, which can be after this script runs.
+const tabSizes = new ResizeObserver(centreOpenTab);
+for (const sized of [pageTabs, ...pageTabs.children]) tabSizes.observe(sized);
 
 document.addEventListener(
   "submit",
