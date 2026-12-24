@@ -20,7 +20,7 @@ test("swiping through photos with the comments closed makes no comments request"
   await host.getByLabel("Event name").fill(`Comment swipe ${RUN}`);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
 
   await page.setViewportSize({ width: 390, height: 710 });
   await page.goto(new URL(link).pathname);

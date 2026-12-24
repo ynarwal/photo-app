@@ -1,5 +1,5 @@
 export function setUpLinkToggle(): void {
-  const linkText = document.querySelector<HTMLElement>(".linkrow .link");
+  const linkText = document.querySelector<HTMLElement>("#qr-sheet .link");
   const host = linkText?.querySelector(".link-host");
   const path = linkText?.querySelector(".link-path");
   if (!linkText || !host || !path) return;

@@ -21,7 +21,7 @@ test("a guest leaves a written note, everyone sees it and the host deletes it", 
   await host.getByLabel("Event name").fill(`Guestbook party ${RUN}`);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   const path = new URL(link).pathname;
   usePaidPlan(path);
 
@@ -37,7 +37,18 @@ test("a guest leaves a written note, everyone sees it and the host deletes it", 
   await nameSheet.getByRole("button", { name: "Save" }).click();
   const sheet = page.locator("#gb-sheet");
   await expect(sheet).toBeVisible();
-  await sheet.getByLabel("For the hosts").fill("What a lovely day. Thank you!");
+  const words = sheet.getByLabel("For the hosts");
+  await sheet.getByRole("button", { name: "Send note" }).click();
+  await expect(words).toHaveAccessibleDescription(/Write a note first\./);
+
+  await words.pressSequentially("Hi");
+  await expect(sheet.locator("#gb-count")).toHaveText("2 / 1000");
+  const readOut = sheet.locator("[aria-live], [role=status]").filter({ hasText: /./, visible: true });
+  await expect(readOut).toHaveCount(0);
+  await words.fill("x".repeat(975));
+  await expect(readOut).toHaveText("About 30 letters left");
+
+  await words.fill("What a lovely day. Thank you!");
   await sheet.getByRole("button", { name: "Send note" }).click();
   await expect(sheet).toBeHidden();
   const note = page.locator("#gb-list li");
@@ -79,7 +90,7 @@ test("a note from another guest shows up in the count without a reload", async (
   await host.getByLabel("Event name").fill(`Live guestbook ${RUN}`);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   const path = new URL(link).pathname;
   const shareToken = path.split("/").pop()!;
   usePaidPlan(path);
@@ -106,7 +117,7 @@ test("a guest sets the voice note speed and it is remembered", async ({ browser,
   await host.getByLabel("Event name").fill(`Speed guestbook ${RUN}`);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   const path = new URL(link).pathname;
   const shareToken = path.split("/").pop()!;
   usePaidPlan(path);

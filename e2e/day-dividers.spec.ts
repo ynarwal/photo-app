@@ -17,7 +17,7 @@ async function eventWithPhotos(browser: import("@playwright/test").Browser, labe
   await host.getByLabel("Event name").fill(`Days ${label} ${RUN}`);
   await host.getByLabel("Date").fill("2027-06-14");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   const found = JSON.parse(runSql(`SELECT id FROM events WHERE name = 'Days ${label} ${RUN}'`));
   const eventId = found[0].results[0].id as number;
   times.forEach((at, i) => {

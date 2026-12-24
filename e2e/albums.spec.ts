@@ -23,7 +23,7 @@ test("host makes an album, a guest uploads into it and the tabs filter", async (
   await host.getByLabel("Event name").fill(name);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   const path = new URL(link).pathname;
 
   await host.goto(path);
@@ -69,7 +69,7 @@ test("opening an album in a 300-photo event asks the server for just that album"
   await host.getByLabel("Event name").fill(`Album pages ${RUN}`);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   const path = new URL(link).pathname;
 
   const found = JSON.parse(runSql(`SELECT id FROM events WHERE name = 'Album pages ${RUN}'`));

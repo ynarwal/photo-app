@@ -1,5 +1,6 @@
 import { byId, find } from "../../../../client/dom/find";
 import { whileBusy } from "../../../../client/dom/busy";
+import { announceOnPage } from "./page-announce";
 import { serverWords } from "../_server-words";
 
 type AlbumSheetsHost = {
@@ -93,6 +94,7 @@ export function setUpAlbumSheets({ TOKEN, tabs, activeAlbum, onTab, setView }: A
     filterSheet.close();
     const created: { id: number } = await res.json();
     addAlbumTab(String(created.id), name);
+    announceOnPage(`Album ${name} created`);
   });
   document.getElementById("album-delete")?.addEventListener("click", () => {
     albumDeleteError!.hidden = true;

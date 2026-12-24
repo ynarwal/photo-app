@@ -23,7 +23,7 @@ test("the host sees event stats and a guest does not", async ({ browser, page })
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
   const hostPage = host.url();
-  const path = new URL(await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!)).pathname;
+  const path = new URL(await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!)).pathname;
 
   await page.goto(path);
   await joinAs(page, "Cleo");

@@ -4,7 +4,7 @@ import { checkViewInputs } from "./grid-view";
 
 type FilterSheetHost = {
   shown(): View;
-  setView(changes: Partial<View>): Promise<boolean>;
+  setView(changes: Partial<View>): Promise<void>;
 };
 
 export function setUpFilterSheet({ shown, setView }: FilterSheetHost): void {

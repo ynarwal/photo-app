@@ -3,6 +3,7 @@
 import { byId, find } from "../../../client/dom/find";
 import { whileBusy } from "../../../client/dom/busy";
 import { hideToast, showError } from "../../../client/dom/toast";
+import { roomLeftNews } from "./_room-left";
 import { setUpRecorder, type Mode } from "./dom/guestbook-recorder";
 import { setUpRows, type Message } from "./dom/guestbook-row";
 
@@ -24,6 +25,7 @@ const sheetTitle = byId("gb-sheet-title");
 const noteForm = byId("gb-note-form", HTMLFormElement);
 const note = byId("gb-note", HTMLTextAreaElement);
 const count = byId("gb-count");
+const roomLeft = byId("gb-room-left");
 const noteError = byId("gb-error");
 const sendNote = byId("gb-send-note", HTMLButtonElement);
 const voiceEntry = byId("gb-voice-entry");
@@ -114,6 +116,8 @@ function showVoiceError(message: string) {
 
 function syncCount() {
   count.textContent = `${note.value.length} / ${note.maxLength}`;
+  const news = roomLeftNews(note.value.length, note.maxLength);
+  if (roomLeft.textContent !== news) roomLeft.textContent = news;
 }
 
 const recorder = setUpRecorder({ voiceMax, recordingType, setMode, showNoteError, showVoiceError });
