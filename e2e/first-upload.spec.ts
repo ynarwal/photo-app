@@ -44,3 +44,23 @@ test("on an event where the host approves photos first, the first upload says it
   await expect(page.getByRole("img", { name: "Waiting for the host" })).toBeVisible();
   await expect(page.locator("#toast")).toHaveText("Sent. The host approves each photo before anyone else sees it.");
 });
+
+test("a guest whose first upload is several photos is told about all of them", async ({ page }) => {
+  const token = randomBytes(16).toString("hex");
+  runSql(
+    `INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('several-${RUN}@example.com', 'Several ${RUN}', '2027-01-15', '${token}', ${Date.now()})`,
+  );
+  await page.goto(`/e/${token}`);
+  await joinAs(page, `Fay ${RUN}`);
+  await page.evaluate(() => {
+    const seen: string[] = [];
+    Object.assign(window, { seen });
+    const words = document.getElementById("toast-message")!;
+    new MutationObserver(() => seen.push(words.textContent ?? "")).observe(words, { childList: true, characterData: true, subtree: true });
+  });
+  const files = ["a", "b", "c", "d"].map((name) => ({ name: `${name}.png`, mimeType: "image/png", buffer: distinct(PNG) }));
+  await page.locator("#pick").setInputFiles(files);
+  await expect(page.locator("#toast")).toHaveText("You’re in the album. 4 of 4 photos.");
+  const seen = await page.evaluate(() => (window as unknown as { seen: string[] }).seen.filter((words) => words.startsWith("You’re in")));
+  expect(seen).toEqual(["You’re in the album. 4 of 4 photos."]);
+});
