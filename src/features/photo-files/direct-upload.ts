@@ -3,7 +3,7 @@ import type { OpenEvent } from "../../core/queries";
 import { badRequest, notFound } from "../../core/html";
 import { savesLocations } from "../photo-map";
 import { directStorage, writeLink } from "./presign";
-import { addPendingUpload, findPendingUpload, freeRoom, photoKeys, readOriginal, readThumb, recordPendingUpload, uploadChecks, uploadedSizes, type Coordinates, type UploadedSizes } from "./queries";
+import { addPendingUpload, findPendingUpload, freeRoom, photoKeys, readThumb, recordPendingUpload, uploadChecks, uploadedFiles, type Coordinates, type UploadedSizes } from "./queries";
 import {
   DISPLAY_MAX_BYTES,
   FORM_OVERHEAD_BYTES,
@@ -11,6 +11,7 @@ import {
   PHOTO_MAX_BYTES,
   THUMB_MAX_BYTES,
   UPLOAD_LIMIT_WINDOW_MS,
+  countSender,
   freeGivenUpRoom,
   parseCoordinates,
   parseSender,
@@ -89,18 +90,21 @@ export async function finishDirectUpload(request: Request, env: Env, ctx: Pick<E
   const sender = await parseSender(request, env, event);
   if (sender instanceof Response) return sender;
   if (!sender.existingGuestId) return notFound();
-  const pending = await findPendingUpload(env, event.id, id, sender.existingGuestId, Date.now() - FINISH_WITHIN_MS);
-  if (!pending) return notFound();
-
-  const sizes = await uploadedSizes(env, event.id, id);
-  if (!sizes) return badRequest("The photo didn’t arrive.", 409);
+  const [pending, files] = await Promise.all([findPendingUpload(env, event.id, id, sender.existingGuestId, Date.now() - FINISH_WITHIN_MS), uploadedFiles(env, event.id, id)]);
+  if (!pending) {
+    await files?.original.cancel();
+    return notFound();
+  }
+  if (!files) return badRequest("The photo didn’t arrive.", 409);
+  const { sizes } = files;
   const wrongSize = refuseWrongSize(sizes);
-  if (wrongSize) return wrongSize;
-  const original = await readOriginal(env, event.id, id);
-  if (!original) return badRequest("The photo didn’t arrive.", 409);
-  const contentHash = await sha256Hex(original);
+  if (wrongSize) {
+    await files.original.cancel();
+    return wrongSize;
+  }
+  const contentHash = await sha256Hex(files.original);
 
-  const checks = await uploadChecks(env, event.id, null, 0, pending.album_id, contentHash);
+  const [checks, guest] = await Promise.all([uploadChecks(env, event.id, null, 0, pending.album_id, contentHash), countSender(env, event, sender)]);
   const upload = {
     id,
     contentType: pending.content_type,
@@ -114,7 +118,7 @@ export async function finishDirectUpload(request: Request, env: Env, ctx: Pick<E
     readThumb: () => readThumb(env, event.id, id),
   };
   if (checks.copy) await freeRoom(env, event.id, sender.existingGuestId, [id]);
-  return recordPhoto(env, ctx, event, sender, upload, checks, (photo) => recordPendingUpload(env, photo, roomFor(event)));
+  return recordPhoto(env, ctx, event, sender, guest, upload, checks, (photo) => recordPendingUpload(env, photo, roomFor(event)));
 }
 
 function refuseWrongSize({ original, thumb, display }: UploadedSizes): Response | null {

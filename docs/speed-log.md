@@ -1,0 +1,78 @@
+# Speed log
+
+The goal is to make every action in the app at least 30% faster. This page says what was measured, what changed and what is left.
+
+Run the measurement with `npx vitest run test/action-waits.test.ts`. It counts the waits in a row that each action makes on the database, photo storage or another site before the reply starts. Calls made at the same time count as one wait, up to the six a Worker may have open. The numbers are locked in the test, so an action that gets slower fails it.
+
+Waits are not seconds. Most of an action's time on the server goes on them, so fewer waits means a faster reply, but how much faster has to be measured on the live site after a deploy. Nothing here has been timed there yet.
+
+## Where each action stands
+
+<!-- waits -->
+| Action | main | Now | Fewer waits |
+|---|---|---|---|
+| Invited guest opens the event | 6 | 1 | 83% |
+| Guest with the password opens the event | 5 | 1 | 80% |
+| Host deletes ten photos | 33 | 7 | 79% |
+| Host deletes a guest's ten photos | 34 | 8 | 76% |
+| Guest meets the invite-only page | 4 | 1 | 75% |
+| Guest meets the password page | 4 | 1 | 75% |
+| Guest with the password loads a thumbnail | 7 | 2 | 71% |
+| Guest enters the password | 6 | 2 | 67% |
+| Guest deletes a photo | 5 | 2 | 60% |
+| Host deletes a reported photo | 5 | 2 | 60% |
+| Host puts a photo in an album | 5 | 2 | 60% |
+| Guest reports a photo | 4 | 2 | 50% |
+| Host deletes a comment | 4 | 2 | 50% |
+| Host deletes a waiting photo | 6 | 3 | 50% |
+| Host opens print cards | 2 | 1 | 50% |
+| Host opens the guest page | 2 | 1 | 50% |
+| Host adds a challenge | 5 | 3 | 40% |
+| Host asks for a sign-in email | 5 | 3 | 40% |
+| Host invites a guest | 5 | 3 | 40% |
+| Guest finishes sending a photo | 8 | 5 | 38% |
+| Guest comments | 3 | 2 | 33% |
+| Guest likes a photo | 3 | 2 | 33% |
+| Guest reads comments | 3 | 2 | 33% |
+| Guest reads likes | 3 | 2 | 33% |
+| Guest takes a like back | 3 | 2 | 33% |
+| Host approves a photo | 3 | 2 | 33% |
+| Host makes an album | 3 | 2 | 33% |
+| Host opens Guest page | 3 | 2 | 33% |
+| Host opens Settings | 3 | 2 | 33% |
+| Host opens Share | 3 | 2 | 33% |
+| Host opens Stats | 3 | 2 | 33% |
+| Host picks a cover photo | 3 | 2 | 33% |
+| Host renames an album | 3 | 2 | 33% |
+| Host resets the link | 3 | 2 | 33% |
+| Host saves details | 3 | 2 | 33% |
+| Host saves the welcome note | 3 | 2 | 33% |
+| Host sets a password | 3 | 2 | 33% |
+| Host sets the cover | 3 | 2 | 33% |
+| Host sets the reveal | 3 | 2 | 33% |
+| Host stars a photo | 3 | 2 | 33% |
+| Host starts checkout | 3 | 2 | 33% |
+| Host turns approval on | 3 | 2 | 33% |
+| Host turns comments on | 3 | 2 | 33% |
+| Host turns guest faces on | 3 | 2 | 33% |
+| Host deletes an event | 4 | 3 | 25% |
+
+Not faster yet (28): guest asks for a zip link (2), guest checks for known photos (2), guest downloads the zip (3), guest follows an invite (2), guest loads a thumbnail (2), guest opens a photo (2), guest opens albums (2), guest opens the event (1), guest opens the event again (1), guest opens the guestbook (2), guest opens the slideshow (2), guest opts in to faces (3), guest plays a voice note (3), guest records a voice note (3), guest saves a name (1), guest scrolls or sorts the grid (2), guest sends a photo (5), guest signs up for the digest (3), guest starts sending a photo (3), guest writes in the guestbook (2), host creates an event (3), host opens prepaid events (2), host opens the home page (2), host opens the landing page (1), host opens the new event form (2), host opens the upgrade page (3), host signs out (1), slideshow checks for photos (2).
+
+No waits to begin with (5): host opens sign-in, visitor opens pricing, visitor opens the landing page, visitor opens the sample event, visitor opens the terms.
+<!-- /waits -->
+
+## What changed
+
+**Read an event, its gates and the host's session in one query.** Opening a password-protected or invite-only event ran the same event lookup up to four times, on every page and every thumbnail. It now reads the event once. Host pages read the session and the event together instead of one after the other. The draft of this change would have opened an event whose password had no salt. A test caught it, and `test/access-edges.test.ts` now checks for it directly.
+
+**Delete photos side by side.** Deleting several photos went one photo at a time. They now go together, and one that fails still doesn't stop the others. For a single photo, the reply no longer waits for its files to be cleared from storage. The nightly job already clears any that are left.
+
+**Merge back-to-back queries.** Finishing an upload, signing in, inviting a guest, adding a challenge, filing a photo in an album and reporting a photo each asked the database several small questions in a row. They now ask together.
+
+## Left to do
+
+- Starting and finishing an upload, and downloading a zip.
+- The host home page and new event form, which still read the session first.
+- Thumbnails and the photo grid.
+- In the browser: script sizes, and whether a tap shows its result at once.

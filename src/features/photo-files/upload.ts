@@ -114,10 +114,19 @@ export async function uploadPhoto(request: Request, env: Env, ctx: Pick<Executio
   if (refusal) return refusal;
 
   const upload: Upload = { id: crypto.randomUUID(), contentType: original.type, originalBytes: original.size, contentHash, width, height, takenAt, coordinates, durationMs: null, readThumb: async () => thumb };
-  return recordPhoto(env, ctx, event, sender, upload, checks, (photo) => storeNewPhoto(env, photo, { original, thumb, display }, roomFor(event)));
+  const guest = await countSender(env, event, sender);
+  return recordPhoto(env, ctx, event, sender, guest, upload, checks, (photo) => storeNewPhoto(env, photo, { original, thumb, display }, roomFor(event)));
 }
 
 export type Upload = Pick<NewPhoto, "id" | "contentType" | "originalBytes" | "contentHash" | "width" | "height" | "takenAt" | "coordinates" | "durationMs"> & { readThumb: () => Promise<Blob> };
+
+type CountedGuest = { id: string; counted: Awaited<ReturnType<typeof countUploader>> | null };
+
+// The sender's guest id, new when they have none yet, and where it stands against the plan's guest limit, which a host doesn't count towards.
+export async function countSender(env: Env, event: OpenEvent, { isHost, existingGuestId }: Sender): Promise<CountedGuest> {
+  const id = existingGuestId ?? crypto.randomUUID();
+  return { id, counted: isHost ? null : await countUploader(env, event.id, id) };
+}
 
 // Every photo goes through here, however its files reached R2: plan limits, the host's approval, the AI check and duplicates.
 export async function recordPhoto(
@@ -125,6 +134,7 @@ export async function recordPhoto(
   ctx: Pick<ExecutionContext, "waitUntil">,
   event: OpenEvent,
   { isHost, name, existingGuestId }: Sender,
+  { id: gid, counted }: CountedGuest,
   upload: Upload,
   checks: UploadChecks,
   store: (photo: NewPhoto) => Promise<PhotoCopy | "full" | null>,
@@ -135,8 +145,6 @@ export async function recordPhoto(
   const albumId = checks.album?.id ?? null;
 
   const pending = event.approval_required === 1 && !isHost;
-  const gid = existingGuestId ?? crypto.randomUUID();
-  const counted = isHost ? null : await countUploader(env, event.id, gid);
   const visibility = counted?.visibility ?? "shown";
   if (counted?.canTripLimitEmail) ctx.waitUntil(emailHostAtLimits(env, event.id).catch(logLimitEmailFailure));
   const needsAiCheck = event.flag_photos === 1 && !isHost && !pending && !checks.copy;

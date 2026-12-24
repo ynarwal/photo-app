@@ -3,7 +3,7 @@ import type { AppEnv } from "../../core/feature";
 import { emailBody, EMAIL_PATTERN, sendEmail } from "../../core/email";
 import { getCookie, randomToken } from "../../core/event";
 import { SESSION_COOKIE, SESSION_TTL_S, sessionCookie, sessionEmail } from "../../core/host-session";
-import { createSession, deleteSession, isLoginTokenUsable, isOverSignInLimit, recordSignInAttempt, saveLoginToken, useLoginCode, useLoginToken } from "./queries";
+import { createSession, deleteSession, isLoginTokenUsable, isOverSignInLimit, saveLoginToken, useLoginCode, useLoginToken } from "./queries";
 import { AFTER_SIGN_IN, checkEmailPage, confirmSignInPage, linkExpiredPage, signInPage } from "./views";
 
 const INVALID_EMAIL = "Please enter a valid email address.";
@@ -61,11 +61,10 @@ async function sendLoginEmail(request: Request, env: Env): Promise<Response> {
     if (isPopup) return popupReply(429, message);
     return signInPage(next, email, { message, status: 429 });
   }
-  await recordSignInAttempt(env, ip, now);
 
   const token = randomToken();
   const code = String(new DataView(crypto.getRandomValues(new Uint8Array(4)).buffer).getUint32(0) % 1_000_000).padStart(6, "0");
-  await saveLoginToken(env, token, email, code);
+  await saveLoginToken(env, ip, token, email, code, now);
 
   const nextParam = next === AFTER_SIGN_IN ? "" : `&next=${encodeURIComponent(next)}`;
   const { origin } = new URL(request.url);

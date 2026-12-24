@@ -57,7 +57,7 @@ ${alert}<button type="submit">Continue</button>
   return joinScreen({ title: guestTitle(event, siteTheme), head: guestHead(event, siteTheme, "inline"), icon: guestIcon(siteTheme) }, "This event is password protected. Ask the host for it.", form, null, status);
 }
 
-async function submitPassword(request: Request, env: Env, token: string): Promise<Response> {
+async function submitPassword(request: Request, env: Env, ctx: Pick<ExecutionContext, "waitUntil">, token: string): Promise<Response> {
   if (request.method !== "POST") return notFound();
   const form = await request.formData().catch(() => null);
   const page = parseDoorPage(form);
@@ -74,7 +74,8 @@ async function submitPassword(request: Request, env: Env, token: string): Promis
   const stored = new TextEncoder().encode(event.password_hash);
   const isCorrect = attempt.byteLength === stored.byteLength && crypto.subtle.timingSafeEqual(attempt, stored);
   if (!isCorrect) return passwordPrompt(event, page, "That password is wrong. Try again.", 401);
-  await releasePasswordAttempt(env, attemptId);
+  // Left uncleared, it counts as one wrong guess for a few minutes.
+  ctx.waitUntil(releasePasswordAttempt(env, attemptId).catch((error: unknown) => console.error(`clearing a password attempt failed: ${String(error)}`)));
   return new Response(null, {
     status: 303,
     headers: {
@@ -141,7 +142,7 @@ export async function passwordForm(c: Context<{ Bindings: Env }>): Promise<Respo
   const env = await preloadOpenEvent(c.env, c.req.raw, path);
   const notInvited = await inviteGate(c.req.raw, env, path);
   if (notInvited) return notInvited;
-  return submitPassword(c.req.raw, env, path.split("/")[2] ?? "");
+  return submitPassword(c.req.raw, env, c.executionCtx, path.split("/")[2] ?? "");
 }
 
 // In front of the invite link request, which inviteGate's form posts to, so no gate stops it.

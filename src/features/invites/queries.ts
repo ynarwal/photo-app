@@ -7,16 +7,23 @@ export async function saveInviteOnly(env: Env, eventId: number, inviteOnly: 0 | 
   await env.DB.prepare("UPDATE events SET invite_only = ? WHERE id = ?").bind(inviteOnly, eventId).run();
 }
 
+function inviteStatement(env: Env, eventId: number, guestEmail: string): D1PreparedStatement {
+  return env.DB.prepare("SELECT token FROM invites WHERE event_id = ? AND email = ?").bind(eventId, guestEmail);
+}
+
 export async function findInviteToken(env: Env, eventId: number, guestEmail: string): Promise<string | null> {
-  const invite = await env.DB.prepare("SELECT token FROM invites WHERE event_id = ? AND email = ?").bind(eventId, guestEmail).first<Pick<InvitesRow, "token">>();
+  const invite = await inviteStatement(env, eventId, guestEmail).first<Pick<InvitesRow, "token">>();
   return invite?.token ?? null;
 }
 
 export async function inviteGuest(env: Env, eventId: number, guestEmail: string): Promise<string> {
-  await env.DB.prepare("INSERT INTO invites (event_id, email, token, created_at) VALUES (?, ?, ?, ?) ON CONFLICT (event_id, email) DO NOTHING")
-    .bind(eventId, guestEmail, newShareToken(), Date.now())
-    .run();
-  return (await findInviteToken(env, eventId, guestEmail))!;
+  const [, invites] = await env.DB.batch<Pick<InvitesRow, "token">>([
+    env.DB.prepare("INSERT INTO invites (event_id, email, token, created_at) VALUES (?, ?, ?, ?) ON CONFLICT (event_id, email) DO NOTHING").bind(eventId, guestEmail, newShareToken(), Date.now()),
+    inviteStatement(env, eventId, guestEmail),
+  ]);
+  const invite = invites?.results[0];
+  if (!invite) throw new Error("the invite wasn't saved");
+  return invite.token;
 }
 
 export async function removeGuest(env: Env, eventId: number, guestEmail: string): Promise<boolean> {

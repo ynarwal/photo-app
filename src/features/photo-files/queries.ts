@@ -204,9 +204,7 @@ export async function addPendingUpload(env: Env, upload: PendingUpload, room: Ro
   const added = await env.DB.prepare(
     `INSERT INTO pending_uploads (id, event_id, guest_id, content_type, album_id, width, height, taken_at, latitude, longitude, created_at)
       SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11 WHERE ?12 IS NULL OR (SELECT COUNT(*) + 9 * COUNT(duration_ms) FROM photos WHERE event_id = ?2) + (SELECT COUNT(*) + 9 * COUNT(duration_ms) FROM pending_uploads WHERE event_id = ?2 AND created_at > ?13 AND room_freed_at IS NULL) + 1 <= ?12`,
-  )
-    .bind(upload.id, upload.event_id, upload.guest_id, upload.content_type, upload.album_id, upload.width, upload.height, upload.taken_at, upload.latitude, upload.longitude, Date.now(), room.limit, room.since)
-    .run();
+  ).bind(upload.id, upload.event_id, upload.guest_id, upload.content_type, upload.album_id, upload.width, upload.height, upload.taken_at, upload.latitude, upload.longitude, Date.now(), room.limit, room.since).run();
   return added.meta.changes > 0;
 }
 
@@ -240,11 +238,13 @@ export async function freeRoom(env: Env, eventId: number, guestId: string, ids: 
 
 export type UploadedSizes = { original: number; thumb: number; display: number };
 
-export async function uploadedSizes(env: Env, eventId: number, id: string): Promise<UploadedSizes | null> {
+// The caller must read `original` or cancel it.
+export async function uploadedFiles(env: Env, eventId: number, id: string): Promise<{ sizes: UploadedSizes; original: ReadableStream<Uint8Array> } | null> {
   const keys = photoKeys(eventId, id);
-  const [original, thumb, display] = await Promise.all([env.PHOTOS.head(keys.original), env.PHOTOS.head(keys.thumb), env.PHOTOS.head(keys.display)]);
-  if (!original || !thumb || !display) return null;
-  return { original: original.size, thumb: thumb.size, display: display.size };
+  const [original, thumb, display] = await Promise.all([env.PHOTOS.get(keys.original), env.PHOTOS.head(keys.thumb), env.PHOTOS.head(keys.display)]);
+  if (original && thumb && display) return { sizes: { original: original.size, thumb: thumb.size, display: display.size }, original: original.body };
+  await original?.body.cancel();
+  return null;
 }
 
 export async function readThumb(env: Env, eventId: number, id: string): Promise<Blob> {
