@@ -50,5 +50,5 @@ To turn it off, put any other value in `FEATURE_FLAG_PRESIGNED_URLS`. Pages that
 ## What to know
 
 - Anyone who gets hold of a signed link can use it until its five minutes are up. The Worker checks that the guest may see the photo before it makes one.
-- The browser first asks for links, which adds a row to `pending_uploads`, and then tells the Worker it has finished. Only then does the photo exist for anyone. The Worker reads its size and hash from R2, so it trusts nothing the browser said. The nightly job deletes files that were never finished after a day.
+- The browser first asks for links, which adds a row to `pending_uploads`, and then tells the Worker it has finished. Only then does the photo exist for anyone. The Worker reads its size and hash from R2, so it trusts nothing the browser said. The nightly job deletes files that were never finished after a day. It also deletes the files of a deleted photo when storage was down at the time.
 - Only saving and sharing a photo fetch the original straight from R2. Thumbnails, screen-sized copies and zoom stay on the Worker because the browser caches them for a year, and a new link each time would undo that. Plain download links stay because R2 doesn't document a way to set the file name on a signed link. The zip is built in the Worker.

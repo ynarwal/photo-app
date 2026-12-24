@@ -229,11 +229,11 @@ async function deleteAllBy(request: Request, env: Env, event: OpenEvent): Promis
 
 async function deletePhoto(request: Request, env: Env, event: OpenEvent, id: string): Promise<Response> {
   const host = await eventHost(request, env, event);
-  return deleteAllowed(env, event, host, guestId(request, event.share_token), id);
+  return deletedOnceGone(env, event.id, id, deleteAllowed(env, event, host, guestId(request, event.share_token), id));
 }
 
 async function deleteAllowed(env: Env, event: OpenEvent, host: EventHost | null, gid: string | null, id: string): Promise<Response> {
-  if (host) return removePhoto(env, event, id);
+  if (host) return deleteAsHost(env, event.id, id);
   const denied = () => badRequest("Only the host or the uploader can delete a photo.", 403);
   if (!gid) return denied();
   if (await isFirstUploader(env, event.id, id, gid)) {
@@ -245,7 +245,23 @@ async function deleteAllowed(env: Env, event: OpenEvent, host: EventHost | null,
   return new Response(null, { status: 204 });
 }
 
-export async function removePhoto(env: Env, event: EventRow, id: string): Promise<Response> {
-  const deleted = await deletePhotoAndFiles(env, event.id, id);
+async function deleteAsHost(env: Env, eventId: number, id: string): Promise<Response> {
+  const deleted = await deletePhotoAndFiles(env, eventId, id);
   return deleted ? new Response(null, { status: 204 }) : notFound();
+}
+
+// When storage fails, the photo has already left the event and its files go tonight, so there is nothing to try again.
+async function deletedOnceGone(env: Env, eventId: number, id: string, deleting: Promise<Response>): Promise<Response> {
+  try {
+    return await deleting;
+  } catch (error) {
+    const isLeft = (await loadPhotosLeft(env, eventId, [id])).has(id);
+    if (isLeft) throw error;
+    logDeleteFailure(id, error);
+    return new Response(null, { status: 204 });
+  }
+}
+
+export function removePhoto(env: Env, event: EventRow, id: string): Promise<Response> {
+  return deletedOnceGone(env, event.id, id, deleteAsHost(env, event.id, id));
 }

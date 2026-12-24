@@ -92,3 +92,63 @@ export async function approvesDownTheList(page: Page, server: TestServer): Promi
   await expect(page.getByText("Approve all leaves out photos")).toHaveCount(0);
   expect(reloads()).toBe(0);
 }
+
+// Where the finger comes down, without waiting for the button to be ready.
+async function tapAt(page: Page, button: Locator): Promise<void> {
+  const box = (await button.boundingBox())!;
+  await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+}
+
+// From here the page's time moves only when a test says so.
+async function stopClock(page: Page): Promise<void> {
+  await page.clock.pauseAt(Date.now() + 60_000);
+}
+
+export async function onlyMovedPhotosWait(page: Page, server: TestServer): Promise<void> {
+  const REPLY_MS = 300;
+  const { isApproved } = await openReview(page, server, { waiting: 8 });
+  await rowOf(page, "Guest 03").evaluate((el) => el.scrollIntoView({ block: "center" }));
+  await stopClock(page);
+  await page.route("**/approve", async (route) => {
+    await page.clock.runFor(REPLY_MS);
+    await route.continue();
+  });
+
+  await tapAt(page, approveButton(page, "Guest 04"));
+  await expect(rowOf(page, "Guest 04")).toHaveCount(0);
+  const moved = approveButton(page, "Guest 05");
+  const fades = (button: Locator) => button.evaluate((el) => el.getAnimations().map((animation) => (animation as CSSAnimation).animationName));
+  expect(await fades(moved)).toContain("settle");
+  expect(await fades(approveButton(page, "Guest 02"))).not.toContain("settle");
+  expect(await fades(page.getByRole("button", { name: "View photo by Guest 05" }))).not.toContain("settle");
+  await page.clock.runFor(200);
+  await tapAt(page, moved);
+  await page.clock.runFor(50);
+  expect(await fades(moved)).not.toContain("settle");
+  await expect(moved).toBeEnabled();
+  expect(isApproved("Guest 05")).toBe(false);
+  await tapAt(page, moved);
+  await expect(rowOf(page, "Guest 05")).toHaveCount(0);
+
+  await tapAt(page, approveButton(page, "Guest 02"));
+  await expect(rowOf(page, "Guest 02")).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "To review (5)" })).toHaveCount(1);
+  expect([isApproved("Guest 03"), isApproved("Guest 06")]).toEqual([false, false]);
+}
+
+export async function firstApprovalOffersTheCover(page: Page, server: TestServer): Promise<void> {
+  await openReview(page, server, { waiting: 2 });
+  await expect(page.locator(".last-photo")).toHaveCount(0);
+  await expect(page.locator("#cover-change-hero")).toHaveCount(0);
+  const reloads = countReloads(page);
+  await approveButton(page, "Guest 01").click();
+  await expect(page.locator(".appbar .last-photo")).toBeVisible();
+  await expect(approveButton(page, "Guest 02")).toBeFocused();
+  await page.getByRole("button", { name: "Add a cover photo" }).click();
+  const sheet = page.getByRole("dialog", { name: "Cover photo" });
+  await expect(sheet.locator(".tile")).toHaveCount(1);
+  await sheet.locator(".tile").click();
+  await expect(sheet).toBeHidden();
+  await expect(page.getByRole("button", { name: "Change the cover photo" })).toBeVisible();
+  expect(reloads()).toBe(0);
+}

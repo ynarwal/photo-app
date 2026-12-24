@@ -1,19 +1,18 @@
 import { refocusAfterBusy } from "../../../../client/dom/busy";
 import { find } from "../../../../client/dom/find";
 import { showError, showToast } from "../../../../client/dom/toast";
-import { doneMessage, nearestFirst, reviewAt, withCount, type Review } from "../_review-list";
+import { doneMessage, nearestFirst, reviewAt, settleTime, withCount, type Review } from "../_review-list";
 import { giveUpAfter, holdForm } from "./send-form";
+import { ignoreKeysOn, letSettle, setUpSettling } from "./settling";
 
 const SAVE_TIMEOUT_MS = 30_000;
 const PAGE_TIMEOUT_MS = 10_000;
-const SETTLE_MS = 400;
 const CARD_IDS = ["to-review", "reported-photos"];
 const SHEET_FORMS = ["review-delete-form", "review-approve"];
 
 const handled = new Set<string>();
 let sentCount = 0;
 let newestShown = 0;
-let movedAt = -SETTLE_MS;
 
 const keyOf = (row: HTMLElement) => row.dataset.review ?? "";
 const rowsIn = (root: ParentNode) => [...root.querySelectorAll<HTMLElement>("[data-review]")];
@@ -59,6 +58,9 @@ function dropHandled(card: HTMLElement): void {
 }
 
 function showCounts(page: Document): void {
+  // The cover is saved with the welcome note, whose sheet had no place for one before the first photo.
+  const isFirstPhoto = !document.getElementById("cover-change") && page.getElementById("cover-change") !== null;
+  if (isFirstPhoto) document.dispatchEvent(new CustomEvent("page-saved", { detail: page }));
   for (const part of [".appbar .counter", ".appbar .last-photo", ".event-header .guest-count"]) {
     const now = document.querySelector(part);
     const next = page.querySelector(part);
@@ -67,9 +69,7 @@ function showCounts(page: Document): void {
   }
   const lastPhoto = page.querySelector(".appbar .last-photo");
   if (lastPhoto) document.querySelector(".appbar .dateline")?.after(lastPhoto);
-  // The cover button works only on a page that had photos when it loaded.
-  const hasCovers = document.getElementById("cover-change") !== null;
-  for (const id of hasCovers ? ["cover-slot", "checklist"] : ["checklist"]) {
+  for (const id of ["cover-slot", "checklist"]) {
     const now = document.getElementById(id);
     const next = page.getElementById(id);
     if (now && next && now.innerHTML !== next.innerHTML) now.replaceChildren(...next.childNodes);
@@ -110,7 +110,6 @@ function keepPlace(row: HTMLElement | undefined, update: () => void): void {
   const root = document.documentElement;
   root.style.overflowAnchor = "none";
   update();
-  movedAt = performance.now();
   const stays = near.find((one) => one.isConnected);
   if (row && stays) {
     const takesPlace = isInView && rows.indexOf(stays) > at;
@@ -128,12 +127,34 @@ function keepPlace(row: HTMLElement | undefined, update: () => void): void {
 }
 
 // The host may have opened another photo in the same sheet by now.
-function closeSheetsFor(review: Review): void {
+function closeSheetsFor(review: Review): boolean {
+  let hasClosed = false;
   for (const id of SHEET_FORMS) {
     const form = document.getElementById(id);
     const isSamePhoto = form instanceof HTMLFormElement && reviewOf(form)?.row === review.row;
-    if (isSamePhoto) form.closest("dialog")?.close();
+    const sheet = isSamePhoto ? form.closest("dialog") : null;
+    if (!sheet?.open) continue;
+    sheet.close();
+    hasClosed = true;
   }
+  return hasClosed;
+}
+
+const tapTargets = () => [...rowsIn(document), ...document.querySelectorAll<HTMLElement>("#to-review > form")];
+const topOf = (one: HTMLElement) => one.getBoundingClientRect().top;
+
+// What moved, or came out from under a sheet, isn't what the finger was over a moment ago.
+function settleAfter(update: () => void, wasUnderSheet: boolean, pressedAt: number): void {
+  const tops = new Map(tapTargets().map((one) => [one, topOf(one)]));
+  const focused = document.activeElement;
+  update();
+  const hasMoved = (one: HTMLElement) => Math.abs(topOf(one) - (tops.get(one) ?? Infinity)) >= 1;
+  const isListLonger = rowsIn(document).some((row) => !tops.has(row));
+  const isChanged = (one: HTMLElement) => hasMoved(one) || (one instanceof HTMLFormElement && isListLonger);
+  const ms = settleTime(performance.now() - pressedAt);
+  letSettle(tapTargets().filter((one) => wasUnderSheet || isChanged(one)), ms);
+  const next = document.activeElement === focused ? null : document.activeElement?.closest<HTMLElement>("[data-review]");
+  if (next) ignoreKeysOn(next, ms);
 }
 
 async function sharePage(): Promise<Document | null> {
@@ -146,6 +167,7 @@ async function sharePage(): Promise<Document | null> {
 async function send(form: HTMLFormElement, submitter: HTMLButtonElement | null, review: Review): Promise<void> {
   const isAll = review.row === "review/all";
   const keys = isAll ? (approvable(document)?.value ?? "").split(",").map((id) => `review/${id}`) : [review.row];
+  const pressedAt = performance.now();
   sentCount += 1;
   const turn = sentCount;
   const held = holdForm(form, submitter, giveUpAfter(SAVE_TIMEOUT_MS));
@@ -162,20 +184,19 @@ async function send(form: HTMLFormElement, submitter: HTMLButtonElement | null, 
   // Approve all leaves out a photo that was flagged after the page was opened.
   for (const key of done) handled.add(key);
   const left = waiting.filter((key) => !handled.has(key)).length;
-  closeSheetsFor(review);
+  const wasUnderSheet = closeSheetsFor(review);
   const row = rowsIn(document).find((one) => keyOf(one) === review.row);
-  keepPlace(row, () => showSaved(page, turn));
+  settleAfter(() => keepPlace(row, () => showSaved(page, turn)), wasUnderSheet, pressedAt);
   showToast(sent.isSaved ? doneMessage(review.verb, left) : "Already reviewed or deleted.");
 }
 
 export function setUpReviewList(): void {
+  setUpSettling();
   document.addEventListener("submit", (e) => {
     if (!(e.target instanceof HTMLFormElement)) return;
     const review = reviewOf(e.target);
     if (!review) return;
     e.preventDefault();
-    // A second tap would land on the photo that has just moved under the finger.
-    if (performance.now() - movedAt < SETTLE_MS) return;
     void send(e.target, e.submitter instanceof HTMLButtonElement ? e.submitter : null, review);
   });
   // Focus moves to the next photo, so an Enter key held down would approve that one too.
