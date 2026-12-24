@@ -44,7 +44,7 @@ test("a QR code that can't be fetched says so, and downloads on the next try", a
   await host.goto(`/host/events/${id}`);
   await host.getByRole("button", { name: "Show QR code" }).click();
   await host.route("**/qr.svg", (route) => route.abort());
-  const png = host.getByRole("button", { name: "Download QR as PNG" });
+  const png = host.getByRole("button", { name: "Download QR code" });
   await png.click();
   await says(host, "Couldn’t download the QR code. Check your connection and try again.");
   await host.unroute("**/qr.svg");

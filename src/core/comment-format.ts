@@ -30,11 +30,11 @@ export function clipAlt(name: string, createdAt: number, durationMs: number): st
 
 const DAY_FORMAT = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short" });
 
-// "SAT 14 JUN", in the viewer's time zone.
+// "Sat 14 Jun", in the viewer's time zone.
 export function dayLabel(createdAt: number): string {
   const parts = DAY_FORMAT.formatToParts(new Date(createdAt));
   const part = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
-  return `${part("weekday")} ${part("day")} ${part("month")}`.toUpperCase();
+  return `${part("weekday")} ${part("day")} ${part("month")}`;
 }
 
 // Just now, "12 min ago", "9:41 pm", "Yesterday", a weekday within a week, then the short date.

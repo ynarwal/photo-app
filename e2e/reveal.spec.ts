@@ -125,8 +125,8 @@ test("a far-off reveal shows the time in the guest's time zone", async ({ browse
   const page = await context.newPage();
   await page.goto(path);
   await joinAs(page, "Cleo");
-  await expect(page.locator("#reveal .lead")).toContainText("Everyone’s photos appear");
-  await expect(page.locator("#reveal .lead")).toContainText(/5:00\s?PM/);
+  await expect(page.locator("#reveal .lead")).toContainText("Everyone’s photos appear Tue 1 Jan at");
+  await expect(page.locator("#reveal .lead")).toContainText(/5:00\s?pm/);
 });
 
 test("with Only me, guests only ever see their own photos", async ({ browser }) => {

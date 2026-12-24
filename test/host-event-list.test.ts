@@ -134,8 +134,8 @@ describe("host event list", () => {
     await addEvent("copies@example.com", "Party", "2026-01-01", "12".repeat(16));
 
     const row = rowFor(await page(cookie), "Party");
-    const button = /<button [^>]*class="copy-row"[^>]*aria-label="Copy link for Party"[^>]*>([^<]*)<\/button>/.exec(row);
-    expect(button?.[1]?.trim()).toBe("Copy link");
+    const button = /<button [^>]*class="copy-row"[^>]*aria-label="Copy link for Party"[^>]*>([\s\S]*?)<\/button>/.exec(row);
+    expect(button?.[1]?.replace(/<[^>]*>/g, "").trim()).toBe("Copy link");
   });
 
   it("never uses another host's photos as a thumbnail", async () => {

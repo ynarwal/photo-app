@@ -386,3 +386,36 @@ test.describe("a link to a kind without JavaScript", () => {
     await expect(page.locator(".hero-tabs")).toBeHidden();
   });
 });
+
+async function brokenWords(name: Locator): Promise<string[]> {
+  return name.evaluate((el) => {
+    const text = el.firstChild as Text;
+    return [...text.data.matchAll(/\S+/g)]
+      .filter((word) => {
+        const range = document.createRange();
+        range.setStart(text, word.index);
+        range.setEnd(text, word.index + word[0].length);
+        return range.getClientRects().length > 1;
+      })
+      .map((word) => word[0]);
+  });
+}
+
+for (const viewport of [{ width: 1024, height: 768 }, { width: 1280, height: 680 }, { width: 1280, height: 900 }]) {
+  test(`the event's name under the table keeps its words whole at ${viewport.width} by ${viewport.height}`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    const name = page.locator(".table-name");
+    const foot = page.locator(".table-foot");
+    for (const kind of KINDS) {
+      await page.goto(kind.path);
+      await expect(name).toHaveText(kind.name);
+      await expect(foot.locator(".hand")).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
+      expect(await brokenWords(name), kind.name).toEqual([]);
+      expect(await foot.evaluate((el) => el.scrollWidth <= el.clientWidth + 1), `${kind.name} stays inside the caption`).toBe(true);
+    }
+    await hero(page).typed.fill("Rechtsschutzversicherungsgesellschaften");
+    await expect(name).toHaveText(/^Rechtsschutz/);
+    expect(await foot.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+  });
+}
