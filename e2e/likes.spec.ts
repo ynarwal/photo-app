@@ -104,6 +104,7 @@ test("a like shows before the server answers, ignores repeat taps and reverts on
   await expect(like).not.toHaveAttribute("data-saving");
   await expect(like).toHaveAttribute("aria-pressed", "true");
   await expect(like.locator(".n")).toHaveText("1");
+  await expect(page.locator("#toast")).toHaveText("Couldn’t remove your like from the photo.");
 });
 
 test("the number beside the heart likes the photo too, and Liked by lists who liked it, newest first", async ({ browser, page }) => {

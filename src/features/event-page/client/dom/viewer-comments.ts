@@ -26,6 +26,10 @@ function figureOf(button: HTMLElement): HTMLElement {
 
 const COMMENTS_OFF = { showCommentCount: () => {}, loadComments: async () => {}, commentsOpen: () => false, closeComments: () => {}, dropComment: () => {} };
 
+function announce(words: string): void {
+  byId("photo-announce").textContent = words;
+}
+
 export function setUpComments({ host, photoUrl, current, viewer, wide }: CommentsHost) {
   if (!document.getElementById("comments-panel")) return COMMENTS_OFF;
   const commentsPanel = byId("comments-panel");
@@ -121,7 +125,11 @@ export function setUpComments({ host, photoUrl, current, viewer, wide }: Comment
           return;
         }
         host.hideToast(CANT_DELETE);
+        const neighbour = row.nextElementSibling ?? row.previousElementSibling;
         row.remove();
+        const lastStop = wide.matches ? commentInput : byId("comments-close");
+        refocusAfterBusy(neighbour?.querySelector("button") ?? lastStop);
+        announce("Comment deleted");
         postedBeforeLoad.set(photoId, withoutComment(postedBeforeLoad.get(photoId) ?? [], c.id));
         const loaded = commentCache.get(photoId);
         const left = loaded && withoutComment(loaded, c.id);
@@ -241,6 +249,7 @@ export function setUpComments({ host, photoUrl, current, viewer, wide }: Comment
       button.disabled = false;
       button.removeAttribute("aria-busy");
       button.textContent = idleLabel;
+      refocusAfterBusy(button);
     }
     if (!res || !res.ok) {
       host.showError(CANT_POST);
@@ -256,6 +265,7 @@ export function setUpComments({ host, photoUrl, current, viewer, wide }: Comment
     if (current()!.dataset.id === id) {
       commentsBox.append(commentRow(id, posted));
       setCommentCount(commentsBox.children.length);
+      announce(`Comment posted: ${posted.body}`);
     }
   });
 
