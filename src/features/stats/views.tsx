@@ -56,7 +56,7 @@ export function StatsCard({ stats, justMe, hasLikes, hasComments }: { stats: Eve
               id="stat-first-upload"
               value={stats.medianFirstUploadMs === null ? "–" : shortDelay(stats.medianFirstUploadMs)}
               label="Typical first upload"
-              hint="Median time from opening the link to the first photo"
+              hint="How long guests usually take to add their first photo"
               sentence={`Typical time to first upload: ${stats.medianFirstUploadMs === null ? "No uploads yet" : formatDelay(stats.medianFirstUploadMs)}`}
             />
             <StatTile id="stat-failed-uploads" value={stats.failedUploads} label="Failed uploads" hint="Photos guests tried to upload that did not go through" sentence={`Failed uploads: ${formatCount(stats.failedUploads)}`} />
