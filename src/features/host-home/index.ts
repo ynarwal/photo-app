@@ -3,8 +3,8 @@ import { routes } from "./routes";
 import { HOST_HOME_STYLESHEET_CSS } from "./views";
 
 export { EVENT_NAME_MAX, PERSONAL } from "./new-event";
-export { isRealDate } from "./routes";
-export { findMemberSites, type MemberSite } from "./queries";
+export { isRealDate, signedInMember } from "./routes";
+export { type MemberSite } from "./queries";
 
 export const hostHome: Feature = {
   name: "host-home",

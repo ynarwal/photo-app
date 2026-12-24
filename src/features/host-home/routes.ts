@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import type { AppEnv, AssistantCards } from "../../core/feature";
 import { keepOutOfCache } from "../../core/html";
-import { sessionEmail } from "../../core/host-session";
+import { sessionEmail, sessionHash } from "../../core/host-session";
 import { findHostEvents } from "../../core/queries";
 import { findPackCredits, findUnusedGifts, prepaidLine } from "../plans";
 import { findMemberSites, insertEvent, type MemberSite } from "./queries";
@@ -26,19 +26,30 @@ function toLogin(request: Request): Response {
   return Response.redirect(new URL("/login", request.url).href, 302);
 }
 
+type Member = { email: string; sites: MemberSite[] };
+
+export async function signedInMember(request: Request, env: Env): Promise<Member | null> {
+  const tokenHash = await sessionHash(request);
+  if (tokenHash === null) return null;
+  const [email, sites] = await Promise.all([sessionEmail(request, env), findMemberSites(env, tokenHash)]);
+  return email === null ? null : { email, sites };
+}
+
 async function hostHome(request: Request, env: Env, assistantCards: AssistantCards[]): Promise<Response> {
-  const email = await sessionEmail(request, env);
-  if (!email) return toLogin(request);
-  const [events, credits, gifts, sites] = await Promise.all([findHostEvents(env, email), findPackCredits(env, email), findUnusedGifts(env, email), findMemberSites(env, email)]);
+  const tokenHash = await sessionHash(request);
+  if (tokenHash === null) return toLogin(request);
+  const [host, events, credits, gifts] = await Promise.all([signedInMember(request, env), findHostEvents(env, tokenHash), findPackCredits(env, tokenHash), findUnusedGifts(env, tokenHash)]);
+  if (!host) return toLogin(request);
+  const { email, sites } = host;
   const page = await hostHomePage({ email, events, assistants: assistantCards.map((card) => card.forNewEvent(env)), prepaidLeft: prepaidLine(credits.sizes.map(({ tier, left }) => ({ guests: tier.guests, left }))), gifts, sites });
   keepOutOfCache(page);
   return page;
 }
 
 async function newEventForm(request: Request, env: Env): Promise<Response> {
-  const email = await sessionEmail(request, env);
-  if (!email) return Response.redirect(new URL(`/login?next=${encodeURIComponent("/host/new")}`, request.url).href, 302);
-  return newEventPage({ sites: await findMemberSites(env, email) });
+  const host = await signedInMember(request, env);
+  if (!host) return Response.redirect(new URL(`/login?next=${encodeURIComponent("/host/new")}`, request.url).href, 302);
+  return newEventPage({ sites: host.sites });
 }
 
 // A missing choice is a personal event, as for a host in no company. A company the host isn't a member of is refused.
@@ -48,9 +59,10 @@ function chosenSite(posted: unknown, sites: MemberSite[]): MemberSite | null | "
 }
 
 async function createEvent(request: Request, env: Env): Promise<Response> {
-  const email = await sessionEmail(request, env);
-  if (!email) return toLogin(request);
-  const [form, sites] = await Promise.all([request.formData(), findMemberSites(env, email)]);
+  const host = await signedInMember(request, env);
+  if (!host) return toLogin(request);
+  const { email, sites } = host;
+  const form = await request.formData();
   const name = String(form.get("name") ?? "").trim();
   const date = String(form.get("date") ?? "").trim();
   const site = chosenSite(form.get("site"), sites);

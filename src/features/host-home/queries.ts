@@ -8,9 +8,9 @@ function parseMemberSite(row: Record<string, unknown>): MemberSite[] {
   return typeof id === "number" && typeof name === "string" ? [{ id, name }] : [];
 }
 
-export async function findMemberSites(env: Env, email: string): Promise<MemberSite[]> {
-  const sites = await env.DB.prepare("SELECT sites.id, sites.name FROM site_members JOIN sites ON sites.id = site_members.site_id WHERE site_members.email = ? ORDER BY sites.id")
-    .bind(email)
+export async function findMemberSites(env: Env, tokenHash: string): Promise<MemberSite[]> {
+  const sites = await env.DB.prepare("SELECT sites.id, sites.name FROM site_members JOIN sites ON sites.id = site_members.site_id WHERE site_members.email = (SELECT email FROM sessions WHERE token_hash = ? AND expires_at > ?) ORDER BY sites.id")
+    .bind(tokenHash, Date.now())
     .all();
   return sites.results.flatMap(parseMemberSite);
 }

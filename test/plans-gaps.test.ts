@@ -2,6 +2,7 @@ import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Theme } from "../src/core/theme";
+import { sessionHash } from "../src/core/host-session";
 import { countUploader, emailHostNearPhotoLimit } from "../src/features/plans/limits";
 import { findUnusedGifts, spendPackCredit } from "../src/features/plans/queries";
 import { nearPhotoLimit, PAID_TIERS, PHOTO_LIMITS } from "../src/features/plans/tiers";
@@ -219,12 +220,13 @@ describe("the event packs page", () => {
 
 it("lists only gifts of a size still sold", async () => {
   const email = "old-gift@example.com";
+  const tokenHash = await sessionHash(new Request("https://example.com", { headers: { cookie: await signIn(email) } }));
   for (const [sessionId, fromName, plan] of [["cs_gift_sold", "Mum", "guests_100"], ["cs_gift_old", "Dad", UNSOLD_PLAN]] as const) {
     await addCredit(sessionId, email, plan);
     await env.DB.prepare("INSERT INTO gifts (stripe_session_id, recipient_email, from_name, note, created_at) VALUES (?, ?, ?, '', 1)").bind(sessionId, email, fromName).run();
   }
 
-  const gifts = await findUnusedGifts(env, email);
+  const gifts = await findUnusedGifts(env, tokenHash!);
 
   expect(gifts).toEqual([{ fromName: "Mum", tier: PAID_TIERS.find((tier) => tier.plan === "guests_100") }]);
 });

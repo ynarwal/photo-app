@@ -182,12 +182,12 @@ export async function releaseGiftEmail(env: Env, { sessionId, claimedAt }: GiftE
   await env.DB.prepare("UPDATE gifts SET emailed_at = NULL WHERE stripe_session_id = ?1 AND emailed_at = ?2").bind(sessionId, claimedAt).run();
 }
 
-export async function findUnusedGifts(env: Env, email: string): Promise<UnusedGift[]> {
+export async function findUnusedGifts(env: Env, tokenHash: string): Promise<UnusedGift[]> {
   const { results } = await env.DB.prepare(
     `SELECT gifts.from_name, pack_credits.plan FROM pack_credits JOIN gifts ON gifts.stripe_session_id = pack_credits.stripe_session_id
-      WHERE pack_credits.buyer_email = ? AND pack_credits.used_at IS NULL ORDER BY pack_credits.id`,
+      WHERE pack_credits.buyer_email = (SELECT email FROM sessions WHERE token_hash = ? AND expires_at > ?) AND pack_credits.used_at IS NULL ORDER BY pack_credits.id`,
   )
-    .bind(email)
+    .bind(tokenHash, Date.now())
     .all();
   return results.flatMap((row) => {
     const tier = paidTier(Object(row).plan);
@@ -199,12 +199,12 @@ export async function findUnusedGifts(env: Env, email: string): Promise<UnusedGi
 // arrived counts the events added by the purchase the host is coming back from, 0 until its webhook comes.
 export type PackCredits = { sizes: PackCredit[]; arrived: number };
 
-export function packCreditsStatement(env: Env, hostEmail: string, boughtSession: string | null = null): D1PreparedStatement {
+export function packCreditsStatement(env: Env, tokenHash: string, boughtSession: string | null = null): D1PreparedStatement {
   return env.DB.prepare(
     `SELECT plan, COUNT(*) AS total, COUNT(*) - COUNT(used_at) AS unused, COUNT(CASE WHEN stripe_session_id = ?2 THEN 1 END) AS arrived
-      FROM pack_credits WHERE buyer_email = ?1 AND NOT EXISTS (SELECT 1 FROM gifts WHERE gifts.stripe_session_id = pack_credits.stripe_session_id)
+      FROM pack_credits WHERE buyer_email = (SELECT email FROM sessions WHERE token_hash = ?1 AND expires_at > ?3) AND NOT EXISTS (SELECT 1 FROM gifts WHERE gifts.stripe_session_id = pack_credits.stripe_session_id)
       GROUP BY plan`,
-  ).bind(hostEmail, boughtSession);
+  ).bind(tokenHash, boughtSession, Date.now());
 }
 
 // Smallest tier first.
@@ -217,8 +217,8 @@ export function packCredits(result: D1Result): PackCredits {
   return { sizes, arrived: rows.reduce((sum, row) => sum + Number(row.arrived), 0) };
 }
 
-export async function findPackCredits(env: Env, hostEmail: string, boughtSession: string | null = null): Promise<PackCredits> {
-  return packCredits(await packCreditsStatement(env, hostEmail, boughtSession).all());
+export async function findPackCredits(env: Env, tokenHash: string, boughtSession: string | null = null): Promise<PackCredits> {
+  return packCredits(await packCreditsStatement(env, tokenHash, boughtSession).all());
 }
 
 const HAS_CREDIT = "EXISTS (SELECT 1 FROM pack_credits WHERE event_id = ?1 AND plan = ?2)";

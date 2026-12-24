@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { HOST_EVENT_BASE_PATH, type AppEnv } from "../../core/feature";
-import { ownedEventGate, sessionEmail, type OwnedEvent } from "../../core/host-session";
+import { ownedEventGate, type OwnedEvent } from "../../core/host-session";
 import { badRequest, notFound } from "../../core/html";
 import { eventChallenges } from "../challenges";
 import { eventStats } from "../stats";
@@ -8,7 +8,7 @@ import { parseAgentRequest, repliesSinceHost } from "./conversation";
 import { eventTools } from "./event-tools";
 import { isAgentOn } from "./flag";
 import { askModel } from "./model";
-import { findMemberSites } from "../host-home";
+import { signedInMember } from "../host-home";
 import { newEventTools } from "./new-event-tools";
 import { eventPrompt, newEventPrompt } from "./prompt";
 import { CONVERSATION_MAX, type AgentReply, type AgentRequest, type AssistantTurn } from "./protocol";
@@ -28,11 +28,11 @@ routes.post("/host/agent", (c) => helpWithNewEvent(c.req.raw, c.env));
 routes.post(`${HOST_EVENT_BASE_PATH}/agent`, ownedEventGate(), (c) => helpWithEvent(c.req.raw, c.env, c.var.event));
 
 async function helpWithNewEvent(request: Request, env: Env): Promise<Response> {
-  const email = await sessionEmail(request, env);
-  if (!email) return badRequest("Please sign in again.", 401);
+  const host = await signedInMember(request, env);
+  if (!host) return badRequest("Please sign in again.", 401);
   const asked = await readRequest(request);
   if (asked instanceof Response) return asked;
-  const sites = await findMemberSites(env, email);
+  const { email, sites } = host;
   return reply(env, email, asked, newEventPrompt(asked.today, sites), newEventTools(sites));
 }
 

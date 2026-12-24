@@ -30,9 +30,14 @@ export function sessionEmail(request: Request, env: Env): Promise<string | null>
 }
 
 async function readSessionEmail(request: Request, env: Env): Promise<string | null> {
+  const tokenHash = await sessionHash(request);
+  return tokenHash === null ? null : findSessionEmail(env, tokenHash);
+}
+
+// For queries that look the session up themselves, so they can run beside sessionEmail. It proves nothing: the session may have expired.
+export async function sessionHash(request: Request): Promise<string | null> {
   const token = getCookie(request, SESSION_COOKIE);
-  if (!token) return null;
-  return findSessionEmail(env, await hashToken(token));
+  return token ? hashToken(token) : null;
 }
 
 declare const HOSTS: unique symbol;

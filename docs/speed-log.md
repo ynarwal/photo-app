@@ -26,8 +26,11 @@ Waits are not seconds. Most of an action's time on the server goes on them, so f
 | Guest reports a photo | 4 | 2 | 50% |
 | Host deletes a comment | 4 | 2 | 50% |
 | Host deletes a waiting photo | 6 | 3 | 50% |
+| Host opens prepaid events | 2 | 1 | 50% |
 | Host opens print cards | 2 | 1 | 50% |
 | Host opens the guest page | 2 | 1 | 50% |
+| Host opens the home page | 2 | 1 | 50% |
+| Host opens the new event form | 2 | 1 | 50% |
 | Host adds a challenge | 5 | 3 | 40% |
 | Host asks for a sign-in email | 5 | 3 | 40% |
 | Host invites a guest | 5 | 3 | 40% |
@@ -42,6 +45,7 @@ Waits are not seconds. Most of an action's time on the server goes on them, so f
 | Guest starts sending a photo | 3 | 2 | 33% |
 | Guest takes a like back | 3 | 2 | 33% |
 | Host approves a photo | 3 | 2 | 33% |
+| Host creates an event | 3 | 2 | 33% |
 | Host makes an album | 3 | 2 | 33% |
 | Host opens Guest page | 3 | 2 | 33% |
 | Host opens Settings | 3 | 2 | 33% |
@@ -63,7 +67,7 @@ Waits are not seconds. Most of an action's time on the server goes on them, so f
 | Host turns guest faces on | 3 | 2 | 33% |
 | Host deletes an event | 4 | 3 | 25% |
 
-Not faster yet (22): guest asks for a zip link (2), guest checks for known photos (2), guest follows an invite (2), guest loads a thumbnail (2), guest opens a photo (2), guest opens albums (2), guest opens the event (1), guest opens the event again (1), guest opens the guestbook (2), guest opens the slideshow (2), guest records a voice note (3), guest saves a name (1), guest scrolls or sorts the grid (2), guest sends a photo (5), guest writes in the guestbook (2), host creates an event (3), host opens prepaid events (2), host opens the home page (2), host opens the landing page (1), host opens the new event form (2), host signs out (1), slideshow checks for photos (2).
+Not faster yet (18): guest asks for a zip link (2), guest checks for known photos (2), guest follows an invite (2), guest loads a thumbnail (2), guest opens a photo (2), guest opens albums (2), guest opens the event (1), guest opens the event again (1), guest opens the guestbook (2), guest opens the slideshow (2), guest records a voice note (3), guest saves a name (1), guest scrolls or sorts the grid (2), guest sends a photo (5), guest writes in the guestbook (2), host opens the landing page (1), host signs out (1), slideshow checks for photos (2).
 
 No waits to begin with (5): host opens sign-in, visitor opens pricing, visitor opens the landing page, visitor opens the sample event, visitor opens the terms.
 <!-- /waits -->
@@ -78,10 +82,13 @@ No waits to begin with (5): host opens sign-in, visitor opens pricing, visitor o
 
 **Overlap reads that don't depend on each other.** Playing a voice note, starting a zip of the whole event, opting in to faces, signing up for the digest and opening the link in an upgrade email each did two things in turn that can happen together.
 
+**Direct uploads.** Starting one checks the limits and holds its place in one transaction. Finishing one saves the photo and gives up the held place together.
+
+**Host pages that start from the session.** The home page, new event form, new event and prepaid events page look the session up inside each query, so the session check and the data travel together. An expired session finds no rows, and the page still sends that host to sign in.
+
 ## Left to do
 
-- Starting and finishing an upload. This is the most used action, so it gets its own change. The photo's row, the held place and the checks can go in one transaction.
-- The host home page, new event form, new event and prepaid events page, which still read the session first.
+- An index on `events.site_id`. The host's event list reads every event without it, on main too. That needs a migration.
 - Thumbnails and the photo grid, which can't ask storage for a photo until they know which event the link belongs to.
 - In the browser: script sizes, and whether a tap shows its result at once.
 - Timing real requests on the live site, before and after a deploy.

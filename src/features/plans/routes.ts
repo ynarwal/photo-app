@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import { HOST_EVENT_BASE_PATH, type AppEnv } from "../../core/feature";
 import { badRequest, requestCountry } from "../../core/html";
-import { ownedEventGate, sessionEmail, type OwnedEvent } from "../../core/host-session";
+import { ownedEventGate, sessionEmail, sessionHash, type OwnedEvent } from "../../core/host-session";
 import {
   addGift,
   addPackCredits,
@@ -70,15 +70,19 @@ async function usePrepaidEvent(request: Request, env: Env, event: OwnedEvent): P
 }
 
 async function showPacks(request: Request, env: Env): Promise<Response> {
-  const email = await sessionEmail(request, env);
   const url = new URL(request.url);
   const picked = parsePack(url.searchParams.get("events"), url.searchParams.get("tier"));
-  if (!email) {
-    const next = picked ? `${PACKS_PATH}?events=${picked.events}&tier=${picked.tier.plan}` : PACKS_PATH;
-    return Response.redirect(new URL(`/login?next=${encodeURIComponent(next)}`, url).href, 302);
-  }
+  const next = picked ? `${PACKS_PATH}?events=${picked.events}&tier=${picked.tier.plan}` : PACKS_PATH;
+  const toLogin = () => Response.redirect(new URL(`/login?next=${encodeURIComponent(next)}`, url).href, 302);
   const boughtSession = url.searchParams.get("bought");
-  const [{ sizes: credits, arrived }, refundable] = await Promise.all([findPackCredits(env, email, boughtSession), findRefundablePacks(env, email, Date.now())]);
+  const tokenHash = await sessionHash(request);
+  if (tokenHash === null) return toLogin();
+  const [email, { sizes: credits, arrived }, refundable] = await Promise.all([
+    sessionEmail(request, env),
+    findPackCredits(env, tokenHash, boughtSession),
+    findRefundablePacks(env, tokenHash, Date.now()),
+  ]);
+  if (!email) return toLogin();
   const isRefunded = url.searchParams.get("refunded") !== null;
   const returning = boughtSession === null ? null : { arrived };
   return packsPage({ email, currency: currencyFor(requestCountry(request)), start: picked ?? START_PACK, credits, refundable, returning, isRefunded });

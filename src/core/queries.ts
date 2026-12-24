@@ -193,7 +193,6 @@ export type OwnedEvent = EventRow & {
   site_theme: SiteTheme | null;
 };
 
-const MEMBER_SITES = "SELECT site_id FROM site_members WHERE email = ?";
 
 export type SignedInHost = { email: string; event: OwnedEvent | null };
 
@@ -221,7 +220,9 @@ export async function isSiteMember(env: Env, siteId: number, email: string): Pro
 
 export type HostEventListing = EventRow & { photo_count: number; waiting_count: number; cover_id: string | null; created_at: number };
 
-export async function findHostEvents(env: Env, email: string): Promise<HostEventListing[]> {
+const SIGNED_IN = "SELECT email FROM sessions WHERE token_hash = ?1 AND expires_at > ?2";
+
+export async function findHostEvents(env: Env, tokenHash: string): Promise<HostEventListing[]> {
   const events = await env.DB.prepare(
     `SELECT ${EVENT_COLUMNS}, created_at,
       (SELECT COUNT(*) FROM photos WHERE event_id = events.id AND approved = 1) AS photo_count,
@@ -230,9 +231,9 @@ export async function findHostEvents(env: Env, email: string): Promise<HostEvent
         (SELECT id FROM photos WHERE id = events.cover_photo_id AND event_id = events.id AND approved = 1),
         (SELECT id FROM photos WHERE event_id = events.id AND approved = 1 ORDER BY created_at DESC, rowid DESC LIMIT 1)
       ) AS cover_id
-    FROM events WHERE site_id IS NULL AND host_email = ? OR site_id IN (${MEMBER_SITES}) ORDER BY created_at DESC, id DESC`,
+    FROM events WHERE site_id IS NULL AND host_email = (${SIGNED_IN}) OR site_id IN (SELECT site_id FROM site_members WHERE email = (${SIGNED_IN})) ORDER BY created_at DESC, id DESC`,
   )
-    .bind(email, email)
+    .bind(tokenHash, Date.now())
     .all<HostEventListing>();
   return events.results;
 }
