@@ -87,3 +87,18 @@ test("an album's tab is in full view while it has focus", async ({ browser }) =>
     }
   }
 });
+
+test("the arrow keys reach every choice of when guests see photos", async ({ browser }) => {
+  const { host, id } = await hostEvent(browser, { name: "Reveal" });
+  await host.goto(`/host/events/${id}/settings`);
+  await host.locator('[data-sheet="reveal-sheet"]').first().click();
+  const sheet = host.locator("#reveal-sheet");
+  const timed = sheet.locator('input[name="reveal"][value="at"]');
+  await sheet.locator('input[name="reveal"]:checked').focus();
+  while (!(await timed.isChecked())) await host.keyboard.press("ArrowDown");
+  await expect(timed).toBeFocused();
+  await expect(sheet.locator(".reveal-time")).toBeVisible();
+  await host.keyboard.press("ArrowDown");
+  await expect(timed).not.toBeChecked();
+  await expect(host.locator("#toast")).toContainText("Saved");
+});
