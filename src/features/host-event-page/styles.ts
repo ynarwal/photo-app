@@ -119,6 +119,7 @@ body.host .sharecard .linkrow button.share { background: var(--raised); color: v
 .slideshow-device .slideshow-qr svg { width: 100%; height: 100%; }
 .slideshow-device .slideshow-text { color: var(--muted); font: 400 13px/1.5 var(--font); margin: 0; overflow-wrap: anywhere; }
 .slideshow-device .slideshow-url { display: block; color: var(--fg); font: 500 13px/1.5 var(--mono); }
+#slideshow-note .note { margin: 16px 0 0; color: var(--fg); font: 400 13px/1.5 var(--font); text-wrap: pretty; }
 .settings-group { margin: var(--space-xl) 0 0; }
 .settings-group:not(#checklist) > .section-label { margin: 0 0 12px; color: var(--fg); font: 600 15px/1.3 var(--font); }
 section.event > .settings-group:first-child { margin-top: 0; }

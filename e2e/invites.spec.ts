@@ -56,3 +56,16 @@ test("an invite-only event opens only through a guest's personal link", async ({
   await expect(host.getByText(`guest-${RUN}@example.com`)).toHaveCount(0);
   expect((await page.goto(`/i/${inviteToken}`))?.status()).toBe(404);
 });
+
+test("a visitor who opens the slideshow or album of an invite-only event is asked for their email", async ({ page }) => {
+  const token = randomBytes(16).toString("hex");
+  sql(`INSERT INTO events (host_email, name, event_date, share_token, created_at, expires_at, plan, invite_only) VALUES ('invite-doors-${RUN}@example.com', 'Quiet party ${RUN}', '2027-01-15', '${token}', ${Date.now()}, ${Date.now() + 86_400_000}, 'guests_25', 1)`);
+  for (const path of ["slideshow", "album"]) {
+    await page.goto(`/e/${token}/${path}`);
+    await expect(page.getByLabel("Email", { exact: true })).toBeVisible();
+    await expect(page.getByText(`Quiet party ${RUN}`)).toHaveCount(0);
+  }
+  await page.getByLabel("Email", { exact: true }).fill("stranger@example.com");
+  await page.getByRole("button", { name: "Email me my link" }).click();
+  await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
+});
