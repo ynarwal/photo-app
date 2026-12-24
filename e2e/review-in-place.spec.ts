@@ -116,6 +116,33 @@ test("a photo flagged while Approve all was on screen stays, with the reason", a
   expect([isApproved("Guest 01"), isApproved("Guest 02"), isApproved("Guest 03")]).toEqual([true, false, true]);
 });
 
+test("a second Enter waits when the focus went back up to a photo that didn't move", async ({ page }) => {
+  const { isApproved } = await openReview(page, HTTP_SERVER, { waiting: 3 });
+  await page.clock.pauseAt(Date.now() + 60_000);
+  await approveButton(page, "Guest 03").press("Enter");
+  await expect(approveButton(page, "Guest 02")).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(approveButton(page, "Guest 02")).toBeEnabled();
+  expect(isApproved("Guest 02")).toBe(false);
+  await page.clock.runFor(500);
+  await page.keyboard.press("Enter");
+  await expect(rowOf(page, "Guest 02")).toHaveCount(0);
+});
+
+test("a double tap in the photo's sheet doesn't approve the photo that was behind it", async ({ page }) => {
+  const { isApproved } = await openReview(page, HTTP_SERVER, { waiting: 4 });
+  await page.clock.pauseAt(Date.now() + 60_000);
+  await page.getByRole("button", { name: "View photo by Guest 04" }).click();
+  await page.locator("#review-sheet").getByRole("button", { name: "Approve" }).click();
+  await expect(page.locator("#review-sheet")).toBeHidden();
+  const behind = (await approveButton(page, "Guest 02").boundingBox())!;
+  await page.mouse.click(behind.x + 10, behind.y + 10);
+  await expect(approveButton(page, "Guest 02")).toBeEnabled();
+  await page.clock.runFor(500);
+  await expect(page.getByRole("heading", heading(3))).toBeVisible();
+  expect(isApproved("Guest 02")).toBe(false);
+});
+
 test("keeping the last reported photo doesn't claim nothing is left when a new one waits", async ({ page }) => {
   const { reported } = await openReview(page, HTTP_SERVER, { reported: 1 });
   runSql(`INSERT INTO photos (id, event_id, guest_name, content_type, created_at, approved) SELECT '00000000-0000-4000-8000-${reported[0]!.id.slice(-12)}', event_id, 'Late Lou', 'image/png', 9000, 0 FROM photos WHERE id = '${reported[0]!.id}'`);
