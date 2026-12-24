@@ -233,7 +233,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/host-event-page/client/dom/setting-forms.ts`: switches that save themselves and the note's letter count.
 - `src/features/host-event-page/client/dom/cover-keys.ts`: one Tab stop for the cover picker's photos, with the arrow keys moving between them.
 - `src/features/host-event-page/client/dom/cover-picker.ts`: fills the cover sheet with photos as the host scrolls.
-- `src/features/host-event-page/client/dom/keep-place.ts`: finds the row, switch or button the host was on after a save has redrawn it.
+- `src/features/host-event-page/client/dom/keep-place.ts`: finds the row, switch or button the host was on after a save has redrawn it, or what comes next when it is gone.
 - `src/features/host-event-page/client/dom/edit-controls.ts`: puts Edit event's outlines and buttons on the page, switches the rest off, and takes them away.
 - `src/features/host-event-page/client/dom/edit-sheets.ts`: adds and redraws Edit event's sheets, ties an error to its field on every host page, and says where focus goes.
 - `src/features/host-event-page/client/dom/saved-page.ts`: shows a saved name, cover, strip, note or likes on the event page.

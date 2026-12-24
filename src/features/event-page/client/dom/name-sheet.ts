@@ -3,7 +3,7 @@ import { showToast } from "../../../../client/dom/toast";
 import { readStored, writeStored } from "../../../../client/_stored";
 
 type NameSheetParts = {
-  config: { nameMax: number; guestCookie: string; guestCookieTtlS: number };
+  config: { token: string; nameMax: number; guestCookie: string; guestCookieTtlS: number };
   shutter: HTMLElement;
   hasName(): boolean;
   onNamed(name: string): void;
@@ -22,6 +22,7 @@ export function setUpNameSheet({ config, shutter, hasName, onNamed }: NameSheetP
   const error = byId("name-error");
   let afterName: (() => void) | null = null;
   let opener = shutter;
+  let keeping: AbortController | null = null;
 
   function ask(title: string, then: (() => void) | null, openedBy: HTMLElement = shutter, submitLabel = "Save"): void {
     afterName = then;
@@ -61,8 +62,17 @@ export function setUpNameSheet({ config, shutter, hasName, onNamed }: NameSheetP
     document.dispatchEvent(new Event("guest-named"));
   });
 
+  // Safari forgets a name the page saved after 7 days, and keeps one the server sent for a year. If this fails, the guest's next visit does the same.
+  function keepForAYear(name: string): void {
+    keeping = new AbortController();
+    fetch(`/e/${config.token}/name`, { method: "POST", body: new URLSearchParams({ name }), redirect: "manual", signal: keeping.signal }).catch(() => {});
+  }
+
   function takeName(name: string): void {
+    // An answer still on its way would put the earlier name back.
+    keeping?.abort();
     document.cookie = `${config.guestCookie}=${encodeURIComponent(name)}; Path=/; Max-Age=${config.guestCookieTtlS}; Secure; SameSite=Lax`;
+    keepForAYear(name);
     writeStored(() => localStorage, NAME_KEY, name);
     onNamed(name);
     byId("me-initial").textContent = (new Intl.Segmenter().segment(name)[Symbol.iterator]().next().value?.segment ?? "").toUpperCase();
