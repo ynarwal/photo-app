@@ -1,4 +1,5 @@
 import { byId, find } from "../../../../client/dom/find";
+import { zipHint } from "../_save-way";
 
 // Photos come and go after the page has loaded, and only the server knows how big they all are.
 async function showCurrentCount(sheet: HTMLDialogElement): Promise<void> {
@@ -17,6 +18,9 @@ async function showCurrentCount(sheet: HTMLDialogElement): Promise<void> {
 export function setUpDownloadSheet(): void {
   const sheet = document.getElementById("download-sheet");
   if (!(sheet instanceof HTMLDialogElement)) return;
+  const hint = byId("download-zip");
+  hint.textContent = zipHint({ userAgent: navigator.userAgent, canShareFiles: typeof navigator.canShare === "function" });
+  hint.hidden = hint.textContent === "";
   byId("download-all").addEventListener("click", (e) => {
     // Photos that arrived after the page loaded aren't in the summary; download directly.
     if (sheet.dataset.count === "0") return;

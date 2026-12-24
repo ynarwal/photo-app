@@ -85,6 +85,7 @@ export function Sheets({ p, hasPhotos }: { p: PageProps; hasPhotos: boolean }) {
         <p class="hint" id="download-wifi" hidden={p.download.bytes <= WIFI_SUGGESTED_BYTES}>
           That’s a big download. Wi-Fi is best, so it doesn’t use up your mobile data.
         </p>
+        <p class="hint" id="download-zip" hidden></p>
         <a id="download-start" class="button" href={`/e/${event.share_token}/photos.zip`} download>
           Download
         </a>

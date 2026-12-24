@@ -35,3 +35,7 @@ it("keeps the filter sheet's title and Close at the top while a long guest list 
   expect(sheet).toMatch(/^<dialog id="filter-sheet" class="sheet" aria-labelledby="filter-title"><div class="sheet-header"><h2 id="filter-title">Filter and sort<\/h2><button type="button" id="filter-close" class="sheet-close" aria-label="Close">/);
   expect(SHARED_CSS).toContain("#filter-sheet .sheet-header { position: sticky; top: calc(-1 * var(--space-lg)); z-index: 1;");
 });
+
+it("leaves room above the Download button for where the zip goes, hidden until the page knows it is an iPhone", async () => {
+  expect(await eventPage()).toContain('<p class="hint" id="download-zip" hidden></p><a id="download-start"');
+});

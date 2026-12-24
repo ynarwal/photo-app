@@ -3,6 +3,7 @@ import { whileBusy } from "../../../../client/dom/busy";
 import { announceOnPage } from "./page-announce";
 import { onTapOutside } from "../../../../client/dom/tap-outside";
 import { mapFewAtATime } from "../_few-at-a-time";
+import { MOST_SHARED } from "../_save-way";
 import { fetchOriginal } from "./fetch-original";
 import { countedMedia } from "../../../../core/clip-words";
 import { hideToast, showError, showToast } from "../../../../client/dom/toast";
@@ -26,7 +27,6 @@ function targetOf(e: Event): Element {
 }
 
 export function setUpSelectMode({ grid, TOKEN, IS_HOST, SELECTION_MAX, unloaded, loadRest, photosDeleted }: SelectModeHost): () => void {
-  const SHARE_MAX = 10;
   const SHARE_FETCHES_AT_ONCE = 3;
   const selectBar = byId("selectbar");
   const selectToggle = byId("select-toggle");
@@ -60,7 +60,7 @@ export function setUpSelectMode({ grid, TOKEN, IS_HOST, SELECTION_MAX, unloaded,
     downloadButton.textContent = downloadLabel;
     downloadButton.setAttribute("aria-label", downloadLabel);
     // Sharing holds every file in memory at once, which a phone has no room for with videos.
-    const canShareSelection = canShareFiles && n > 0 && n <= SHARE_MAX && selectedClips() === 0;
+    const canShareSelection = canShareFiles && n > 0 && n <= MOST_SHARED && selectedClips() === 0;
     shareButton.hidden = !canShareSelection;
     const areAllMine = selectedFigures().every((f) => f.dataset.mine === "1");
     deleteButton.hidden = n === 0 || !(IS_HOST || areAllMine);
