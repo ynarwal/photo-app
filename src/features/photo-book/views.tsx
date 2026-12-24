@@ -2,6 +2,9 @@ import { formatCount, formatEventDate, photoCount, raw } from "../../core/html";
 import { Layout, guestHead, guestIcon } from "../../core/layout";
 import type { EventRow, Reactions } from "../../core/event";
 import type { SiteTheme } from "../../core/theme";
+import type { Reveal } from "../../core/reveal";
+import { clientScriptUrl } from "../../core/client-scripts";
+import { RevealTime } from "../reveal";
 import { BACK_ICON } from "../../icons";
 import type { BookPhoto } from "./chapters";
 import { PHOTOS_FOR_A_BOOK, type Book, type Chapter, type Page } from "./compose";
@@ -128,7 +131,58 @@ function BookView({ event, book, reactions }: { event: EventRow; book: Book; rea
   );
 }
 
-export function BookPage({ event, siteTheme, book, photos, reactions }: { event: EventRow; siteTheme: SiteTheme | null; book: Book | null; photos: number; reactions: Reactions }) {
+// `hiddenUntil` is the reveal that keeps other guests' photos from this viewer, or null when they see everyone's.
+type NoBookProps = { photos: number; hiddenUntil: Reveal | null; canAdd: boolean };
+
+function NoBookText({ photos, hiddenUntil, canAdd }: NoBookProps) {
+  if (hiddenUntil?.mode === "at") {
+    return (
+      <>
+        <h1>The album opens with everyone’s photos</h1>
+        <p>
+          They appear <RevealTime at={hiddenUntil.at} />.{canAdd ? " Until then you see only your own." : null}
+        </p>
+        <script type="module" src={clientScriptUrl("reveal")} />
+      </>
+    );
+  }
+  if (hiddenUntil && !canAdd) {
+    return (
+      <>
+        <h1>No album to show</h1>
+        <p>The host is keeping these photos private.</p>
+      </>
+    );
+  }
+  if (hiddenUntil && photos === 0) {
+    return (
+      <>
+        <h1>No album yet</h1>
+        <p>The hosts are collecting everyone’s photos. Yours make an album here once there are {PHOTOS_FOR_A_BOOK}.</p>
+      </>
+    );
+  }
+  if (photos === 0) {
+    return (
+      <>
+        <h1>No photos yet</h1>
+        <p>The app makes the album from everyone’s photos once there are {PHOTOS_FOR_A_BOOK}.</p>
+      </>
+    );
+  }
+  return (
+    <>
+      <h1>Your album starts at {PHOTOS_FOR_A_BOOK} photos</h1>
+      <p>
+        There {photos === 1 ? "is 1 photo" : `are ${photos} photos`} you can see so far. {canAdd ? "Add a few more and the app makes the album for you." : "The app makes the album once there are more."}
+      </p>
+    </>
+  );
+}
+
+type BookPageProps = NoBookProps & { event: EventRow; siteTheme: SiteTheme | null; book: Book | null; reactions: Reactions };
+
+export function BookPage({ event, siteTheme, book, photos, hiddenUntil, canAdd, reactions }: BookPageProps) {
   return (
     <Layout title={`${event.name}: the album`} head={raw(guestHead(event, siteTheme))} icon={guestIcon(siteTheme)} css={BOOK_CSS} bodyClass="book">
       <nav>
@@ -142,11 +196,12 @@ export function BookPage({ event, siteTheme, book, photos, reactions }: { event:
           <BookView event={event} book={book} reactions={reactions} />
         ) : (
           <div class="soon">
-            <h1>Your album starts at {PHOTOS_FOR_A_BOOK} photos</h1>
-            <p>There {photos === 1 ? "is 1 photo" : `are ${photos} photos`} you can see so far. Add a few more and the app makes the album for you.</p>
-            <a class="button" href={`/e/${event.share_token}`}>
-              Add photos
-            </a>
+            <NoBookText photos={photos} hiddenUntil={hiddenUntil} canAdd={canAdd} />
+            {canAdd ? (
+              <a class="button" href={`/e/${event.share_token}`}>
+                Add photos
+              </a>
+            ) : null}
           </div>
         )}
       </main>
