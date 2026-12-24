@@ -99,6 +99,7 @@ if (welcomeCard) {
   find(welcomeCard, "#welcome-dismiss").addEventListener("click", () => {
     writeStored(() => localStorage, key, config.welcomeNote);
     welcomeCard.hidden = true;
+    document.querySelector<HTMLElement>("#grid button.open")?.focus({ preventScroll: true });
   });
 }
 
@@ -698,11 +699,11 @@ if (hostShare) {
   find(closest(hostShare, "#host-share"), "#host-show-qr").addEventListener("click", () => document.querySelector<HTMLDialogElement>("#host-qr-sheet")?.showModal());
 }
 
+const SHEET_BUTTONS: Record<string, string> = { "me-sheet": "me", "filter-sheet": "filter-btn", "download-sheet": "download-all", "expiry-sheet": "days-left" };
 function openerOf(sheet: HTMLDialogElement): HTMLElement {
-  if (sheet === meSheet) return meButton;
   if (sheet === nameSheet) return nameOpener;
   if (sheet === albumSheet) return photoPicker.uploadButton();
-  return shutter;
+  return document.getElementById(SHEET_BUTTONS[sheet.id] ?? "") ?? shutter;
 }
 const afterSheetStepBack = setUpGuestSheets(openerOf);
 

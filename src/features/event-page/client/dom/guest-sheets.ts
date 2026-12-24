@@ -122,8 +122,9 @@ export function setUpGuestSheets(openerOf: (sheet: HTMLDialogElement) => HTMLEle
       showSheet();
     };
     sheet.addEventListener("close", () => {
-      const opener = openerOf(sheet);
-      opener.focus();
+      // The browser has already given focus back, except in Safari, which doesn't focus a tapped button.
+      const isFocusLost = document.activeElement === null || document.activeElement === document.body;
+      if (isFocusLost) openerOf(sheet).focus();
       // Wait a tick: another sheet may open right after this one closes.
       setTimeout(() => {
         const isAnySheetOpen = document.querySelector("dialog.sheet[open]") !== null;
