@@ -373,6 +373,8 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/event-page/client/dom/viewer-flight.ts`: the open photo or video flying between its tile and the screen, and following a pull.
 - `src/features/event-page/client/dom/viewer-pull.ts`: pulling the open photo or video down to close it.
 - `src/features/event-page/client/dom/viewer-report.ts`: reporting the open photo or video, once the guest has confirmed.
+- `src/features/event-page/client/dom/page-announce.ts`: words for a screen reader about the page behind the viewer, such as a deleted photo.
+- `src/features/event-page/client/dom/download-sheet.ts`: the Download all sheet, which asks the server again how many photos there are and how big they are.
 - `src/features/event-page/client/dom/viewer-delete.ts`: deleting the open photo or video, and taking its tiles off the page.
 - `src/features/event-page/client/dom/viewer-gone.ts`: leaving a photo or video that someone else deleted while it was open.
 - `src/features/event-page/client/dom/viewer-cover.ts`: the host making the open photo the cover.

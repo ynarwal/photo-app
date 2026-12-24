@@ -133,6 +133,7 @@ section.event > .settings-group:first-child { margin-top: 0; }
 .check-row .hint { display: block; color: var(--faint); font: 400 13px/1.5 var(--font); }
 #checklist .all-done { margin: 0; padding: 14px 0; color: var(--muted); font: 600 14px/1.3 var(--font); }
 .check-row:first-child { border-top: 0; }
+.check-row .visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .check-row button:active { transform: none; }
 .check-row button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--fg); font: inherit; text-align: left; -webkit-tap-highlight-color: transparent; }
 .check-row .tick { flex: none; display: grid; place-items: center; width: 20px; height: 20px; border: 1.5px solid var(--dim); border-radius: 50%; box-sizing: border-box; font: 700 12px/1 var(--font); }

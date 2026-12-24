@@ -57,6 +57,7 @@ export function Checklist({ event, hasPhotos }: { event: OwnedEvent; hasPhotos: 
               <div class="check-row" data-item={item.key} data-done={item.done ? "1" : "0"}>
                 {tick}
                 {title}
+                {item.done ? <span class="visually-hidden">Done</span> : null}
               </div>
             );
           }

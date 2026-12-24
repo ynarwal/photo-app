@@ -1,7 +1,7 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { expect, it } from "vitest";
-import { announcement, deleteQuestion, goneNotice, kindOf, mayBeGone } from "../src/features/event-page/client/_media-words";
+import { announcement, deleteQuestion, deletedNotice, goneNotice, kindOf, mayBeGone } from "../src/features/event-page/client/_media-words";
 
 it("says who the photo is from and its position", () => {
   expect(announcement({ name: "Cleo", clipMs: null, place: 3, total: 12 })).toBe("Photo by Cleo, 3 of 12");
@@ -47,4 +47,9 @@ it("gives the viewer a status line outside the bar that hides", async () => {
   const status = viewer.indexOf('<p id="photo-announce" role="status"></p>');
   expect(status).toBeGreaterThan(0);
   expect(status).toBeLessThan(viewer.indexOf('<div id="viewer-bar">'));
+});
+
+it("says what was deleted", () => {
+  expect(deletedNotice("photo")).toBe("Photo deleted");
+  expect(deletedNotice("video")).toBe("Video deleted");
 });
