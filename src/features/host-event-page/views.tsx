@@ -9,7 +9,7 @@ import { daysLeft } from "../expiry";
 import type { OwnedEvent } from "../../core/host-session";
 import type { HostEventPageParts, HostEventPageSpots } from "../../core/feature";
 import { Toast } from "../../core/toast";
-import { StatsCard, type EventStats } from "../stats";
+import { StatsCard, type EventCounts, type EventStats } from "../stats";
 import { hasPaidFeatures } from "../../core/event";
 import { AppBar, BACK_TO_EVENTS, HOST_THEME_COLOUR, HostMain } from "../../core/host-layout";
 import { HOST_EVENT_CSS } from "./styles";
@@ -29,7 +29,9 @@ function shortLink(link: string): string {
 type HostEventProps = {
   event: OwnedEvent;
   page: HostPage;
-  stats: EventStats;
+  counts: EventCounts;
+  // Only the Stats page loads these.
+  stats: EventStats | null;
   hasPhotos: boolean;
   lastPhotoAt: number | null;
   url: URL;
@@ -54,10 +56,10 @@ function CoverSlot({ event, hasPhotos }: { event: OwnedEvent; hasPhotos: boolean
   return <div id="cover-slot">{event.cover_photo_id || hasPhotos ? <CoverButton event={event} /> : null}</div>;
 }
 
-function EventHeader({ event, stats, parts }: { event: OwnedEvent; stats: EventStats; parts: HostEventPageParts[] }) {
+function EventHeader({ event, counts, parts }: { event: OwnedEvent; counts: EventCounts; parts: HostEventPageParts[] }) {
   const unit = event.just_me === 1 ? "visitor" : "guest";
-  const guests = stats.guests === 1 ? `1 ${unit}` : `${formatCount(stats.guests)} ${unit}s`;
-  const countLines = parts.flatMap((part) => part.guestCountInHeader?.(event, stats.counted, guests) ?? []);
+  const guests = counts.guests === 1 ? `1 ${unit}` : `${formatCount(counts.guests)} ${unit}s`;
+  const countLines = parts.flatMap((part) => part.guestCountInHeader?.(event, counts.counted, guests) ?? []);
   const guestCount = countLines[0] ?? guests;
   const isClose = daysLeft(event.expires_at).soon;
   const canExtendSoon = isClose && !event.extended;
@@ -213,9 +215,9 @@ function PageNav({ eventId, shareToken, current }: { eventId: number; shareToken
   );
 }
 
-function PageContent({ event, page, stats, hasPhotos, url, country, parts, spots, assistants }: HostEventProps) {
+function PageContent({ event, page, counts, stats, hasPhotos, url, country, parts, spots, assistants }: HostEventProps) {
   if (page === "guest-page") return <LookGroup settings={eventSettings(event, parts, spots).look} notes={parts.map((part) => part.guestPageNote?.(event))} />;
-  if (page === "stats") return <StatsCard stats={stats} justMe={event.just_me === 1} hasLikes={event.likes_enabled === 1} hasComments={event.comments_enabled === 1} />;
+  if (stats) return <StatsCard stats={stats} justMe={event.just_me === 1} hasLikes={event.likes_enabled === 1} hasComments={event.comments_enabled === 1} />;
   if (page === "settings") {
     const { settings, danger } = eventSettings(event, parts, spots);
     return (
@@ -229,23 +231,23 @@ function PageContent({ event, page, stats, hasPhotos, url, country, parts, spots
     <>
       {assistants}
       {spots.map((spot) => spot.cardBeforeHeader)}
-      <EventHeader event={event} stats={stats} parts={parts} />
+      <EventHeader event={event} counts={counts} parts={parts} />
       {spots.map((spot) => spot.cardAfterHeader)}
-      {parts.map((part) => part.cardAfterHeader?.(event, url, country, stats.counted, spots))}
+      {parts.map((part) => part.cardAfterHeader?.(event, url, country, counts.counted, spots))}
       <ShareGroup event={event} parts={parts} />
       {spots.map((spot) => spot.cardAfterShare)}
       <Checklist event={event} hasPhotos={hasPhotos} />
-      {parts.map((part) => part.cardAfterChecklist?.(event, url, country, stats.counted, spots))}
+      {parts.map((part) => part.cardAfterChecklist?.(event, url, country, counts.counted, spots))}
     </>
   );
 }
 
 export function HostEventPage(props: HostEventProps) {
-  const { event, page, stats, hasPhotos, lastPhotoAt, url, country, parts, spots } = props;
+  const { event, page, counts, hasPhotos, lastPhotoAt, url, country, parts, spots } = props;
   const partsCss = parts.map((part) => part.css ?? "").join("");
   return (
     <Layout title={event.name} head={raw(installHead(HOST_MANIFEST_PATH, HOST_THEME_COLOUR))} css={HOST_EVENT_CSS + partsCss} bodyClass="host">
-      <AppBar title={event.name} back={BACK_TO_EVENTS} beforeTitle={page === "share" ? <CoverSlot event={event} hasPhotos={hasPhotos} /> : null} count={stats.photos} dateline={`${formatEventDate(event.event_date)} · ${daysLeft(event.expires_at).text}`} lastPhoto={lastPhotoAt === null ? null : lastPhotoLine(lastPhotoAt)} />
+      <AppBar title={event.name} back={BACK_TO_EVENTS} beforeTitle={page === "share" ? <CoverSlot event={event} hasPhotos={hasPhotos} /> : null} count={counts.photos} dateline={`${formatEventDate(event.event_date)} · ${daysLeft(event.expires_at).text}`} lastPhoto={lastPhotoAt === null ? null : lastPhotoLine(lastPhotoAt)} />
       <HostMain>
         <PageNav eventId={event.id} shareToken={event.share_token} current={page} />
         <section class="event">

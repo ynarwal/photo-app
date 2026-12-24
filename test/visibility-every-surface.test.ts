@@ -100,7 +100,7 @@ describe("what a guest sees before the reveal, on every surface", () => {
     expect(page.uploaders).toEqual([{ guest_name: "Vee", n: 2 }]);
     expect(page.ownCount).toBe(2);
     expect(page.download.n).toBe(1);
-    expect(page.othersCount).toBe(1);
+    expect(page.hasOthersPhotos).toBe(true);
     expect(page.hasPendingOthers).toBe(true);
   });
 

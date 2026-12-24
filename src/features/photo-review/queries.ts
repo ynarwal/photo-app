@@ -5,6 +5,7 @@ export type ReviewLists = { pending: PendingPhoto[]; held: HeldPhoto[]; reported
 type ListName = keyof ReviewLists;
 
 // One statement for the host page's batch: each row says which list it belongs to, in that list's order.
+// CROSS JOIN makes SQLite start from the few open reports instead of every photo in the event.
 export function reviewListsStatement(env: Env, eventId: number): D1PreparedStatement {
   return env.DB.prepare(
     `SELECT 'pending' AS list, id, guest_name, duration_ms, flag, 0 AS reports, created_at AS at, rowid AS seq FROM photos WHERE event_id = ?1 AND approved = 0
@@ -12,7 +13,7 @@ export function reviewListsStatement(env: Env, eventId: number): D1PreparedState
     SELECT 'held', id, guest_name, duration_ms, NULL, 0, created_at, rowid FROM photos WHERE event_id = ?1 AND held = 1
     UNION ALL
     SELECT 'reported', photos.id, photos.guest_name, photos.duration_ms, NULL, COUNT(*), MIN(photo_reports.created_at), 0
-      FROM photo_reports JOIN photos ON photos.id = photo_reports.photo_id
+      FROM photo_reports CROSS JOIN photos ON photos.id = photo_reports.photo_id
       WHERE photos.event_id = ?1 AND photo_reports.resolved_at IS NULL GROUP BY photos.id
     ORDER BY at, seq`,
   ).bind(eventId);
