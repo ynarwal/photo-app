@@ -1,3 +1,4 @@
+import { createDirectRest } from "../_direct-rest";
 import { withinTime } from "../_within-time";
 import { responseOutcome } from "../_send-photo";
 import { createTurns } from "../_turns";
@@ -11,20 +12,23 @@ export { connectionDropped, permanent, type UploadError } from "./watched-reques
 
 const KNOWN_TIMEOUT_MS = 10_000;
 
-let hasDirectFailed = false;
+const directRest = createDirectRest();
 const takeWorkerTurn = createTurns(WORKER_MAX_AT_ONCE);
 
 export function uploadRoute(): Route {
-  return usesDirectStorage() && !hasDirectFailed ? "direct" : "worker";
+  return usesDirectStorage() && !directRest.isResting(Date.now()) ? "direct" : "worker";
 }
 
-// Straight to R2 when that is switched on. After one failure there, this page sends every photo through the Worker.
+// Straight to R2 when that is switched on. After a failure there, photos go through the Worker for a while.
 export async function sendPhoto(token: string, photo: Photo, watch: SendWatch): Promise<Saved> {
-  if (!hasDirectFailed) {
+  if (uploadRoute() === "direct") {
     const result = await sendDirect(token, photo, watch);
-    if (result.kind === "saved") return result.saved;
+    if (result.kind === "saved") {
+      directRest.worked();
+      return result.saved;
+    }
     if (result.kind === "failed") {
-      hasDirectFailed = true;
+      directRest.failed(Date.now());
       watch.progress(0);
     }
   }

@@ -50,7 +50,7 @@ export async function sendDirect(token: string, photo: Photo, { activity, progre
     return { kind: "saved", saved: parseSaved(finish.text) };
   } catch (error) {
     stop.abort();
-    console.warn("Sending straight to storage failed, so photos now go through the server.", error);
+    console.warn("Sending straight to storage failed, so photos go through the server for a while.", error);
     return { kind: "failed" };
   }
 }

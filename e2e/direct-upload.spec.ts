@@ -58,6 +58,28 @@ test("a photo goes through the Worker when the bucket refuses it", async ({ page
   expect(throughWorker()).toBe(1);
 });
 
+test("photos go straight to storage again a little after the connection dropped once", async ({ page }) => {
+  const { sent, throughWorker } = await openWithDirectUploads(page, "Dropped", 200);
+  await page.route("**/stand-in-bucket/*", (route) => route.abort(), { times: 3 });
+  await page.locator("#pick").setInputFiles({ name: "a.png", mimeType: "image/png", buffer: distinct(PNG) });
+  await expect(page.locator("#grid figure:not(.uploading)")).toHaveCount(1, { timeout: 30_000 });
+  expect(throughWorker()).toBe(1);
+  await page.unroute("**/stand-in-bucket/*");
+  await page.route("**/stand-in-bucket/*", (route) => {
+    sent.push(new URL(route.request().url()).pathname);
+    return route.fulfill({ status: 200 });
+  });
+  sent.length = 0;
+
+  await page.clock.setSystemTime(Date.now() + 60_000);
+  const finished = page.waitForRequest(`**/photos/direct/${PHOTO_ID}`);
+  await page.route(`**/photos/direct/${PHOTO_ID}`, (route) => route.fulfill({ status: 201, json: { id: PHOTO_ID, pending: false, saveName: "b.png" } }));
+  await page.locator("#pick").setInputFiles({ name: "b.png", mimeType: "image/png", buffer: distinct(PNG) });
+  await finished;
+  expect(sent).toHaveLength(3);
+  expect(throughWorker()).toBe(1);
+});
+
 test("a photo is added only once its original has been sent, even when the page and server offer to send it later", async ({ page }) => {
   const { sent } = await openWithDirectUploads(page, "Whole", 200);
   const link = (kind: string, type: string) => ({ url: `${BASE_URL}/stand-in-bucket/${kind}`, headers: { "content-type": type, "if-none-match": "*" } });
