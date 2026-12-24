@@ -1,7 +1,7 @@
 import type { Context, MiddlewareHandler } from "hono";
 import type { EventRow } from "./event";
 import type { AppEnv } from "./feature";
-import { eventHost } from "./host-session";
+import { eventHost, sessionEmail } from "./host-session";
 import { OFFLINE_PATH, SHARE_ORIGIN, WORKER_PATH, notFound, styleText } from "./html";
 import { iconLinks } from "./safe-html";
 import { notFoundPage, type CompanyLook } from "../pages/not-found";
@@ -23,6 +23,7 @@ const EVENT_TOKEN_PATHS: [EventTokenKind, RegExp][] = [
   ["download", /^\/download\/([0-9a-f]{32})\.zip$/],
   ["unsubscribe", /^\/unsubscribe\/([0-9a-f]{32})$/],
 ];
+const PHOTO_FILE_PATH = /\/(thumb|display|original)$/;
 const GUEST_PAGE_FILES = [WORKER_PATH, OFFLINE_PATH, "/icon.svg", "/icon-180.png", "/icon-512.png", "/privacy", "/terms", "/robots.txt"];
 const GUEST_PAGE_FOLDERS = ["/fonts/", "/assets/", "/site-icons/", "/site-previews/", "/site-fonts/", "/site-headers/", "/theme/"];
 
@@ -87,11 +88,19 @@ function companyNotFound(company: CompanySite): Response {
   return new Response(notFoundPage(companyLook(company)), { status: 404, headers: { "content-type": "text/html; charset=utf-8" } });
 }
 
+// A signed-in host's session is read beside the event, not after it. A failed read throws where a gate or route awaits it.
+// Most photo files are public and never ask who is signed in, so they skip it.
+function preloadWithSession(env: Env, request: Request): Promise<Env> {
+  const { pathname } = new URL(request.url);
+  if (!PHOTO_FILE_PATH.test(pathname)) sessionEmail(request, env).catch(() => null);
+  return preloadOpenEvent(env, request, pathname);
+}
+
 async function eventRefusal(c: Context<AppEnv>, kind: EventTokenKind, token: string): Promise<Response | null> {
   const request = c.req.raw;
   const hostname = requestHostname(request);
   // The open event's preload looks up the hostname in the same query, so a guest's request costs no extra round trip.
-  if (kind === "share") c.env = await preloadOpenEvent(c.env, request, new URL(request.url).pathname);
+  if (kind === "share") c.env = await preloadWithSession(c.env, request);
   const placement = await findEventPlacement(c.env, hostname, kind, token);
   if (!placement) return null;
   const site = MAIN_HOSTNAMES.includes(hostname) ? MAIN_SITE : siteWithId(placement.requestSiteId);
