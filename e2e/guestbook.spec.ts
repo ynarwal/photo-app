@@ -21,7 +21,7 @@ test("a guest leaves a written note, everyone sees it and the host deletes it", 
   await host.getByLabel("Event name").fill(`Guestbook party ${RUN}`);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   const path = new URL(link).pathname;
   usePaidPlan(path);
 
@@ -90,7 +90,7 @@ test("a note from another guest shows up in the count without a reload", async (
   await host.getByLabel("Event name").fill(`Live guestbook ${RUN}`);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   const path = new URL(link).pathname;
   const shareToken = path.split("/").pop()!;
   usePaidPlan(path);
@@ -117,7 +117,7 @@ test("a guest sets the voice note speed and it is remembered", async ({ browser,
   await host.getByLabel("Event name").fill(`Speed guestbook ${RUN}`);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   const path = new URL(link).pathname;
   const shareToken = path.split("/").pop()!;
   usePaidPlan(path);

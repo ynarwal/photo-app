@@ -21,7 +21,7 @@ async function createEvent(browser: Browser) {
   await host.getByLabel("Event name").fill(`Quiet party ${RUN}`);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   return { host, path: new URL(link).pathname };
 }
 

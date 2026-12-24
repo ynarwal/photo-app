@@ -156,6 +156,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/faces/client/_matcher.ts`: the maths around the face models: their inputs, reading the faces found, lining a face up and comparing two.
 - `src/features/faces/client/_share-work.ts`: sharing the photos between face workers that run at the same time.
 - `src/features/faces/client/_photos-im-in.ts`: what the "Photos I'm in" tab decides: whether a selfie will do, when a second one can be added and what it leaves to check again, what counts as found, where a found photo goes, what the download button says, and what a saved check has left to check.
+- `src/features/faces/client/dom/optin.ts`: saving whether the guest uses "Photos I'm in".
 - `src/features/faces/client/dom/check-store.ts`: keeps one event's face check on the phone in IndexedDB: the face numbers of the guest's one or two selfies, the photos checked and the ones found.
 - `src/features/faces/client/dom/found-tab.ts`: the "Photos I'm in" tab among the event page's tabs: opening it, its `#found` link, and leaving it for another tab or a new upload.
 - `src/features/faces/client/dom/found-download.ts`: the "Photos I'm in" tab's download button: the found photos' ids it posts for one zip, and what it says.
@@ -175,7 +176,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/gift/views.tsx`: the gift page: the present beside the form, and the page after payment.
 - `src/features/gift/styles.ts`: that page's styles.
 - `src/features/gift/gift-words.ts`: the first words of the letter in the present, and tidying the giver's name.
-- `src/features/gift/client/gift-form.ts`: puts the name and note in the present as they are typed, and keeps them for the page after payment.
+- `src/features/gift/client/gift-form.ts`: puts the name and note in the present as they are typed, keeps them for the page after payment, and puts them back when payment didn’t happen.
 - `src/features/gift/client/gift-sent.ts`: opens the present after payment on what the giver typed.
 - `src/features/gift/client/_gift-draft.ts`: writes and reads what the giver typed.
 - `src/features/guestbook/index.ts`: the guestbook feature: its routes under the event link, its folder in the host's photos zip, its styles for the site's stylesheet, and its section and tab on the event page.
@@ -345,6 +346,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/event-page/sheets.tsx`: the guest page's sheets and the name form.
 - `src/features/event-page/grid-fragment.tsx`: the chips and tiles for one view, which the page swaps in without a reload; the sample event uses it too.
 - `src/features/event-page/tile.tsx`: one photo or video tile in the grid.
+- `src/features/event-page/first-photos.ts`: makes the other photos wait until the first ones have loaded, one row at a time on a slow connection.
 - `src/features/event-page/viewer.tsx`: the markup of the full-size viewer for photos and videos, with its sheets.
 - `src/features/event-page/styles.ts`: the guest event page's own rules for the site's stylesheet: the top band and its actions, the toolbar's filter button and chips, the page's sheets and how a dragged one springs back, the photo roll with its welcome card, day dividers, photo and upload tiles, selection mode, the empty state, the email digest form, the like and highlight buttons, and the photo viewer with its comments panel.
 - `src/features/event-page/client/viewer.ts`: the guest page's full-size viewer for photos and videos: opening, closing and moving between them.
@@ -362,6 +364,8 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/event-page/client/dom/viewer-album-pick.ts`: moving the open photo to another album from the viewer.
 - `src/features/event-page/client/dom/viewer-bar.ts`: the viewer's bar of controls: hiding it over a zoomed photo, showing it again, and the arrow keys.
 - `src/features/event-page/client/dom/viewer-comments.ts`: the viewer's comments.
+- `src/features/event-page/client/_view-words.ts`: what a screen reader hears after the tab or filter changes: how many photos, by whom and in what order.
+- `src/features/event-page/client/dom/viewer-comment-delete.ts`: asking the host before a comment is deleted, then deleting it.
 - `src/features/event-page/client/_media-words.ts`: whether a tile is a photo or a video, and what the viewer says about it.
 - `src/features/event-page/client/_pull-down.ts`: when a pull closes the viewer, and how far it shrinks and fades the picture.
 - `src/features/event-page/client/_playback.ts`: what a tap or key does to a video, and what a refused or broken one means.
@@ -372,6 +376,8 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/event-page/client/dom/viewer-flight.ts`: the open photo or video flying between its tile and the screen, and following a pull.
 - `src/features/event-page/client/dom/viewer-pull.ts`: pulling the open photo or video down to close it.
 - `src/features/event-page/client/dom/viewer-report.ts`: reporting the open photo or video, once the guest has confirmed.
+- `src/features/event-page/client/dom/page-announce.ts`: words for a screen reader about the page behind the viewer, such as a deleted photo.
+- `src/features/event-page/client/dom/download-sheet.ts`: the Download all sheet, which asks the server again how many photos there are and how big they are.
 - `src/features/event-page/client/dom/viewer-delete.ts`: deleting the open photo or video, and taking its tiles off the page.
 - `src/features/event-page/client/dom/viewer-gone.ts`: leaving a photo or video that someone else deleted while it was open.
 - `src/features/event-page/client/dom/viewer-cover.ts`: the host making the open photo the cover.
@@ -558,7 +564,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 Browser code that several features share, and `offline.ts`, the page script every page loads. Files without a leading `_` are the entry points a page loads. `_` modules hold pure logic, each with a unit test, and `dom/` holds the helpers that touch the page.
 
 - `src/client/page-fade.ts`: lets host pages fade from one to the next, but not back into the page a form was on, and sends a form once when it is tapped twice.
-- `src/client/offline.ts`: registers the service worker that shows the offline page.
+- `src/client/offline.ts`: registers the service worker that shows the offline page, once the page has loaded.
 - `src/client/sheet-keyboard.ts`: keeps an open sheet and its focused field above the phone keyboard.
 - `src/client/_sheet-keyboard.ts`: how far to lift a sheet and how tall it may be while the keyboard is open.
 - `src/client/_counter-roll.ts`: whether a changing counter rolls digit by digit or jumps, and how fast it rolls.

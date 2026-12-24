@@ -1,4 +1,5 @@
 import { byId, find } from "../../../../client/dom/find";
+import { showToast } from "../../../../client/dom/toast";
 import { readStored, writeStored } from "../../../../client/_stored";
 
 type NameSheetParts = {
@@ -10,10 +11,12 @@ type NameSheetParts = {
 
 // The last name used is kept on this device only, to pre-fill the next event.
 const NAME_KEY = "guest-name";
+const NO_NAME = "Please enter your name.";
 
 // Asks for the guest's name, for whichever part of the page needs it. Everyone hears "guest-named" once it is given.
 export function setUpNameSheet({ config, shutter, hasName, onNamed }: NameSheetParts) {
   const sheet = byId("name-sheet", HTMLDialogElement);
+  const meSheet = byId("me-sheet", HTMLDialogElement);
   const form = byId("name-form", HTMLFormElement);
   const input = byId("name-input", HTMLInputElement);
   const error = byId("name-error");
@@ -46,19 +49,41 @@ export function setUpNameSheet({ config, shutter, hasName, onNamed }: NameSheetP
   form.addEventListener("submit", (e) => {
     e.preventDefault();
     const name = input.value.trim();
-    const problem = !name ? "Please enter your name." : name.length > config.nameMax ? `Your name must be ${config.nameMax} characters or fewer.` : "";
+    const problem = !name ? NO_NAME : name.length > config.nameMax ? `Your name must be ${config.nameMax} characters or fewer.` : "";
     error.hidden = !problem;
     error.textContent = problem;
     if (problem) return;
+    takeName(name);
+    sheet.close();
+    const next = afterName;
+    afterName = null;
+    next?.();
+    document.dispatchEvent(new Event("guest-named"));
+  });
+
+  function takeName(name: string): void {
     document.cookie = `${config.guestCookie}=${encodeURIComponent(name)}; Path=/; Max-Age=${config.guestCookieTtlS}; Secure; SameSite=Lax`;
     writeStored(() => localStorage, NAME_KEY, name);
     onNamed(name);
     byId("me-initial").textContent = (new Intl.Segmenter().segment(name)[Symbol.iterator]().next().value?.segment ?? "").toUpperCase();
     byId("me-name").textContent = name;
-    sheet.close();
-    const next = afterName;
-    afterName = null;
-    next?.();
+  }
+
+  // Saved without a reload, so the guest keeps their place and their uploads carry on.
+  meSheet.addEventListener("submit", (e) => {
+    const form = e.target;
+    // The sample event takes the name its own way.
+    if (e.defaultPrevented || !(form instanceof HTMLFormElement)) return;
+    const field = form.elements.namedItem("name");
+    if (!(field instanceof HTMLInputElement)) return;
+    e.preventDefault();
+    const name = field.value.trim();
+    field.setCustomValidity(name ? "" : NO_NAME);
+    field.addEventListener("input", () => field.setCustomValidity(""), { once: true });
+    if (!field.reportValidity()) return;
+    takeName(name);
+    meSheet.close();
+    showToast("Name saved");
     document.dispatchEvent(new Event("guest-named"));
   });
 

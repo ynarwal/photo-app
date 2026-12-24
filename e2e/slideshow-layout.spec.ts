@@ -50,7 +50,7 @@ async function eventWithPhotos(browser: Browser, name: string, sizes: [number, n
   await host.getByLabel("Event name").fill(`${name} ${RUN}`);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   const path = new URL(link).pathname;
   // The slideshow comes with a paid plan; new events start free.
   runSql(`UPDATE events SET plan = 'guests_25' WHERE share_token = '${path.split("/").pop()}'`);

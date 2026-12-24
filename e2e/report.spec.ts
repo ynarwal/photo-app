@@ -22,7 +22,7 @@ test("a guest reports a photo and the host deletes it", async ({ browser }) => {
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
   const hostPage = host.url();
-  const path = new URL(await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!)).pathname;
+  const path = new URL(await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!)).pathname;
 
   const cleo = await (await browser.newContext()).newPage();
   await cleo.goto(path);

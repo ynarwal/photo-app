@@ -26,7 +26,7 @@ test("a guest sees the host's cover and welcome note with the upload button abov
   await host.getByLabel("Event name").fill(`Welcome party ${RUN}`);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   const path = new URL(link).pathname;
 
   await page.goto(path);
@@ -65,7 +65,7 @@ test("the first grid row starts in the top 60% of the screen and a dismissed not
   await host.getByLabel("Event name").fill(`Cover strip ${RUN}`);
   await host.getByLabel("Date").fill("2027-01-16");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   const path = new URL(link).pathname;
 
   await page.setViewportSize({ width: 390, height: 705 });
@@ -147,7 +147,7 @@ test("the host event page shows one small cover preview and picks a cover from a
   await host.getByLabel("Event name").fill(`Cover sheet ${RUN}`);
   await host.getByLabel("Date").fill("2027-01-17");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   const path = new URL(link).pathname;
 
   await page.goto(path);

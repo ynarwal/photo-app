@@ -28,7 +28,7 @@ test("a guest who has added a photo can go on to create their own event", async 
   for (const name of ["Share", "Look", "Settings", "Stats"]) await expect(nav.getByRole("link", { name, exact: true })).toBeInViewport({ ratio: 1 });
   await expect(host.getByRole("heading", { name: "Share with guests" })).toBeInViewport();
 
-  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   const guestContext = await browser.newContext({ viewport: VIEWPORT });
   const guest = await guestContext.newPage();
   await guest.goto(new URL(link).pathname);

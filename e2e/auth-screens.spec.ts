@@ -19,7 +19,7 @@ test("guest name prompt focuses the name field and shows the button without scro
   await host.getByLabel("Event name").fill(`Auth party ${RUN}`);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
 
   await page.goto(new URL(link).pathname);
   await page.getByRole("button", { name: "Add photos" }).click();

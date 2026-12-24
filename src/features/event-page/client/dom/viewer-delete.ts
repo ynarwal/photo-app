@@ -1,7 +1,8 @@
 import { refocusAfterBusy, whileBusy } from "../../../../client/dom/busy";
 import { byId, closest } from "../../../../client/dom/find";
 import { onTapOutside } from "../../../../client/dom/tap-outside";
-import { deleteQuestion, kindOf, mayBeGone } from "../_media-words";
+import { deletedNotice, deleteQuestion, kindOf, mayBeGone } from "../_media-words";
+import { announceOnPage } from "./page-announce";
 
 type DeleteHost = {
   host: Window["viewerHost"];
@@ -82,6 +83,7 @@ export function setUpDelete({ host, photoUrl, current, onDeleted, onGone }: Dele
     host.hideToast(failure);
     sheet.close();
     onDeleted(tile);
+    announceOnPage(deletedNotice(kindOf(tile)));
   });
   return { closeDeleteSheet: () => sheet.close() };
 }
