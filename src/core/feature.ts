@@ -1,5 +1,6 @@
 import type { Hono } from "hono";
 import type { Child } from "hono/jsx";
+import type { EarlyStart } from "./early-reads";
 import type { EventRow, Plan } from "./event";
 import type { OpenEvent, OwnedEvent } from "./queries";
 import type { Setting } from "./setting";
@@ -97,6 +98,7 @@ type FeatureRoutes = { basePath: string; routes: Hono<AppEnv> } | { basePath?: u
 export type Feature = FeatureRoutes & {
   name: string;
   zipFiles?: ZipFiles;
+  earlyStarts?: EarlyStart[];
   // Rules for the site's one stylesheet. They follow the shared rules, in FEATURES order.
   css?: string;
   hostEventPage?: HostEventPageParts;

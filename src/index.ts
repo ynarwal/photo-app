@@ -59,6 +59,7 @@ const PUBLIC_PATHS = ["/", "/demo", "/privacy", "/terms", ...Object.values(KIND_
 const CRAWLABLE_FILES = ["/assets/", "/fonts/", "/icon.svg$", "/icon-180.png$", "/preview.png$"];
 const ZIP_FILES = FEATURES.flatMap((feature) => feature.zipFiles ?? []);
 const HOST_EVENT_PAGE_PARTS = FEATURES.flatMap((feature) => feature.hostEventPage ?? []);
+const EARLY_STARTS = FEATURES.flatMap((feature) => feature.earlyStarts ?? []);
 const EVENT_PAGE_PARTS = FEATURES.flatMap((feature) => feature.eventPage ?? []);
 const ASSISTANT_CARDS = FEATURES.flatMap((feature) => feature.assistantCards ?? []);
 const REACTIONS = FEATURES.flatMap((feature) => feature.on ?? []);
@@ -152,7 +153,7 @@ app.use(async (c, next) => {
   return next();
 });
 
-app.use(siteGate());
+app.use(siteGate(EARLY_STARTS));
 
 app.use(async (c, next) => {
   c.set("zipFiles", ZIP_FILES);

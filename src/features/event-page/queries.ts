@@ -1,3 +1,4 @@
+import { earlyRead } from "../../core/early-reads";
 import type { EventRow } from "../../core/event";
 import { formatEventDate } from "../../core/html";
 import type { JoinDetails } from "../../core/join-screen";
@@ -61,7 +62,9 @@ export function photosStatement(env: Env, event: EventRow, viewer: Viewer, view:
     .bind(...visibleBinds(event, viewer, view), ...tabBinds(tab), ...cursorBinds(sort, after));
 }
 
-export async function loadGridPage(env: Env, event: EventRow, viewer: Viewer, view: GridView, after: Cursor | null, limit: number): Promise<{ photos: PageRow[]; meta: PageMeta }> {
+export const gridPage = earlyRead(loadGridPage);
+
+async function loadGridPage(env: Env, event: EventRow, viewer: Viewer, view: GridView, after: Cursor | null, limit: number): Promise<{ photos: PageRow[]; meta: PageMeta }> {
   const [result, metaResult] = await env.DB.batch([
     photosStatement(env, event, viewer, view, after, limit),
     metaStatement(env, event, viewer, view),

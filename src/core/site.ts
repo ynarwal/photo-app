@@ -2,6 +2,7 @@ import type { Context, MiddlewareHandler } from "hono";
 import type { EventRow } from "./event";
 import type { AppEnv } from "./feature";
 import { dropEarlyFile } from "./early-files/queries";
+import type { EarlyStart } from "./early-reads";
 import { eventHost, sessionEmail } from "./host-session";
 import { OFFLINE_PATH, SHARE_ORIGIN, WORKER_PATH, notFound, styleText } from "./html";
 import { iconLinks } from "./safe-html";
@@ -91,17 +92,17 @@ function companyNotFound(company: CompanySite): Response {
 
 // A signed-in host's session is read beside the event, not after it. A failed read throws where a gate or route awaits it.
 // Most photo files are public and never ask who is signed in, so they skip it.
-function preloadWithSession(env: Env, request: Request): Promise<Env> {
+function preloadWithSession(env: Env, request: Request, earlyStarts: EarlyStart[]): Promise<Env> {
   const { pathname } = new URL(request.url);
   if (!PHOTO_FILE_PATH.test(pathname)) sessionEmail(request, env).catch(() => null);
-  return preloadOpenEvent(env, request, pathname);
+  return preloadOpenEvent(env, request, pathname, earlyStarts);
 }
 
-async function eventRefusal(c: Context<AppEnv>, kind: EventTokenKind, token: string): Promise<Response | null> {
+async function eventRefusal(c: Context<AppEnv>, kind: EventTokenKind, token: string, earlyStarts: EarlyStart[]): Promise<Response | null> {
   const request = c.req.raw;
   const hostname = requestHostname(request);
   // The open event's preload looks up the hostname in the same query, so a guest's request costs no extra round trip.
-  if (kind === "share") c.env = await preloadWithSession(c.env, request);
+  if (kind === "share") c.env = await preloadWithSession(c.env, request, earlyStarts);
   const placement = await findEventPlacement(c.env, hostname, kind, token);
   if (!placement) return null;
   const site = MAIN_HOSTNAMES.includes(hostname) ? MAIN_SITE : siteWithId(placement.requestSiteId);
@@ -111,7 +112,7 @@ async function eventRefusal(c: Context<AppEnv>, kind: EventTokenKind, token: str
 // Runs before every route, on the path as sent, because Hono also routes percent-decoded paths. On a company's address
 // a not-found page, from here or from any route, names the company's app and wears its theme instead of ours.
 // The invite email form is a 404 on some pages and already wears the theme, so it stays.
-export function siteGate(): MiddlewareHandler<AppEnv> {
+export function siteGate(earlyStarts: EarlyStart[]): MiddlewareHandler<AppEnv> {
   return async (c, next) => {
     const { pathname } = new URL(c.req.url);
     const tokenPath = eventTokenPath(pathname);
@@ -120,7 +121,7 @@ export function siteGate(): MiddlewareHandler<AppEnv> {
       const company = await companyFor(c.req.raw, c.env);
       return company ? companyNotFound(company) : next();
     }
-    const refusal = tokenPath ? await eventRefusal(c, tokenPath.kind, tokenPath.token) : null;
+    const refusal = tokenPath ? await eventRefusal(c, tokenPath.kind, tokenPath.token, earlyStarts) : null;
     if (refusal) c.res = refusal;
     else await next();
     void dropEarlyFile(c.env);

@@ -1,3 +1,4 @@
+import { earlyRead } from "../../core/early-reads";
 import { countGuest } from "../plans";
 import type { GuestbookRow } from "../../core/db-rows.generated";
 
@@ -27,6 +28,8 @@ export function messageCount(result: D1Result): number {
   if (typeof count !== "number") throw new Error("The guestbook's message count row has no count");
   return count;
 }
+
+export const messages = earlyRead(loadMessages);
 
 export async function loadMessages(env: Env, eventId: number): Promise<Message[]> {
   const rows = await env.DB.prepare(
