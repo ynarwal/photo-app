@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import { EVENT_BASE_PATH, type AppEnv, type ZipFiles } from "../../core/feature";
 import { eventGate, paidOnly } from "../../core/access";
-import { guestId, type EventRow } from "../../core/event";
+import { guestId, keepGuestName, type EventRow } from "../../core/event";
 import type { OpenEvent } from "../../core/queries";
 import { eventHost } from "../../core/host-session";
 import { badRequest, notFound } from "../../core/html";
@@ -35,7 +35,7 @@ const ZIP_LINK_LIFETIME_MS = 10 * 60 * 1000;
 export const routes = new Hono<AppEnv>();
 
 routes.post(`${EVENT_BASE_PATH}/photos`, eventGate(), (c) => uploadPhoto(c.req.raw, c.env, c.executionCtx, c.var.event));
-routes.post(`${EVENT_BASE_PATH}/photos/known`, eventGate(), (c) => claimKnownPhoto(c.req.raw, c.env, c.var.event, c.var.emit));
+routes.post(`${EVENT_BASE_PATH}/photos/known`, eventGate(), async (c) => keepGuestName(c.req.raw, await claimKnownPhoto(c.req.raw, c.env, c.var.event, c.var.emit)));
 routes.post(`${EVENT_BASE_PATH}/photos/direct`, eventGate(), (c) => startDirectUpload(c.req.raw, c.env, c.var.event, () => c.req.formData()));
 routes.post(`${EVENT_BASE_PATH}/photos/direct/:id{[0-9a-f-]{36}}`, eventGate(), (c) => finishDirectUpload(c.req.raw, c.env, c.executionCtx, c.var.event, c.req.param("id")));
 const clipsArePaid = paidOnly(() => badRequest("Videos can’t be added to this event, only photos.", 403));

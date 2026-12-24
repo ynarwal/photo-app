@@ -156,6 +156,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/faces/client/_matcher.ts`: the maths around the face models: their inputs, reading the faces found, lining a face up and comparing two.
 - `src/features/faces/client/_share-work.ts`: sharing the photos between face workers that run at the same time.
 - `src/features/faces/client/_photos-im-in.ts`: what the "Photos I'm in" tab decides: whether a selfie will do, when a second one can be added and what it leaves to check again, what counts as found, where a found photo goes, what the download button says, and what a saved check has left to check.
+- `src/features/faces/client/dom/optin.ts`: saving whether the guest uses "Photos I'm in".
 - `src/features/faces/client/dom/check-store.ts`: keeps one event's face check on the phone in IndexedDB: the face numbers of the guest's one or two selfies, the photos checked and the ones found.
 - `src/features/faces/client/dom/found-tab.ts`: the "Photos I'm in" tab among the event page's tabs: opening it, its `#found` link, and leaving it for another tab or a new upload.
 - `src/features/faces/client/dom/found-download.ts`: the "Photos I'm in" tab's download button: the found photos' ids it posts for one zip, and what it says.
@@ -344,6 +345,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/event-page/sheets.tsx`: the guest page's sheets and the name form.
 - `src/features/event-page/grid-fragment.tsx`: the chips and tiles for one view, which the page swaps in without a reload; the sample event uses it too.
 - `src/features/event-page/tile.tsx`: one photo or video tile in the grid.
+- `src/features/event-page/first-photos.ts`: makes every other photo wait until the first ones have loaded.
 - `src/features/event-page/viewer.tsx`: the markup of the full-size viewer for photos and videos, with its sheets.
 - `src/features/event-page/styles.ts`: the guest event page's own rules for the site's stylesheet: the top band and its actions, the toolbar's filter button and chips, the page's sheets and how a dragged one springs back, the photo roll with its welcome card, day dividers, photo and upload tiles, selection mode, the empty state, the email digest form, the like and highlight buttons, and the photo viewer with its comments panel.
 - `src/features/event-page/client/viewer.ts`: the guest page's full-size viewer for photos and videos: opening, closing and moving between them.
@@ -423,6 +425,8 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/event-page/client/dom/photo-details.ts`: what is sent about a photo besides its files, and what comes back once it is saved.
 - `src/features/event-page/client/dom/watched-request.ts`: a request that reports its progress and gives up when nothing moves, and the errors a failed upload ends in.
 - `src/features/event-page/client/dom/fetch-original.ts`: reading an original to save or share, straight from R2 when that is switched on.
+- `src/features/event-page/client/_direct-rest.ts`: how long photos go through the server after sending straight to R2 failed.
+- `src/features/event-page/client/dom/given-up.ts`: telling the server which uploads straight to R2 this page gave up on.
 - `src/features/event-page/client/_direct-upload.ts`: reading the server's answers to an upload straight to R2, and how much of its files has been sent.
 - `src/features/event-page/client/dom/unsent-store.ts`: keeps photos and videos not yet sent in IndexedDB, so uploads are never lost.
 - `src/features/event-page/client/dom/unsent-item.ts`: a photo or video in the grid that isn't shared yet, and its tile's look.
@@ -556,7 +560,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 Browser code that several features share, and `offline.ts`, the page script every page loads. Files without a leading `_` are the entry points a page loads. `_` modules hold pure logic, each with a unit test, and `dom/` holds the helpers that touch the page.
 
 - `src/client/page-fade.ts`: lets host pages fade from one to the next, but not back into the page a form was on, and sends a form once when it is tapped twice.
-- `src/client/offline.ts`: registers the service worker that shows the offline page.
+- `src/client/offline.ts`: registers the service worker that shows the offline page, once the page has loaded.
 - `src/client/sheet-keyboard.ts`: keeps an open sheet and its focused field above the phone keyboard.
 - `src/client/_sheet-keyboard.ts`: how far to lift a sheet and how tall it may be while the keyboard is open.
 - `src/client/_counter-roll.ts`: whether a changing counter rolls digit by digit or jumps, and how fast it rolls.

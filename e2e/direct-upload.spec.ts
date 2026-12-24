@@ -28,8 +28,12 @@ async function openWithDirectUploads(page: Page, name: string, bucketStatus: num
     return route.fulfill({ status: bucketStatus });
   });
   let throughWorker = 0;
+  const gaveUp: (string | undefined)[] = [];
   await page.route("**/photos", (route) => {
-    if (route.request().method() === "POST") throughWorker++;
+    if (route.request().method() === "POST") {
+      throughWorker++;
+      gaveUp.push(/name="gave_up"\r\n\r\n([^\r]*)/.exec(route.request().postDataBuffer()?.toString("latin1") ?? "")?.[1]);
+    }
     return route.continue();
   });
   await page.goto(`/e/${token}`);
@@ -37,7 +41,7 @@ async function openWithDirectUploads(page: Page, name: string, bucketStatus: num
   await page.locator("#pick").evaluate((pick) => {
     pick.dataset.direct = "1";
   });
-  return { sent, throughWorker: () => throughWorker };
+  return { sent, throughWorker: () => throughWorker, gaveUp };
 }
 
 test("a photo's three files go to their links and not through the Worker", async ({ page }) => {
@@ -51,10 +55,33 @@ test("a photo's three files go to their links and not through the Worker", async
 });
 
 test("a photo goes through the Worker when the bucket refuses it", async ({ page }) => {
-  const { sent, throughWorker } = await openWithDirectUploads(page, "Refused", 403);
+  const { sent, throughWorker, gaveUp } = await openWithDirectUploads(page, "Refused", 403);
   await page.locator("#pick").setInputFiles({ name: "a.png", mimeType: "image/png", buffer: PNG });
   await expect(page.locator("#grid figure:not(.uploading)")).toHaveCount(1, { timeout: 30_000 });
   expect(sent.length).toBeGreaterThan(0);
+  expect(throughWorker()).toBe(1);
+  expect(gaveUp).toEqual([PHOTO_ID]);
+});
+
+test("photos go straight to storage again a little after the connection dropped once", async ({ page }) => {
+  const { sent, throughWorker } = await openWithDirectUploads(page, "Dropped", 200);
+  await page.route("**/stand-in-bucket/*", (route) => route.abort(), { times: 3 });
+  await page.locator("#pick").setInputFiles({ name: "a.png", mimeType: "image/png", buffer: distinct(PNG) });
+  await expect(page.locator("#grid figure:not(.uploading)")).toHaveCount(1, { timeout: 30_000 });
+  expect(throughWorker()).toBe(1);
+  await page.unroute("**/stand-in-bucket/*");
+  await page.route("**/stand-in-bucket/*", (route) => {
+    sent.push(new URL(route.request().url()).pathname);
+    return route.fulfill({ status: 200 });
+  });
+  sent.length = 0;
+
+  await page.clock.setSystemTime(Date.now() + 60_000);
+  const finished = page.waitForRequest(`**/photos/direct/${PHOTO_ID}`);
+  await page.route(`**/photos/direct/${PHOTO_ID}`, (route) => route.fulfill({ status: 201, json: { id: PHOTO_ID, pending: false, saveName: "b.png" } }));
+  await page.locator("#pick").setInputFiles({ name: "b.png", mimeType: "image/png", buffer: distinct(PNG) });
+  await finished;
+  expect(sent).toHaveLength(3);
   expect(throughWorker()).toBe(1);
 });
 

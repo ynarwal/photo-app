@@ -99,6 +99,7 @@ describe("cover photo and welcome note", () => {
     await save(eventId, host, { note: "Hello" });
     const page = await textWithCss(await exports.default.fetch(`${ORIGIN}/host/events/${eventId}`, { headers: { cookie: host } }));
     expect(page).toMatch(/class="note char-count"[^>]*>\s*5 \/ 280/);
+    expect(page).not.toContain("Up to 280 characters");
   });
 
   it("lets only the host of the event save, and rejects long notes", async () => {

@@ -1,6 +1,7 @@
 import { SHORT_SCREEN } from "./short-screen";
 
 export const SCREEN_FIT_CSS = `body.event #admin-bar ~ #top { top: env(safe-area-inset-top); padding-top: 6px; }
+#top .photo-count { order: 3; display: flex; align-items: center; gap: 6px; }
 body.event #admin-bar ~ #top.compact::after { top: calc(-1 * env(safe-area-inset-top)); }
 @media ${SHORT_SCREEN} {
   body.event #top, body.event #admin-bar ~ #top { position: relative; top: 0; }

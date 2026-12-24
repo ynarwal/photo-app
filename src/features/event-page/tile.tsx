@@ -48,7 +48,7 @@ function ClipMark({ durationMs }: { durationMs: number }) {
   );
 }
 
-const EAGER_TILES = 12;
+export const EAGER_TILES = 12;
 const HIGH_PRIORITY_TILES = 6;
 
 export function Tile({ event, photo, isHost, hasLikes, index }: { event: EventRow; photo: PhotoRow; isHost: boolean; hasLikes: boolean; index: number }) {

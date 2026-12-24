@@ -20,11 +20,12 @@ export function parseStatus(answer: unknown): NotificationStatus {
   return { publicKey, isOn: hasFields && answer.isOn === true };
 }
 
-const PROMISE = "We’ll tell you on this device when guests add photos, even when your browser is minimised. At most one notification every five minutes.";
+const HOST_PROMISE = "We’ll tell you on this device when guests add photos, even when your browser is minimised. At most one notification every five minutes.";
+const GUEST_PROMISE = "We’ll tell you on this device when others add photos, even when your browser is minimised. At most one notification an hour.";
 
 export const NOTIFY_VIEWS: Record<NotifyState, NotifyView> = {
-  on: { value: "On", note: PROMISE, button: "Turn off" },
-  off: { value: "Off", note: PROMISE, button: "Turn on" },
+  on: { value: "On", note: `Notifications are on. ${HOST_PROMISE}`, button: "Turn off" },
+  off: { value: "Off", note: HOST_PROMISE, button: "Turn on" },
   blocked: { value: "Blocked", note: "Notifications are blocked for this site. Allow them in your browser or phone settings, then come back here.", button: null },
   "needs-home-screen": {
     value: "Off",
@@ -34,9 +35,8 @@ export const NOTIFY_VIEWS: Record<NotifyState, NotifyView> = {
   unsupported: { value: "Off", note: "This browser can’t show notifications. Try Chrome, Edge, Firefox or Safari.", button: null },
 };
 
-const GUEST_PROMISE = "We’ll tell you on this device when others add photos, even when your browser is minimised. At most one notification an hour.";
-
 export function notifyView(state: NotifyState, isGuest: boolean): NotifyView {
   const view = NOTIFY_VIEWS[state];
-  return isGuest && view.note === PROMISE ? { ...view, note: GUEST_PROMISE } : view;
+  const isPromise = view.note.includes(HOST_PROMISE);
+  return isGuest && isPromise ? { ...view, note: view.note.replace(HOST_PROMISE, GUEST_PROMISE) } : view;
 }

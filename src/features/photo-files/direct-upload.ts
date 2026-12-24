@@ -11,6 +11,7 @@ import {
   PHOTO_MAX_BYTES,
   THUMB_MAX_BYTES,
   UPLOAD_LIMIT_WINDOW_MS,
+  freeGivenUpRoom,
   parseCoordinates,
   parseSender,
   pixelCount,
@@ -55,8 +56,10 @@ export async function startDirectUpload(request: Request, env: Env, event: OpenE
   if (sender instanceof Response) return sender;
   const declaredBytes = Number(request.headers.get("content-length"));
   if (declaredBytes > FORM_OVERHEAD_BYTES) return badRequest("Send only the photo’s details here.", 413);
-  const details = parseDetails(await readForm());
+  const form = await readForm();
+  const details = parseDetails(form);
   if (details instanceof Response) return details;
+  await freeGivenUpRoom(env, event, sender, form);
 
   const limitGuestId = sender.isHost ? null : sender.existingGuestId;
   const checks = await uploadChecks(env, event.id, limitGuestId, Date.now() - UPLOAD_LIMIT_WINDOW_MS, details.albumId, null);
@@ -110,7 +113,7 @@ export async function finishDirectUpload(request: Request, env: Env, ctx: Pick<E
     durationMs: null,
     readThumb: () => readThumb(env, event.id, id),
   };
-  if (checks.copy) await freeRoom(env, id);
+  if (checks.copy) await freeRoom(env, event.id, sender.existingGuestId, [id]);
   return recordPhoto(env, ctx, event, sender, upload, checks, (photo) => recordPendingUpload(env, photo, roomFor(event)));
 }
 
