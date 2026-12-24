@@ -20,7 +20,10 @@ if (movedPage) location.replace(hostPagePath(EVENT_ID, movedPage));
 
 const pageTabs = find(document, "#section-nav .tabs");
 const openTab = find(pageTabs, "a[aria-current]");
-pageTabs.scrollTo({ left: openTab.offsetLeft - (pageTabs.clientWidth - openTab.offsetWidth) / 2 });
+const centreOpenTab = () => pageTabs.scrollTo({ left: openTab.offsetLeft - (pageTabs.clientWidth - openTab.offsetWidth) / 2 });
+// The tabs grow when the web font arrives, which can be after this script runs.
+const tabSizes = new ResizeObserver(centreOpenTab);
+for (const sized of [pageTabs, ...pageTabs.children]) tabSizes.observe(sized);
 
 document.addEventListener(
   "submit",
@@ -119,8 +122,10 @@ function showChecklistDone(checklist: HTMLElement) {
 
 function refreshAfterSave(page: Document) {
   refreshSettings(page);
-  const pwNote = document.getElementById("pw-note");
-  if (pwNote) pwNote.innerHTML = find(page, "#pw-note").innerHTML;
+  for (const id of ["pw-note", "slideshow-note"]) {
+    const note = document.getElementById(id);
+    if (note) note.innerHTML = page.getElementById(id)?.innerHTML ?? "";
+  }
   for (const message of document.querySelectorAll("#messages-sheet .msg p")) message.textContent = find(page, "#" + message.id).textContent;
 }
 

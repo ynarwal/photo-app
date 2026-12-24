@@ -5,7 +5,7 @@ import { routes } from "./routes";
 import { othersCount, othersCountStatement } from "./queries";
 import { REVEAL_CSS, REVEAL_STYLESHEET_CSS, RevealBand, RevealSheet, revealSetting } from "./views";
 
-export { RevealForm, revealWaitingPage, type ScreenLook } from "./views";
+export { RevealForm, RevealTime, revealWaitingPage, type ScreenLook } from "./views";
 
 export const reveal: Feature = {
   name: "reveal",

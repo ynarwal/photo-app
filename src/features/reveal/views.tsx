@@ -26,7 +26,7 @@ form.reveal .reveal-status { margin: var(--space-sm) 0 0; color: var(--muted); f
 `;
 
 // The browser rewrites this in the viewer's own time zone; the server only knows UTC.
-function RevealTime({ at }: { at: number }) {
+export function RevealTime({ at }: { at: number }) {
   const iso = new Date(at).toISOString();
   return (
     <time datetime={iso} data-reveal-time="">
@@ -145,13 +145,14 @@ export function RevealBand({ reveal, isHost, viewOnly, othersCount }: { reveal: 
   );
 }
 
+// The name's side padding leaves room for its ellipsis, which browsers can draw past the box of a centred line.
 const WAITING_STYLES = `${ALBERT_FONT_FACE}
 ${ALUMNI_FONT_FACE}
 ${JETBRAINS_MONO_FONT_FACE}
 html, body { margin: 0; height: 100%; background: #000000; color: #e8e8e8; font-family: ${ALBERT_FONT_STACK}; }
 body { box-sizing: border-box; }
 main { min-height: 100%; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3vh; padding: 48px 24px; text-align: center; }
-.name { margin: 0; font-family: ${ALUMNI_FONT_STACK}; font-weight: 300; font-size: max(34px, min(9vh, 13vw)); line-height: 1.04; text-wrap: balance; overflow-wrap: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.name { margin: 0; font-family: ${ALUMNI_FONT_STACK}; font-weight: 300; font-size: max(34px, min(9vh, 13vw)); line-height: 1.04; text-wrap: balance; max-width: 100%; padding: 0 0.3em; overflow-wrap: break-word; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .when { margin: 0; max-width: 40ch; font-size: max(22px, min(4vh, 5.6vw)); font-weight: 600; line-height: 1.25; letter-spacing: -0.02em; text-wrap: balance; }
 .qr { width: min(44vh, 64vw); aspect-ratio: 1; background: #ffffff; border-radius: 0.74vh; padding: 1vh; box-sizing: border-box; line-height: 0; }
 .qr svg { width: 100%; height: 100%; }

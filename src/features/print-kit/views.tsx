@@ -35,6 +35,7 @@ function sheetLook(event: OwnedEvent, siteTheme: SiteTheme | null): SheetLook {
   return { paper: background, ink: text, muted: mutedText, fill: brand, mark };
 }
 
+// The name is centred, and browsers can draw the ellipsis of a centred line past its box, so its side padding leaves room for that.
 function cardsCss(layout: CardLayout, paper: Paper, look: SheetLook): string {
   const faceStripe = look.fill
     ? `.sheet.a6 .face::before, .sheet.tent .face::before { content: ""; position: absolute; top: 0; left: 33%; width: 34%; height: 1.2cqw; background: ${look.fill}; }\n`
@@ -59,7 +60,7 @@ body.host main > .sheet { width: 100%; margin: var(--space-md) auto; }
 .sheet.a4 { max-width: 30rem; }
 .face { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: safe center; text-align: center; padding: 6cqw; }
 .face.flip { transform: rotate(180deg); }
-.face h2 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; flex: none; font: 600 4.6cqw/1.2 var(--font); letter-spacing: -0.02em; color: ${look.ink}; margin: 0; overflow-wrap: normal; text-wrap: balance; }
+.face h2 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; flex: none; font: 600 4.6cqw/1.2 var(--font); letter-spacing: -0.02em; color: ${look.ink}; max-width: calc(100% + 1em); margin: 0 -0.5em; padding: 0 0.5em; overflow-wrap: break-word; text-wrap: balance; }
 .face h2.long { font-size: 4.2cqw; }
 .face p { margin: 1cqw 0; line-height: 1.4; }
 .face .when { order: -1; font-size: 3.2cqw; color: ${look.muted}; }

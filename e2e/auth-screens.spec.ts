@@ -98,6 +98,38 @@ test("the sign-in pop-up signs in with the code from the email", async ({ page }
   await expect(page).toHaveURL(/\/host\/new$/);
 });
 
+test("tapping twice in the sign-in pop-up asks for one email, and tries the code once", async ({ page }) => {
+  const sent: string[] = [];
+  const answerSlowly = (path: string, answer: object) =>
+    page.route(path, async (route) => {
+      if (route.request().method() !== "POST") return route.continue();
+      sent.push(new URL(route.request().url()).pathname);
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      return route.fulfill({ status: 200, json: answer });
+    });
+  await answerSlowly("**/login", { ok: true, message: "We sent you a sign-in link." });
+  await answerSlowly("**/login/code", { ok: false, message: "That code didn’t work." });
+  await page.goto("/");
+  await page.locator(".hero-create").getByRole("link", { name: "Create an event" }).click();
+  const sheet = page.getByRole("dialog", { name: "Create your event" });
+  await sheet.getByLabel("Email", { exact: true }).fill(`twice-${RUN}@example.com`);
+  const ask = sheet.getByRole("button", { name: "Email me a sign-in link" });
+  await ask.dblclick();
+  await expect(sheet.getByText("Check your email")).toBeVisible();
+  expect(sent).toEqual(["/login"]);
+
+  await sheet.getByLabel("Or type the 6-digit code from the email").fill("000000");
+  const useCode = sheet.getByRole("button", { name: "Sign in with code" });
+  await useCode.dblclick();
+  await expect(sheet.getByText("That code didn’t work.")).toBeVisible();
+  expect(sent).toEqual(["/login", "/login/code"]);
+  await useCode.click();
+  await expect.poll(() => sent.length).toBe(3);
+
+  await sheet.getByRole("button", { name: "Use a different email" }).click();
+  await expect(ask).toBeEnabled();
+});
+
 test("the sign-in pop-up says why it asks for an email", async ({ page }) => {
   await page.goto("/");
   await page.locator(".hero-create").getByRole("link", { name: "Create an event" }).click();
