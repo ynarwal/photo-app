@@ -13,6 +13,6 @@ export async function whileBusy<T>(button: HTMLButtonElement, work: () => Promis
   }
 }
 
-export function refocusAfterBusy(button: HTMLButtonElement): void {
-  if (document.activeElement === document.body) button.focus();
+export function refocusAfterBusy(control: HTMLElement): void {
+  if (document.activeElement === document.body) control.focus();
 }
