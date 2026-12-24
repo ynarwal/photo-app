@@ -65,6 +65,7 @@ figure { margin: 0; }
 #toolbar #tabs { padding: 0; max-width: 100%; }
 img { max-width: 100%; }
 .wordmark { font: 600 17px/1 var(--font); letter-spacing: -0.02em; text-transform: lowercase; color: var(--fg); white-space: nowrap; }
+.wordmark { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .wordmark .wm-dot { color: var(--gold); }
 body.auth { display: flex; flex-direction: column; justify-content: center; min-height: 100vh; min-height: 100dvh; padding-block: calc(80px + env(safe-area-inset-top)) calc(80px + env(safe-area-inset-bottom)); max-width: 412px; }
 body.auth h1 { margin: 0 0 var(--space-sm); font: 300 40px/1.04 var(--font-display); text-wrap: balance; }
