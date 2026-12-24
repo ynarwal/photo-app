@@ -17,7 +17,7 @@ async function hostWithPhotos(browser: Browser, name: string, count: number) {
   await page.getByLabel("Event name").fill(name);
   await page.getByLabel("Date").fill("2027-01-15");
   await page.getByRole("button", { name: "Create event" }).click();
-  const link = await page.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const link = await page.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   const path = new URL(link).pathname;
 
   const found = JSON.parse(runSql(`SELECT id FROM events WHERE name = '${name}'`));

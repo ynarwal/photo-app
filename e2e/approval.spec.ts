@@ -23,7 +23,7 @@ test("a pending photo is hidden from other guests until the host approves it", a
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
   const hostPage = host.url();
-  const path = new URL(await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!)).pathname;
+  const path = new URL(await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!)).pathname;
   // Approval comes with a paid plan; new events start free.
   runSql(`UPDATE events SET plan = 'guests_25' WHERE share_token = '${path.split("/").pop()}'`);
   await host.reload();
@@ -120,7 +120,7 @@ test("a free event shows approval, password, invite-only and reveal as part of a
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
   await expect(host).toHaveURL(/\/host\/events\/\d+$/);
-  const path = new URL(await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!)).pathname;
+  const path = new URL(await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!)).pathname;
 
   await goToHostPage(host, "Settings");
   await expect(host.locator("#paid-host-controls")).toContainText("Paid plan");

@@ -35,7 +35,7 @@ async function hostWithEvent(browser: Browser, label: string, share: "stub" | "n
   await expect(host).toHaveURL(/\/host\/events\/\d+$/);
   // The Messages button only works once the module script has run.
   await host.waitForLoadState("load");
-  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   return { host, name, link };
 }
 

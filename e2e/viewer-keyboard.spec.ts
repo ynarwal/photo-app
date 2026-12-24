@@ -23,7 +23,7 @@ async function createParty(browser: Browser, name: string, photoCount: number): 
   await host.getByLabel("Event name").fill(`${name} ${RUN}`);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   const path = new URL(link).pathname;
   const idStart = `00000000-0000-4000-8000-${randomBytes(3).toString("hex")}`;
   const guest = `CASE i % 3 ${GUESTS.map((g, i) => `WHEN ${i} THEN '${g}'`).join(" ")} END`;

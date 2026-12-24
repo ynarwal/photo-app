@@ -35,7 +35,7 @@ test("host sees Share only when the browser can share, and the QR fits the scree
     };
   });
   await host.reload();
-  const link = await card.locator(".link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const link = await card.locator(".copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   await card.getByRole("button", { name: "Share" }).click();
   const shared = await host.evaluate(() => (window as unknown as { shared: unknown[] }).shared);
   expect(shared).toEqual([{ title: name, text: name, url: link }]);
@@ -88,7 +88,8 @@ test("tapping the short link shows the full link, and tapping again shortens it"
   await host.getByLabel("Event name").fill(`Expand ${RUN}`);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
-  const linkText = host.locator("section.event .link");
+  await host.getByRole("button", { name: "Show QR code" }).click();
+  const linkText = host.locator("#qr-sheet .link");
   const link = await linkText.evaluate((el) => (el as HTMLElement).dataset.link!);
   const short = (await linkText.textContent())!;
   expect(short).toContain("…");
@@ -117,14 +118,14 @@ for (const scheme of ["light", "dark"] as const) {
     await expect(host.locator(".qr .tile")).toHaveCSS("background-color", "rgb(255, 255, 255)");
     await host.getByRole("button", { name: "Close" }).click();
 
-    const link = await card.locator(".link").evaluate((el) => (el as HTMLElement).dataset.link!);
+    const link = await card.locator(".copy").evaluate((el) => (el as HTMLElement).dataset.link!);
     await card.getByRole("button", { name: "Copy link" }).click();
     await expect(host.getByRole("status")).toHaveText("Copied");
     expect(await host.evaluate(() => navigator.clipboard.readText())).toBe(link);
   });
 }
 
-test("the share card shows the QR code beside the link, with Copy link in view, on a phone and a laptop", async ({ browser }) => {
+test("the share card leaves the QR code and the address to the QR code sheet, on a phone and a laptop", async ({ browser }) => {
   const token = randomBytes(32).toString("hex");
   const tokenHash = createHash("sha256").update(token).digest("hex");
   runSql(`INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', 'sharecard-${RUN}@example.com', ${Date.now() + 3600_000})`);
@@ -136,17 +137,17 @@ test("the share card shows the QR code beside the link, with Copy link in view, 
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
 
-  const card = host.locator(".sharecard");
-  for (const [width, size] of [[360, 124], [1280, 172]] as const) {
+  const card = host.locator("#share");
+  const sheet = host.locator("#qr-sheet");
+  for (const width of [360, 1280]) {
     await host.setViewportSize({ width, height: 800 });
-    const qr = card.locator(".share-qr");
-    await expect(qr).toBeVisible();
-    const qrBox = (await qr.boundingBox())!;
-    const linkBox = (await card.locator(".link").boundingBox())!;
-    expect(qrBox.width).toBeCloseTo(size, 0);
-    expect(linkBox.x).toBeGreaterThanOrEqual(qrBox.x + qrBox.width);
-    expect(linkBox.y).toBeLessThan(qrBox.y + qrBox.height);
     await expect(card.getByRole("button", { name: "Copy link" })).toHaveText("Copy link");
+    await expect(card.locator(".qr, .link")).toHaveCount(0);
+    await expect(card).not.toContainText("/e/");
+    await card.getByRole("button", { name: "Show QR code" }).click();
+    await expect(sheet.locator(".qr svg")).toBeVisible();
+    await expect(sheet.locator(".link")).toContainText("/e/");
     expect(await host.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await sheet.getByRole("button", { name: "Close" }).click();
   }
 });
