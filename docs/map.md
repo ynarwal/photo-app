@@ -344,6 +344,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/event-page/sheets.tsx`: the guest page's sheets and the name form.
 - `src/features/event-page/grid-fragment.tsx`: the chips and tiles for one view, which the page swaps in without a reload; the sample event uses it too.
 - `src/features/event-page/tile.tsx`: one photo or video tile in the grid.
+- `src/features/event-page/first-photos.ts`: makes every other photo wait until the first ones have loaded.
 - `src/features/event-page/viewer.tsx`: the markup of the full-size viewer for photos and videos, with its sheets.
 - `src/features/event-page/styles.ts`: the guest event page's own rules for the site's stylesheet: the top band and its actions, the toolbar's filter button and chips, the page's sheets and how a dragged one springs back, the photo roll with its welcome card, day dividers, photo and upload tiles, selection mode, the empty state, the email digest form, the like and highlight buttons, and the photo viewer with its comments panel.
 - `src/features/event-page/client/viewer.ts`: the guest page's full-size viewer for photos and videos: opening, closing and moving between them.
@@ -555,7 +556,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 Browser code that several features share, and `offline.ts`, the page script every page loads. Files without a leading `_` are the entry points a page loads. `_` modules hold pure logic, each with a unit test, and `dom/` holds the helpers that touch the page.
 
 - `src/client/page-fade.ts`: lets host pages fade from one to the next, but not back into the page a form was on, and sends a form once when it is tapped twice.
-- `src/client/offline.ts`: registers the service worker that shows the offline page.
+- `src/client/offline.ts`: registers the service worker that shows the offline page, once the page has loaded.
 - `src/client/sheet-keyboard.ts`: keeps an open sheet and its focused field above the phone keyboard.
 - `src/client/_sheet-keyboard.ts`: how far to lift a sheet and how tall it may be while the keyboard is open.
 - `src/client/_counter-roll.ts`: whether a changing counter rolls digit by digit or jumps, and how fast it rolls.
