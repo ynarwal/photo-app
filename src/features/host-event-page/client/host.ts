@@ -1,8 +1,8 @@
 import { byId, find } from "../../../client/dom/find";
 import { openSheet, setUpSheet } from "../../../client/dom/sheets";
 import "../../../client/dom/reveal";
-import { actionFrom, leavesPage, pageAt, pageForOldHash } from "./_host-page";
-import { hostPagePath } from "../../../core/host-pages";
+import { actionFrom, leavesPage, pageAt, pageForOldHash, saveBeforeReload, SAVED_MESSAGES } from "./_host-page";
+import { hostPagePath, SAVED_COOKIE } from "../../../core/host-pages";
 import { showError, showToast } from "../../../client/dom/toast";
 import { setUpCoverPicker } from "./dom/cover-picker";
 import { askBeforeDiscarding, keepDrafts } from "./dom/drafts";
@@ -42,6 +42,16 @@ document.addEventListener(
 if (document.cookie.split("; ").includes("event_created=1")) {
   document.cookie = `event_created=; Path=${location.pathname}; Max-Age=0`;
   showToast("Event created. Share the link or print the kit.");
+}
+
+const forgetSave = () => { document.cookie = `${SAVED_COOKIE}=; Path=${hostPagePath(EVENT_ID, "share")}; Max-Age=0`; };
+const justSaved = saveBeforeReload(document.cookie);
+if (justSaved) {
+  forgetSave();
+  showToast(SAVED_MESSAGES[justSaved]);
+  // An event is extended only once, so that row is gone.
+  const row = document.querySelector<HTMLElement>(`[data-sheet="${justSaved}-sheet"]`) ?? document.querySelector<HTMLElement>('[data-sheet="details-sheet"]');
+  (row ?? byId("main")).focus();
 }
 
 const upgradeOnLoad = document.querySelector<HTMLDialogElement>("dialog[data-open-on-load]");
@@ -151,9 +161,10 @@ setUpSettingForms(settingsSheets);
 
 askBeforeDiscarding(settingsSheets);
 
-// The assistant can change anything on the page, so its saves refresh every part a save can change.
+// The assistant can change anything on the page, so its saves refresh every part a save can change. It says itself what it saved.
 document.addEventListener("page-saved", (e) => {
   if (!(e instanceof CustomEvent)) return;
+  forgetSave();
   const page: Document = e.detail;
   refreshAfterSave(page);
   for (const part of [".appbar h1", ".appbar .dateline"]) find(document, part).textContent = find(page, part).textContent;
