@@ -239,7 +239,7 @@ test("a photo the AI check flagged stays hidden from other guests until the host
   await ana.reload();
   await expect(ana.getByText("May show nudity")).toBeVisible();
   await expect(ana.getByRole("button", { name: "Approve all" })).toHaveCount(0);
-  await ana.locator(".pending-photo").getByRole("button", { name: "Approve", exact: true }).click();
+  await ana.locator(".pending-photo").getByRole("button", { name: "Approve photo by Alma", exact: true }).click();
   await expect(ana.getByRole("heading", { name: /To review/ })).toHaveCount(0);
 
   await ben.reload();

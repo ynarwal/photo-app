@@ -62,7 +62,7 @@ export function ReviewCard({ event, pending }: { event: OwnedEvent; pending: Pen
             {p.flag ? <small>{FLAG_LABELS[p.flag]}</small> : null}
           </span>
           <form method="post" action={`/host/events/${event.id}/review/${p.id}/approve`}>
-            <button type="submit" class="secondary">
+            <button type="submit" class="secondary" aria-label={`Approve ${kindOf(p)} by ${p.guest_name}`}>
               Approve
             </button>
           </form>
