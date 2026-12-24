@@ -157,6 +157,7 @@ test("the host selects three photos and deletes them after one confirmation", as
   await page.locator("#bulk-delete-confirm").click();
 
   await expect(page.locator("button.open")).toHaveCount(1);
+  await expect(page.getByRole("status").filter({ hasText: "3 photos deleted" })).toHaveCount(1);
   await expect(page.locator("#selectbar")).toBeHidden();
   await expect(page.locator("#select-toggle")).toBeFocused();
   await page.reload();

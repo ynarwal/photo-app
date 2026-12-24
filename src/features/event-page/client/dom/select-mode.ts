@@ -1,5 +1,6 @@
 import { byId, find } from "../../../../client/dom/find";
 import { whileBusy } from "../../../../client/dom/busy";
+import { announceOnPage } from "./page-announce";
 import { onTapOutside } from "../../../../client/dom/tap-outside";
 import { mapFewAtATime } from "../_few-at-a-time";
 import { fetchOriginal } from "./fetch-original";
@@ -143,6 +144,8 @@ export function setUpSelectMode({ grid, TOKEN, IS_HOST, SELECTION_MAX, unloaded,
     bulkDeleteSheet.close();
     setSelecting(false);
     photosDeleted(removed, noLongerThere.size);
+    const clips = removed.filter((f) => f.querySelector("button.open[data-clip]")).length;
+    if (removed.length > 0) announceOnPage(`${countedMedia({ photos: removed.length - clips, clips })} deleted`);
     if (noLongerThere.size < ids.length) showError(CANT_DELETE_SOME);
   });
   shareButton.addEventListener("click", async () => {

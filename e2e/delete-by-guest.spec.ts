@@ -26,6 +26,7 @@ test("the host deletes every photo by one guest from the filter sheet", async ({
   await host.locator("#by-delete-confirm").click();
 
   await expect(host.locator("button.open")).toHaveCount(1);
+  await expect(host.getByRole("status").filter({ hasText: "3 photos by Sam deleted" })).toHaveCount(1);
   await host.reload();
   await expect(host.locator("button.open")).toHaveCount(1);
   await expect(host.locator("button.open")).toHaveAttribute("data-name", "Ann");
