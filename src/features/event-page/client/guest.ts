@@ -374,10 +374,13 @@ gridEndWatcher.observe(gridEnd);
 
 setUpScrollRestore({ TOKEN, grid, pageSize: config.pageSize, unloaded: () => unloaded, serverLoaded: () => serverLoaded, loadMore });
 
-setUpFilterSheet({ shown: () => ({ sort: SORT, by: BY }), setView });
+setUpFilterSheet({ shown: () => ({ sort: SORT, by: BY }), setView: setViewAndSay });
 document.body.addEventListener("click", (e) => {
   const chip = targetOf(e).closest<HTMLElement>("#chips .chip");
-  if (chip) setView({ [chip.dataset.clear!]: "" });
+  if (!chip) return;
+  // The chip goes away with the filter it stands for.
+  if (chip === document.activeElement) byId("filter-btn").focus({ preventScroll: true });
+  void setViewAndSay({ [chip.dataset.clear!]: "" });
 });
 
 function stopLoadingView(): void {

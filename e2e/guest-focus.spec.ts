@@ -133,3 +133,23 @@ test("on a phone the sheets that ask before deleting start on Cancel", async ({ 
     await host.waitForFunction(() => !history.state?.sheet);
   }
 });
+
+test("a changed filter and a new album are read out", async ({ browser }) => {
+  const { host, id, path } = await hostEvent(browser, { name: "Say it", photos: 2 });
+  addPhoto(id, "Ana");
+  await host.goto(path);
+  const filterButton = host.locator("#filter-btn");
+  await filterButton.click();
+  await host.locator("#filter-sheet").getByLabel("Ana").check();
+  await expect(readOut(host, "1 photo by Ana, newest first")).toHaveCount(1);
+  await host.getByRole("button", { name: "Remove filter: photos by Ana" }).focus();
+  await host.keyboard.press("Enter");
+  await expect(readOut(host, "3 photos, newest first")).toHaveCount(1);
+  await expect(filterButton).toBeFocused();
+
+  await filterButton.click();
+  await host.getByRole("button", { name: "New album" }).click();
+  await host.locator("#album-name-input").fill("Dancing");
+  await host.keyboard.press("Enter");
+  await expect(readOut(host, "Album Dancing created")).toHaveCount(1);
+});
