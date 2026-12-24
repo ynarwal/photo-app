@@ -39,3 +39,7 @@ it("keeps the filter sheet's title and Close at the top while a long guest list 
 it("leaves room above the Download button for where the zip goes, hidden until the page knows it is an iPhone", async () => {
   expect(await eventPage()).toContain('<p class="hint" id="download-zip" hidden></p><a id="download-start"');
 });
+
+it("keeps the bottom bar as tall as its round buttons when there is no Add button in it", () => {
+  expect(BAR_CSS).toContain("body.event #bar { grid-template-rows: 72px auto; row-gap: 3px;");
+});
