@@ -146,7 +146,7 @@ dialog.sheet #album-tools { display: flex; flex-direction: column; }
 #name-form:has(> #name-error:not([hidden])) input { border-color: var(--danger-text); }
 #name-form > button { order: 2; margin-top: 20px; }
 #album-pick-list { list-style: none; margin: 0; padding: 0; }
-#album-pick-list button { text-align: left; }
+#album-pick-list button { padding-block: 10px; text-align: left; }
 #album-pick-list button[aria-pressed="true"] { border-color: var(--fg); font-weight: 600; }
 body.event #tabs .tab { max-width: calc(100% - var(--space-lg)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 599px) { body.event #toolbar #tabs .tab { padding-inline: 9px; } }
