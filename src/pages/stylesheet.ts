@@ -1,3 +1,5 @@
+import { LANDING_DEMO_CSS } from "./landing-demo-styles";
+import { LANDING_CSS } from "./landing-styles";
 import { SHARED_CSS } from "./styles";
 
 // FNV-1a: a short sync hash is enough to change a name whenever the text changes.
@@ -24,4 +26,12 @@ export function stylesheetUrl(): string {
 
 export function stylesheetLink(): string {
   return `<link rel="stylesheet" href="${stylesheetPath}">`;
+}
+
+// The marketing pages' rules are nearly half of all our CSS, so guests and hosts don't wait for them.
+export const MARKETING_CSS = LANDING_CSS + LANDING_DEMO_CSS;
+export const MARKETING_STYLESHEET_URL = `/assets/marketing.${hashText(MARKETING_CSS)}.css`;
+
+export function marketingStylesheetLinks(): string {
+  return `${stylesheetLink()}<link rel="stylesheet" href="${MARKETING_STYLESHEET_URL}">`;
 }

@@ -1,6 +1,4 @@
 import { ALUMNI_FONT_FACE, ALUMNI_FONT_STACK, ALBERT_FONT_FACE, ALBERT_FONT_STACK, JETBRAINS_MONO_FONT_FACE, JETBRAINS_MONO_FONT_STACK } from "../fonts";
-import { LANDING_DEMO_CSS } from "./landing-demo-styles";
-import { LANDING_CSS } from "./landing-styles";
 
 export const SHARED_CSS = `
 ${ALBERT_FONT_FACE}
@@ -205,8 +203,6 @@ body.event #add:focus-visible { outline: 2px solid var(--fg); outline-offset: 2p
 @keyframes toast-in { from { opacity: 0; translate: 0 12px; } }
 @keyframes toast-fade { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { #toast { animation: toast-fade var(--dur-slow) ease-out; } }
-${LANDING_CSS}
-${LANDING_DEMO_CSS}
 body.host { --pad: max(var(--space-md), calc((100% - var(--column)) / 2 + var(--space-md))); max-width: none; padding: 0 0 calc(96px + env(safe-area-inset-bottom)); }
 body.host > :not(.appbar, .skip-link, dialog, .fab, script) { margin-inline: var(--pad); }
 main:focus { outline: none; }

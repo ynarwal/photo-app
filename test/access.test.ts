@@ -60,6 +60,7 @@ const COVERED_ROUTES = [
   "GET /preview.png",
   "GET /assets/:file{[a-z-]+\\.[0-9a-f]+\\.js}",
   "GET /assets/:file{styles\\.[0-9a-f]+\\.css}",
+  "GET /assets/:file{marketing\\.[0-9a-f]+\\.css}",
   "ALL /",
   "GET /weddings",
   "GET /birthdays",
