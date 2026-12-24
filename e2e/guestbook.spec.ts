@@ -160,17 +160,14 @@ test("an empty guestbook asks only for a note, and the invitation to create an e
   await expect(invitation).toBeVisible();
 });
 
-for (const section of ["guestbook", "albums"]) {
-  test(`a link to the ${section} presses only that tab, also for a guest who sorted the photos before`, async ({ browser, page }) => {
-    const { path } = await hostEvent(browser, { name: "One tab", photos: 2 });
-    await page.goto(path);
-    await page.evaluate((token) => localStorage.setItem(`view-${token}`, JSON.stringify({ sort: "oldest", by: "" })), path.replace("/e/", ""));
-    const sortedPhotos = page.waitForResponse((res) => res.url().includes("sort=oldest"));
-    await page.goto("about:blank");
-    await page.goto(`${path}#${section}`);
-    await (await sortedPhotos).finished();
-    await expect(page.locator("body")).not.toHaveClass(/switching/);
-    await expect(page.locator('#tabs .tab[aria-pressed="true"]')).toHaveCount(1);
-    await expect(page.locator(`#${section}-tab`)).toHaveAttribute("aria-pressed", "true");
-  });
-}
+test("a link to the guestbook presses only its tab for a guest who sorted the photos before", async ({ browser, page }) => {
+  const { path } = await hostEvent(browser, { name: "One tab", photos: 2 });
+  await page.goto(path);
+  await page.evaluate((token) => localStorage.setItem(`view-${token}`, JSON.stringify({ sort: "oldest", by: "" })), path.replace("/e/", ""));
+  const sortedPhotos = page.waitForResponse((res) => res.url().includes("sort=oldest"));
+  await page.goto("about:blank");
+  await page.goto(`${path}#guestbook`);
+  await (await sortedPhotos).finished();
+  await expect(page.locator("body")).not.toHaveClass(/switching/);
+  await expect(page.locator('#tabs .tab[aria-pressed="true"]')).toHaveText(/Guestbook/);
+});

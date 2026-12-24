@@ -1,7 +1,9 @@
 import { GUEST_NAME_MAX, type EventRow } from "../../core/event";
 import { SORT_LABELS, nameHint, sortsFor, type PageProps } from "./page";
 import { originFor } from "../../core/site";
+import { raw } from "../../core/html";
 import { WIFI_SUGGESTED_BYTES, downloadSummary } from "../../core/zip";
+import { CLOSE_ICON } from "../../icons";
 
 export function NameForm({ event, value, error, button, autofocus, showPrivacy }: { event: EventRow; value: string; error: string; button: string; autofocus?: boolean; showPrivacy?: boolean }) {
   return (
@@ -109,7 +111,13 @@ export function Sheets({ p, hasPhotos }: { p: PageProps; hasPhotos: boolean }) {
           </button>
         </dialog>
       )}
-      <dialog id="filter-sheet" class="sheet" aria-label="Filter and sort">
+      <dialog id="filter-sheet" class="sheet" aria-labelledby="filter-title">
+        <div class="sheet-header">
+          <h2 id="filter-title">Filter and sort</h2>
+          <button type="button" id="filter-close" class="sheet-close" aria-label="Close">
+            {raw(CLOSE_ICON)}
+          </button>
+        </div>
         <form id="view" method="get">
           <fieldset class="needs-photos" hidden={!hasPhotos}>
             <legend>Sort photos</legend>
@@ -141,9 +149,6 @@ export function Sheets({ p, hasPhotos }: { p: PageProps; hasPhotos: boolean }) {
             </button>
           </div>
         ) : null}
-        <button type="button" id="filter-close" class="secondary">
-          Close
-        </button>
       </dialog>
       {isHost ? (
         <dialog id="album-sheet" class="sheet" aria-label="Add to album">
