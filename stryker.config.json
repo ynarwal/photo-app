@@ -6,6 +6,7 @@
     "src/features/photo-actions/routes.ts",
     "src/features/photo-files/routes.ts",
     "src/features/photo-files/queries.ts",
+    "src/features/photo-files/pending/queries.ts",
     "src/features/plans/routes.ts",
     "src/core/queries.ts",
     "src/features/expiry/jobs.ts",
