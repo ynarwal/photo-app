@@ -181,11 +181,14 @@ test("comments, Highlights, likers and albums say when the request never reaches
   await expect(comment).toHaveCount(1);
 
   await host.route(requests, (route) => route.abort());
-  const deleteComment = host.getByRole("button", { name: "Delete comment" });
+  const question = host.getByRole("dialog", { name: "Delete this comment for everyone?" });
+  const deleteComment = question.getByRole("button", { name: "Delete comment" });
+  await comment.getByRole("button", { name: "Delete comment" }).click();
   await deleteComment.click();
   await expect(toast).toHaveText("Couldn’t delete the comment.");
   await expect(comment).toHaveCount(1);
   await expect(deleteComment).toBeEnabled();
+  await question.getByRole("button", { name: "Cancel" }).click();
   await host.locator("#comments-close").click();
 
   await host.locator("#star-full").click();
@@ -223,6 +226,7 @@ test("a comment deleted before the list loaded stays gone once it loads", async 
     await expect(comments.filter({ hasText: text })).toHaveCount(1);
   }
   await comments.filter({ hasText: "First" }).getByRole("button", { name: "Delete comment" }).click();
+  await host.getByRole("dialog", { name: "Delete this comment for everyone?" }).getByRole("button", { name: "Delete comment" }).click();
   await expect(comments).toHaveCount(1);
   await host.locator("#comments-close").click();
 
