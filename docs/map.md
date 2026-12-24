@@ -594,6 +594,7 @@ Only the layout check has lines here. Most other files in `e2e/` are specs named
 `test/source-map.test.ts` checks only `src/`, and not every script has a line here yet.
 
 - `scripts/flaky-tests.ts`: picks the tests that passed only on their retry out of the scheduled e2e run's merged report, and files a `ready` "Flaky e2e test" issue for each, or comments on the one already open.
+- `scripts/e2e-part.ts`: run by each of CI's ten runners. Deals the end-to-end specs out in turn, so that the slow ones, which sit together in the alphabet, don't all land on one runner.
 - `scripts/e2e-in-docker.ts`: run by a laptop session before it opens a pull request, with the specs for its change. Runs those, or the whole end-to-end suite when given none, in the container CI uses, with as many parts at a time as Docker's memory allows.
 - `scripts/watch-pr.ts`: run in the background by a laptop session after it opens a pull request. Exits when the pull request merges, closes, fails a required check or conflicts with `main`, and says what to do next.
 - `scripts/untested-changes.ts`: run by `npm test` after `vitest run --coverage`. Names the changed lines in `src/` that no unit test ran, and fails when browser wiring (a `client/` file without a leading `_`) changes with no e2e spec changed. An `Untested: <path> — <why>` commit trailer skips a file.
