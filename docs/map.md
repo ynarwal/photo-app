@@ -245,6 +245,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/host-event-page/client/dom/qr-png.ts`: downloads the event's QR code as a PNG.
 - `src/features/host-event-page/client/_review-list.ts`: which photo a review form is about, which row is next, and what to say once it is done.
 - `src/features/host-event-page/client/dom/review-list.ts`: approves, keeps and deletes photos without reloading the Share page, and keeps the host's place in the list.
+- `src/features/host-event-page/client/dom/settling.ts`: fades back in the buttons of photos that have just moved, and ignores taps on them until then.
 - `src/features/host-event-page/client/dom/review-sheet.ts`: the sheets where the host looks at a photo or plays a video waiting for review, and confirms deleting it.
 - `src/features/host-home/index.ts`: the host home feature: its routes at `/host`, its styles for the site's stylesheet, and the event name limit and date check the host event page reuses.
 - `src/features/host-home/routes.ts`: the host's home page, the new event form and creating an event, for one of the host's companies or as a personal event.

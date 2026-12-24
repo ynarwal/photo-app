@@ -24,6 +24,8 @@ export const PHOTO_REVIEW_CSS = `
   .pending-photo form, .pending-photo > button.danger { flex: none; }
   .pending-photo > button.danger { padding: 0 20px; }
 }
+[data-settling] button:not(.view-pending) { animation: settle var(--settle) linear; }
+@keyframes settle { from { opacity: 0.38; } }
 .held-photo .held-stamp { flex: none; display: inline-flex; align-items: center; height: 22px; padding: 0 7px; border-radius: var(--radius-button); background: var(--surface-2); color: var(--muted); font: 500 12px/1 var(--mono); }
 .held-photo span { flex: 1 1 0; }
 `;

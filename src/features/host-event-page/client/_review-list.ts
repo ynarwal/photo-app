@@ -24,3 +24,11 @@ export function withCount(heading: string, count: number): string {
 export function doneMessage(verb: Verb, left: number): string {
   return left === 0 ? `${DONE_WORDS[verb]}. Nothing left to review.` : DONE_WORDS[verb];
 }
+
+const LOOK_MS = 250;
+const DOUBLE_TAP_MS = 500;
+
+// How long a photo that has just moved under the finger waits before it can be approved.
+export function settleTime(sincePressMs: number): number {
+  return Math.max(LOOK_MS, DOUBLE_TAP_MS - sincePressMs);
+}

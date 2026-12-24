@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { doneMessage, nearestFirst, reviewAt, withCount } from "../src/features/host-event-page/client/_review-list";
+import { doneMessage, nearestFirst, reviewAt, settleTime, withCount } from "../src/features/host-event-page/client/_review-list";
 
 const PHOTO = "11111111-2222-3333-4444-555555555555";
 
@@ -30,4 +30,11 @@ it("says what was done, and when the list is empty", () => {
   expect(doneMessage("approve", 3)).toBe("Approved");
   expect(doneMessage("keep", 1)).toBe("Kept");
   expect(doneMessage("delete", 0)).toBe("Deleted. Nothing left to review.");
+});
+
+it("waits long enough to see a photo that moved, and to outlast a double tap", () => {
+  expect(settleTime(600)).toBe(250);
+  expect(settleTime(300)).toBe(250);
+  expect(settleTime(100)).toBe(400);
+  expect(settleTime(0)).toBe(500);
 });
