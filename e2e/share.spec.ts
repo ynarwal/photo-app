@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test } from "./test";
+import { hostEvent } from "./host-event";
 import { BASE_URL, runSql } from "./worker";
 
 const RUN = randomBytes(3).toString("hex");
@@ -149,4 +150,19 @@ test("the share card shows the QR code beside the link, with Copy link in view, 
     await expect(card.getByRole("button", { name: "Copy link" })).toHaveText("Copy link");
     expect(await host.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   }
+});
+
+test("the host is told when a link or a message couldn't be copied", async ({ browser }) => {
+  const { host, id } = await hostEvent(browser, { name: `No clipboard ${RUN}` });
+  await host.addInitScript(() => {
+    navigator.clipboard.writeText = () => Promise.reject(new DOMException("Not allowed", "NotAllowedError"));
+  });
+  await host.goto(`/host/events/${id}`);
+  await host.getByRole("button", { name: "Copy link" }).click();
+  await expect(host.locator("#toast")).toHaveText("Couldn’t copy the link.");
+
+  await host.locator("#messages").click();
+  await host.locator(".msg-copy").first().click();
+  await expect(host.locator("#toast")).toHaveText("Couldn’t copy the message.");
+  await expect(host.locator(".msg-copy").first()).toContainText("Copy ");
 });

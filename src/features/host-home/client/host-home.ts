@@ -1,5 +1,6 @@
 import { byId, find } from "../../../client/dom/find";
 import { fillEventName } from "../../../client/dom/event-name-draft";
+import { copyText } from "../../../client/dom/copy-text";
 import { openSheet } from "../../../client/dom/sheets";
 import { showError, showToast } from "../../../client/dom/toast";
 
@@ -26,7 +27,7 @@ if (newForm && fillEventName(newForm) === "new") openNewSheet();
 
 for (const button of document.querySelectorAll<HTMLElement>(".copy-row")) {
   button.addEventListener("click", async () => {
-    const isCopied = await navigator.clipboard.writeText(button.dataset.link!).then(() => true, () => false);
+    const isCopied = await copyText(button.dataset.link!);
     if (isCopied) showToast("Link copied");
     else showError("Couldn’t copy the link.");
   });

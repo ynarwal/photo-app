@@ -12,6 +12,7 @@ import { createHighlightsTab, pressTab, scrollTabIntoView } from "./dom/tab-bar"
 import { tabKey, tabTapMeans } from "./_tabs";
 import { setUpAlbumSheets } from "./dom/album-sheets";
 import { whileBusy } from "../../../client/dom/busy";
+import { copyText } from "../../../client/dom/copy-text";
 import { setUpBand } from "./dom/band";
 import { setUpChallenges } from "./dom/challenges";
 import { setUpCoverView } from "./dom/cover-view";
@@ -603,8 +604,7 @@ document.getElementById("invite-someone")?.addEventListener("click", async (e) =
     await navigator.share({ title: name, text: name, url: link }).catch(() => {});
     return;
   }
-  const isCopied = await navigator.clipboard.writeText(link).then(() => true, () => false);
-  if (!isCopied) return;
+  if (!(await copyText(link))) return showErrorToast("Couldn’t copy the link.");
   meSheet.close();
   showToast("Link copied");
 });
@@ -693,7 +693,7 @@ if (hostShare) {
     if (link === undefined || name === undefined) return;
     const canShare = typeof navigator.share === "function";
     if (canShare) return navigator.share({ title: name, text: name, url: link }).catch(() => {});
-    await navigator.clipboard.writeText(link).catch(() => {});
+    if (!(await copyText(link))) return showErrorToast("Couldn’t copy the link.");
     showToast("Link copied");
   });
   find(closest(hostShare, "#host-share"), "#host-show-qr").addEventListener("click", () => document.querySelector<HTMLDialogElement>("#host-qr-sheet")?.showModal());

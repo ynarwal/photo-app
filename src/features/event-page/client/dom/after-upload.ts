@@ -19,13 +19,18 @@ export function setUpDigest(TOKEN: string): () => void {
     const note = byId("digest-status");
     const email = byId("digest-email", HTMLInputElement).value;
     const button = find(digestForm, "button", HTMLButtonElement);
-    const res = await whileBusy(button, () => fetch(`/e/${TOKEN}/digest`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email }) }));
+    const res = await whileBusy(button, () => fetch(`/e/${TOKEN}/digest`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email }) }).catch(() => null));
+    if (!res) {
+      note.textContent = "No connection. Try again when you’re back online.";
+      return;
+    }
     if (!res.ok) {
       note.textContent = "Please check the email address and try again.";
       return;
     }
     digestDone = true;
-    digestForm.innerHTML = "<p role='status'>Thanks! We’ll email you at most once a day.</p>";
+    digestForm.innerHTML = "<p tabindex='-1'>Thanks! We’ll email you at most once a day.</p>";
+    find(digestForm, "p").focus();
   });
   function offerDigest(): void {
     if (digestForm && !digestDone) digestForm.hidden = false;

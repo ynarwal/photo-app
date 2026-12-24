@@ -1,3 +1,4 @@
+import { copyText } from "../../../../client/dom/copy-text";
 import { linkedPhotoId, LOOKUP_PAGE_SIZE, photoLink } from "../_photo-link";
 
 type PhotoLinkHost = {
@@ -16,7 +17,7 @@ export function setUpPhotoLink({ host, grid, viewer, current, openViewer }: Phot
     const id = current()?.dataset.id;
     if (id === undefined) return;
     const link = photoLink(`${location.origin}/e/${host.token}`, id);
-    const isCopied = await navigator.clipboard.writeText(link).then(() => true, () => false);
+    const isCopied = await copyText(link);
     if (isCopied) host.showToast("Link copied");
     else host.showError("Couldn’t copy the link.");
   });
