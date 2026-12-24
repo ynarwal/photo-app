@@ -6,6 +6,7 @@ import { hostPagePath } from "../../../core/host-pages";
 import { showError, showToast } from "../../../client/dom/toast";
 import { setUpCoverPicker } from "./dom/cover-picker";
 import { askBeforeDiscarding, keepDrafts } from "./dom/drafts";
+import { setUpReviewList } from "./dom/review-list";
 import { setUpReviewDeleteSheet, setUpReviewSheet } from "./dom/review-sheet";
 import { redrawn } from "./dom/keep-place";
 import { sendForm } from "./dom/send-form";
@@ -70,6 +71,7 @@ if (document.getElementById("cover-change")) {
 
 setUpReviewSheet(openSheet);
 setUpReviewDeleteSheet(openSheet);
+setUpReviewList();
 
 async function saveInPlace(form: HTMLFormElement, submitter: HTMLButtonElement | null, refresh: (page: Document) => void) {
   const pressed = submitter ?? document.activeElement;
