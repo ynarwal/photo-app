@@ -1,5 +1,5 @@
 import { clientScriptUrl } from "../../core/client-scripts";
-import { SHARE_ORIGIN, homeLink, qrSvg, raw } from "../../core/html";
+import { HOST_PAGE_TRANSITION, SHARE_ORIGIN, homeLink, qrSvg, raw } from "../../core/html";
 import { Layout, renderPage } from "../../core/layout";
 import { NearbyScripts } from "../../pages/nearby-scripts";
 import { TABLE_SIGN_CSS } from "../../pages/table-sign";
@@ -9,10 +9,13 @@ import { LONG_NAME_CHARS } from "../print-kit";
 
 export const NEW_EVENT = "/host/new";
 
+// Why no email was sent. It never says whether the address has an account.
+export type SignInRefusal = { message: string; status: 400 | 429 | 502 };
+
 // The name never leaves the browser: it has no `name`, and the new event form picks it up from there.
-export function createEventPage(emailToCorrect: string): Promise<Response> {
+export function createEventPage(emailToCorrect: string, refusal: SignInRefusal | null): Promise<Response> {
   return renderPage(
-    <Layout title="Create your event" css={CREATE_EVENT_CSS} bodyClass="create">
+    <Layout title="Create your event" css={CREATE_EVENT_CSS} bodyClass="create" head={raw(HOST_PAGE_TRANSITION)}>
       <header>{raw(homeLink())}</header>
       <main data-nearby-script={clientScriptUrl("create-event")}>
         <form method="post" action="/login">
@@ -25,8 +28,23 @@ export function createEventPage(emailToCorrect: string): Promise<Response> {
           </label>
           <label>
             Email
-            <input type="email" name="email" value={emailToCorrect || undefined} autofocus={emailToCorrect !== ""} autocapitalize="off" autocomplete="email" required />
+            <input
+              type="email"
+              name="email"
+              value={emailToCorrect || undefined}
+              autofocus={emailToCorrect !== "" || refusal !== null}
+              autocapitalize="off"
+              autocomplete="email"
+              required
+              aria-invalid={refusal?.status === 400 ? "true" : undefined}
+              aria-describedby={refusal ? "email-error" : undefined}
+            />
           </label>
+          {refusal ? (
+            <p id="email-error" class="field-error" role="alert">
+              {refusal.message}
+            </p>
+          ) : null}
           <button type="submit">Email me a sign-in link</button>
           <p class="small">Free for up to {FREE_LIMIT} guests. There’s no password to make up.</p>
         </form>
@@ -41,6 +59,7 @@ export function createEventPage(emailToCorrect: string): Promise<Response> {
       </main>
       <NearbyScripts />
     </Layout>,
+    refusal?.status,
   );
 }
 
@@ -60,6 +79,8 @@ ${TABLE_SIGN_CSS}
 .create h1 { margin: 0 0 var(--space-xs); font: 300 40px/1.05 var(--font-display); letter-spacing: normal; }
 .create .lead { margin: 0 0 18px; color: var(--muted); font: 400 17px/1.5 var(--font); text-wrap: pretty; }
 .create form label:has(> input) { margin: 0 0 20px; color: var(--fg); font: 600 15px/1.3 var(--font); }
+.create form label:has(+ .field-error) { margin-bottom: 0; }
+.create .field-error { margin-bottom: 20px; }
 .create form label[hidden] { display: none; }
 .create form input { max-width: none; font-size: 18px; }
 .create form button { width: 100%; min-height: 52px; margin: 0; }

@@ -23,7 +23,7 @@ function at(minutes: number, day: Date): Date {
 }
 
 export function clockTime(minutes: number, day: Date): string {
-  return at(minutes, day).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+  return at(minutes, day).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }).toLowerCase();
 }
 
 function partOfDay(minutes: number): string {

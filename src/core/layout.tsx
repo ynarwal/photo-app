@@ -6,28 +6,29 @@ import { themeFileUrl, themeIconUrl, type SiteTheme } from "./theme";
 import { themeBarColours, themeCss, themeCssFile } from "./theme-css";
 import { originFor } from "./site";
 import { escapeHtml } from "./safe-html";
-import { stylesheetUrl } from "../pages/stylesheet";
+import { MARKETING_STYLESHEET_URL, stylesheet, stylesheetUrl } from "../pages/stylesheet";
 import { CLOSE_ICON } from "../icons";
 
 
 export const NOINDEX_TAG = safeHtml`<meta name="robots" content="noindex, nofollow">`;
 
 // The theme as a file is kept for a year, but its route sits behind the event's password and invite gates. Screens
-// a guest sees before getting in carry it inline instead; it holds only colours and corners.
-export type ThemeDelivery = "linked" | "inline";
+// a guest sees before getting in carry it inline instead; it holds only colours and corners. A guest's first visit
+// carries every style inline, since on a slow connection a linked file arrives with the photos, seconds after the page.
+export type StyleDelivery = "linked" | "inline";
 
 export function themeStyle({ siteId, theme }: SiteTheme): SafeHtml {
   return safeHtml`<style>${styleText(themeCss(theme, siteId))}</style>`;
 }
 
-function themeLook(event: EventRow, siteTheme: SiteTheme, delivery: ThemeDelivery): SafeHtml {
+function themeLook(event: EventRow, siteTheme: SiteTheme, delivery: StyleDelivery): SafeHtml {
   if (delivery === "inline") return themeStyle(siteTheme);
   const { siteId, theme } = siteTheme;
   return safeHtml`<link rel="stylesheet" href="${escapeHtml(themeFileUrl(event.share_token, themeCssFile(theme, siteId)))}">`;
 }
 
 // Everything a guest-facing page needs in <head> for this event: install links, and a company's theme, which never shows our name.
-export function guestHead(event: EventRow, siteTheme: SiteTheme | null = null, delivery: ThemeDelivery = "linked"): SafeHtml {
+export function guestHead(event: EventRow, siteTheme: SiteTheme | null = null, delivery: StyleDelivery = "linked"): SafeHtml {
   const manifest = `/e/${event.share_token}/manifest.webmanifest`;
   const description = `Add your photos to ${event.name}`;
   if (siteTheme) {
@@ -56,11 +57,13 @@ export function guestIcon(siteTheme: SiteTheme | null): string | null {
 }
 
 // `icon` is a company's icon in place of ours.
-type LayoutProps = { title: string; head?: Child; css?: string; bodyClass: string; icon?: string | null; children?: Child };
+type LayoutProps = { title: string; head?: Child; css?: string; bodyClass: string; icon?: string | null; styles?: StyleDelivery; children?: Child };
 
 // `css` is a page's own rules; it comes after the shared styles so it wins the cascade.
-export function Layout({ title, head, css, bodyClass, icon = null, children }: LayoutProps) {
-  const isHostPage = bodyClass.split(" ").includes("host");
+export function Layout({ title, head, css, bodyClass, icon = null, styles = "linked", children }: LayoutProps) {
+  const classes = bodyClass.split(" ");
+  const isHostPage = classes.includes("host");
+  const isMarketingPage = classes.includes("landing") || classes.includes("info");
   return (
     <>
       {raw(DOCTYPE)}
@@ -73,7 +76,8 @@ export function Layout({ title, head, css, bodyClass, icon = null, children }: L
           {raw(iconLinks(icon))}
           {head}
           {isHostPage ? raw(HOST_PAGE_TRANSITION) : null}
-          <link rel="stylesheet" href={stylesheetUrl()} />
+          {styles === "inline" ? <style>{raw(styleText(stylesheet().css))}</style> : <link rel="stylesheet" href={stylesheetUrl()} />}
+          {isMarketingPage ? <link rel="stylesheet" href={MARKETING_STYLESHEET_URL} /> : null}
           {css ? <style>{raw(styleText(css))}</style> : null}
         </head>
         <body class={bodyClass}>{children}</body>

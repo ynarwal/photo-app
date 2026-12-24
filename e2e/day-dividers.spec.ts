@@ -17,7 +17,7 @@ async function eventWithPhotos(browser: import("@playwright/test").Browser, labe
   await host.getByLabel("Event name").fill(`Days ${label} ${RUN}`);
   await host.getByLabel("Date").fill("2027-06-14");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   const found = JSON.parse(runSql(`SELECT id FROM events WHERE name = 'Days ${label} ${RUN}'`));
   const eventId = found[0].results[0].id as number;
   times.forEach((at, i) => {
@@ -32,7 +32,7 @@ test("a trip across two days shows a divider for each day", async ({ browser, pa
   await expect(page.locator("#grid figure")).toHaveCount(3);
   const dividers = page.locator("#grid .day-divider");
   await expect(dividers).toHaveCount(2);
-  await expect(dividers.first()).toHaveText(/^[A-Z]{3} \d{1,2} [A-Z]{3}$/);
+  await expect(dividers.first()).toHaveText(/^[A-Z][a-z]{2} \d{1,2} [A-Z][a-z]{2,3}$/);
   const texts = await dividers.allTextContents();
   expect(texts[0]).not.toBe(texts[1]);
   await expect(dividers.first()).toHaveAttribute("data-count", "1");

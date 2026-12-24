@@ -158,6 +158,14 @@ describe("every page a guest of a paid company event sees", () => {
     expect(sent).toContain('<span class="wordmark">Acme Photos</span>');
   });
 
+  it("asks for the invited email on the slideshow and album pages too, and keeps its own not-found page elsewhere", async () => {
+    const eventPage = await (await get(`${ACME}/e/${INVITE_ONLY}`)).text();
+    for (const page of ["slideshow", "album"]) expect(await (await get(`${ACME}/e/${INVITE_ONLY}/${page}`)).text()).toBe(eventPage);
+    const feed = await get(`${ACME}/e/${INVITE_ONLY}/slideshow/photos`);
+    expect(feed.status).toBe(404);
+    expect(await feed.text()).toBe(await (await get(`${ACME}/e/${"0f".repeat(16)}/slideshow`)).text());
+  });
+
   it("puts the theme on the album page", async () => {
     const page = head(await (await get(`${ACME}/e/${PAID}/album`)).text());
     expect(page).toContain(`/e/${PAID}/theme/`);

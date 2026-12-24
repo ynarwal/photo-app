@@ -16,7 +16,7 @@ export const photoReview: Feature = {
         const { pending, held, reported } = reviewLists(result);
         const hasPending = pending.length > 0;
         return {
-          cardBeforeHeader: reported.length ? ReportedCard({ event, reported }) : undefined,
+          cardAfterHeader: reported.length ? ReportedCard({ event, reported }) : undefined,
           cardAfterShare: [
             hasPending ? ReviewCard({ event, pending }) : null,
             held.length ? HeldCard({ event, held, limit: GUEST_LIMITS[event.plan] ?? 0 }) : null,

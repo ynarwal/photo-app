@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test } from "./test";
+import { hostEvent } from "./host-event";
 import { joinAs } from "./join";
 import { BASE_URL, runSql } from "./worker";
 import { chooseFromMore } from "./viewer-more";
@@ -21,7 +22,7 @@ test("the host files a photo into an album from the viewer", async ({ browser, p
   await host.getByLabel("Event name").fill(`Filing party ${RUN}`);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   const path = new URL(link).pathname;
 
   await host.goto(path);
@@ -51,4 +52,25 @@ test("the host files a photo into an album from the viewer", async ({ browser, p
   await host.locator("#grid button.open").first().click();
   await chooseFromMore(host, "Add to album");
   await expect(host.getByRole("dialog", { name: "Photo" }).getByRole("button", { name: "✓ Ceremony" })).toBeVisible();
+});
+
+test("an album name on two lines has room above and below it in its button", async ({ browser }) => {
+  const { host, id, path } = await hostEvent(browser, { name: "Two lines", photos: 1 });
+  for (const name of ["Ceremony", "A very long album name that goes on and on for ever"]) {
+    runSql(`INSERT INTO albums (event_id, name, created_at) VALUES (${id}, '${name}', 0)`);
+  }
+  await host.goto(path);
+  await host.locator("#grid button.open").click();
+  await chooseFromMore(host, "Add to album");
+  const roomIn = (name: string) =>
+    host.locator("#album-pick-list button", { hasText: name }).evaluate((button) => {
+      const text = document.createRange();
+      text.selectNodeContents(button);
+      const [box, words] = [button.getBoundingClientRect(), text.getBoundingClientRect()];
+      return { height: box.height, above: words.top - box.top, below: box.bottom - words.bottom };
+    });
+  const long = await roomIn("A very long album name");
+  expect(long.above).toBeGreaterThanOrEqual(10);
+  expect(long.below).toBeGreaterThanOrEqual(10);
+  expect((await roomIn("Ceremony")).height).toBe(52);
 });

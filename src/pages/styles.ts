@@ -1,13 +1,11 @@
 import { ALUMNI_FONT_FACE, ALUMNI_FONT_STACK, ALBERT_FONT_FACE, ALBERT_FONT_STACK, JETBRAINS_MONO_FONT_FACE, JETBRAINS_MONO_FONT_STACK } from "../fonts";
-import { LANDING_DEMO_CSS } from "./landing-demo-styles";
-import { LANDING_CSS } from "./landing-styles";
 
 export const SHARED_CSS = `
 ${ALBERT_FONT_FACE}
 ${ALUMNI_FONT_FACE}
 ${JETBRAINS_MONO_FONT_FACE}
-:root { color-scheme: dark; --bg: #0f0f0f; --fg: #e8e8e8; --raised: #1f1f1f; --surface-2: #282828; --surface-3: #3a3a3a; --muted: #b4b4b4; --faint: #989898; --dim: #5c5c5c; --line: var(--line-dark); --accent: var(--fg); --accent-fg: var(--bg); --link: var(--fg); --danger-text: #f37e61; --live-ink: #8ed3cc; --switch-on: var(--live); --hairline: rgba(255, 255, 255, 0.12); --hairline-strong: rgba(255, 255, 255, 0.2); --track: rgba(255, 255, 255, 0.12); --material: rgba(15, 15, 15, 0.92); --toast-material: rgba(58, 58, 58, 0.92); --scrim: rgba(0, 0, 0, 0.62); --shadow-recess: inset 0 1px 3px rgba(0, 0, 0, 0.6); --shadow-key: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 1px 0 rgba(0, 0, 0, 0.56), 0 2px 3px rgba(0, 0, 0, 0.32); --shadow-1: 0 0 0 0.5px rgba(255, 255, 255, 0.08), 0 1px 1px rgba(0, 0, 0, 0.2), 0 2px 3px rgba(0, 0, 0, 0.16), 0 6px 12px rgba(0, 0, 0, 0.2); --shadow-2: 0 0 0 0.5px rgba(255, 255, 255, 0.08), 0 1px 1px rgba(0, 0, 0, 0.16), 0 3px 5px rgba(0, 0, 0, 0.2), 0 12px 20px rgba(0, 0, 0, 0.24), 0 32px 48px rgba(0, 0, 0, 0.28); --shadow-3: var(--shadow-2); --shadow-add: inset 0 0 0 1px rgba(11, 9, 3, 0.16), 0 1px 1px rgba(0, 0, 0, 0.16), 0 3px 5px rgba(0, 0, 0, 0.2), 0 12px 20px rgba(0, 0, 0, 0.24); --shadow-sheet: 0 -1px 0 rgba(255, 255, 255, 0.12), 0 -20px 60px -20px rgba(0, 0, 0, 0.8); }
-@media (prefers-color-scheme: light) { :root { color-scheme: light; --bg: #f8f8f8; --fg: #1b1b1b; --raised: #fdfdfd; --surface-2: #eeeeee; --surface-3: #ffffff; --muted: #585858; --faint: #666666; --dim: #929292; --line: var(--line-light); --accent-fg: #f8f8f8; --danger-text: #b23b1d; --live-ink: #035d57; --switch-on: var(--live-ink); --hairline: rgba(0, 0, 0, 0.08); --hairline-strong: rgba(0, 0, 0, 0.16); --track: rgba(0, 0, 0, 0.1); --material: rgba(248, 248, 248, 0.92); --toast-material: rgba(255, 255, 255, 0.92); --scrim: rgba(0, 0, 0, 0.4); --shadow-recess: inset 0 1px 3px rgba(0, 0, 0, 0.16), inset 0 -1px 0 rgba(255, 255, 255, 0.7); --shadow-key: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 1px 0 rgba(0, 0, 0, 0.14), 0 2px 3px rgba(0, 0, 0, 0.08); --shadow-1: 0 1px 1px rgba(0, 0, 0, 0.05), 0 2px 3px rgba(0, 0, 0, 0.04), 0 6px 12px rgba(0, 0, 0, 0.05); --shadow-2: 0 1px 1px rgba(0, 0, 0, 0.04), 0 3px 5px rgba(0, 0, 0, 0.05), 0 12px 20px rgba(0, 0, 0, 0.06), 0 32px 48px rgba(0, 0, 0, 0.07); --shadow-3: var(--shadow-2); --shadow-add: inset 0 0 0 1px rgba(11, 9, 3, 0.16), 0 1px 1px rgba(0, 0, 0, 0.04), 0 3px 5px rgba(0, 0, 0, 0.05), 0 12px 20px rgba(0, 0, 0, 0.06); --shadow-sheet: 0 -1px 0 rgba(0, 0, 0, 0.08), 0 -20px 60px -20px rgba(0, 0, 0, 0.2); } }
+:root { color-scheme: dark; --bg: #0f0f0f; --fg: #e8e8e8; --raised: #1f1f1f; --surface-2: #282828; --surface-3: #3a3a3a; --muted: #b4b4b4; --faint: #989898; --dim: #5c5c5c; --line: var(--line-dark); --accent: var(--fg); --accent-fg: var(--bg); --link: var(--fg); --danger-text: #f37e61; --live-ink: #8ed3cc; --switch-on: var(--live); --switch-key: var(--muted); --hairline: rgba(255, 255, 255, 0.12); --hairline-strong: rgba(255, 255, 255, 0.2); --track: rgba(255, 255, 255, 0.12); --material: rgba(15, 15, 15, 0.92); --toast-material: rgba(58, 58, 58, 0.92); --scrim: rgba(0, 0, 0, 0.62); --shadow-recess: inset 0 1px 3px rgba(0, 0, 0, 0.6); --shadow-key: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 1px 0 rgba(0, 0, 0, 0.56), 0 2px 3px rgba(0, 0, 0, 0.32); --shadow-1: 0 0 0 0.5px rgba(255, 255, 255, 0.08), 0 1px 1px rgba(0, 0, 0, 0.2), 0 2px 3px rgba(0, 0, 0, 0.16), 0 6px 12px rgba(0, 0, 0, 0.2); --shadow-2: 0 0 0 0.5px rgba(255, 255, 255, 0.08), 0 1px 1px rgba(0, 0, 0, 0.16), 0 3px 5px rgba(0, 0, 0, 0.2), 0 12px 20px rgba(0, 0, 0, 0.24), 0 32px 48px rgba(0, 0, 0, 0.28); --shadow-3: var(--shadow-2); --shadow-add: inset 0 0 0 1px rgba(11, 9, 3, 0.16), 0 1px 1px rgba(0, 0, 0, 0.16), 0 3px 5px rgba(0, 0, 0, 0.2), 0 12px 20px rgba(0, 0, 0, 0.24); --shadow-sheet: 0 -1px 0 rgba(255, 255, 255, 0.12), 0 -20px 60px -20px rgba(0, 0, 0, 0.8); }
+@media (prefers-color-scheme: light) { :root { color-scheme: light; --bg: #f8f8f8; --fg: #1b1b1b; --raised: #fdfdfd; --surface-2: #eeeeee; --surface-3: #ffffff; --muted: #585858; --faint: #666666; --dim: #929292; --line: var(--line-light); --accent-fg: #f8f8f8; --danger-text: #b23b1d; --live-ink: #035d57; --switch-on: var(--live-ink); --switch-key: var(--surface-3); --hairline: rgba(0, 0, 0, 0.08); --hairline-strong: rgba(0, 0, 0, 0.16); --track: rgba(0, 0, 0, 0.1); --material: rgba(248, 248, 248, 0.92); --toast-material: rgba(255, 255, 255, 0.92); --scrim: rgba(0, 0, 0, 0.4); --shadow-recess: inset 0 1px 3px rgba(0, 0, 0, 0.16), inset 0 -1px 0 rgba(255, 255, 255, 0.7); --shadow-key: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 1px 0 rgba(0, 0, 0, 0.14), 0 2px 3px rgba(0, 0, 0, 0.08); --shadow-1: 0 1px 1px rgba(0, 0, 0, 0.05), 0 2px 3px rgba(0, 0, 0, 0.04), 0 6px 12px rgba(0, 0, 0, 0.05); --shadow-2: 0 1px 1px rgba(0, 0, 0, 0.04), 0 3px 5px rgba(0, 0, 0, 0.05), 0 12px 20px rgba(0, 0, 0, 0.06), 0 32px 48px rgba(0, 0, 0, 0.07); --shadow-3: var(--shadow-2); --shadow-add: inset 0 0 0 1px rgba(11, 9, 3, 0.16), 0 1px 1px rgba(0, 0, 0, 0.04), 0 3px 5px rgba(0, 0, 0, 0.05), 0 12px 20px rgba(0, 0, 0, 0.06); --shadow-sheet: 0 -1px 0 rgba(0, 0, 0, 0.08), 0 -20px 60px -20px rgba(0, 0, 0, 0.2); } }
 :root { --gold: #ffba00; --gold-lit: #ffc700; --on-gold: #0b0903; --live: #0fb6ac; --photo-ground: #000000; --body-black: #0f0f0f; --body-raised: #1f1f1f; --counter-black: #000000; --print-white: #f8f8f8; --ink: #1b1b1b; --muted-dark: #b4b4b4; --muted-light: #585858; --line-dark: #303030; --line-light: #e4e4e4; --void-red: #f37e61; --flash-yellow: var(--gold); --font: ${ALBERT_FONT_STACK}; --font-display: ${ALUMNI_FONT_STACK}; --mono: ${JETBRAINS_MONO_FONT_STACK}; --ease: cubic-bezier(0.2, 0.8, 0.2, 1); --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1); --dur-fast: 160ms; --dur-base: 260ms; --dur-sheet: 420ms; --dur-slow: 560ms; --dur-develop: 900ms; --space-xs: 4px; --space-sm: 8px; --space-md: 16px; --space-lg: 24px; --space-xl: 32px; --radius-button: 3px; --radius-control: 8px; --radius-sheet: 20px; --radius-pill: 999px; --column: 40rem; --photos: 75rem; }
 @media (prefers-reduced-motion: reduce) { :root { --dur-base: 120ms; --dur-sheet: 160ms; --dur-slow: 160ms; --dur-develop: 200ms; } }
 @media (prefers-contrast: more) { :root { --muted: var(--fg); --faint: var(--fg); --muted-dark: var(--print-white); --muted-light: var(--ink); --line-dark: #989898; --line-light: #666666; } }
@@ -33,12 +31,12 @@ body :is(input, textarea):focus-visible { outline: 2px solid var(--fg); outline-
 .switch-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .switch-row small { display: block; font-size: 0.8rem; opacity: 0.7; font-weight: 400; }
 input[role="switch"] { appearance: none; position: relative; flex: none; width: 46px; height: 28px; min-height: 0; padding: 0; margin: 0; border: 0; border-radius: 999px; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--hairline-strong), var(--shadow-recess); cursor: pointer; transition: background-color var(--dur-fast) var(--ease); }
-input[role="switch"]::before { content: ""; position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; border-radius: 50%; background: var(--surface-3); box-shadow: var(--shadow-key); transition: transform var(--dur-fast) var(--ease); }
+input[role="switch"]::before { content: ""; position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; border-radius: 50%; background: var(--switch-key); box-shadow: var(--shadow-key); transition: transform var(--dur-fast) var(--ease); }
 input[role="switch"]:checked { background: var(--switch-on); }
 input[role="switch"]:checked::before { transform: translateX(18px); background: #ffffff; }
 input[role="switch"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 input[type="file"] { padding: 8px 0; }
-fieldset.mode { border: 0; margin: 12px 0; padding: 0; }
+fieldset.mode { min-width: 0; border: 0; margin: 12px 0; padding: 0; }
 fieldset.mode legend { padding: 0; }
 fieldset.mode label { display: grid; grid-template-columns: auto 1fr; column-gap: 12px; align-items: center; margin: 8px 0; }
 fieldset.mode input { display: block; width: 20px; min-height: 0; height: 20px; margin: 0; padding: 0; }
@@ -67,6 +65,7 @@ figure { margin: 0; }
 #toolbar #tabs { padding: 0; max-width: 100%; }
 img { max-width: 100%; }
 .wordmark { font: 600 17px/1 var(--font); letter-spacing: -0.02em; text-transform: lowercase; color: var(--fg); white-space: nowrap; }
+.wordmark { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .wordmark .wm-dot { color: var(--gold); }
 body.auth { display: flex; flex-direction: column; justify-content: center; min-height: 100vh; min-height: 100dvh; padding-block: calc(80px + env(safe-area-inset-top)) calc(80px + env(safe-area-inset-bottom)); max-width: 412px; }
 body.auth h1 { margin: 0 0 var(--space-sm); font: 300 40px/1.04 var(--font-display); text-wrap: balance; }
@@ -100,14 +99,14 @@ button.open, #viewer .pill, .settings-group .setting-row { -webkit-tap-highlight
 #stage img:not([src]) { visibility: hidden; }
 #top { position: sticky; top: 0; z-index: 1; margin: 0 -16px 8px; padding: calc(8px + env(safe-area-inset-top)) 16px 8px; background: color-mix(in srgb, var(--bg) 80%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
 .appbar { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 8px; margin: -16px -16px 8px; min-height: calc(56px + env(safe-area-inset-top)); padding: env(safe-area-inset-top) 16px 0; background: var(--material); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); border-bottom: 1px solid var(--hairline); }
-.appbar h1 { flex: 1; min-width: 0; margin: 0; font-size: 20px; line-height: 1.3; overflow-wrap: normal; word-break: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.appbar h1 { flex: 1; min-width: 0; margin: 0; font-size: 20px; line-height: 1.3; overflow-wrap: break-word; word-break: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .appbar .back { justify-content: center; flex: none; width: 44px; margin-left: -12px; border-radius: 50%; color: var(--fg); }
 .appbar .back svg { width: 24px; height: 24px; }
 .appbar form { margin: 0; }
 .appbar button { width: auto; min-height: 44px; margin: 0; padding: 0 8px; border: 0; font-size: 14px; }
 #top { display: flex; align-items: center; gap: 8px; }
 #top .title { flex: 1; min-width: 0; }
-#top h1 { margin: 0; font-size: 20px; line-height: 1.3; overflow-wrap: normal; }
+#top h1 { margin: 0; font-size: 20px; line-height: 1.3; overflow-wrap: break-word; }
 #count { margin: 0; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
 #bar { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: flex-end; gap: 8px; max-width: calc(100vw - 32px); z-index: 2; }
 dialog.sheet { position: fixed; inset: auto 0 var(--keyboard, 0px) 0; margin: 0 auto; max-width: var(--column); width: 100%; padding: var(--space-lg) 20px calc(var(--space-lg) + env(safe-area-inset-bottom)); border: 0; border-radius: var(--radius-sheet) var(--radius-sheet) 0 0; background: var(--raised); color: var(--fg); box-shadow: var(--shadow-sheet); animation: sheet-up var(--dur-sheet) var(--ease-sheet); max-height: calc(100vh - 40px); max-height: calc(var(--visible-height, 100dvh) - 40px); overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; }
@@ -118,8 +117,10 @@ dialog.sheet::backdrop { background: var(--scrim); }
 .section-label, dialog.sheet h2.section-label { margin: 0 0 var(--space-sm); color: var(--muted); font: 600 13px/1.25 var(--font); letter-spacing: normal; text-transform: none; }
 dialog.sheet h2 { margin: 0 0 var(--space-sm); font-size: 20px; font-weight: 600; line-height: 1.25; letter-spacing: -0.02em; }
 dialog.sheet .hint { margin: 0; color: var(--muted); }
+dialog.sheet .hint + .hint { margin-top: var(--space-sm); }
 dialog.sheet .sheet-header { margin-bottom: var(--space-sm); display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); }
 dialog.sheet .sheet-header h2 { margin: 0; }
+dialog.sheet .sheet-header button { flex: none; overflow-wrap: normal; }
 dialog.sheet .hint, dialog.sheet .note, dialog.sheet .new-sheet-hint { font-size: 0.875rem; }
 dialog.sheet button.sheet-close { display: flex; align-items: center; justify-content: center; width: 44px; min-width: 44px; min-height: 44px; margin: 0; padding: 0; border-radius: var(--radius-button); background: transparent; border-color: transparent; color: var(--muted); }
 @media (hover: hover) { dialog.sheet button.sheet-close:hover { background: var(--surface-2); color: var(--fg); } }
@@ -145,7 +146,7 @@ body.event a { color: var(--fg); }
 /* The blur sits on a layer behind, because a blurred header would trap the fixed bottom-bar buttons inside it. */
 .phone #top::after, body.event #top::after { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--material); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
 .phone #top::before, body.event #top::before { content: ""; order: 1; flex-basis: 100%; }
-.phone #top h1, body.event #top h1 { margin: 0; font: 600 17px/1.25 var(--font); letter-spacing: -0.01em; color: var(--fg); flex: 1 1 0; min-width: 0; overflow-wrap: normal; word-break: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+.phone #top h1, body.event #top h1 { margin: 0; font: 600 17px/1.25 var(--font); letter-spacing: -0.01em; color: var(--fg); flex: 1 1 0; min-width: 0; overflow-wrap: break-word; word-break: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
 #counter { order: 4; min-width: 4ch; text-align: right; color: var(--fg); font: 500 13px/16px var(--mono); font-variant-numeric: tabular-nums; }
 #dateline { order: 2; margin: 0; color: var(--muted); font: 400 13px/16px var(--font); }
 #dateline::after { content: ""; display: inline-block; vertical-align: middle; width: 2px; height: 2px; margin-left: 6px; border-radius: 50%; background: var(--faint); }
@@ -205,8 +206,6 @@ body.event #add:focus-visible { outline: 2px solid var(--fg); outline-offset: 2p
 @keyframes toast-in { from { opacity: 0; translate: 0 12px; } }
 @keyframes toast-fade { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { #toast { animation: toast-fade var(--dur-slow) ease-out; } }
-${LANDING_CSS}
-${LANDING_DEMO_CSS}
 body.host { --pad: max(var(--space-md), calc((100% - var(--column)) / 2 + var(--space-md))); max-width: none; padding: 0 0 calc(96px + env(safe-area-inset-bottom)); }
 body.host > :not(.appbar, .skip-link, dialog, .fab, script) { margin-inline: var(--pad); }
 main:focus { outline: none; }

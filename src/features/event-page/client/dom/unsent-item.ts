@@ -25,13 +25,14 @@ export type Item = Readiness & {
   refused?: boolean;
   limited?: boolean;
   isReported?: boolean;
+  needsName?: boolean;
 };
 
 export type Picked = Pick<Item, "file" | "album" | "sharesLocation" | "id">;
 
 export function createItem(picked: Picked): Item {
   const clip = isVideo(picked.file) ? newClip() : null;
-  return { ...picked, clip, ...buildTile(picked.file, picked.album), state: "saving", attempts: 0, reason: "", timer: 0, thumbUrl: "", ...NOT_READY };
+  return { ...picked, clip, ...buildTile(picked.file, picked.album), state: "waiting", attempts: 0, reason: "", timer: 0, thumbUrl: "", ...NOT_READY };
 }
 
 export function showState(item: Item, state: UploadState): void {

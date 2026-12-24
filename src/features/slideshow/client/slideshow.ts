@@ -1,4 +1,6 @@
+import { readStored, writeStored } from "../../../client/_stored";
 import { byId } from "../../../client/dom/find";
+import { reloadWhenKept } from "../../../client/dom/kept-page";
 import { keyAction } from "./_keys";
 import { clipIn, releaseClips, type SlideMedia } from "./dom/clip-slide";
 import { setUpBigScreen } from "./dom/keep-awake";
@@ -6,16 +8,18 @@ import { setUpFrameCounter } from "./dom/frame-counter";
 import { setUpSlideLoader } from "./dom/slide-loader";
 import { createSlideTimer } from "./dom/slide-timer";
 
+reloadWhenKept();
+
 const SPEED_KEY = "slideshow-seconds";
 const SPEED_CHOICES = ["5", "6", "8", "12"];
 const speedSelect = byId("speed", HTMLSelectElement);
-const savedSpeed = localStorage.getItem(SPEED_KEY) ?? "";
+const savedSpeed = readStored(() => localStorage, SPEED_KEY) ?? "";
 let slideMs = (SPEED_CHOICES.includes(savedSpeed) ? Number(savedSpeed) : 6) * 1000;
 speedSelect.value = String(slideMs / 1000);
 document.documentElement.style.setProperty("--slide-s", slideMs / 1000 + "s");
 speedSelect.onchange = () => {
   slideMs = Number(speedSelect.value) * 1000;
-  localStorage.setItem(SPEED_KEY, speedSelect.value);
+  writeStored(() => localStorage, SPEED_KEY, speedSelect.value);
   document.documentElement.style.setProperty("--slide-s", slideMs / 1000 + "s");
   if (started) slideTimer.waitForNext(slideMs);
   showControls();
@@ -35,11 +39,11 @@ const credit = byId("credit");
 const namesButton = byId("names");
 const NAMES_KEY = "slideshow-names-off";
 const firstNames = new Map<string, string>();
-let showNames = localStorage.getItem(NAMES_KEY) !== "1";
+let showNames = readStored(() => localStorage, NAMES_KEY) !== "1";
 const highlightsButton = byId("highlights");
 const highlightsFallback = byId("highlights-fallback");
 const HIGHLIGHTS_KEY = "slideshow-highlights-only";
-let highlightsOnly = localStorage.getItem(HIGHLIGHTS_KEY) === "1";
+let highlightsOnly = readStored(() => localStorage, HIGHLIGHTS_KEY) === "1";
 const albumSelect = document.getElementById("album") as HTMLSelectElement | null;
 const ALBUM_KEY = "slideshow-album-" + document.documentElement.dataset.base;
 const albumOf = new Map<string, string>();
@@ -47,14 +51,13 @@ const portraitOf = new Map<string, boolean>();
 const clipIds = new Set<string>();
 let albumFilter = "";
 if (albumSelect) {
-  const saved = localStorage.getItem(ALBUM_KEY) ?? "";
+  const saved = readStored(() => localStorage, ALBUM_KEY) ?? "";
   const exists = [...albumSelect.options].some((o) => o.value === saved);
   albumFilter = exists ? saved : "";
   albumSelect.value = albumFilter;
   albumSelect.onchange = () => {
     albumFilter = albumSelect.value;
-    if (albumFilter) localStorage.setItem(ALBUM_KEY, albumFilter);
-    else localStorage.removeItem(ALBUM_KEY);
+    writeStored(() => localStorage, ALBUM_KEY, albumFilter);
     applyFeed();
     showControls();
   };
@@ -218,8 +221,7 @@ function updateCredit() {
 
 namesButton.onclick = () => {
   showNames = !showNames;
-  if (showNames) localStorage.removeItem(NAMES_KEY);
-  else localStorage.setItem(NAMES_KEY, "1");
+  writeStored(() => localStorage, NAMES_KEY, showNames ? "" : "1");
   namesButton.textContent = showNames ? "Names: on" : "Names: off";
   namesButton.setAttribute("aria-pressed", String(showNames));
   updateCredit();
@@ -234,8 +236,7 @@ function showHighlightsState() {
 }
 highlightsButton.onclick = () => {
   highlightsOnly = !highlightsOnly;
-  if (highlightsOnly) localStorage.setItem(HIGHLIGHTS_KEY, "1");
-  else localStorage.removeItem(HIGHLIGHTS_KEY);
+  writeStored(() => localStorage, HIGHLIGHTS_KEY, highlightsOnly ? "1" : "");
   showHighlightsState();
   poll();
   showControls();

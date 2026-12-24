@@ -39,7 +39,7 @@ test("with reduced motion the viewer opens and closes instantly and a swipe down
   await host.getByLabel("Event name").fill(`Reduced party ${RUN}`);
   await host.getByLabel("Date").fill("2027-01-17");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
 
   await page.goto(new URL(link).pathname);
   await joinAs(page, "Cleo");
@@ -76,7 +76,7 @@ test("guests open photos full size, step through them and download", async ({ br
   await host.getByLabel("Event name").fill(name);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
 
   await page.clock.install();
   await page.goto(new URL(link).pathname);
@@ -152,7 +152,7 @@ test("the viewer warms the display copy two photos ahead in the swipe direction"
   await host.getByLabel("Event name").fill(`Warm party ${RUN}`);
   await host.getByLabel("Date").fill("2027-01-18");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
 
   await page.goto(new URL(link).pathname);
   await joinAs(page, "Cleo");
@@ -185,7 +185,7 @@ test("the viewer's position text is right after opening and after stepping forwa
   await host.getByLabel("Event name").fill(`Position party ${RUN}`);
   await host.getByLabel("Date").fill("2027-01-19");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
 
   await page.setViewportSize({ width: 1000, height: 700 });
   await page.goto(new URL(link).pathname);
@@ -220,7 +220,7 @@ test("host deletes a photo after confirming; guests have no delete button",async
   await host.getByLabel("Event name").fill(name);
   await host.getByLabel("Date").fill("2027-01-16");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   const path = new URL(link).pathname;
 
   await page.goto(path);
@@ -253,6 +253,7 @@ test("host deletes a photo after confirming; guests have no delete button",async
   await chooseFromMore(host, "Delete photo");
   await host.locator("#delete-confirm").click();
   await expect(host.locator("#viewer")).toBeHidden();
+  await expect(host.getByRole("status").filter({ hasText: "Photo deleted" })).toHaveCount(1);
   await expect(host.locator("button.open")).toHaveCount(0);
   await host.waitForFunction(() => !history.state?.viewer);
   await host.reload();
@@ -274,7 +275,7 @@ test("host revokes a link after confirming; the old link 404s and the new one sh
   await host.getByLabel("Date").fill("2027-01-17");
   await host.getByRole("button", { name: "Create event" }).click();
   const card = host.locator("section.event");
-  const oldLink = await card.locator(".link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const oldLink = await card.locator(".copy").evaluate((el) => (el as HTMLElement).dataset.link!);
 
   const sheet = host.locator("#revoke-sheet");
   await goToHostPage(host, "Settings");
@@ -283,7 +284,7 @@ test("host revokes a link after confirming; the old link 404s and the new one sh
   await sheet.getByRole("button", { name: "Cancel" }).click();
   await expect(sheet).toBeHidden();
   await goToHostPage(host, "Share");
-  await expect(card.locator(".link")).toHaveAttribute("data-link", oldLink);
+  await expect(card.locator(".copy")).toHaveAttribute("data-link", oldLink);
 
   await goToHostPage(host, "Settings");
   await card.getByRole("button", { name: "Revoke link" }).click();
@@ -291,8 +292,8 @@ test("host revokes a link after confirming; the old link 404s and the new one sh
   await sheet.getByRole("button", { name: "Revoke and make a new link" }).click();
   await expect(host).toHaveURL(/\/host\/events\/\d+\/settings$/);
   await goToHostPage(host, "Share");
-  await expect(card.locator(".link")).not.toHaveAttribute("data-link", oldLink);
-  const newLink = await card.locator(".link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  await expect(card.locator(".copy")).not.toHaveAttribute("data-link", oldLink);
+  const newLink = await card.locator(".copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   await expect(card.getByRole("button", { name: "Show QR code" })).toBeVisible();
 
   expect((await page.request.get(new URL(oldLink).pathname)).status()).toBe(404);
@@ -339,7 +340,7 @@ test("event header stays visible while scrolling and the count updates", async (
   await host.getByLabel("Event name").fill(name);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
 
   await page.goto(new URL(link).pathname);
   await joinAs(page, "Cleo");
@@ -420,7 +421,7 @@ test("the back button closes the photo viewer and stays on the event page", asyn
   await host.getByLabel("Event name").fill(`Back party ${RUN}`);
   await host.getByLabel("Date").fill("2027-01-17");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   const path = new URL(link).pathname;
 
   await page.goto(path);
@@ -474,7 +475,7 @@ test("the viewer shows the blurred thumbnail until the display copy has loaded",
   await host.getByLabel("Event name").fill(`Placeholder party ${RUN}`);
   await host.getByLabel("Date").fill("2027-01-18");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
 
   await page.goto(new URL(link).pathname);
   await joinAs(page, "Cleo");

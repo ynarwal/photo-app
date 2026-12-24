@@ -1,6 +1,7 @@
 import { byId, closest, find } from "../../../../client/dom/find";
 import { commentInitials, keyboardOffset, recentTime } from "../../../../core/comment-format";
-import { refocusAfterBusy, whileBusy } from "../../../../client/dom/busy";
+import { refocusAfterBusy } from "../../../../client/dom/busy";
+import { setUpCommentDelete } from "./viewer-comment-delete";
 import { saysLoadFailed, withoutComment, withPosted } from "../_comment-list";
 
 type Comment = { id: number | string; guest_name: string; body: string; created_at?: number };
@@ -18,13 +19,16 @@ const COMMENT_COUNT_WARNING = 50;
 const SPRING_MS = 200;
 const CANT_LOAD = "Couldn’t load the comments.";
 const CANT_POST = "Couldn’t post the comment.";
-const CANT_DELETE = "Couldn’t delete the comment.";
 
 function figureOf(button: HTMLElement): HTMLElement {
   return closest(button, "figure");
 }
 
 const COMMENTS_OFF = { showCommentCount: () => {}, loadComments: async () => {}, commentsOpen: () => false, closeComments: () => {}, dropComment: () => {} };
+
+function announce(words: string): void {
+  byId("photo-announce").textContent = words;
+}
 
 export function setUpComments({ host, photoUrl, current, viewer, wide }: CommentsHost) {
   if (!document.getElementById("comments-panel")) return COMMENTS_OFF;
@@ -34,6 +38,7 @@ export function setUpComments({ host, photoUrl, current, viewer, wide }: Comment
   const commentsBox = byId("comments");
   const commentInput = byId("comment-input", HTMLInputElement);
 
+  const askToDelete = setUpCommentDelete(host);
   const commentCache = new Map<string, Comment[]>();
   const postedBeforeLoad = new Map<string, Comment[]>();
   document.addEventListener("comments-changed", () => {
@@ -113,21 +118,19 @@ export function setUpComments({ host, photoUrl, current, viewer, wide }: Comment
       del.className = "secondary";
       del.textContent = "Delete";
       del.setAttribute("aria-label", "Delete comment");
-      del.addEventListener("click", async () => {
-        const res = await whileBusy(del, () => fetch(`${commentsUrl(photoId)}/${c.id}/delete`, { method: "POST" }).catch(() => null));
-        if (!res?.ok) {
-          refocusAfterBusy(del);
-          host.showError(CANT_DELETE);
-          return;
-        }
-        host.hideToast(CANT_DELETE);
+      const onDeleted = () => {
+        const neighbour = row.nextElementSibling ?? row.previousElementSibling;
         row.remove();
+        const lastStop = wide.matches ? commentInput : byId("comments-close");
+        refocusAfterBusy(neighbour?.querySelector("button") ?? lastStop);
+        announce("Comment deleted");
         postedBeforeLoad.set(photoId, withoutComment(postedBeforeLoad.get(photoId) ?? [], c.id));
         const loaded = commentCache.get(photoId);
         const left = loaded && withoutComment(loaded, c.id);
         if (left) commentCache.set(photoId, left);
         if (current()?.dataset.id === photoId) setCommentCount(left?.length ?? commentsBox.children.length);
-      });
+      };
+      del.addEventListener("click", () => askToDelete(del, { url: `${commentsUrl(photoId)}/${c.id}/delete`, onDeleted }));
       row.append(del);
     }
     return row;
@@ -241,6 +244,7 @@ export function setUpComments({ host, photoUrl, current, viewer, wide }: Comment
       button.disabled = false;
       button.removeAttribute("aria-busy");
       button.textContent = idleLabel;
+      refocusAfterBusy(button);
     }
     if (!res || !res.ok) {
       host.showError(CANT_POST);
@@ -256,6 +260,7 @@ export function setUpComments({ host, photoUrl, current, viewer, wide }: Comment
     if (current()!.dataset.id === id) {
       commentsBox.append(commentRow(id, posted));
       setCommentCount(commentsBox.children.length);
+      announce(`Comment posted: ${posted.body}`);
     }
   });
 

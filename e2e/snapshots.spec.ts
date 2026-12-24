@@ -9,7 +9,7 @@ const PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
   "base64",
 );
-const DYNAMIC = ["time", ".when", ".link", ".qr", ".share-qr", ".slideshow-qr", ".slideshow-url", "img", ".who", ".kept"];
+const DYNAMIC = ["time", ".when", ".link", ".qr", ".slideshow-qr", ".slideshow-url", "img", ".who", ".kept"];
 
 test.use({ viewport: VIEWPORT });
 
@@ -69,7 +69,7 @@ for (const scheme of ["light", "dark"] as const) {
     await host.getByLabel("Event name").fill("Snapshot party");
     await host.getByLabel("Date").fill("2027-01-15");
     await host.getByRole("button", { name: "Create event" }).click();
-    const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+    const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
     await shot(host, "host-event", scheme);
     await host.goto("/host");
     await shot(host, "host-events", scheme);

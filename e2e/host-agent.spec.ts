@@ -78,6 +78,28 @@ test("a host describes an event, and the assistant creates it and carries on the
   expect(lastResult(requests[2])).toBe("Done: Add the challenge The first dance.");
 });
 
+test.describe("when the browser refuses to save anything", () => {
+  // The script that fades between host pages also asks for this storage, and does without.
+  test.use({ expectedBrowserErrors: /operation is insecure/ });
+
+  test("the assistant still opens the event it created", async ({ browser }) => {
+    const host = await signedInHost(browser, "agent-blocked");
+    await host.addInitScript(() => {
+      Object.defineProperty(window, "sessionStorage", {
+        get() {
+          throw new DOMException("The operation is insecure.", "SecurityError");
+        },
+      });
+    });
+    const name = `Blocked ${RUN}`;
+    await answerWith(host, [() => says("", [{ kind: "create", label: `Create ${name}`, path: "/host", fields: { name, date: "2027-03-14", mode: "everyone" } }])]);
+    await host.goto("/host");
+    await askFor(host, "A party on 14 March");
+    await expect(host).toHaveURL(/\/host\/events\/\d+$/);
+    await expect(host.getByRole("heading", { level: 1, name })).toBeVisible();
+  });
+});
+
 test("a change that needs the host's yes waits for it, and is not made on a no", async ({ browser }) => {
   const host = await signedInHost(browser, "agent-question");
   const justMe = (event: string) => says("", [save("Let only you add photos", `${event}/just-me`, { just_me: "1" }, "Guests won’t be able to add photos. Turn this on?")]);
@@ -121,4 +143,5 @@ test("a new date from the assistant moves the date photos are kept until, on the
   await askFor(host, "Move it to 20 May 2028");
   await expect(host.getByText("Moved to May.")).toBeVisible();
   await expect(kept).toHaveText("Photos are kept until Mon 19 Jun 2028.");
+  expect((await host.context().cookies()).map((cookie) => cookie.name)).not.toContain("host_saved");
 });

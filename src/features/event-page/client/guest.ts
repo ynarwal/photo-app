@@ -3,32 +3,41 @@
 // It hands what the viewer needs to window.viewerHost, and talks to the upload module through events on document.
 // This module must be listed before the viewer script on the page, so viewerHost exists when the viewer starts.
 
+import { copyText } from "../../../client/dom/copy-text";
 import { byId, closest, find } from "../../../client/dom/find";
 import { setUpDigest, setUpFirstUploadCelebration, setUpHomeScreenOffer } from "./dom/after-upload";
 import { countedMedia } from "../../../core/clip-words";
 import { fromServer } from "../../../client/dom/server-html";
 import { answerGridRequests } from "../../../client/dom/show-view";
-import { createHighlightsTab, pressTab, scrollTabIntoView } from "./dom/tab-bar";
+import { createHighlightsTab, keepPressedTabInView, pressTab } from "./dom/tab-bar";
 import { tabKey, tabTapMeans } from "./_tabs";
 import { setUpAlbumSheets } from "./dom/album-sheets";
-import { whileBusy } from "../../../client/dom/busy";
+import { refocusAfterBusy, whileBusy } from "../../../client/dom/busy";
 import { setUpBand } from "./dom/band";
 import { setUpChallenges } from "./dom/challenges";
 import { setUpCoverView } from "./dom/cover-view";
 import { checkDelayMs } from "./_check-delay";
 import { afterFailedView } from "./_view-answer";
 import { viewToRestore } from "./_saved-view";
+import { refreshOldCopy } from "./dom/old-copy";
+import { reloadWhenKept } from "../../../client/dom/kept-page";
+import { viewWords } from "./_view-words";
 import { checkAfter, NO_CHECKS_YET, shouldRescheduleOnTap, takeListing, waitingLabel, type WaitingPhoto } from "./_new-photo-check";
 import { createCounter } from "./dom/counter";
 import { checkViewInputs, fetchView } from "./dom/grid-view";
 import { setUpGridKeys } from "./dom/grid-keys";
+import { setUpFilterSheet } from "./dom/filter-sheet";
+import { setUpDownloadSheet } from "./dom/download-sheet";
 import { setUpGuestSheets } from "./dom/guest-sheets";
+import { announceOnPage } from "./dom/page-announce";
+import { setUpHostShare } from "./dom/host-share";
+import { setUpNameSheet } from "./dom/name-sheet";
 import { setUpPhotoPicker } from "./dom/photo-picker";
 import { watchForReveal } from "./dom/reveal-fill";
 import { setUpScrollRestore } from "./dom/scroll-restore";
 import { setUpSelectMode } from "./dom/select-mode";
 import { watchThumbnails } from "./dom/thumbnails";
-import { fetchTiles, labelTiles, setLikeLabel } from "./dom/tiles";
+import { fetchTiles, fetchTileUntilShown, labelTiles, setLikeLabel } from "./dom/tiles";
 import { renderDayHeadings } from "./dom/day-headings";
 import { openZipsOutsideApp } from "./dom/home-screen-zip";
 import { hideToast, showError as showErrorToast, showToast } from "../../../client/dom/toast";
@@ -61,10 +70,22 @@ function targetOf(e: Event): Element {
 watchThumbnails();
 
 const config: PageConfig = JSON.parse(byId("page-config").dataset.config!);
+let ownCount = config.ownCount;
 const TOKEN = config.token;
 const IS_HOST = config.isHost;
 const SELECTION_MAX = config.selectionMax;
 let GUEST = config.guest;
+const shutter = byId("add");
+const nameSheet = setUpNameSheet({
+  config,
+  shutter,
+  hasName: () => Boolean(GUEST),
+  onNamed: (name) => {
+    GUEST = name;
+    showOwnCount();
+  },
+});
+const askName = nameSheet.ask;
 let SORT = config.sort;
 let BY = config.by;
 let MINE = config.mine;
@@ -76,18 +97,7 @@ if (expirySheet) {
   find(expirySheet, "#expiry-download").addEventListener("click", () => expirySheet.close());
 }
 
-const downloadSheet = document.getElementById("download-sheet") as HTMLDialogElement | null;
-if (downloadSheet) {
-  byId("download-all").addEventListener("click", (e) => {
-    // Photos that arrived after the page loaded aren't in the summary; download directly.
-    if (downloadSheet.dataset.count === "0") return;
-    e.preventDefault();
-    downloadSheet.showModal();
-  });
-  byId("download-close").addEventListener("click", () => downloadSheet.close());
-  byId("download-start").addEventListener("click", () => downloadSheet.close());
-}
-
+setUpDownloadSheet();
 setUpCoverView();
 openZipsOutsideApp(TOKEN);
 
@@ -98,6 +108,7 @@ if (welcomeCard) {
   find(welcomeCard, "#welcome-dismiss").addEventListener("click", () => {
     writeStored(() => localStorage, key, config.welcomeNote);
     welcomeCard.hidden = true;
+    document.querySelector<HTMLElement>("#grid button.open")?.focus({ preventScroll: true });
   });
 }
 
@@ -128,6 +139,7 @@ function renderDays(): void {
   renderDayHeadings({ grid, figures: gridFigures(), sort: SORT, isHidden: activeAlbum !== "" });
 }
 const tabs = [...document.querySelectorAll<HTMLElement>("#tabs .tab[data-album]")];
+keepPressedTabInView(byId("tabs"));
 const filterSheet = byId("filter-sheet", HTMLDialogElement);
 let activeAlbum = "";
 // The album whose photos the grid holds, or "" for the whole event.
@@ -179,8 +191,6 @@ function showAlbum(id: string): void {
   const allPhotosUrl = location.pathname + location.search + keptHash;
   history.replaceState(history.state, "", activeAlbum ? "#album-" + activeAlbum : allPhotosUrl);
   updateCount();
-  // After the count, which shows or hides the Select button beside the tabs.
-  scrollTabIntoView(tabs, shownTab(), byId("tabs"));
   showWaiting();
 }
 
@@ -190,6 +200,8 @@ function askForTab(url: URL, tab: string): void {
 }
 
 let viewRequest = 0;
+let gridVersion = 0;
+let loadingPage: Promise<void> | null = null;
 let viewAbort: AbortController | null = null;
 let loadingTab: string | null = null;
 let viewError = "";
@@ -242,6 +254,9 @@ async function setView(changes: Record<string, string>, album = "", isRemembered
   if (isRemembered) writeStored(() => localStorage, VIEW_KEY, JSON.stringify({ sort: SORT, by: BY }));
   const uploading = [...grid.querySelectorAll(".uploading")];
   const newGrid = find(view, "#grid");
+  // A page still on its way belongs after the old grid.
+  gridVersion++;
+  loadingPage = null;
   serverLoaded = newGrid.children.length;
   unloaded = Number(newEnd.dataset.total) - serverLoaded;
   gridEnd.dataset.highlights = newEnd.dataset.highlights;
@@ -277,8 +292,13 @@ let unloaded = Number(gridEnd.dataset.total) - serverLoaded;
 startChecksAtNewest();
 
 const byDeleteButton = document.getElementById("by-delete") as HTMLButtonElement | null;
-function mediaInView(): string {
-  return countedMedia({ photos: serverLoaded + unloaded - Number(gridEnd.dataset.clips), clips: Number(gridEnd.dataset.clips) });
+function countsInView(): { photos: number; clips: number } {
+  const clips = Number(gridEnd.dataset.clips);
+  return { photos: serverLoaded + unloaded - clips, clips };
+}
+const mediaInView = () => countedMedia(countsInView());
+async function setViewAndSay(changes: Record<string, string>): Promise<void> {
+  if (await setView(changes)) announceOnPage(viewWords({ ...countsInView(), sort: SORT, by: BY, isMine: MINE }));
 }
 function syncByDelete(): void {
   if (!byDeleteButton) return;
@@ -287,21 +307,21 @@ function syncByDelete(): void {
   byDeleteButton.textContent = `Delete all ${mediaInView()} by ${BY}`;
 }
 syncByDelete();
-let loadingPage: Promise<void> | null = null;
 function loadMore(limit?: number): Promise<void> {
   if (unloaded <= 0) return Promise.resolve();
   if (loadingPage) return loadingPage;
-  const request = viewRequest;
+  const [request, version] = [viewRequest, gridVersion];
   const url = new URL(location.href);
   url.hash = "";
   url.searchParams.set("fragment", "1");
   askForTab(url, gridAlbum);
   if (limit) url.searchParams.set("limit", String(limit));
   url.searchParams.set("after", gridEnd.dataset.cursor ?? "");
-  loadingPage = (async () => {
+  const loading = (async () => {
     const res = await fetch(url).catch(() => null);
-    if (!res || !res.ok || request !== viewRequest) return;
+    if (!res || !res.ok) return;
     const page = fromServer(await res.text());
+    if (request !== viewRequest || version !== gridVersion) return;
     const tiles = [...find(page, "#grid").children] as HTMLElement[];
     const known = new Set([...grid.querySelectorAll<HTMLElement>("button.open")].map((b) => b.dataset.id));
     const fresh = tiles.filter((f) => !known.has(find(f, "button.open").dataset.id));
@@ -315,9 +335,10 @@ function loadMore(limit?: number): Promise<void> {
     renderDays();
     updateCount();
   })().finally(() => {
-    loadingPage = null;
+    if (loadingPage === loading) loadingPage = null;
   });
-  return loadingPage;
+  loadingPage = loading;
+  return loading;
 }
 async function loadRest(): Promise<void> {
   while (unloaded > 0) {
@@ -360,20 +381,31 @@ addEventListener("online", () => {
 });
 gridEndWatcher.observe(gridEnd);
 
-setUpScrollRestore({ TOKEN, grid, pageSize: config.pageSize, unloaded: () => unloaded, serverLoaded: () => serverLoaded, loadMore });
+const newGrid = refreshOldCopy({
+  token: TOKEN,
+  tabs,
+  meButton,
+  loadsOwnGrid: savedView !== null || location.hash.startsWith("#album-"),
+  guestNow: () => ({ guest: GUEST, ownCount }),
+  showGuest: (fresh) => {
+    GUEST = fresh.guest;
+    ownCount = fresh.ownCount;
+    showOwnCount();
+  },
+  loadGrid: () => setView({}, "", false),
+});
+const isSeenByHost = document.getElementById("admin-bar") !== null;
+if (isSeenByHost) reloadWhenKept({ token: TOKEN, isAny: () => window.onbeforeunload !== null });
+setUpScrollRestore({ TOKEN, grid, pageSize: config.pageSize, newGrid, unloaded: () => unloaded, serverLoaded: () => serverLoaded, loadMore });
 
-for (const input of document.querySelectorAll<HTMLInputElement>("#view input")) {
-  input.addEventListener("change", () => {
-    filterSheet.close();
-    setView({ [input.name]: input.value });
-  });
-}
+setUpFilterSheet({ shown: () => ({ sort: SORT, by: BY }), setView: setViewAndSay });
 document.body.addEventListener("click", (e) => {
   const chip = targetOf(e).closest<HTMLElement>("#chips .chip");
-  if (chip) setView({ [chip.dataset.clear!]: "" });
+  if (!chip) return;
+  // The chip goes away with the filter it stands for.
+  if (chip === document.activeElement) byId("filter-btn").focus({ preventScroll: true });
+  void setViewAndSay({ [chip.dataset.clear!]: "" });
 });
-byId("filter-btn").addEventListener("click", () => filterSheet.showModal());
-byId("filter-close").addEventListener("click", () => filterSheet.close());
 
 function stopLoadingView(): void {
   viewRequest++;
@@ -390,7 +422,7 @@ function onTab(t: HTMLElement): void {
   if (meaning !== "open") return;
   const wantsMine = tapped === "mine";
   const isWholeEvent = wantsMine || tapped === "";
-  if (isWholeEvent && wantsMine !== MINE) setView({ mine: wantsMine ? "1" : "" });
+  if (isWholeEvent && wantsMine !== MINE) void setViewAndSay({ mine: wantsMine ? "1" : "" });
   else selectAlbum(wantsMine ? "" : tapped);
 }
 for (const t of tabs) t.addEventListener("click", () => onTab(t));
@@ -419,17 +451,29 @@ function showError(el: HTMLElement, message: string): void {
   el.hidden = false;
 }
 const byDeleteSheet = document.getElementById("by-delete-sheet") as HTMLDialogElement | null;
-byDeleteButton?.addEventListener("click", () => {
+function titleByDelete(): void {
   find(byDeleteSheet!, "#by-delete-title").textContent = `Delete all ${mediaInView()} by ${BY}?`;
+}
+byDeleteButton?.addEventListener("click", () => {
+  titleByDelete();
   find(byDeleteSheet!, "#by-delete-error").hidden = true;
   byDeleteSheet!.showModal();
 });
 document.getElementById("by-delete-cancel")?.addEventListener("click", () => byDeleteSheet!.close());
 document.getElementById("by-delete-confirm")?.addEventListener("click", async (e) => {
   const name = BY;
+  const chosen = mediaInView();
+  const error = find(byDeleteSheet!, "#by-delete-error");
   const res = await whileBusy(e.currentTarget as HTMLButtonElement, () => fetch(`/e/${TOKEN}/photos/delete-by`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name }) }).catch(() => null));
   if (!res || !res.ok) {
-    showError(find(byDeleteSheet!, "#by-delete-error"), "Couldn’t delete the photos. Try again.");
+    showError(error, "Couldn’t delete the photos. Try again.");
+    return;
+  }
+  const { left }: { left?: number } = await res.json();
+  if (left) {
+    showError(error, "Some photos couldn’t be deleted. Try again.");
+    await setView({});
+    titleByDelete();
     return;
   }
   for (const input of document.querySelectorAll<HTMLInputElement>('#view input[name="by"]')) {
@@ -438,10 +482,10 @@ document.getElementById("by-delete-confirm")?.addEventListener("click", async (e
   byDeleteSheet!.close();
   filterSheet.close();
   await setView({ by: "" });
+  announceOnPage(`${chosen} by ${name} deleted`);
 });
 
 // Name pill count
-let ownCount = config.ownCount;
 function showOwnCount(): void {
   const added = ownCount === 0 ? "" : `, ${ownCount} ${ownCount === 1 ? "photo" : "photos"} added`;
   meButton.setAttribute("aria-label", "Change your name, now " + GUEST + added);
@@ -454,6 +498,7 @@ const counter = createCounter(byId("counter"));
 // Kept up to date on add and delete; only rescanned when the view or the loaded tiles change.
 let shownCount = 0;
 let readyCount = 0;
+let eventHasPhotos = MINE || BY !== "";
 function updateCount(): void {
   const ready = gridFigures().filter((f) => !f.classList.contains("uploading"));
   readyCount = ready.length;
@@ -465,12 +510,17 @@ function showCount(): void {
   counter.set(n + unloaded);
   byId("empty").hidden = n > 0 || MINE;
   byId("empty-mine").hidden = n > 0 || !MINE;
-  const any = readyCount > 0 || MINE || BY !== "";
-  for (const el of document.querySelectorAll<HTMLElement>(".needs-photos")) el.hidden = !any;
-  byId("filter-btn").hidden = !any && !IS_HOST;
+  const isWholeEvent = gridAlbum === "" && !MINE && BY === "";
+  if (isWholeEvent || readyCount > 0) eventHasPhotos = readyCount > 0;
+  const canActOnPhotos = n > 0 || BY !== "";
+  for (const el of document.querySelectorAll<HTMLElement>(".needs-photos:not(#tabs *)")) el.hidden = !canActOnPhotos;
+  for (const el of document.querySelectorAll<HTMLElement>("#tabs .needs-photos, #download-all")) el.hidden = !eventHasPhotos;
+  const waitingMessage = document.querySelector<HTMLElement>("#empty.to-shutter");
+  if (waitingMessage) waitingMessage.textContent = activeAlbum === "" ? "Add your first photo" : "No photos here yet";
+  byId("filter-btn").hidden = !canActOnPhotos && !IS_HOST;
   const hasAlbumTab = !!document.querySelector('#tabs .tab[data-album]:not([data-album=""]):not([data-album="mine"])');
   const hasGuestbookTab = !!document.getElementById("guestbook-tab");
-  byId("tabs").hidden = !any && !hasAlbumTab && !hasGuestbookTab;
+  byId("tabs").hidden = !eventHasPhotos && !hasAlbumTab && !hasGuestbookTab;
 }
 
 // Tiles
@@ -487,9 +537,9 @@ function fitArrivedTile(figure: HTMLElement): void {
   if (document.body.classList.contains("selecting")) button.setAttribute("aria-pressed", "false");
   figure.classList.add("arrived");
 }
-// The upload's local preview stays in the grid until the real tile arrives.
+// The upload's local preview stays in the grid until the real tile arrives, however long the signal is gone.
 async function addUploadedPhoto(id: string, tile: HTMLElement): Promise<void> {
-  const figure = isShown(id) ? undefined : (await fetchTiles([id])).get(id);
+  const figure = await fetchTileUntilShown(id, isShown);
   if (!figure || isShown(id)) {
     tile.remove();
     return;
@@ -557,7 +607,7 @@ async function checkNewPhotos(whileHidden = false): Promise<void> {
 const waitingTiles = new Map<string, HTMLElement>();
 async function prefetchWaitingTiles(photos: WaitingPhoto[]): Promise<void> {
   const tiles = await fetchTiles(photos.map((p) => p.id));
-  for (const [id, figure] of tiles) waitingTiles.set(id, figure);
+  for (const [id, figure] of tiles ?? []) waitingTiles.set(id, figure);
 }
 function showWaiting(): void {
   const inTab = checks.waiting.filter((p) => activeAlbum === "" || p.album === activeAlbum);
@@ -566,12 +616,22 @@ function showWaiting(): void {
   const isNewsToScreenReaders = newPhotosButton.textContent !== label;
   if (isNewsToScreenReaders) newPhotosButton.textContent = label;
 }
-newPhotosButton.addEventListener("click", async () => {
+const CANT_LOAD_NEW = "Couldn’t load the new photos. Check your signal and try again.";
+newPhotosButton.addEventListener("click", async (e) => {
+  const isFromKeyboard = e.detail === 0;
   const photos = checks.waiting;
   checks = { ...checks, waiting: [] };
   newPhotosButton.hidden = true;
   scrollTo({ top: 0, behavior: "instant" });
   const missing = await fetchTiles(photos.filter((p) => !waitingTiles.has(p.id)).map((p) => p.id));
+  if (missing === null) {
+    checks = { ...checks, waiting: [...photos.filter((p) => !isShown(p.id)), ...checks.waiting] };
+    showWaiting();
+    refocusAfterBusy(newPhotosButton);
+    showErrorToast(CANT_LOAD_NEW);
+    return;
+  }
+  hideToast(CANT_LOAD_NEW);
   const figures: HTMLElement[] = [];
   for (const p of photos) {
     const figure = waitingTiles.get(p.id) ?? missing.get(p.id);
@@ -579,6 +639,9 @@ newPhotosButton.addEventListener("click", async () => {
   }
   waitingTiles.clear();
   addWaitingTiles(figures);
+  const firstNew = gridFigures().find((figure) => figures.includes(figure) && !figure.hidden);
+  const hasLostPlace = document.activeElement === document.body || document.activeElement === newPhotosButton;
+  if (firstNew && hasLostPlace) find(firstNew, "button.open").focus({ preventScroll: !isFromKeyboard });
 });
 function scheduleCheck(): void {
   clearTimeout(checkTimer);
@@ -608,8 +671,7 @@ document.getElementById("invite-someone")?.addEventListener("click", async (e) =
     await navigator.share({ title: name, text: name, url: link }).catch(() => {});
     return;
   }
-  const isCopied = await navigator.clipboard.writeText(link).then(() => true, () => false);
-  if (!isCopied) return;
+  if (!(await copyText(link))) return showErrorToast("Couldn’t copy the link.");
   meSheet.close();
   showToast("Link copied");
 });
@@ -655,7 +717,7 @@ window.viewerHost = {
 };
 selectAlbum(location.hash.startsWith("#album-") ? location.hash.slice("#album-".length) : "");
 
-const offerDigest = setUpDigest(TOKEN);
+const offerDigest = setUpDigest(TOKEN, showToast);
 
 // Uploads
 document.addEventListener("photo-uploaded", (e) => {
@@ -665,6 +727,7 @@ document.addEventListener("photo-uploaded", (e) => {
   showOwnCount();
   markChallengeDone(album);
   ownUploads.add(id);
+  seenIds.add(id);
   offerDigest();
   offerHomeScreen(stillSending);
 });
@@ -673,7 +736,6 @@ const offerHomeScreen = setUpHomeScreenOffer(TOKEN);
 
 const celebrateFirstUpload = setUpFirstUploadCelebration({ TOKEN, gridFigures, unloaded: () => unloaded });
 document.addEventListener("unsent-removed", updateCount);
-const shutter = byId("add");
 const albumSheet = document.getElementById("album-sheet") as HTMLDialogElement | null;
 const photoPicker = setUpPhotoPicker({
   pick: byId("pick", HTMLInputElement),
@@ -687,72 +749,16 @@ const photoPicker = setUpPhotoPicker({
   setUploadAlbum,
 });
 
-const nameSheet = byId("name-sheet", HTMLDialogElement);
-const nameForm = byId("name-form", HTMLFormElement);
-const nameInput = byId("name-input", HTMLInputElement);
-const nameError = byId("name-error");
-const hostShare = document.getElementById("host-share-link");
-if (hostShare) {
-  hostShare.addEventListener("click", async () => {
-    const { link, name } = hostShare.dataset;
-    if (link === undefined || name === undefined) return;
-    const canShare = typeof navigator.share === "function";
-    if (canShare) return navigator.share({ title: name, text: name, url: link }).catch(() => {});
-    await navigator.clipboard.writeText(link).catch(() => {});
-    showToast("Link copied");
-  });
-  find(closest(hostShare, "#host-share"), "#host-show-qr").addEventListener("click", () => document.querySelector<HTMLDialogElement>("#host-qr-sheet")?.showModal());
-}
+setUpHostShare();
 
+const SHEET_BUTTONS: Record<string, string> = { "me-sheet": "me", "filter-sheet": "filter-btn", "download-sheet": "download-all", "expiry-sheet": "days-left", "bulk-delete-sheet": "select-toggle", "digest-sheet": "digest-open" };
 function openerOf(sheet: HTMLDialogElement): HTMLElement {
-  if (sheet === meSheet) return meButton;
-  if (sheet === nameSheet) return nameOpener;
+  if (sheet === nameSheet.sheet) return nameSheet.opener();
   if (sheet === albumSheet) return photoPicker.uploadButton();
-  return shutter;
+  const button = document.getElementById(SHEET_BUTTONS[sheet.id] ?? "");
+  return button && !button.hidden ? button : shutter;
 }
 const afterSheetStepBack = setUpGuestSheets(openerOf);
-
-// Asking for the guest's name. The last name used is kept on this device only, to pre-fill the next event.
-const NAME_KEY = "guest-name";
-function rememberedName(): string {
-  return readStored(() => localStorage, NAME_KEY) ?? "";
-}
-let afterName: (() => void) | null = null;
-let nameOpener: HTMLElement = shutter;
-function askName(title: string, then: (() => void) | null, opener: HTMLElement = shutter, submitLabel = "Save"): void {
-  afterName = then;
-  nameOpener = opener;
-  byId("name-title").textContent = title;
-  find(nameForm, 'button[type="submit"]').textContent = submitLabel;
-  if (!nameInput.value) nameInput.value = rememberedName();
-  nameError.hidden = true;
-  nameSheet.showModal();
-}
-byId("name-close").addEventListener("click", () => nameSheet.close());
-document.addEventListener("guestbook-need-name", (e) => {
-  const then = (e as CustomEvent<() => void>).detail;
-  if (GUEST) then();
-  else askName("Who’s writing?", then);
-});
-nameForm.addEventListener("submit", (e) => {
-  e.preventDefault();
-  const value = nameInput.value.trim();
-  const problem = !value ? "Please enter your name." : value.length > config.nameMax ? `Your name must be ${config.nameMax} characters or fewer.` : "";
-  nameError.hidden = !problem;
-  nameError.textContent = problem;
-  if (problem) return;
-  document.cookie = `${config.guestCookie}=${encodeURIComponent(value)}; Path=/; Max-Age=${config.guestCookieTtlS}; Secure; SameSite=Lax`;
-  GUEST = value;
-  writeStored(() => localStorage, NAME_KEY, value);
-  showOwnCount();
-  byId("me-initial").textContent = (new Intl.Segmenter().segment(value)[Symbol.iterator]().next().value?.segment ?? "").toUpperCase();
-  byId("me-name").textContent = value;
-  nameSheet.close();
-  const next = afterName;
-  afterName = null;
-  next?.();
-  document.dispatchEvent(new Event("guest-named"));
-});
 
 const markChallengeDone = setUpChallenges({ selectAlbum, startUpload: (album) => photoPicker.startUpload("gallery", album) });
 

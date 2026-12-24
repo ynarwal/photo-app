@@ -18,7 +18,7 @@ function at(offsetMs: number): Date {
 }
 
 function clock(date: Date): string {
-  return date.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+  return date.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }).toLowerCase();
 }
 
 function localDay(dayOffset: number, hour: number, minute: number): Date {
@@ -66,8 +66,7 @@ describe("friendlyTime", () => {
 
   it("says yesterday's times with the short date", () => {
     const yesterday = localDay(-1, 18, 0);
-    const day = yesterday.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
-    expect(friendlyTime(yesterday, NOW)).toBe(`${day} at ${clock(yesterday)}`);
+    expect(friendlyTime(yesterday, NOW)).toBe(`Tue 9 Jun at ${clock(yesterday)}`);
   });
 
   it("says tomorrow from midnight onward", () => {
@@ -84,17 +83,15 @@ describe("friendlyTime", () => {
   });
 
   it("names the weekday for 2 to 6 days ahead", () => {
-    for (const days of [2, 6]) {
+    for (const [days, weekday] of [[2, "Friday"], [6, "Tuesday"]] as const) {
       const reveal = localDay(days, 10, 30);
-      const weekday = reveal.toLocaleDateString(undefined, { weekday: "long" });
       expect(friendlyTime(reveal, NOW)).toBe(`${weekday} at ${clock(reveal)}`);
     }
   });
 
   it("uses the short date from 7 days ahead", () => {
-    for (const days of [7, 40]) {
+    for (const [days, date] of [[7, "Wed 17 Jun"], [40, "Mon 20 Jul"]] as const) {
       const reveal = localDay(days, 10, 30);
-      const date = reveal.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
       expect(friendlyTime(reveal, NOW)).toBe(`${date} at ${clock(reveal)}`);
     }
   });

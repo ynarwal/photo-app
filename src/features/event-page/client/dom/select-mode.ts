@@ -1,5 +1,6 @@
 import { byId, find } from "../../../../client/dom/find";
 import { whileBusy } from "../../../../client/dom/busy";
+import { announceOnPage } from "./page-announce";
 import { onTapOutside } from "../../../../client/dom/tap-outside";
 import { mapFewAtATime } from "../_few-at-a-time";
 import { fetchOriginal } from "./fetch-original";
@@ -65,6 +66,7 @@ export function setUpSelectMode({ grid, TOKEN, IS_HOST, SELECTION_MAX, unloaded,
     deleteButton.hidden = n === 0 || !(IS_HOST || areAllMine);
   }
   function setSelecting(on: boolean): void {
+    const isInBar = selectBar.contains(document.activeElement);
     document.body.classList.toggle("selecting", on);
     selectBar.hidden = !on;
     for (const b of grid.querySelectorAll("button.open")) {
@@ -73,11 +75,16 @@ export function setUpSelectMode({ grid, TOKEN, IS_HOST, SELECTION_MAX, unloaded,
     }
     if (!on) for (const f of grid.querySelectorAll("figure.selected")) f.classList.remove("selected");
     syncSelection();
+    if (!on && isInBar) selectToggle.focus({ preventScroll: true });
   }
   function tooManySelected(): void {
     showToast("You can select up to " + SELECTION_MAX + " photos at a time.");
   }
-  selectToggle.addEventListener("click", () => setSelecting(!document.body.classList.contains("selecting")));
+  selectToggle.addEventListener("click", (e) => {
+    setSelecting(true);
+    const isFromKeyboard = e.detail === 0;
+    grid.querySelector<HTMLElement>('button.open[tabindex="0"]')?.focus({ preventScroll: !isFromKeyboard });
+  });
   byId("select-cancel").addEventListener("click", () => setSelecting(false));
   document.addEventListener("keydown", (e) => {
     const isEscape = e.key === "Escape";
@@ -126,17 +133,20 @@ export function setUpSelectMode({ grid, TOKEN, IS_HOST, SELECTION_MAX, unloaded,
     }
     hideToast(CANT_DELETE);
     hideToast(CANT_DELETE_SOME);
-    const { deleted } = (await res.json()) as { deleted: string[] };
+    const { deleted, gone = [] } = (await res.json()) as { deleted: string[]; gone?: string[] };
+    const noLongerThere = new Set([...deleted, ...gone]);
     const removed: HTMLElement[] = [];
     for (const f of selectedFigures()) {
-      if (!deleted.includes(find(f, "button.open").dataset.id!)) continue;
+      if (!noLongerThere.has(find(f, "button.open").dataset.id!)) continue;
       f.remove();
       removed.push(f);
     }
     bulkDeleteSheet.close();
     setSelecting(false);
-    photosDeleted(removed, deleted.length);
-    if (deleted.length < ids.length) showError(CANT_DELETE_SOME);
+    photosDeleted(removed, noLongerThere.size);
+    const clips = removed.filter((f) => f.querySelector("button.open[data-clip]")).length;
+    if (removed.length > 0) announceOnPage(`${countedMedia({ photos: removed.length - clips, clips })} deleted`);
+    if (noLongerThere.size < ids.length) showError(CANT_DELETE_SOME);
   });
   shareButton.addEventListener("click", async () => {
     if (shareButton.disabled) return;

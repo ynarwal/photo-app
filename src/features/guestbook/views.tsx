@@ -8,9 +8,9 @@ export const VOICE_MAX_SECONDS = 60;
 export const GUESTBOOK_CSS = `
 #guestbook { display: none; }
 body.guestbook-open #guestbook { display: block; max-width: var(--column); margin: 0 auto; padding: var(--space-md) var(--space-md) 0; }
-body.guestbook-open :is(#grid, #empty, #empty-mine, #chips, #highlights-note, #new-photos, #digest, #filter-btn, #select-toggle, .welcome) { display: none; }
-#guestbook .gb-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); }
-#guestbook h2 { margin: 0; font: 600 20px/1.25 var(--font); letter-spacing: -0.01em; text-wrap: balance; }
+body.guestbook-open :is(#grid, #empty, #empty-mine, #chips, #highlights-note, #new-photos, #digest-open, #filter-btn, #select-toggle, .welcome) { display: none; }
+#guestbook .gb-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-sm) var(--space-md); }
+#guestbook h2 { margin: 0; font: 600 20px/1.25 var(--font); letter-spacing: -0.01em; text-wrap: balance; overflow-wrap: normal; }
 #guestbook .hint { margin: var(--space-sm) 0 var(--space-md); color: var(--muted); line-height: 1.6; text-wrap: pretty; }
 #guestbook #gb-status:empty { margin: 0; }
 #gb-write { display: inline-flex; align-items: center; gap: var(--space-sm); width: auto; margin: 0; padding: 0 18px 0 14px; }
@@ -35,6 +35,7 @@ body.guestbook-open :is(#grid, #empty, #empty-mine, #chips, #highlights-note, #n
 #gb-sheet textarea { display: block; width: 100%; min-height: 8rem; padding: 14px var(--space-md); font: 400 16px/1.5 var(--font); resize: vertical; }
 #gb-sheet textarea[aria-invalid="true"] { border-color: var(--danger-text); }
 #gb-count { margin: var(--space-sm) 0 0; color: var(--faint); font: 500 12px/1.4 var(--mono); text-align: right; font-variant-numeric: tabular-nums; }
+#gb-room-left { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
 #gb-or { display: flex; align-items: center; gap: var(--space-md); margin: var(--space-md) 0 0; color: var(--muted); font-size: 13px; }
 #gb-or::before, #gb-or::after { content: ""; flex: 1; border-top: 1px solid var(--hairline); }
 #gb-sheet #gb-record { display: flex; align-items: center; justify-content: center; gap: var(--space-sm); }
@@ -94,10 +95,11 @@ export function Guestbook({ token, isHost }: { token: string; isHost: boolean })
         </div>
         <form id="gb-note-form" novalidate>
           <label for="gb-note">For the hosts</label>
-          <textarea id="gb-note" autocomplete="off" maxlength={NOTE_MAX} rows={5} placeholder="Write something they’ll want to keep…" aria-describedby="gb-count"></textarea>
-          <p id="gb-count" aria-live="polite">
+          <textarea id="gb-note" autocomplete="off" maxlength={NOTE_MAX} rows={5} placeholder="Write something they’ll want to keep…" aria-describedby="gb-count gb-error"></textarea>
+          <p id="gb-count">
             0 / {NOTE_MAX}
           </p>
+          <p id="gb-room-left" role="status"></p>
           <p id="gb-error" class="error" role="alert" hidden></p>
           <button type="submit" id="gb-send-note">
             Send note
@@ -136,13 +138,15 @@ export function Guestbook({ token, isHost }: { token: string; isHost: boolean })
         </div>
       </dialog>
       {isHost ? (
-        <dialog id="gb-delete-sheet" class="sheet" aria-labelledby="gb-delete-title">
+        <dialog id="gb-delete-sheet" class="sheet" aria-labelledby="gb-delete-title" aria-describedby="gb-delete-hint">
           <h2 id="gb-delete-title">Delete this message for everyone?</h2>
-          <p class="hint">This can’t be undone.</p>
+          <p id="gb-delete-hint" class="hint">
+            This can’t be undone.
+          </p>
           <button type="button" id="gb-delete-confirm" class="danger">
             Delete message
           </button>
-          <button type="button" id="gb-delete-cancel" class="secondary">
+          <button type="button" id="gb-delete-cancel" class="secondary" autofocus>
             Cancel
           </button>
         </dialog>

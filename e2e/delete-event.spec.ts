@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test } from "./test";
+import { hostEvent } from "./host-event";
 import { goToHostPage } from "./host-pages";
 import { BASE_URL, runSql } from "./worker";
 
@@ -18,7 +19,7 @@ test("a host deletes an event after confirming, and its link stops working", asy
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
   await expect(host).toHaveURL(/\/host\/events\/\d+$/);
-  const link = await host.locator("section.event .link").getAttribute("data-link");
+  const link = await host.locator("section.event .copy").getAttribute("data-link");
   const guestPath = new URL(link!).pathname;
   const sheet = host.locator("#delete-event-sheet");
 
@@ -37,4 +38,14 @@ test("a host deletes an event after confirming, and its link stops working", asy
   await host.reload();
   await expect(host.locator("#toast")).toBeHidden();
   await context.close();
+});
+
+test("the two warnings before deleting a paid event are set apart", async ({ browser }) => {
+  const { host, id } = await hostEvent(browser, { name: "Paid" });
+  await host.goto(`/host/events/${id}/settings`);
+  await host.getByRole("button", { name: "Delete event" }).click();
+  const warnings = host.locator("#delete-event-sheet .hint");
+  await expect(warnings).toHaveCount(2);
+  const [first, second] = [(await warnings.first().boundingBox())!, (await warnings.last().boundingBox())!];
+  expect(second.y - (first.y + first.height)).toBeGreaterThanOrEqual(8);
 });

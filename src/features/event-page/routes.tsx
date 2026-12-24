@@ -3,10 +3,11 @@ import type { Child } from "hono/jsx";
 import type { AppEnv, EventPageParts, EventPageViewer } from "../../core/feature";
 import { eventGate } from "../../core/access";
 import { findEvent, type OpenEvent } from "../../core/queries";
-import { guestHead, guestIcon, guestTitle, renderPage, streamPage } from "../../core/layout";
-import { GUEST_COOKIE, GUEST_COOKIE_TTL_S, GUEST_NAME_MAX, eventGuestId, eventGuestIdSetCookie, guestId, guestIdSetCookie, hasPaidFeatures, reactionsOf } from "../../core/event";
+import { guestHead, guestIcon, guestTitle, renderPage, streamPage, type StyleDelivery } from "../../core/layout";
+import { stylesheet } from "../../pages/stylesheet";
+import { getCookie, GUEST_NAME_MAX, eventGuestId, eventGuestIdSetCookie, guestId, guestIdSetCookie, guestNameSetCookie, hasPaidFeatures, keepGuestName, reactionsOf } from "../../core/event";
 import { eventHost, actingName } from "../../core/host-session";
-import { componentHtml, formatEventDate, manifestResponse, notFound } from "../../core/html";
+import { componentHtml, formatEventDate, keepOutOfCache, manifestResponse, notFound } from "../../core/html";
 import { joinScreen } from "../../core/join-screen";
 import { isRevealed, parseReveal } from "../../core/reveal";
 import { themeBarColours } from "../../core/theme-css";
@@ -70,12 +71,16 @@ async function arrivedTiles(env: Env, event: OpenEvent, isHost: boolean, viewer:
   );
 }
 
+// Which stylesheet this browser was last sent inside the page. The service worker saves the file on that visit, so later pages link it.
+const STYLES_COOKIE = "styles";
+const STYLES_COOKIE_TTL_S = 30 * 24 * 60 * 60;
+
 type PageRequest = { event: OpenEvent; parts: EventPageParts[]; isHost: boolean; isPreview: boolean; revealed: boolean; viewer: Viewer; view: GridView };
 
-function eventPage(env: Env, request: PageRequest): Promise<Response> {
+function eventPage(env: Env, request: PageRequest, styles: StyleDelivery): Promise<Response> {
   const { event, parts } = request;
   const css = partsCss(parts);
-  return streamPage((children) => <EventShell event={event} siteTheme={event.site_theme} css={css}>{children}</EventShell>, eventBody(env, request), directStorage(env)?.origin);
+  return streamPage((children) => <EventShell event={event} siteTheme={event.site_theme} css={css} styles={styles}>{children}</EventShell>, eventBody(env, request), directStorage(env)?.origin);
 }
 
 function companyLogo(event: OpenEvent): Child {
@@ -118,7 +123,7 @@ async function eventBody(env: Env, { event, parts, isHost, isPreview, revealed, 
     offersNewEvent: !isHost && !isPreview && event.site_id === null,
     offersDigest: true,
     offersHomeScreen: true,
-    hasHiddenPhotos: !revealed && data.othersCount > 0,
+    hasHiddenPhotos: !revealed && data.hasOthersPhotos,
     hasPendingOthers: data.hasPendingOthers,
     download: data.download,
     logo: companyLogo(event),
@@ -154,10 +159,14 @@ async function showEvent(request: Request, env: Env, event: OpenEvent, parts: Ev
   if (isFragment && ids !== null) return arrivedTiles(env, event, isHost, viewer, parseIds(ids));
   if (isFragment) return gridFragment(env, event, isHost, viewer, view, parseCursor(params.get("after")), parseLimit(params.get("limit")));
   // The whole page always opens on every album; its script asks for a tab's photos as a fragment.
-  const page = await eventPage(env, { event, parts, isHost, isPreview, revealed, viewer, view: { ...view, tab: null } });
+  const isOpenedInBrowser = request.headers.get("sec-fetch-dest") === "document";
+  const isFirstVisit = isOpenedInBrowser && getCookie(request, STYLES_COOKIE) !== stylesheet().hash;
+  const page = await eventPage(env, { event, parts, isHost, isPreview, revealed, viewer, view: { ...view, tab: null } }, isFirstVisit ? "inline" : "linked");
+  if (isFirstVisit) page.headers.append("set-cookie", `${STYLES_COOKIE}=${stylesheet().hash}; Path=/e; Max-Age=${STYLES_COOKIE_TTL_S}; HttpOnly; Secure; SameSite=Lax`);
   if (!linkGuestId && !isPreview) page.headers.append("set-cookie", guestIdSetCookie(token, gid));
   if (!knownGuestId && !isPreview) page.headers.append("set-cookie", eventGuestIdSetCookie(event.id, gid));
-  return page;
+  if (isEventHost) keepOutOfCache(page);
+  return isPreview ? page : keepGuestName(request, page);
 }
 
 async function submitName(request: Request, env: Env, event: OpenEvent): Promise<Response> {
@@ -170,7 +179,7 @@ async function submitName(request: Request, env: Env, event: OpenEvent): Promise
     status: 303,
     headers: {
       location: `/e/${event.share_token}`,
-      "set-cookie": `${GUEST_COOKIE}=${encodeURIComponent(name)}; Path=/; Max-Age=${GUEST_COOKIE_TTL_S}; Secure; SameSite=Lax`,
+      "set-cookie": guestNameSetCookie(name),
     },
   });
 }

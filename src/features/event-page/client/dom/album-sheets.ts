@@ -1,5 +1,7 @@
 import { byId, find } from "../../../../client/dom/find";
 import { whileBusy } from "../../../../client/dom/busy";
+import { announceOnPage } from "./page-announce";
+import { serverWords } from "../_server-words";
 
 type AlbumSheetsHost = {
   TOKEN: string;
@@ -28,8 +30,8 @@ export function setUpAlbumSheets({ TOKEN, tabs, activeAlbum, onTab, setView }: A
     const save = find(form, "button[type=submit]", HTMLButtonElement);
     const res = await whileBusy(save, () => fetch(`/e/${TOKEN}/albums${path}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name }) }).catch(() => null));
     if (res?.ok) return res;
-    const refusal = res ? await res.text() : "Couldn’t save the album. Check your connection and try again.";
-    showError(albumNameError!, refusal || "Couldn’t save the album.");
+    const refusal = res ? serverWords(await res.text().catch(() => "")) : "Couldn’t save the album. Check your connection and try again.";
+    showError(albumNameError!, refusal ?? "Couldn’t save the album.");
     return null;
   }
   function openAlbumNameSheet(mode: "new" | "rename", current: string): void {
@@ -92,6 +94,7 @@ export function setUpAlbumSheets({ TOKEN, tabs, activeAlbum, onTab, setView }: A
     filterSheet.close();
     const created: { id: number } = await res.json();
     addAlbumTab(String(created.id), name);
+    announceOnPage(`Album ${name} created`);
   });
   document.getElementById("album-delete")?.addEventListener("click", () => {
     albumDeleteError!.hidden = true;
@@ -108,6 +111,8 @@ export function setUpAlbumSheets({ TOKEN, tabs, activeAlbum, onTab, setView }: A
     tabs.splice(tabs.findIndex((t) => t.dataset.album === id), 1)[0]!.remove();
     albumChoice(id).remove();
     albumDeleteSheet!.close();
+    // The button that opened the question goes away with the album.
+    document.getElementById("album-new")?.focus();
     await setView({});
   });
 }

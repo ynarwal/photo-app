@@ -1,6 +1,7 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { expect, test } from "./test";
+import { hostEvent } from "./host-event";
 import { joinAs } from "./join";
 import { BASE_URL, distinct, runSql } from "./worker";
 
@@ -21,7 +22,7 @@ test("holding a photo for half a second starts selecting it; a tap still opens i
   await host.getByLabel("Event name").fill(`Hold party ${RUN}`);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
 
   await page.goto(new URL(link).pathname);
   await joinAs(page, "Hana");
@@ -64,7 +65,7 @@ test("guests select two photos and download them as a zip",async ({ browser, pag
   await host.getByLabel("Event name").fill(`Select party ${RUN}`);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
 
   const pageErrors: string[] = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));
@@ -139,7 +140,7 @@ test("the host selects three photos and deletes them after one confirmation", as
   await page.getByLabel("Event name").fill(`Bulk delete ${RUN}`);
   await page.getByLabel("Date").fill("2027-01-15");
   await page.getByRole("button", { name: "Create event" }).click();
-  const link = await page.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const link = await page.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
 
   await page.goto(new URL(link).pathname);
   const files = [1, 2, 3, 4].map((n) => ({ name: `d${n}.png`, mimeType: "image/png", buffer: distinct(PNG) }));
@@ -156,7 +157,9 @@ test("the host selects three photos and deletes them after one confirmation", as
   await page.locator("#bulk-delete-confirm").click();
 
   await expect(page.locator("button.open")).toHaveCount(1);
+  await expect(page.getByRole("status").filter({ hasText: "3 photos deleted" })).toHaveCount(1);
   await expect(page.locator("#selectbar")).toBeHidden();
+  await expect(page.locator("#select-toggle")).toBeFocused();
   await page.reload();
   await expect(page.locator("button.open")).toHaveCount(1);
 });
@@ -192,4 +195,24 @@ test("the message that some photos couldn't be deleted goes once a later delete 
   await expect(page.locator("button.open")).toHaveCount(1);
   await expect(toast).toBeHidden();
   await context.close();
+});
+
+test("selecting by keyboard starts on a photo, says how many are chosen and ends on Select", async ({ browser, page }) => {
+  const { path } = await hostEvent(browser, { name: `Select keys ${RUN}`, photos: 3 });
+  await page.goto(path);
+  const select = page.locator("#select-toggle");
+  const tiles = page.locator("#grid button.open");
+
+  await select.focus();
+  await page.keyboard.press("Enter");
+  await expect(tiles.first()).toBeFocused();
+  await page.keyboard.press("Space");
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("Space");
+  await expect(page.getByRole("status").filter({ hasText: "2 selected" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Cancel selection" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#selectbar")).toBeHidden();
+  await expect(select).toBeFocused();
 });

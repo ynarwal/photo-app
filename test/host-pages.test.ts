@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { backToHostPage, hostPagePath, parseHostPage } from "../src/core/host-pages";
-import { actionFrom, pageAt, pageForOldHash } from "../src/features/host-event-page/client/_host-page";
+import { actionFrom, leavesPage, pageAt, pageForOldHash, saveBeforeReload } from "../src/features/host-event-page/client/_host-page";
 
 it("reads a page name, falling back to Share", () => {
   expect(parseHostPage("guest-page")).toBe("guest-page");
@@ -55,4 +55,25 @@ it("knows which page an address is", () => {
   expect(pageAt("/host/events/7/guest-page")).toBe("guest-page");
   expect(pageAt("/host/events/7/settings")).toBe("settings");
   expect(pageAt("/host/events/7/stats")).toBe("stats");
+});
+
+it("remembers a save that reloads the page, for every page of the event, unless Edit event sent it", () => {
+  const cookieFor = (url: string) => backToHostPage(new Request(url, { method: "POST" }), 7, "revoke").headers.get("set-cookie");
+  const expected = "host_saved=revoke; Path=/host/events/7; Max-Age=60; Secure; SameSite=Lax";
+  expect(cookieFor("https://x.test/host/events/7/revoke")).toBe(expected);
+  expect(cookieFor("https://x.test/host/events/7/revoke?from=settings")).toBe(expected);
+  expect(cookieFor("https://x.test/host/events/7/revoke?from=edit")).toBeNull();
+  expect(backToHostPage(new Request("https://x.test/host/events/7/likes", { method: "POST" }), 7).headers.get("set-cookie")).toBeNull();
+});
+
+it("reads which save came before the reload", () => {
+  expect(saveBeforeReload("guest_name=Jo; host_saved=details; event_created=1")).toBe("details");
+  expect(saveBeforeReload("host_saved=extend")).toBe("extend");
+  expect(saveBeforeReload("host_saved=likes; xhost_saved=revoke")).toBeNull();
+  expect(saveBeforeReload("")).toBeNull();
+});
+
+it("leaves the page for the name, extending, revoking and deleting only", () => {
+  for (const name of ["details", "extend", "revoke", "delete-event"]) expect(leavesPage([name]), name).toBe(true);
+  expect(leavesPage(["invite-add", "protect"])).toBe(false);
 });

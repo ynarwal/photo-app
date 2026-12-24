@@ -44,3 +44,13 @@ test("an event with too few photos has no made album yet, and its page says how 
   await expect(page.getByRole("heading", { name: "Your album starts at 8 photos" })).toBeVisible();
   await expect(page.getByText("There are 3 photos you can see so far.")).toBeVisible();
 });
+
+test("the album page says when it opens while a reveal hides everyone's photos", async ({ page }) => {
+  const token = randomBytes(16).toString("hex");
+  addEvent(token, 12);
+  runSql(`UPDATE events SET reveal_mode = 'at', reveal_at = ${Date.now() + 2 * 3_600_000} WHERE share_token = '${token}'`);
+  await page.goto(`/e/${token}/album`);
+  await expect(page.getByRole("heading", { name: "The album opens with everyone’s photos" })).toBeVisible();
+  await expect(page.getByText("They appear in 2 hours. Until then you see only your own.")).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});

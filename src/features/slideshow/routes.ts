@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import type { AppEnv } from "../../core/feature";
 import { eventGate, paidOnly } from "../../core/access";
 import { guestId } from "../../core/event";
-import { notFound } from "../../core/html";
+import { keepOutOfCache, notFound } from "../../core/html";
 import { originFor } from "../../core/site";
 import { guestIcon, guestTitle } from "../../core/layout";
 import { themeFileUrl } from "../../core/theme";
@@ -14,7 +14,7 @@ import { screenThemeCss, slideshowDocument } from "./views";
 
 export const routes = new Hono<AppEnv>();
 
-routes.get("/slideshow", eventGate(), paidOnly(notFound), (c) => slideshowPage(c.env, c.var.event));
+routes.get("/slideshow", eventGate(), paidOnly(notFound), (c) => showScreen(c.env, c.var.event));
 routes.get("/slideshow/photos", eventGate(), (c) => slideshowPhotos(c.req.raw, c.env, c.var.event));
 
 // Also the guest page's "new photos" check, so it follows the same reveal rule as the grid.
@@ -49,6 +49,12 @@ function screenLook(event: OpenEvent): ScreenLook {
 function companyLogoUrl(event: OpenEvent): string | null {
   const logo = event.site_theme?.theme.logo;
   return logo ? themeFileUrl(event.share_token, logo) : null;
+}
+
+async function showScreen(env: Env, event: OpenEvent): Promise<Response> {
+  const page = await slideshowPage(env, event);
+  keepOutOfCache(page);
+  return page;
 }
 
 async function slideshowPage(env: Env, event: OpenEvent): Promise<Response> {

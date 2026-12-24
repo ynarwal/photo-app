@@ -17,6 +17,10 @@ export function deleteQuestion(kind: Kind, isHost: boolean): string {
   return isHost ? `Delete this ${kind} for everyone? This can’t be undone.` : `Delete your ${kind}? This can’t be undone.`;
 }
 
+export function deletedNotice(kind: Kind): string {
+  return kind === "photo" ? "Photo deleted" : "Video deleted";
+}
+
 export function goneNotice(kind: Kind): string {
   return `This ${kind} has been deleted.`;
 }

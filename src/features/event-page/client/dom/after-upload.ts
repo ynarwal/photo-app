@@ -1,7 +1,7 @@
 import { byId, closest, find } from "../../../../client/dom/find";
 import { whileBusy } from "../../../../client/dom/busy";
 import { showToast } from "../../../../client/dom/toast";
-import { firstUploadHint, shouldOfferHomeScreen } from "../_after-upload";
+import { digestProblem, firstUploadHint, shouldOfferHomeScreen } from "../_after-upload";
 import { readStored, writeStored } from "../../../../client/_stored";
 
 type FirstUploadHost = {
@@ -10,25 +10,32 @@ type FirstUploadHost = {
   unloaded(): number;
 };
 
-export function setUpDigest(TOKEN: string): () => void {
+export function setUpDigest(TOKEN: string, thank: (message: string) => void): () => void {
   let digestDone = false;
   const digestForm = document.getElementById("digest");
   if (!digestForm) return () => {};
+  const sheet = byId("digest-sheet", HTMLDialogElement);
+  const opener = byId("digest-open");
+  opener.addEventListener("click", () => sheet.showModal());
   digestForm.addEventListener("submit", async (e) => {
     e.preventDefault();
     const note = byId("digest-status");
     const email = byId("digest-email", HTMLInputElement).value;
     const button = find(digestForm, "button", HTMLButtonElement);
-    const res = await whileBusy(button, () => fetch(`/e/${TOKEN}/digest`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email }) }));
-    if (!res.ok) {
-      note.textContent = "Please check the email address and try again.";
+    note.textContent = "";
+    const res = await whileBusy(button, () => fetch(`/e/${TOKEN}/digest`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email }) }).catch(() => null));
+    const problem = digestProblem(res?.status ?? null);
+    if (problem !== null) {
+      note.textContent = problem;
       return;
     }
     digestDone = true;
-    digestForm.innerHTML = "<p role='status'>Thanks! We’ll email you at most once a day.</p>";
+    opener.hidden = true;
+    sheet.close();
+    thank("Thanks! We’ll email you at most once a day.");
   });
   function offerDigest(): void {
-    if (digestForm && !digestDone) digestForm.hidden = false;
+    if (!digestDone) opener.hidden = false;
   }
   return offerDigest;
 }

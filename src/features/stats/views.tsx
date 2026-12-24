@@ -1,9 +1,12 @@
 import { formatCount, photoCount } from "../../core/html";
 
-export type EventStats = {
+export type EventCounts = {
   guests: number;
   counted: number;
   photos: number;
+};
+
+export type EventStats = EventCounts & {
   likes: number;
   comments: number;
   top: { name: string; photos: number }[];
@@ -53,7 +56,7 @@ export function StatsCard({ stats, justMe, hasLikes, hasComments }: { stats: Eve
               id="stat-first-upload"
               value={stats.medianFirstUploadMs === null ? "–" : shortDelay(stats.medianFirstUploadMs)}
               label="Typical first upload"
-              hint="Median time from opening the link to the first photo"
+              hint="How long guests usually take to add their first photo"
               sentence={`Typical time to first upload: ${stats.medianFirstUploadMs === null ? "No uploads yet" : formatDelay(stats.medianFirstUploadMs)}`}
             />
             <StatTile id="stat-failed-uploads" value={stats.failedUploads} label="Failed uploads" hint="Photos guests tried to upload that did not go through" sentence={`Failed uploads: ${formatCount(stats.failedUploads)}`} />
@@ -66,7 +69,7 @@ export function StatsCard({ stats, justMe, hasLikes, hasComments }: { stats: Eve
           <ol class="top">
             {stats.top.map((t) => (
               <li>
-                {t.name} · <span class="count">{photoCount(t.photos)}</span>
+                <bdi>{t.name}</bdi> · <span class="count">{photoCount(t.photos)}</span>
               </li>
             ))}
           </ol>
@@ -98,7 +101,7 @@ export function StatsCard({ stats, justMe, hasLikes, hasComments }: { stats: Eve
         <span>24:00</span>
       </div>
       <p class="note" id="hour-readout" aria-live="polite">
-        Tap or hover a bar to see its count.
+        {hasUploads ? "Tap or hover a bar to see its count." : null}
       </p>
     </div>
   );

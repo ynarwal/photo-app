@@ -138,6 +138,8 @@ it("reports an element that only Edit event's parts hold when the page is checke
   expect(await missingOn(host.page, html + (await editPartsFor(host.path)), [EDIT_EVENT])).toEqual([]);
 });
 
+const OPENS_EVERY_PAGE_MS = 30_000;
+
 it("every element a page's scripts require is on that page, with the right tag", async () => {
   const problems: string[] = [];
   const scripts = new Set<string>();
@@ -153,4 +155,4 @@ it("every element a page's scripts require is on that page, with the right tag",
   }
   expect([...scripts].sort()).toEqual(expect.arrayContaining(["edit-event", "faces", "guest", "guestbook", "host", "host-home", "new-event", "print", "reveal", "slideshow", "upload", "viewer"]));
   expect(problems).toEqual([]);
-});
+}, OPENS_EVERY_PAGE_MS);

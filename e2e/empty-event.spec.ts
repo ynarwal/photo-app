@@ -21,13 +21,16 @@ test("an empty event hides dead controls and points at the shutter until the fir
   await host.getByLabel("Event name").fill(`Empty party ${RUN}`);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
 
   await host.goto(new URL(link).pathname);
   await expect(host.locator("#empty")).toBeVisible();
   await expect(host.getByRole("button", { name: "Share link" })).toBeVisible();
   await host.getByRole("button", { name: "Show QR code" }).click();
-  await expect(host.getByRole("dialog", { name: "QR code" }).getByRole("img")).toBeVisible();
+  const qrSheet = host.getByRole("dialog", { name: "QR code" });
+  await expect(qrSheet.getByRole("img")).toBeVisible();
+  await qrSheet.getByRole("button", { name: "Close" }).click();
+  await expect(qrSheet).toBeHidden();
 
   await page.goto(new URL(link).pathname);
   await expect(page.locator("#empty")).toBeVisible();

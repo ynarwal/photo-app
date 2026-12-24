@@ -60,7 +60,20 @@ export function focusOpener(sheetId: string): void {
   const openers = `[data-sheet="${sheetId}"]`;
   const behind = openSheets().at(-1);
   const opener = behind ? behind.querySelector<HTMLElement>(openers) : document.querySelector<HTMLElement>(`.edit-only${openers}, .edit-only ${openers}`);
-  (opener ?? behind?.querySelector<HTMLElement>(".sheet-close"))?.focus();
+  (opener ?? behind?.querySelector<HTMLElement>(".sheet-close"))?.focus({ preventScroll: true });
+}
+
+// The buttons that open sheets are made again each time the page is drawn, and sit inside parts of it that are replaced.
+export function keepOpenerFocused(draw: () => void): void {
+  const focused = document.activeElement?.closest<HTMLElement>(".edit-only[data-sheet], .edit-only [data-sheet]")?.dataset.sheet;
+  draw();
+  if (focused) focusOpener(focused);
+}
+
+// With more than one, the message doesn't say which field it is about.
+export function onlyTextField(form: HTMLFormElement): HTMLElement | null {
+  const [field, ...others] = form.querySelectorAll<HTMLElement>('input:not([type="hidden"], [type="checkbox"], [type="radio"]), textarea');
+  return field && others.length === 0 ? field : null;
 }
 
 export function showError(form: HTMLFormElement, message: string): void {
@@ -71,10 +84,15 @@ export function showError(form: HTMLFormElement, message: string): void {
   error.textContent = message;
   form.after(error);
   error.scrollIntoView({ block: "nearest" });
+  const field = onlyTextField(form);
+  if (!field) return;
+  error.id = `error-${formKey(form)}`;
+  field.setAttribute("aria-describedby", error.id);
 }
 
 export function clearError(form: HTMLFormElement): void {
   form.parentElement?.querySelector(":scope > .error")?.remove();
+  onlyTextField(form)?.removeAttribute("aria-describedby");
 }
 
 export function focusAgain(sheet: HTMLDialogElement, control: string | null, orElse?: HTMLElement | null): void {

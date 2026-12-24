@@ -19,6 +19,13 @@ export function addPhoto(eventId: number, guest: string, at = Date.now()): strin
   return id;
 }
 
+// Enough photos to scroll the page, without waiting for the browser to upload them.
+export function addPhotosToEvent(path: string, count: number): void {
+  const token = path.replace("/e/", "");
+  runSql(`WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < ${count})
+    INSERT INTO photos (id, event_id, guest_name, content_type, created_at) SELECT '${randomBytes(8).toString("hex")}-' || n.i, events.id, 'Cleo', 'image/jpeg', ${Date.now()} - n.i FROM events, n WHERE share_token = '${token}'`);
+}
+
 // An event of its own on a paid plan, and a page signed in as its host.
 export async function hostEvent(browser: Browser, { name, photos = 0, settings = "name = name", viewport }: Wanted): Promise<HostEvent> {
   const token = randomBytes(16).toString("hex");

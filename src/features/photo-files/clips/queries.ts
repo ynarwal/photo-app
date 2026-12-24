@@ -1,5 +1,5 @@
 import type { PendingUploadsRow, PhotosRow } from "../../../core/db-rows.generated";
-import { photoKeys, type Room, type ViewablePhoto } from "../queries";
+import { freeRoom, photoKeys, type Room, type ViewablePhoto } from "../queries";
 
 export type ClipFile = "original" | "clip";
 export type ClipSizes = { original: number; clip: number };
@@ -20,7 +20,7 @@ export async function addPendingClip(env: Env, clip: NewClip, still: Still, room
   const added = await env.DB.prepare(
     `INSERT INTO pending_uploads (id, event_id, guest_id, content_type, album_id, width, height, taken_at, latitude, longitude, created_at, duration_ms, declared_original_bytes, declared_clip_bytes, original_upload_id, clip_upload_id)
       SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?14, ?15, ?16, ?17, ?18
-      WHERE ?12 IS NULL OR (SELECT COUNT(*) + 9 * COUNT(duration_ms) FROM photos WHERE event_id = ?2) + (SELECT COUNT(*) + 9 * COUNT(duration_ms) FROM pending_uploads WHERE event_id = ?2 AND created_at > ?13) + 10 <= ?12`,
+      WHERE ?12 IS NULL OR (SELECT COUNT(*) + 9 * COUNT(duration_ms) FROM photos WHERE event_id = ?2) + (SELECT COUNT(*) + 9 * COUNT(duration_ms) FROM pending_uploads WHERE event_id = ?2 AND created_at > ?13 AND room_freed_at IS NULL) + 10 <= ?12`,
   )
     .bind(clip.id, clip.event_id, clip.guest_id, clip.content_type, clip.album_id, clip.width, clip.height, clip.taken_at, clip.latitude, clip.longitude, Date.now(), room.limit, room.since, clip.duration_ms, clip.sizes.original, clip.sizes.clip, original.uploadId, copy?.uploadId ?? null)
     .run();
@@ -28,10 +28,16 @@ export async function addPendingClip(env: Env, clip: NewClip, still: Still, room
     await Promise.all([original.abort(), copy?.abort()]);
     return false;
   }
-  await Promise.all([
-    env.PHOTOS.put(keys.thumb, still.thumb.stream(), { httpMetadata: { contentType: "image/jpeg" } }),
-    env.PHOTOS.put(keys.display, still.display.stream(), { httpMetadata: { contentType: "image/jpeg" } }),
-  ]);
+  try {
+    await Promise.all([
+      env.PHOTOS.put(keys.thumb, still.thumb.stream(), { httpMetadata: { contentType: "image/jpeg" } }),
+      env.PHOTOS.put(keys.display, still.display.stream(), { httpMetadata: { contentType: "image/jpeg" } }),
+    ]);
+  } catch (error) {
+    // The phone never gets this upload's id, so it can't finish it.
+    await freeRoom(env, clip.event_id, clip.guest_id, [clip.id]);
+    throw error;
+  }
   return true;
 }
 

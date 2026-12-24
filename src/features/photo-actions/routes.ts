@@ -17,7 +17,7 @@ import {
   isOwnPhoto,
   loadComments,
   loadLikers,
-  loadPhotoIdsBy,
+  loadPhotoIdsBy, loadPhotosLeft,
   photoExists,
   saveAlbum,
   saveAlbumName,
@@ -197,12 +197,21 @@ async function deleteSelectedPhotos(request: Request, env: Env, event: OpenEvent
   const host = await eventHost(request, env, event);
   const gid = guestId(request, event.share_token);
 
+  const selected = [...new Set(ids as string[])];
   const deleted: string[] = [];
-  for (const id of new Set(ids as string[])) {
-    const res = await deleteAllowed(env, event, host, gid, id);
-    if (res.status === 204) deleted.push(id);
+  for (const id of selected) {
+    const res = await deleteAllowed(env, event, host, gid, id).catch((error: unknown) => logDeleteFailure(id, error));
+    if (res?.status === 204) deleted.push(id);
   }
-  return Response.json({ deleted });
+  const others = selected.filter((id) => !deleted.includes(id));
+  const left = await loadPhotosLeft(env, event.id, others);
+  const gone = others.filter((id) => !left.has(id));
+  return Response.json({ deleted, gone: gone.length > 0 ? gone : undefined });
+}
+
+function logDeleteFailure(id: string, error: unknown): null {
+  console.error(`deleting photo ${id} failed: ${error instanceof Error ? error.message : "unknown error"}`);
+  return null;
 }
 
 async function deleteAllBy(request: Request, env: Env, event: OpenEvent): Promise<Response> {
@@ -213,17 +222,18 @@ async function deleteAllBy(request: Request, env: Env, event: OpenEvent): Promis
   if (typeof name !== "string" || name === "") return badRequest("Say whose photos to delete.");
 
   const ids = await loadPhotoIdsBy(env, host.eventId, name);
-  for (const id of ids) await deletePhotoAndFiles(env, event.id, id);
-  return Response.json({ deleted: ids.length });
+  for (const id of ids) await deletePhotoAndFiles(env, event.id, id).catch((error: unknown) => logDeleteFailure(id, error));
+  const left = (await loadPhotosLeft(env, host.eventId, ids)).size;
+  return Response.json({ deleted: ids.length - left, left: left > 0 ? left : undefined });
 }
 
 async function deletePhoto(request: Request, env: Env, event: OpenEvent, id: string): Promise<Response> {
   const host = await eventHost(request, env, event);
-  return deleteAllowed(env, event, host, guestId(request, event.share_token), id);
+  return deletedOnceGone(env, event.id, id, deleteAllowed(env, event, host, guestId(request, event.share_token), id));
 }
 
 async function deleteAllowed(env: Env, event: OpenEvent, host: EventHost | null, gid: string | null, id: string): Promise<Response> {
-  if (host) return removePhoto(env, event, id);
+  if (host) return deleteAsHost(env, event.id, id);
   const denied = () => badRequest("Only the host or the uploader can delete a photo.", 403);
   if (!gid) return denied();
   if (await isFirstUploader(env, event.id, id, gid)) {
@@ -235,7 +245,23 @@ async function deleteAllowed(env: Env, event: OpenEvent, host: EventHost | null,
   return new Response(null, { status: 204 });
 }
 
-export async function removePhoto(env: Env, event: EventRow, id: string): Promise<Response> {
-  const deleted = await deletePhotoAndFiles(env, event.id, id);
+async function deleteAsHost(env: Env, eventId: number, id: string): Promise<Response> {
+  const deleted = await deletePhotoAndFiles(env, eventId, id);
   return deleted ? new Response(null, { status: 204 }) : notFound();
+}
+
+// When storage fails, the photo has already left the event and its files go tonight, so there is nothing to try again.
+async function deletedOnceGone(env: Env, eventId: number, id: string, deleting: Promise<Response>): Promise<Response> {
+  try {
+    return await deleting;
+  } catch (error) {
+    const isLeft = (await loadPhotosLeft(env, eventId, [id])).has(id);
+    if (isLeft) throw error;
+    logDeleteFailure(id, error);
+    return new Response(null, { status: 204 });
+  }
+}
+
+export function removePhoto(env: Env, event: EventRow, id: string): Promise<Response> {
+  return deletedOnceGone(env, event.id, id, deleteAsHost(env, event.id, id));
 }

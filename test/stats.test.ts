@@ -188,9 +188,11 @@ describe("stat tiles", () => {
     const html = await hostHtml(row!.id, "s-tiles");
     expect(tile(html, "stat-first-upload")).toEqual({ number: "–", label: "Typical first upload" });
     expect(tile(html, "stat-failed-uploads")).toEqual({ number: "0", label: "Failed uploads" });
-    expect(html).toContain("Median time from opening the link to the first photo");
+    expect(html).toContain("How long guests usually take to add their first photo");
     expect(html).toContain("Photos guests tried to upload that did not go through");
     expect(html).toContain("Charts fill in as guests upload.");
+    expect(html).toContain('id="hour-readout"');
+    expect(html).not.toContain("Tap or hover a bar");
   });
 
   it("sets tabular figures on the tile numbers", async () => {
@@ -211,7 +213,8 @@ describe("stat tiles", () => {
     expect(html).toContain("#stats svg.hours { color: var(--dim); }");
     expect(html).toContain(".hours .fill.now { fill: var(--live); }");
     expect(html).toContain("#stats ol.top .count { color: var(--muted); font: 500 13px/1.6 var(--mono);");
-    expect(html).toContain('<li>Ann · <span class="count">2 photos</span></li>');
+    expect(html).toContain('<li><bdi>Ann</bdi> · <span class="count">2 photos</span></li>');
+    expect(html).toContain("Tap or hover a bar to see its count.");
   });
 
   it("shows each known count as a number with its label", async () => {

@@ -6,6 +6,9 @@ import { TABLE_TENT_CSS } from "./landing-table-tent-styles";
 import { PRICING_CSS } from "./pricing-styles";
 import { SITE_MENU_CSS } from "./site-menu-styles";
 
+// Large text puts the two buttons of the phone's bottom bar on two rows.
+const STACKED_BAR_ROOM = "144px";
+
 export const LANDING_CSS = `
 body.landing { --pad: max(80px, calc((100vw - 1280px) / 2)); --section-gap: clamp(72px, 8vw, 120px); --house-curve: cubic-bezier(0.165, 0.84, 0.44, 1); max-width: none; padding: 0; }
 @media (max-width: 1199px) { body.landing { --pad: 48px; } }
@@ -58,9 +61,11 @@ a.cta { display: inline-flex; justify-content: center; align-items: center; text
 :is(body.landing, body.info) > footer small { flex-basis: 100%; color: var(--faint); font: 400 13px/1.5 var(--font); }
 .sticky-bar { display: none; }
 @media (max-width: 37.4375rem) {
-  .sticky-bar:not([hidden]) { position: fixed; left: 0; right: 0; bottom: 0; z-index: 4; display: flex; gap: var(--space-sm); padding: 12px 20px calc(12px + env(safe-area-inset-bottom)); background: var(--material); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); border-top: 1px solid var(--hairline); }
+  .sticky-bar:not([hidden]) { position: fixed; left: 0; right: 0; bottom: 0; z-index: 4; display: flex; flex-wrap: wrap; gap: var(--space-sm); padding: 12px 20px calc(12px + env(safe-area-inset-bottom)); background: var(--material); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); border-top: 1px solid var(--hairline); }
   .landing .sticky-bar a.cta { flex: 1; padding: 0 var(--space-sm); white-space: nowrap; }
+  html:has(.sticky-bar) { scroll-padding-bottom: calc(${STACKED_BAR_ROOM} + env(safe-area-inset-bottom)); }
 }
+@media (max-width: 329px) { .sticky-bar:not([hidden]) { padding-right: 9px; } }
 @media (min-width: 900px) {
   .landing .twins { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); grid-template-rows: auto auto 1fr; row-gap: 0; padding-inline: var(--pad); }
   .landing .twins section { display: grid; grid-template-rows: subgrid; grid-row: span 3; padding: 0; }

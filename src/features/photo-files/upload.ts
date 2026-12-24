@@ -7,7 +7,7 @@ import type { Emit } from "../../core/feature";
 import { checkPhoto, emailHostAboutFlag } from "../ai-check";
 import { savesLocations } from "../photo-map";
 import { countUploader, emailHostAtLimits, emailHostNearPhotoLimit, fullEventMessage, isNearPhotoLimit, PHOTO_LIMITS } from "../plans";
-import { addUploader, findCopy, releaseHeld, storeNewPhoto, uploadChecks, type Coordinates, type NewPhoto, type PhotoCopy, type Room, type UploadChecks } from "./queries";
+import { addUploader, findCopy, freeRoom, releaseHeld, storeNewPhoto, uploadChecks, type Coordinates, type NewPhoto, type PhotoCopy, type Room, type UploadChecks } from "./queries";
 
 export const PHOTO_MAX_BYTES = 25 * 1024 * 1024;
 
@@ -17,6 +17,7 @@ const TAKEN_AT_MIN = Date.UTC(2000, 0, 1);
 const TAKEN_AT_FUTURE_MS = 24 * 60 * 60 * 1000;
 const DEGREES_PATTERN = /^-?\d{1,3}(\.\d{1,10})?$/;
 const UPLOAD_LIMIT = 500;
+const GIVEN_UP_MAX = 100;
 export const UPLOAD_LIMIT_WINDOW_MS = 60 * 60 * 1000;
 export const THUMB_MAX_BYTES = 2 * 1024 * 1024;
 export const DISPLAY_MAX_BYTES = 5 * 1024 * 1024;
@@ -41,6 +42,12 @@ export async function parseSender(request: Request, env: Env, event: OpenEvent):
   const name = await actingName(request, env, event);
   if (!name) return badRequest("Enter your name first.", 403);
   return { isHost, name, existingGuestId: guestId(request, event.share_token) };
+}
+
+// The phone names its uploads straight to storage that failed, so a photo sent again doesn't hold two places.
+export async function freeGivenUpRoom(env: Env, event: OpenEvent, sender: Sender, form: FormData): Promise<void> {
+  const ids = String(form.get("gave_up") ?? "").split(",", GIVEN_UP_MAX).filter((id) => id !== "");
+  if (sender.existingGuestId && ids.length > 0) await freeRoom(env, event.id, sender.existingGuestId, ids);
 }
 
 export function refuseOverLimit(checks: UploadChecks, needed = 1): Response | null {
@@ -78,6 +85,7 @@ export async function uploadPhoto(request: Request, env: Env, ctx: Pick<Executio
   if (declaredBytes > UPLOAD_BODY_MAX_BYTES) return badRequest("Photos must be under 25 MB.", 413);
 
   const form = await request.formData();
+  await freeGivenUpRoom(env, event, sender, form);
   const original = form.get("original");
   const thumb = form.get("thumb");
   const displayField = form.get("display");

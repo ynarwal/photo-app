@@ -1,5 +1,7 @@
+import { copyText } from "../../../client/dom/copy-text";
 import { byId, find } from "../../../client/dom/find";
 import { fillEventName } from "../../../client/dom/event-name-draft";
+import { reloadWhenKept } from "../../../client/dom/kept-page";
 import { openSheet } from "../../../client/dom/sheets";
 import { showError, showToast } from "../../../client/dom/toast";
 
@@ -23,11 +25,11 @@ for (const opener of document.querySelectorAll("a.fab, a.new-event, a.start")) {
 
 const newForm = newSheet.querySelector("form");
 if (newForm && fillEventName(newForm) === "new") openNewSheet();
+reloadWhenKept();
 
 for (const button of document.querySelectorAll<HTMLElement>(".copy-row")) {
   button.addEventListener("click", async () => {
-    const isCopied = await navigator.clipboard.writeText(button.dataset.link!).then(() => true, () => false);
-    if (isCopied) showToast("Link copied");
+    if (await copyText(button.dataset.link!)) showToast("Link copied");
     else showError("Couldn’t copy the link.");
   });
 }

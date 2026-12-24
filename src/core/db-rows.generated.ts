@@ -145,6 +145,7 @@ export type GuestPushSubscriptionsRow = {
   auth: string;
   created_at: number;
   notified_at: number;
+  failed_at: number | null;
 };
 
 export type GuestbookRow = {
@@ -240,6 +241,7 @@ export type PendingUploadsRow = {
   declared_clip_bytes: number | null;
   original_upload_id: string | null;
   clip_upload_id: string | null;
+  room_freed_at: number | null;
 };
 
 export type PhotoReportsRow = {
@@ -287,6 +289,7 @@ export type PushSubscriptionsRow = {
   auth: string;
   created_at: number;
   notified_at: number;
+  failed_at: number | null;
 };
 
 export type SessionsRow = {

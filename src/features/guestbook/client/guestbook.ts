@@ -2,6 +2,8 @@
 
 import { byId, find } from "../../../client/dom/find";
 import { whileBusy } from "../../../client/dom/busy";
+import { hideToast, showError } from "../../../client/dom/toast";
+import { roomLeftNews } from "./_room-left";
 import { setUpRecorder, type Mode } from "./dom/guestbook-recorder";
 import { setUpRows, type Message } from "./dom/guestbook-row";
 
@@ -23,6 +25,7 @@ const sheetTitle = byId("gb-sheet-title");
 const noteForm = byId("gb-note-form", HTMLFormElement);
 const note = byId("gb-note", HTMLTextAreaElement);
 const count = byId("gb-count");
+const roomLeft = byId("gb-room-left");
 const noteError = byId("gb-error");
 const sendNote = byId("gb-send-note", HTMLButtonElement);
 const voiceEntry = byId("gb-voice-entry");
@@ -30,6 +33,8 @@ const recorderPanel = byId("gb-recorder");
 const reviewPanel = byId("gb-review");
 const voiceError = byId("gb-voice-error");
 const sendVoice = byId("gb-send-voice", HTMLButtonElement);
+const rerecord = byId("gb-rerecord", HTMLButtonElement);
+const back = byId("gb-back", HTMLButtonElement);
 const deleteSheet = document.getElementById("gb-delete-sheet") as HTMLDialogElement | null;
 
 const canRecord = typeof MediaRecorder !== "undefined" && typeof navigator.mediaDevices?.getUserMedia === "function";
@@ -111,6 +116,8 @@ function showVoiceError(message: string) {
 
 function syncCount() {
   count.textContent = `${note.value.length} / ${note.maxLength}`;
+  const news = roomLeftNews(note.value.length, note.maxLength);
+  if (roomLeft.textContent !== news) roomLeft.textContent = news;
 }
 
 const recorder = setUpRecorder({ voiceMax, recordingType, setMode, showNoteError, showVoiceError });
@@ -128,13 +135,27 @@ async function errorText(res: Response | null, fallback: string): Promise<string
   return res.status < 500 && text.length < 200 && text ? text : fallback;
 }
 
+const CANT_SEND_CLOSED = "Couldn’t send your message. Tap “Leave a note” to try again.";
+let isSendingVoice = false;
+
 function openSheet() {
-  showNoteError("");
-  showVoiceError("");
+  hideToast(CANT_SEND_CLOSED);
   syncCount();
-  setMode("write");
+  const hasRecording = recorder.recording() !== null;
+  setMode(hasRecording ? "review" : "write");
   sheet.showModal();
-  note.focus();
+  if (hasRecording) sendVoice.focus();
+  else note.focus();
+}
+
+// The sheet closes once the message is sent, which would lose a recording started meanwhile.
+function setSendingVoice(isSending: boolean) {
+  isSendingVoice = isSending;
+  for (const button of [sendVoice, rerecord, back]) button.disabled = isSending;
+}
+
+function sayIfClosed() {
+  if (!sheet.open) showError(CANT_SEND_CLOSED);
 }
 
 writeButton.addEventListener("click", () => {
@@ -142,7 +163,9 @@ writeButton.addEventListener("click", () => {
 });
 byId("gb-cancel", HTMLButtonElement).addEventListener("click", () => sheet.close());
 sheet.addEventListener("close", () => {
-  recorder.cancel();
+  if (!isSendingVoice) recorder.cancel();
+  showNoteError("");
+  showVoiceError("");
   writeButton.focus();
 });
 note.addEventListener("input", () => {
@@ -162,16 +185,18 @@ noteForm.addEventListener("submit", async (e) => {
   sendNote.disabled = false;
   if (!res || !res.ok) {
     showNoteError(await errorText(res, "Couldn’t send your note."));
+    sayIfClosed();
     return;
   }
+  hideToast(CANT_SEND_CLOSED);
   note.value = "";
   addMessage((await res.json()) as Message, "Your note is in the guestbook.");
 });
 
 byId("gb-record", HTMLButtonElement).addEventListener("click", recorder.start);
 byId("gb-stop", HTMLButtonElement).addEventListener("click", recorder.stop);
-byId("gb-rerecord", HTMLButtonElement).addEventListener("click", recorder.start);
-byId("gb-back", HTMLButtonElement).addEventListener("click", () => {
+rerecord.addEventListener("click", recorder.start);
+back.addEventListener("click", () => {
   recorder.clearPreview();
   setMode("write");
   note.focus();
@@ -180,17 +205,20 @@ sendVoice.addEventListener("click", async () => {
   const recording = recorder.recording();
   if (!recording) return;
   showVoiceError("");
-  sendVoice.disabled = true;
+  setSendingVoice(true);
   const res = await fetch(`${base}/voice?duration=${recording.seconds}`, {
     method: "POST",
     headers: { "content-type": recording.blob.type || recordingType! },
     body: recording.blob,
   }).catch(() => null);
-  sendVoice.disabled = false;
+  setSendingVoice(false);
   if (!res || !res.ok) {
     showVoiceError(await errorText(res, "Couldn’t send your voice message."));
+    sayIfClosed();
     return;
   }
+  hideToast(CANT_SEND_CLOSED);
+  recorder.clearPreview();
   addMessage((await res.json()) as Message, "Your voice message is in the guestbook.");
 });
 

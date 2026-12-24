@@ -135,6 +135,59 @@ describe("on the full sign-in page", () => {
     expect(unknown.page.replaceAll("nobody-yet@example.com", "x")).toBe(known.page.replaceAll("known-host@example.com", "x"));
   });
 
+  describe("when no email is sent", () => {
+    const ask = (email: string, next: string, sendStatus = 200) => {
+      vi.spyOn(globalThis, "fetch").mockImplementation(async () => new Response("{}", { status: sendStatus }));
+      return exports.default.fetch(`${ORIGIN}/login`, {
+        method: "POST",
+        headers: { "content-type": "application/x-www-form-urlencoded", accept: PAGE_ACCEPT, "cf-connecting-ip": `10.7.0.${email.length}` },
+        body: new URLSearchParams({ email, next }),
+      });
+    };
+    const emailField = (page: string) => /<input type="email"[^>]*>/.exec(page)?.[0] ?? "";
+
+    for (const next of ["/host/packs", "/host/new"]) {
+      it(`shows the form for ${next} again with a wrong address in it and the error beside it`, async () => {
+        const response = await ask("margaret@nowhere", next);
+        const page = await response.text();
+        expect(response.status).toBe(400);
+        for (const part of ['value="margaret@nowhere"', "autofocus", 'aria-invalid="true"', 'aria-describedby="email-error"']) expect(emailField(page)).toContain(part);
+        expect(page).toMatch(/<p id="email-error" class="field-error" role="alert">\s*Please enter a valid email address\.\s*<\/p>/);
+        expect(page).toContain(`name="next" value="${next}"`);
+        expect(page).toContain("Email me a sign-in link");
+      });
+
+      it(`keeps the address in the form for ${next} when the email can't be sent`, async () => {
+        const response = await ask("unsent@example.com", next, 500);
+        const page = await response.text();
+        expect(response.status).toBe(502);
+        expect(emailField(page)).toContain('value="unsent@example.com"');
+        expect(emailField(page)).toContain('aria-describedby="email-error"');
+        expect(emailField(page)).not.toContain("aria-invalid");
+        expect(page).toContain("We couldn’t send the email. Please try again.");
+      });
+    }
+
+    it("shows markup in the address as plain text", async () => {
+      expect(emailField(await (await ask('"><script>alert(1)</script>', "/host/packs")).text())).toContain('value="&#34;&#62;&#60;script&#62;alert(1)&#60;/script&#62;"');
+    });
+
+    it("gives the same answer whether or not the address has an event", async () => {
+      await env.DB.prepare("INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('has-event@example.com', 'Party', '2026-08-01', ?, ?)").bind("8c".repeat(16), Date.now()).run();
+      const answers = async (email: string) => {
+        const unsent = await ask(email, "/host/packs", 500);
+        for (let sent = 1; sent < 5; sent++) await ask(email, "/host/packs", 500);
+        const limited = await ask(email, "/host/packs");
+        const pages = [await unsent.text(), await limited.text()].map((page) => page.replaceAll(email, "x"));
+        return { statuses: [unsent.status, limited.status], pages };
+      };
+      const known = await answers("has-event@example.com");
+      expect(known.statuses).toEqual([502, 429]);
+      expect(known.pages[1]).toContain('value="x"');
+      expect(await answers("no-event-yet@example.com")).toEqual(known);
+    });
+  });
+
   it("goes back to the form with the address filled in, sending nothing and keeping the return page", async () => {
     const send = vi.spyOn(globalThis, "fetch");
     const response = await exports.default.fetch(`${ORIGIN}/login`, {

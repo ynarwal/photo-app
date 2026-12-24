@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test, type Browser } from "./test";
 import { BASE_URL, runSql } from "./worker";
+import { hostEvent } from "./host-event";
 import { joinAs } from "./join";
 
 const RUN = randomBytes(3).toString("hex");
@@ -26,7 +27,7 @@ async function newEventLink(browser: Browser, label: string): Promise<string> {
   await host.getByLabel("Event name").fill(`Sheets ${label} ${RUN}`);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   await context.close();
   return new URL(link).pathname;
 }
@@ -269,4 +270,22 @@ test("tapping the dimmed page or swiping down closes the sheet",async ({ browser
     el.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, clientY: 620 }));
   });
   await expect(page.locator("#name-sheet")).toBeHidden();
+});
+
+test("closing a sheet or the host's note by keyboard leaves focus where the guest was", async ({ browser, page }) => {
+  const { path } = await hostEvent(browser, { name: `Focus ${RUN}`, photos: 2, settings: "welcome_note = 'Hello all'" });
+  await page.goto(path);
+  for (const [opener, sheet] of [["#filter-btn", "#filter-sheet"], ["#download-all", "#download-sheet"]] as const) {
+    await page.locator(opener).focus();
+    await page.keyboard.press("Enter");
+    await expect(page.locator(sheet)).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.locator(sheet)).toBeHidden();
+    await expect(page.locator(opener)).toBeFocused();
+    await page.waitForFunction(() => !history.state?.sheet);
+  }
+
+  await page.getByRole("button", { name: "Got it" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#grid button.open").first()).toBeFocused();
 });

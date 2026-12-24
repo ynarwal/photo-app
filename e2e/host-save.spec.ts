@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test, type Page } from "./test";
+import { hostEvent } from "./host-event";
 import { goToHostPage } from "./host-pages";
 import { BASE_URL, runSql } from "./worker";
 
@@ -189,4 +190,88 @@ test("a new event shows a confirmation toast that goes away", async ({ browser }
   await host.reload();
   await expect(toast).toBeHidden();
   await context.close();
+});
+
+test("a sheet gives focus back to its own button, not to the one before it", async ({ browser }) => {
+  const { host, id } = await hostEvent(browser, { name: `Sheet focus ${RUN}` });
+  await host.goto(`/host/events/${id}`);
+  await host.locator("#show-qr").click();
+  await host.keyboard.press("Escape");
+  await expect(host.locator("#show-qr")).toBeFocused();
+
+  const noteRow = host.locator('#checklist [data-sheet="welcome-sheet"]');
+  await noteRow.click();
+  await expect(host.locator("#welcome-sheet")).toBeVisible();
+  await host.keyboard.press("Escape");
+  await expect(host.locator("#welcome-sheet")).toBeHidden();
+  await expect(noteRow).toBeFocused();
+});
+
+test("saving by keyboard keeps the host's place in the sheet, on the page and in the checklist", async ({ browser }) => {
+  const { host, id } = await hostEvent(browser, { name: `Save focus ${RUN}` });
+  await host.goto(`/host/events/${id}/settings`);
+  const row = host.locator('#settings-card [data-sheet="reactions-sheet"]');
+  await row.focus();
+  await host.keyboard.press("Enter");
+  const comments = host.locator("#reactions-sheet").getByRole("switch", { name: "Comments" });
+  await comments.focus();
+  await host.keyboard.press("Space");
+  await expect(host.locator("#toast")).toHaveText("Saved");
+  await expect(comments).not.toBeChecked();
+  await expect(comments).toBeFocused();
+
+  let answer: () => void = () => {};
+  const held = new Promise<void>((resolve) => { answer = resolve; });
+  await host.route("**/comments", async (route) => {
+    await held;
+    await route.continue();
+  });
+  const likes = host.locator("#reactions-sheet").getByRole("switch", { name: "Likes" });
+  await host.keyboard.press("Space");
+  await expect(comments).toBeDisabled();
+  await likes.focus();
+  answer();
+  await expect(comments).toBeEnabled();
+  await expect(comments).toBeChecked();
+  await expect(likes).toBeFocused();
+
+  await host.keyboard.press("Escape");
+  await expect(host.locator("#reactions-sheet")).toBeHidden();
+  await expect(row).toBeFocused();
+
+  await host.goto(`/host/events/${id}`);
+  const printed = host.getByRole("button", { name: "Print the kit" });
+  await printed.focus();
+  await host.keyboard.press("Enter");
+  await expect(printed).toHaveAttribute("aria-pressed", "true");
+  await expect(printed).toBeFocused();
+});
+
+test("saving one setting keeps what was typed in another form of the same sheet", async ({ browser }) => {
+  const { host, id } = await hostEvent(browser, { name: `Two forms ${RUN}`, viewport: VIEWPORT });
+  await host.goto(`/host/events/${id}/settings`);
+  await host.locator('#settings-card [data-sheet="join-sheet"]').click();
+  const sheet = host.getByRole("dialog", { name: "Who can join" });
+  await sheet.getByRole("switch", { name: "Password protect this event" }).click();
+  await sheet.getByLabel("Password", { exact: true }).fill("sunflower");
+  await sheet.getByRole("switch", { name: "Invite-only" }).click();
+  await expect(host.locator("#toast")).toContainText("Saved");
+  await expect(sheet.getByRole("switch", { name: "Invite-only" })).toBeChecked();
+  await expect(sheet.getByRole("switch", { name: "Password protect this event" })).toBeChecked();
+  await expect(sheet.getByLabel("Password", { exact: true })).toHaveValue("sunflower");
+  await sheet.getByRole("button", { name: "Save password" }).click();
+  await expect(sheet.getByRole("button", { name: "Change password" })).toBeVisible();
+  await expect(sheet.getByLabel("New password")).toHaveValue("");
+});
+
+test("a new challenge's field is empty again once the challenge is saved", async ({ browser }) => {
+  const { host, id } = await hostEvent(browser, { name: `Challenge ${RUN}`, viewport: VIEWPORT });
+  await host.goto(`/host/events/${id}/guest-page`);
+  await host.locator('#guest-card [data-sheet="challenges-sheet"]').click();
+  const sheet = host.getByRole("dialog", { name: "Photo challenges" });
+  await sheet.getByLabel("New challenge").fill("The cake");
+  await host.keyboard.press("Enter");
+  await expect(host.locator("#toast")).toContainText("Saved");
+  await expect(sheet).toContainText("The cake");
+  await expect(sheet.getByLabel("New challenge")).toHaveValue("");
 });

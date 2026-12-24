@@ -76,6 +76,18 @@ export function guestName(request: Request): string | null {
   }
 }
 
+// Safari keeps a name the page saved for 7 days, and one the server sent for the whole year. The page still has to change it, so it isn't HttpOnly.
+export function guestNameSetCookie(name: string): string {
+  return `${GUEST_COOKIE}=${encodeURIComponent(name)}; Path=/; Max-Age=${GUEST_COOKIE_TTL_S}; Secure; SameSite=Lax`;
+}
+
+// Sends back the name the page saved, so it lasts. Not for slow requests: the guest may have changed their name since.
+export function keepGuestName(request: Request, response: Response): Response {
+  const name = guestName(request);
+  if (name && name.length <= GUEST_NAME_MAX) response.headers.append("set-cookie", guestNameSetCookie(name));
+  return response;
+}
+
 function guestIdCookie(token: string): string {
   return `guest_id_${token}`;
 }

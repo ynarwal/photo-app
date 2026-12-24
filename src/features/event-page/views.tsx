@@ -6,12 +6,13 @@ import { clientScriptUrl } from "../../core/client-scripts";
 import { PAGE_TRANSITION, trusted, qrSvg, raw, safeHtml, styleText } from "../../core/html";
 import { originFor } from "../../core/site";
 import type { Child } from "hono/jsx";
-import { Layout, guestHead, guestIcon, guestTitle } from "../../core/layout";
+import { Layout, SheetHeader, guestHead, guestIcon, guestTitle, type StyleDelivery } from "../../core/layout";
 import type { SiteTheme } from "../../core/theme";
 import { Toast } from "../../core/toast";
 import { GUEST_COOKIE, GUEST_COOKIE_TTL_S, GUEST_NAME_MAX, type EventRow } from "../../core/event";
 import { PAGE_SIZE, type PageProps, type PartsCss } from "./page";
 import { AdminBar } from "./admin-bar";
+import { FIRST_PHOTOS_SCRIPT, FIRST_ROW } from "./first-photos";
 import { Band, PreviewBar, Toolbar, WelcomeNote } from "./header";
 import { Tile } from "./tile";
 import { CLIP_MAX_BYTES, PHOTO_MAX_BYTES, SELECTION_MAX } from "../photo-files";
@@ -49,32 +50,43 @@ function HostShareActions({ link, name }: { link: string; name: string }) {
 
 function HostQrSheet({ link }: { link: string }) {
   return (
-    <dialog id="host-qr-sheet" class="sheet" aria-label="QR code">
-      <h2>QR code</h2>
+    <dialog id="host-qr-sheet" class="sheet" aria-labelledby="host-qr-title">
+      <SheetHeader>
+        <h2 id="host-qr-title">QR code</h2>
+      </SheetHeader>
       <div style="background:#fff;padding:16px;border-radius:8px;max-width:280px;margin:8px auto;line-height:0">{raw(qrSvg(link))}</div>
     </dialog>
   );
 }
 
-function DigestForm() {
+function DigestOffer() {
   return (
-    <form id="digest" class="card" hidden>
-      <label for="digest-email">Email me when new photos are added</label>
-      <div class="row">
-        <input type="email" id="digest-email" autocapitalize="off" required autocomplete="off" maxlength={254} />
-        <button type="submit">Notify me</button>
-      </div>
-      <p id="digest-status" role="status"></p>
-    </form>
+    <>
+      <button type="button" id="digest-open" aria-haspopup="dialog" hidden>
+        Email me when new photos are added
+      </button>
+      <dialog id="digest-sheet" class="sheet" aria-labelledby="digest-title">
+        <h2 id="digest-title">New photos by email</h2>
+        <p class="hint">We’ll email you at most once a day, and only when there are new photos.</p>
+        <form id="digest">
+          <label for="digest-email">Your email</label>
+          <div class="row">
+            <input type="email" id="digest-email" autocapitalize="off" required autocomplete="off" maxlength={254} autofocus />
+            <button type="submit">Notify me</button>
+          </div>
+          <p id="digest-status" class="error" role="status"></p>
+        </form>
+      </dialog>
+    </>
   );
 }
 
 export const PAGE_SCRIPTS = ["guest", "viewer", "upload"].map(clientScriptUrl);
 
 // Everything in the head depends on the event alone, so it can be sent before the photo query returns.
-export function EventShell({ event, siteTheme, css, children }: { event: EventRow; siteTheme: SiteTheme | null; css: PartsCss; children?: Child }) {
+export function EventShell({ event, siteTheme, css, styles = "linked", children }: { event: EventRow; siteTheme: SiteTheme | null; css: PartsCss; styles?: StyleDelivery; children?: Child }) {
   return (
-    <Layout title={guestTitle(event, siteTheme)} bodyClass="event" icon={guestIcon(siteTheme)} css={css.afterStylesheet} head={<>{raw(guestHead(event, siteTheme))}{raw(PAGE_TRANSITION)}{PAGE_SCRIPTS.map((src) => <link rel="modulepreload" href={src} />)}{css.beforeStylesheet ? <style>{raw(styleText(css.beforeStylesheet))}</style> : null}</>}>
+    <Layout title={guestTitle(event, siteTheme)} bodyClass="event" styles={styles} icon={guestIcon(siteTheme)} css={css.afterStylesheet} head={<>{raw(guestHead(event, siteTheme, styles))}{raw(PAGE_TRANSITION)}<script dangerouslySetInnerHTML={{ __html: FIRST_PHOTOS_SCRIPT }} />{PAGE_SCRIPTS.map((src) => <link rel="modulepreload" href={src} />)}{css.beforeStylesheet ? <style>{raw(styleText(css.beforeStylesheet))}</style> : null}</>}>
       {children}
     </Layout>
   );
@@ -113,7 +125,7 @@ export function EventBody({ p, scripts = PAGE_SCRIPTS }: { p: PageProps; scripts
           {p.welcome.note ? <WelcomeNote event={event} note={p.welcome.note} signature={p.welcome.signature} filtered={p.mine || p.by !== ""} /> : null}
           <div id="grid">
             {photos.map((photo, index) => (
-              <Tile event={event} photo={photo} isHost={isHost} hasLikes={p.reactions.likes} index={index} />
+              <Tile event={event} photo={photo} isHost={isHost} hasLikes={p.reactions.likes} index={index} eagerTiles={FIRST_ROW} />
             ))}
           </div>
           <div id="grid-end" data-total={p.total} data-highlights={p.hasHighlights ? "1" : "0"} data-clips={p.clips} data-cursor={p.cursor}></div>
@@ -128,19 +140,19 @@ export function EventBody({ p, scripts = PAGE_SCRIPTS }: { p: PageProps; scripts
         ) : (
           <div id="empty" hidden={photos.length > 0 || p.mine}>
             <h2>No photos yet</h2>
-            <p>{p.viewOnly ? "Photos will appear here." : "Tap the + button below to add the first one."}</p>
+            <p>{p.viewOnly ? "Photos will appear here." : "Tap the + button to add the first one."}</p>
             {isHost ? <HostShareActions link={`${originFor(event)}/e/${event.share_token}`} name={event.name} /> : null}
           </div>
         )}
         {isHost ? <HostQrSheet link={`${originFor(event)}/e/${event.share_token}`} /> : null}
         {p.sections}
-        {p.offersDigest ? <DigestForm /> : null}
-        {p.offersNewEvent ? <CreateEventInvitation isShown={hasPhotos} /> : null}
+        {p.offersDigest ? <DigestOffer /> : null}
+        {p.offersNewEvent ? <CreateEventInvitation isShown={photos.length > 0} /> : null}
       </main>
       <Viewer isHost={isHost} reactions={p.reactions} />
       {p.welcome.cover ? <CoverView src={`/e/${event.share_token}/photos/${p.welcome.cover}/display`} /> : null}
       <div id="selectbar" hidden>
-        <span id="selected-count">0 selected</span>
+        <span id="selected-count" role="status">0 selected</span>
         <button type="button" id="select-cancel" class="secondary icon" aria-label="Cancel selection">
           {raw(CLOSE_ICON)}
         </button>
@@ -162,7 +174,7 @@ export function EventBody({ p, scripts = PAGE_SCRIPTS }: { p: PageProps; scripts
         <button type="button" id="bulk-delete-confirm" class="danger">
           Delete
         </button>
-        <button type="button" id="bulk-delete-cancel" class="secondary">
+        <button type="button" id="bulk-delete-cancel" class="secondary" autofocus>
           Cancel
         </button>
       </dialog>
@@ -172,6 +184,7 @@ export function EventBody({ p, scripts = PAGE_SCRIPTS }: { p: PageProps; scripts
       <p id="drop-hint" role="status" hidden>
         {takesClips ? "Drop to add your photos and videos" : "Drop to add your photos"}
       </p>
+      <p id="page-announce" role="status"></p>
       <div id="bar">
         <div id="progress">
           <p id="status" hidden></p>

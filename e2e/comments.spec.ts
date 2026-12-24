@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test, type Browser, type Page } from "./test";
+import { hostEvent } from "./host-event";
 import { joinAs } from "./join";
 import { BASE_URL, runSql } from "./worker";
 
@@ -23,7 +24,7 @@ test("guests comment on a photo and the host deletes the comment", async ({ brow
   await host.getByLabel("Event name").fill(name);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   const path = new URL(link).pathname;
 
   await page.goto(path);
@@ -45,8 +46,27 @@ test("guests comment on a photo and the host deletes the comment", async ({ brow
   await expect(host.locator("#comments-btn-count")).toHaveText("1");
   await host.locator("#comments-btn").click();
   await expect(host.locator("#comments p")).toHaveText(/<b>Lovely<\/b>/);
-  await host.getByRole("button", { name: "Delete comment" }).click();
+  const question = host.getByRole("dialog", { name: "Delete this comment for everyone?" });
+  let deletes = 0;
+  await host.route("**/comments/*/delete", (route) => {
+    deletes += 1;
+    return deletes === 1 ? route.fulfill({ status: 500, body: "" }) : route.fallback();
+  });
+  await host.locator("#comments").getByRole("button", { name: "Delete comment" }).click();
+  await expect(question.getByRole("button", { name: "Cancel" })).toBeFocused();
+  await question.getByRole("button", { name: "Cancel" }).click();
+  await expect(question).toBeHidden();
+  await expect(host.locator("#comments p")).toHaveCount(1);
+  expect(deletes).toBe(0);
+
+  await host.locator("#comments").getByRole("button", { name: "Delete comment" }).click();
+  await question.getByRole("button", { name: "Delete comment" }).click();
+  await expect(host.locator("#toast")).toContainText("Couldn’t delete the comment.");
+  await expect(host.locator("#comments p")).toHaveCount(1);
+  await question.getByRole("button", { name: "Delete comment" }).click();
+  await expect(question).toBeHidden();
   await expect(host.locator("#comments p")).toHaveCount(0);
+  await expect(host.locator("#viewer")).toBeVisible();
 
   await page.reload();
   await page.locator("button.open").click();
@@ -66,7 +86,7 @@ test("comment form fits the viewer on a 360px phone", async ({ browser, page }) 
   await host.getByLabel("Event name").fill(`Comment fit ${RUN}`);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
 
   await page.setViewportSize({ width: 360, height: 640 });
   await page.goto(new URL(link).pathname);
@@ -100,7 +120,7 @@ async function viewerWithManyComments(browser: Browser, page: Page) {
   await host.getByLabel("Event name").fill(`Comment layout ${RUN}`);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
 
   await page.goto(new URL(link).pathname);
   await joinAs(page, "Cleo");
@@ -201,7 +221,7 @@ test("comment form shows a character count within 50 of the limit", async ({ bro
   await host.getByLabel("Event name").fill(`Comment count ${RUN}`);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
 
   await page.goto(new URL(link).pathname);
   await joinAs(page, "Cleo");
@@ -233,7 +253,7 @@ test("the comments panel follows a downward drag, springs back, then closes", as
   await host.getByLabel("Event name").fill(`Comment drag ${RUN}`);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
 
   await page.setViewportSize({ width: 390, height: 710 });
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -278,7 +298,7 @@ test("a comment posted while the list is still loading stays on screen", async (
   await host.getByLabel("Event name").fill(`Comment race ${RUN}`);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
 
   await page.goto(new URL(link).pathname);
   await joinAs(page, "Cleo");
@@ -310,4 +330,47 @@ test("a comment posted while the list is still loading stays on screen", async (
   await page.getByRole("button", { name: "Post" }).click();
   await expect(page.locator("#comments p")).toHaveText(["CleoLovely day", "CleoAnd the cake"]);
   await expect(page.locator("#comments-btn-count")).toHaveText("2");
+});
+
+test("posting and deleting comments by keyboard is read out and keeps the place", async ({ browser, page }) => {
+  const { host, path } = await hostEvent(browser, { name: `Comment keys ${RUN}` });
+  await page.goto(path);
+  await joinAs(page, "Cleo");
+  await page.locator("#pick").setInputFiles([{ name: "a.png", mimeType: "image/png", buffer: PNG }]);
+  await page.locator('#grid figure[data-mine="1"]:not(.uploading) button.open').click();
+  await expect(page.locator("#photo-announce")).toHaveText("Photo by Cleo, 1 of 1");
+  await page.locator("#comments-btn").click();
+  const post = page.locator("#comment-form button");
+  for (const words of ["What a day", "And the cake"]) {
+    await page.getByLabel("Add a comment").fill(words);
+    await post.focus();
+    await page.keyboard.press("Enter");
+    await expect(page.locator("#comments p").filter({ hasText: words })).toHaveCount(1);
+    await expect(page.getByRole("status").filter({ hasText: `Comment posted: ${words}` })).toHaveCount(1);
+    await expect(post).toBeFocused();
+  }
+
+  await host.goto(path);
+  await host.locator("button.open").click();
+  await expect(host.locator("#photo-announce")).toHaveText("Photo by Cleo, 1 of 1");
+  await host.locator("#comments-btn").click();
+  const deletes = host.locator("#comments").getByRole("button", { name: "Delete comment" });
+  const confirm = host.getByRole("dialog", { name: "Delete this comment for everyone?" }).getByRole("button", { name: "Delete comment" });
+  await expect(deletes).toHaveCount(2);
+  await deletes.first().focus();
+  await host.keyboard.press("Enter");
+  await host.keyboard.press("Escape");
+  await expect(confirm).toBeHidden();
+  await expect(deletes.first()).toBeFocused();
+  await host.keyboard.press("Enter");
+  await confirm.focus();
+  await host.keyboard.press("Enter");
+  await expect(deletes).toHaveCount(1);
+  await expect(host.getByRole("status").filter({ hasText: "Comment deleted" })).toHaveCount(1);
+  await expect(deletes).toBeFocused();
+  await host.keyboard.press("Enter");
+  await confirm.focus();
+  await host.keyboard.press("Enter");
+  await expect(deletes).toHaveCount(0);
+  await expect(host.getByRole("button", { name: "Close comments" })).toBeFocused();
 });

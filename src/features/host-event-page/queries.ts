@@ -2,16 +2,18 @@ import type { OwnedEvent } from "../../core/host-session";
 import { keepForDate } from "../expiry";
 import type { PhotosRow } from "../../core/db-rows.generated";
 import { SHARED_SQL } from "../../core/reveal";
+import { eventCounts, eventCountsStatement, type EventCounts } from "../stats";
 
-export type PageData = { lastPhotoAt: number | null; partResults: D1Result[] };
+export type PageData = { lastPhotoAt: number | null; counts: EventCounts; partResults: D1Result[] };
 
 export async function loadPageData(env: Env, event: OwnedEvent, partStatements: D1PreparedStatement[]): Promise<PageData> {
-  const [latest, ...partResults] = await env.DB.batch([
+  const [latest, counts, ...partResults] = await env.DB.batch([
     env.DB.prepare("SELECT MAX(created_at) AS at FROM photos WHERE event_id = ? AND approved = 1").bind(event.id),
+    eventCountsStatement(env, event.id),
     ...partStatements,
   ]);
-  if (!latest) throw new Error("D1 batch returned fewer results than statements");
-  return { lastPhotoAt: lastPhotoAt(latest), partResults };
+  if (!latest || !counts) throw new Error("D1 batch returned fewer results than statements");
+  return { lastPhotoAt: lastPhotoAt(latest), counts: eventCounts(counts), partResults };
 }
 
 function lastPhotoAt(result: D1Result): number | null {
@@ -21,13 +23,12 @@ function lastPhotoAt(result: D1Result): number | null {
   throw new Error("The time of the last photo is missing");
 }
 
-export async function coverPhotoIds(env: Env, eventId: number, limit: number, offset: number): Promise<string[]> {
-  const rows = (
-    await env.DB.prepare(`SELECT id FROM photos WHERE event_id = ? AND ${SHARED_SQL} ORDER BY created_at DESC, rowid DESC LIMIT ? OFFSET ?`)
+export async function coverPhotoChoices(env: Env, eventId: number, limit: number, offset: number): Promise<Pick<PhotosRow, "id" | "guest_name">[]> {
+  return (
+    await env.DB.prepare(`SELECT id, guest_name FROM photos WHERE event_id = ? AND ${SHARED_SQL} ORDER BY created_at DESC, rowid DESC LIMIT ? OFFSET ?`)
       .bind(eventId, limit, offset)
-      .all<Pick<PhotosRow, "id">>()
+      .all<Pick<PhotosRow, "id" | "guest_name">>()
   ).results;
-  return rows.map((row) => row.id);
 }
 
 export async function saveLikesEnabled(env: Env, eventId: number, enabled: number): Promise<void> {

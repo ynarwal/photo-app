@@ -1,7 +1,7 @@
 import type { ViewAnswer } from "../_view-answer";
 
 export async function fetchView(url: URL, signal: AbortSignal): Promise<ViewAnswer> {
-  const res = await fetch(url, { signal }).catch(() => null);
+  const res = await fetch(url, { signal, cache: "no-store" }).catch(() => null);
   if (!res) return { kind: "no-answer" };
   if (!res.ok) return { kind: "refused" };
   const html = await res.text().catch(() => null);

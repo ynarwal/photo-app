@@ -1,4 +1,4 @@
-import { expect, test, type Page, type Route } from "./test";
+import { expect, test, type Page, type Request, type Route } from "./test";
 import { doneButton, editButton, openMore, startEditing, toast } from "./edit-event";
 import { hostEvent } from "./host-event";
 import { runSql } from "./worker";
@@ -164,7 +164,7 @@ test("unsaved text is asked about before a sheet closes or Done is tapped, and a
   await expect(toast(host)).toHaveText(NO_SIGNAL);
   await host.unroute("**/welcome**");
   await host.getByRole("button", { name: "Add a cover" }).click();
-  await host.getByRole("button", { name: "Use this photo" }).first().click();
+  await host.getByRole("button", { name: /^Use photo / }).first().click();
   await expect(host.getByRole("button", { name: "Edit the cover photo" })).toBeVisible();
   // The sheet is closed, so its field has no role to find it by.
   await expect(host.locator("#welcome-sheet textarea")).toHaveValue("Half a thought");
@@ -277,4 +277,89 @@ test("a note and a challenge added on another phone can be edited on a page that
   await sheet.getByRole("button", { name: "Save note" }).click();
   await expect(host.locator("#welcome")).toContainText("From my phone");
   await expect(host.locator("#welcome").getByRole("button", { name: "Edit the welcome note" })).toBeVisible();
+});
+
+// The page is drawn again after the save's answer and once more after the event page has loaded, and the host may be back on the page by then.
+test.describe("a keyboard host stays on the button that opened the sheet", () => {
+  test.use({ serviceWorkers: "block" });
+
+  // Holds the answers to matching requests until the returned function is called.
+  async function hold(host: Page, isHeld: (request: Request) => boolean): Promise<() => void> {
+    let release = () => {};
+    const released = new Promise<void>((resolve) => { release = resolve; });
+    await host.route((url) => /^\/(e|host\/events)\//.test(url.pathname), async (route) => {
+      if (isHeld(route.request())) await released;
+      await route.fallback();
+    });
+    return () => release();
+  }
+
+  const isPageAgain = (request: Request) => request.method() === "GET" && /^\/e\/[^/]+$/.test(new URL(request.url()).pathname);
+  const isSave = (request: Request) => request.method() === "POST" && new URL(request.url()).pathname.endsWith("/challenges");
+
+  for (const [late, isHeld] of [["the page", isPageAgain], ["the save", isSave]] as const) {
+    test(`when ${late} comes back after the sheet has closed`, async ({ browser }) => {
+      const { host, id, path } = await hostEvent(browser, { name: "Late answer", photos: 1 });
+      runSql(`INSERT INTO albums (event_id, name, created_at, challenge_position) VALUES (${id}, 'First kiss', 1, 1)`);
+      await host.goto(path);
+      await startEditing(host);
+      const release = await hold(host, isHeld);
+      const pencil = host.getByRole("button", { name: "Edit photo challenges" });
+      await pencil.focus();
+      await host.keyboard.press("Enter");
+      const sheet = host.getByRole("dialog", { name: "Photo challenges" });
+      const asked = host.waitForRequest(isHeld);
+      await sheet.getByLabel("New challenge").fill("The cake");
+      await host.keyboard.press("Enter");
+      await asked;
+      await sheet.getByRole("button", { name: "Close" }).click();
+      await expect(sheet).toBeHidden();
+      await expect(pencil).toBeFocused();
+      await expect(host.locator("#challenges")).not.toContainText("The cake");
+
+      release();
+      await expect(host.locator("#challenges")).toContainText("The cake");
+      await expect(pencil).toBeFocused();
+    });
+  }
+
+  test("when saving the welcome note closes its sheet", async ({ browser }) => {
+    const { host, path } = await hostEvent(browser, { name: "Note", photos: 1, settings: "welcome_note = 'Hello'" });
+    await host.goto(path);
+    await startEditing(host);
+    const pencil = host.getByRole("button", { name: "Edit the welcome note" });
+    await pencil.focus();
+    await host.keyboard.press("Enter");
+    await host.getByRole("textbox", { name: "Welcome note" }).fill("Hello all");
+    await host.getByRole("button", { name: "Save note" }).focus();
+    await host.keyboard.press("Enter");
+    await expect(host.locator("#welcome")).toContainText("Hello all");
+    await expect(pencil).toBeFocused();
+  });
+});
+
+test("adding a suggested challenge moves a keyboard host on to the next one, and after the last to New challenge", async ({ browser }) => {
+  const { host, path } = await hostEvent(browser, { name: "Suggested", photos: 1 });
+  await host.goto(path);
+  await startEditing(host);
+  await host.getByRole("button", { name: "Add photo challenges" }).press("Enter");
+  const sheet = host.getByRole("dialog", { name: "Photo challenges" });
+  const suggestions = sheet.locator(".suggestion");
+  const names = await suggestions.evaluateAll((buttons) => buttons.map((button) => button.getAttribute("aria-label")!));
+  const add = (name: string) => sheet.getByRole("button", { name, exact: true });
+
+  await add(names[1]!).press("Enter");
+  await expect(suggestions).toHaveCount(names.length - 1);
+  await expect(add(names[2]!)).toBeFocused();
+  await expect(add(names[2]!)).toBeInViewport();
+
+  await add(names.at(-1)!).press("Enter");
+  await expect(suggestions).toHaveCount(names.length - 2);
+  await expect(add(names.at(-2)!)).toBeFocused();
+
+  for (let left = names.length - 3; left >= 0; left--) {
+    await host.keyboard.press("Enter");
+    await expect(suggestions).toHaveCount(left);
+  }
+  await expect(sheet.getByLabel("New challenge")).toBeFocused();
 });

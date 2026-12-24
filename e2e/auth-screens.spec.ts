@@ -19,7 +19,7 @@ test("guest name prompt focuses the name field and shows the button without scro
   await host.getByLabel("Event name").fill(`Auth party ${RUN}`);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
 
   await page.goto(new URL(link).pathname);
   await page.getByRole("button", { name: "Add photos" }).click();
@@ -98,6 +98,38 @@ test("the sign-in pop-up signs in with the code from the email", async ({ page }
   await expect(page).toHaveURL(/\/host\/new$/);
 });
 
+test("tapping twice in the sign-in pop-up asks for one email, and tries the code once", async ({ page }) => {
+  const sent: string[] = [];
+  const answerSlowly = (path: string, answer: object) =>
+    page.route(path, async (route) => {
+      if (route.request().method() !== "POST") return route.continue();
+      sent.push(new URL(route.request().url()).pathname);
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      return route.fulfill({ status: 200, json: answer });
+    });
+  await answerSlowly("**/login", { ok: true, message: "We sent you a sign-in link." });
+  await answerSlowly("**/login/code", { ok: false, message: "That code didn’t work." });
+  await page.goto("/");
+  await page.locator(".hero-create").getByRole("link", { name: "Create an event" }).click();
+  const sheet = page.getByRole("dialog", { name: "Create your event" });
+  await sheet.getByLabel("Email", { exact: true }).fill(`twice-${RUN}@example.com`);
+  const ask = sheet.getByRole("button", { name: "Email me a sign-in link" });
+  await ask.dblclick();
+  await expect(sheet.getByText("Check your email")).toBeVisible();
+  expect(sent).toEqual(["/login"]);
+
+  await sheet.getByLabel("Or type the 6-digit code from the email").fill("000000");
+  const useCode = sheet.getByRole("button", { name: "Sign in with code" });
+  await useCode.dblclick();
+  await expect(sheet.getByText("That code didn’t work.")).toBeVisible();
+  expect(sent).toEqual(["/login", "/login/code"]);
+  await useCode.click();
+  await expect.poll(() => sent.length).toBe(3);
+
+  await sheet.getByRole("button", { name: "Use a different email" }).click();
+  await expect(ask).toBeEnabled();
+});
+
 test("the sign-in pop-up says why it asks for an email", async ({ page }) => {
   await page.goto("/");
   await page.locator(".hero-create").getByRole("link", { name: "Create an event" }).click();
@@ -127,6 +159,26 @@ test("the sample event's sign-in pop-up shows the address that was typed, and gi
   await expect(sheet.getByLabel("Email", { exact: true })).toHaveValue(typed);
   await expect(sheet.getByLabel("Email", { exact: true })).toBeFocused();
   expect(page.url()).toBe(url);
+});
+
+test("a sign-in that sends no email shows the form again, with the address and the reason beside it", async ({ page }) => {
+  for (const next of ["", "?next=/host/new"]) {
+    await page.goto(`/login${next}`);
+    const email = page.getByLabel("Email", { exact: true });
+    const before = (await email.boundingBox())!;
+    await email.fill("margaret@nowhere");
+    await page.getByRole("button", { name: "Email me a sign-in link" }).click();
+    await expect(email).toBeFocused();
+    await expect(email).toHaveValue("margaret@nowhere");
+    await expect(email).toHaveAccessibleDescription("Please enter a valid email address.");
+    const [field, reason] = [(await email.boundingBox())!, (await page.locator("#email-error").boundingBox())!];
+    expect(field.y).toBeCloseTo(before.y, 0);
+    const gap = reason.y - (field.y + field.height);
+    expect(gap).toBeGreaterThanOrEqual(0);
+    expect(gap).toBeLessThanOrEqual(8);
+    const button = (await page.getByRole("button", { name: "Email me a sign-in link" }).boundingBox())!;
+    expect(button.y - (reason.y + reason.height)).toBeGreaterThan(gap);
+  }
 });
 
 test("the full page shows the address that was typed, and gives it back to correct without putting it in the URL", async ({ page }) => {

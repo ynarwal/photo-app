@@ -47,6 +47,7 @@ it("shows a video being got ready differently from one on its way", () => {
   expect(tileLook({ state: "waiting", clip: null })).toEqual({ state: "uploading", label: "Uploading" });
   expect(tileLook({ state: "retrying", clip: newClip() })).toEqual({ state: "retrying", label: "Uploading" });
   expect(tileLook({ state: "failed", clip: null })).toEqual({ state: "failed", label: "Didn’t upload" });
+  expect(tileLook({ state: "sent", clip: null })).toEqual({ state: "sent", label: "Uploaded" });
 });
 
 it("never prepares a video as if it were a photo, so it can't hold photos up", async () => {

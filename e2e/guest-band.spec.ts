@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test, type Browser } from "./test";
+import { addPhotosToEvent } from "./host-event";
 import { joinAs } from "./join";
 import { BASE_URL, distinct, runSql } from "./worker";
 
@@ -27,7 +28,7 @@ async function newEventLink(browser: Browser, label: string): Promise<string> {
   await host.getByLabel("Event name").fill(`Band ${label} ${RUN}`);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   await context.close();
   return new URL(link).pathname;
 }
@@ -47,7 +48,7 @@ test("an empty event shows the band, a 000 counter and a line pointing at the sh
   await expect(page.locator("#top .live-dot")).toHaveCSS("background-color", LIVE);
   await expect(page.locator("#top .count-word")).toHaveText("photos");
   await expect(page.locator("#empty")).toBeVisible();
-  await expect(page.locator("#empty")).toContainText("Tap the + button below to add the first one.");
+  await expect(page.locator("#empty")).toContainText("Tap the + button to add the first one.");
   await expect(page.locator("#dateline")).not.toContainText("days left");
 
   const shutter = page.getByRole("button", { name: "Add photos" });
@@ -70,13 +71,13 @@ test("a long event name is cut to two lines at the top and one line when compact
   await host.getByLabel("Event name").fill(name);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   await context.close();
 
-  await page.goto(new URL(link).pathname);
+  const { pathname } = new URL(link);
+  addPhotosToEvent(pathname, 30);
+  await page.goto(pathname);
   await joinAs(page, "Cleo");
-  const files = Array.from({ length: 30 }, (_, i) => ({ name: `p${i}.png`, mimeType: "image/png", buffer: distinct(PNG) }));
-  await page.locator("#pick").setInputFiles(files);
   await expect(page.locator("button.open")).toHaveCount(30);
 
   const h1 = page.locator("#top h1");
@@ -103,7 +104,7 @@ test("a 60 character name wraps to two lines at most at 320px and the counter st
   await host.getByLabel("Event name").fill(name);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   await context.close();
 
   await page.setViewportSize({ width: 320, height: 640 });

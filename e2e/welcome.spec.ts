@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test } from "./test";
 import { joinAs } from "./join";
+import { hostEvent } from "./host-event";
 import { goToHostPage } from "./host-pages";
 import { BASE_URL, distinct, runSql } from "./worker";
 
@@ -25,7 +26,7 @@ test("a guest sees the host's cover and welcome note with the upload button abov
   await host.getByLabel("Event name").fill(`Welcome party ${RUN}`);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   const path = new URL(link).pathname;
 
   await page.goto(path);
@@ -64,7 +65,7 @@ test("the first grid row starts in the top 60% of the screen and a dismissed not
   await host.getByLabel("Event name").fill(`Cover strip ${RUN}`);
   await host.getByLabel("Date").fill("2027-01-16");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   const path = new URL(link).pathname;
 
   await page.setViewportSize({ width: 390, height: 705 });
@@ -118,6 +119,22 @@ test("the first grid row starts in the top 60% of the screen and a dismissed not
   expect(row!.y).toBeLessThanOrEqual(705 * 0.6);
 });
 
+test("a From line that wraps stays clear of the welcome note above it", async ({ browser }) => {
+  const settings = "welcome_note = 'So happy you are here', welcome_signature = 'Maximiliana, Alexandra, Bartholomew and the whole family'";
+  const { host, path } = await hostEvent(browser, { name: "Long signature", photos: 1, settings, viewport: { width: 320, height: 640 } });
+  await host.goto(path);
+  const lines = await host.locator("#welcome").evaluate((welcome) => {
+    const linesOf = (selector: string) => {
+      const words = document.createRange();
+      words.selectNodeContents(welcome.querySelector(selector)!);
+      return [...words.getClientRects()].filter((line) => line.width > 0);
+    };
+    return { noteEnds: Math.max(...linesOf("p").map((line) => line.bottom)), from: linesOf("h2").map((line) => line.top) };
+  });
+  expect(lines.from.length).toBeGreaterThan(1);
+  expect(Math.min(...lines.from) - lines.noteEnds).toBeGreaterThanOrEqual(12);
+});
+
 test("the host event page shows one small cover preview and picks a cover from a sheet", async ({ browser, page }) => {
   const token = randomBytes(32).toString("hex");
   const tokenHash = createHash("sha256").update(token).digest("hex");
@@ -130,7 +147,7 @@ test("the host event page shows one small cover preview and picks a cover from a
   await host.getByLabel("Event name").fill(`Cover sheet ${RUN}`);
   await host.getByLabel("Date").fill("2027-01-17");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   const path = new URL(link).pathname;
 
   await page.goto(path);

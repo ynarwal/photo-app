@@ -43,11 +43,13 @@ export function Band({ event, coverId, logo, eventDate, count, ownCount, isHost,
       ) : null}
       {logo}
       <h1 class={event.name.length > LONG_NAME_LENGTH ? "long" : undefined}>{event.name}</h1>
-      <span class="live-dot" aria-hidden="true"></span>
-      <span id="counter" role="img" aria-label={photoCount(count)}>
-        {counterDigits(count)}
+      <span class="photo-count">
+        <span class="live-dot" aria-hidden="true"></span>
+        <span id="counter" role="img" aria-label={photoCount(count)}>
+          {counterDigits(count)}
+        </span>
+        <span class="count-word" aria-hidden="true">{count === 1 ? "photo" : "photos"}</span>
       </span>
-      <span class="count-word" aria-hidden="true">{count === 1 ? "photo" : "photos"}</span>
       <p id="dateline">
         {eventDate}
         {left.soon ? (
@@ -93,7 +95,7 @@ const LONG_NOTE_CHARS = 140;
 
 // Static code; the token and note arrive as data attributes, so the script's hash never changes.
 const DISMISSED_SCRIPT = trusted(
-  `const s = document.currentScript; const seen = (localStorage.getItem("welcome-dismissed-" + s.dataset.token) || "").replace(/\\r\\n?/g, "\\n"); if (seen === s.dataset.note) document.documentElement.classList.add("welcome-dismissed");`,
+  `const s = document.currentScript; let saved = null; try { saved = localStorage.getItem("welcome-dismissed-" + s.dataset.token); } catch {} const seen = (saved || "").replace(/\\r\\n?/g, "\\n"); if (seen === s.dataset.note) document.documentElement.classList.add("welcome-dismissed");`,
 );
 
 export function WelcomeNote({ event, note, signature, filtered }: { event: EventRow; note: string; signature: string | null; filtered: boolean }) {

@@ -24,8 +24,10 @@ export const PHOTO_REVIEW_CSS = `
   .pending-photo form, .pending-photo > button.danger { flex: none; }
   .pending-photo > button.danger { padding: 0 20px; }
 }
+[data-settling] button:not(.view-pending) { animation: settle var(--settle) linear; }
+@keyframes settle { from { opacity: 0.38; } }
 .held-photo .held-stamp { flex: none; display: inline-flex; align-items: center; height: 22px; padding: 0 7px; border-radius: var(--radius-button); background: var(--surface-2); color: var(--muted); font: 500 12px/1 var(--mono); }
-.held-photo span { flex: 1 1 auto; }
+.held-photo span { flex: 1 1 0; }
 `;
 
 function kindOf(photo: HeldPhoto): "photo" | "video" {
@@ -40,7 +42,7 @@ export function ReviewCard({ event, pending }: { event: OwnedEvent; pending: Pen
   const approvable = pending.filter((p) => p.flag === null || p.flag === "unchecked");
   const isLeavingSomeOut = approvable.length > 0 && approvable.length < pending.length;
   return (
-    <div class="card review">
+    <div class="card review" id="to-review">
       <h2>To review ({formatCount(pending.length)})</h2>
       {approvable.length > 0 ? (
         <form method="post" action={`/host/events/${event.id}/review/all/approve`}>
@@ -52,7 +54,7 @@ export function ReviewCard({ event, pending }: { event: OwnedEvent; pending: Pen
       ) : null}
       {isLeavingSomeOut ? <p class="note">Approve all leaves out photos that may be inappropriate. Approve those one at a time.</p> : null}
       {pending.map((p) => (
-        <div class="pending-photo">
+        <div class="pending-photo" data-review={`review/${p.id}`}>
           <button type="button" class="view-pending" data-id={p.id} data-name={p.guest_name} data-clip={p.duration_ms ?? undefined} aria-label={`View ${kindOf(p)} by ${p.guest_name}`}>
             <img src={`/e/${event.share_token}/photos/${p.id}/thumb`} alt="" loading="lazy" decoding="async" />
           </button>
@@ -62,7 +64,7 @@ export function ReviewCard({ event, pending }: { event: OwnedEvent; pending: Pen
             {p.flag ? <small>{FLAG_LABELS[p.flag]}</small> : null}
           </span>
           <form method="post" action={`/host/events/${event.id}/review/${p.id}/approve`}>
-            <button type="submit" class="secondary">
+            <button type="submit" class="secondary" aria-label={`Approve ${kindOf(p)} by ${p.guest_name}`}>
               Approve
             </button>
           </form>
@@ -107,10 +109,10 @@ export function HeldCard({ event, held, limit }: { event: OwnedEvent; held: Held
 
 export function ReportedCard({ event, reported }: { event: OwnedEvent; reported: ReportedPhoto[] }) {
   return (
-    <div class="card review reported">
+    <div class="card review reported" id="reported-photos">
       <h2>Reported by guests ({formatCount(reported.length)})</h2>
       {reported.map((p) => (
-        <div class="pending-photo">
+        <div class="pending-photo" data-review={`reports/${p.id}`}>
           <img src={`/e/${event.share_token}/photos/${p.id}/thumb`} alt="" width="56" height="56" loading="lazy" decoding="async" />
           <span>
             {p.guest_name}
@@ -156,17 +158,19 @@ export function ReviewSheet({ event }: { event: OwnedEvent }) {
 
 export function ReviewDeleteSheet() {
   return (
-    <dialog id="review-delete-sheet" class="sheet" aria-labelledby="review-delete-title">
+    <dialog id="review-delete-sheet" class="sheet" aria-labelledby="review-delete-title" aria-describedby="review-delete-note">
       <SheetHeader>
         <h2 id="review-delete-title">Delete this photo?</h2>
       </SheetHeader>
-      <p class="note">It’s removed for good. This can’t be undone.</p>
+      <p id="review-delete-note" class="note">
+        It’s removed for good. This can’t be undone.
+      </p>
       <form method="post" id="review-delete-form">
         <button type="submit" class="danger">
           Delete photo
         </button>
       </form>
-      <button type="button" class="secondary cancel">
+      <button type="button" class="secondary cancel" autofocus>
         Cancel
       </button>
     </dialog>

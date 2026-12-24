@@ -13,6 +13,7 @@ test("a host adds, changes and removes the cover from the round button beside th
   await addButton(host).click();
   const sheet = host.getByRole("dialog", { name: "Cover photo" });
   await expect(sheet.locator(".tile")).toHaveCount(2);
+  await expect(sheet.getByRole("button", { name: "No cover" })).toBeHidden();
   await sheet.locator(".tile").first().click();
   await expect(sheet).toBeHidden();
   await expect(changeButton(host)).toBeFocused();

@@ -49,6 +49,14 @@ describe("before-the-day checklist", () => {
     expect(await page(id)).toContain('data-item="kit" data-done="0"');
   });
 
+  it("says in words that an item that ticks itself is done", async () => {
+    const id = await makeEvent("c7".repeat(16), "2099-01-01");
+    const noteRow = async () => (await page(id)).match(/<div class="check-row" data-item="note"[\s\S]*?<\/div>/)?.[0];
+    expect(await noteRow()).not.toContain("Done");
+    await env.DB.prepare("UPDATE events SET welcome_note = 'Hi' WHERE id = ?").bind(id).run();
+    expect(await noteRow()).toContain('<span class="visually-hidden">Done</span>');
+  });
+
   it("says which items tick themselves, until they do", async () => {
     const id = await makeEvent("c5".repeat(16), "2099-01-01");
     let html = await page(id);

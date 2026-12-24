@@ -23,7 +23,6 @@ export type HostEventPageParts = {
 };
 
 export type HostEventPageSpots = {
-  cardBeforeHeader?: Child;
   cardAfterHeader?: Child;
   cardAfterShare?: Child;
   sheetAtEnd?: Child;
@@ -74,11 +73,11 @@ export type Reactions = { [Name in keyof Announcements]?: (env: Env, payload: An
 // src/index.ts puts every feature's zip files and page parts on c.var, and an emit that runs their reactions, since only it may read the registry.
 export type AppEnv = {
   Bindings: Env;
-  Variables: { zipFiles: ZipFiles[]; hostEventPageParts: HostEventPageParts[]; eventPageParts: EventPageParts[]; assistantCards: AssistantCards[]; emit: Emit };
+  Variables: { zipFiles: ZipFiles[]; hostEventPageParts: HostEventPageParts[]; eventPageParts: EventPageParts[]; assistantCards: AssistantCards[]; emit: Emit; isInviteForm?: boolean };
 };
 
-// What eventGate puts on c.var for the handlers after it.
-export type EventEnv = { Bindings: Env; Variables: { event: OpenEvent } };
+// What eventGate puts on c.var: the event for the handlers after it, or whether its refusal is the invite email form.
+export type EventEnv = { Bindings: Env; Variables: { event: OpenEvent; isInviteForm?: boolean } };
 
 // Only share tokens reach event features, so other /e/ paths like the sample event at /e/demo stay with their own routes.
 export const EVENT_BASE_PATH = "/e/:token{[0-9a-f]{32}}";

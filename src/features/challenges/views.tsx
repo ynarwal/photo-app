@@ -145,7 +145,7 @@ function ChallengeSection({ eventId, challenges }: { eventId: number; challenges
             </button>
           </form>
           {suggestions.length ? (
-            <form method="post" action={base} class="suggestions">
+            <form method="post" action={base} class="suggestions" data-item="suggestions">
               <p class="label">Suggestions</p>
               {suggestions.map((s) => (
                 <button type="submit" class="secondary suggestion" name="name" value={s} aria-label={`Add ${s}`}>

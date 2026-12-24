@@ -25,7 +25,7 @@ async function createEvent(host: Page, name: string): Promise<{ path: string; id
   await host.getByLabel("Event name").fill(name);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   const id = Number(new URL(host.url()).pathname.split("/").pop());
   // The reveal and the slideshow come with a paid plan; new events start free.
   runSql(`UPDATE events SET plan = 'guests_25' WHERE id = ${id}`);
@@ -125,8 +125,8 @@ test("a far-off reveal shows the time in the guest's time zone", async ({ browse
   const page = await context.newPage();
   await page.goto(path);
   await joinAs(page, "Cleo");
-  await expect(page.locator("#reveal .lead")).toContainText("Everyone’s photos appear");
-  await expect(page.locator("#reveal .lead")).toContainText(/5:00\s?PM/);
+  await expect(page.locator("#reveal .lead")).toContainText("Everyone’s photos appear Tue 1 Jan at");
+  await expect(page.locator("#reveal .lead")).toContainText(/5:00\s?pm/);
 });
 
 test("with Only me, guests only ever see their own photos", async ({ browser }) => {
@@ -179,7 +179,7 @@ test("a choice that couldn't be saved goes back to the one guests really have", 
   const saves = new RegExp(`/host/events/${id}/reveal(\\?|$)`);
   await host.route(saves, (route) => route.abort());
   await host.getByRole("radio", { name: "Only me" }).click();
-  await expect(host.locator("#toast")).toHaveText("Couldn’t save. Try again.");
+  await expect(host.locator("#toast")).toHaveText("Couldn’t save. Check your signal and try again.");
   await expect(host.getByRole("radio", { name: "Right away" })).toBeChecked();
 
   await host.unroute(saves);

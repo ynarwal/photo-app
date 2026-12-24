@@ -43,8 +43,8 @@ describe("cover photo list", () => {
     const { eventId, photo, host } = await setup("d5".repeat(16));
     const get = (cookie: string, query = "") =>
       exports.default.fetch(`${ORIGIN}/host/events/${eventId}/cover-photos${query}`, { headers: { cookie } });
-    expect(await (await get(host)).json()).toEqual({ ids: [photo], more: false });
-    expect(await (await get(host, "?offset=1")).json()).toEqual({ ids: [], more: false });
+    expect(await (await get(host)).json()).toEqual({ ids: [photo], names: ["Ann"], more: false });
+    expect(await (await get(host, "?offset=1")).json()).toEqual({ ids: [], names: [], more: false });
     expect((await get("")).status).toBe(404);
   });
 });
@@ -99,6 +99,7 @@ describe("cover photo and welcome note", () => {
     await save(eventId, host, { note: "Hello" });
     const page = await textWithCss(await exports.default.fetch(`${ORIGIN}/host/events/${eventId}`, { headers: { cookie: host } }));
     expect(page).toMatch(/class="note char-count"[^>]*>\s*5 \/ 280/);
+    expect(page).not.toContain("Up to 280 characters");
   });
 
   it("lets only the host of the event save, and rejects long notes", async () => {

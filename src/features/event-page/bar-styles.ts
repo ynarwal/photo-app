@@ -1,13 +1,21 @@
 import { BOTTOM_BAR_SCREEN, FLOATING_BAR_SCREEN, LAPTOP_SCREEN, SHORT_SCREEN } from "./short-screen";
 
 export const BAR_CSS = `
+@media ${BOTTOM_BAR_SCREEN} {
+  html:has(body.event :focus-visible) { scroll-padding-bottom: calc(112px + env(safe-area-inset-bottom)); }
+  html:has(body.event.selecting :focus-visible) { scroll-padding-bottom: calc(160px + env(safe-area-inset-bottom)); }
+}
 #status { margin: 0; padding: 4px 10px; border-radius: var(--radius-pill); background: var(--toast-material); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); color: var(--muted); font: 500 12px/1.4 var(--mono); font-variant-numeric: tabular-nums; }
 .uploading[data-state="preparing"] .cloud .ring { stroke: var(--muted); }
 .uploading[data-state="preparing"] .cloud g { opacity: 0.35; }
 body.event #bar::before { content: ""; display: none; position: absolute; left: 0; top: -1px; width: calc(var(--sent, 0) * 100%); height: 2px; background: var(--gold); transition: width var(--dur-base) var(--ease); }
 body.event #bar:has(#status:not([hidden]))::before { display: block; }
 @media ${FLOATING_BAR_SCREEN} { body.event #bar { left: auto; right: calc(env(safe-area-inset-right) + max(var(--space-lg), calc(50% - var(--photos) / 2 + var(--space-lg)))); bottom: calc(var(--space-lg) + env(safe-area-inset-bottom)); display: block; padding: 0; background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; border-top: 0; } body.event #bar:has(#status:not([hidden]))::before { display: none; } }
-@media not all and ${LAPTOP_SCREEN} { body.event #bar { padding-bottom: calc(26px + env(safe-area-inset-bottom)); } }
+@media ${SHORT_SCREEN} { body.event #bar { padding-bottom: calc(26px + env(safe-area-inset-bottom)); } }
+@media ${BOTTOM_BAR_SCREEN} {
+  body.event #bar { row-gap: 3px; padding-bottom: calc(7px + env(safe-area-inset-bottom)); }
+  body.event #bar::after { content: "\\a0"; grid-row: 2; font: 600 13px/16px var(--font); }
+}
 body.event #add { position: relative; }
 .add-label { position: absolute; top: calc(100% + 3px); left: 50%; transform: translateX(-50%); padding: 0 var(--space-sm); color: var(--fg); font: 600 13px/16px var(--font); white-space: nowrap; }
 @media ${SHORT_SCREEN} { .add-label { top: calc(100% + 4px); padding: 3px 10px; border-radius: var(--radius-pill); background: var(--toast-material); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); } }

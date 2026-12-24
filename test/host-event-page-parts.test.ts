@@ -3,6 +3,7 @@ import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import type { HostEventPageParts } from "../src/core/feature";
 import { findOwnedEvent, type OwnedEvent } from "../src/core/queries";
+import type { HostPage } from "../src/core/host-pages";
 import type { Setting } from "../src/core/setting";
 import { challenges } from "../src/features/challenges";
 import { faces } from "../src/features/faces";
@@ -288,13 +289,13 @@ describe("host event page parts", () => {
     await report(event.id, "waiting-1", 70, 80);
 
     const spots = await renderReviewSpots(event);
-    const before = spots.cardBeforeHeader;
+    const top = spots.cardAfterHeader;
     const after = spots.cardAfterShare;
     const sheets = spots.sheetAtEnd;
 
-    expect(before).toContain("Reported by guests (2)");
-    expect(before.indexOf("Ed")).toBeLessThan(before.indexOf("Di"));
-    expect(before).not.toContain("Al");
+    expect(top).toContain("Reported by guests (2)");
+    expect(top.indexOf("Ed")).toBeLessThan(top.indexOf("Di"));
+    expect(top).not.toContain("Al");
     expect(after).toContain("To review (2)");
     expect(after.indexOf("Al")).toBeLessThan(after.indexOf("Bea"));
     expect(after.indexOf("To review")).toBeLessThan(after.indexOf("Held for you (1)"));
@@ -302,10 +303,10 @@ describe("host event page parts", () => {
     expect(sheets).toContain('<dialog id="review-sheet"');
     expect(sheets).toContain('<dialog id="review-delete-sheet"');
     const none = await renderReviewSpots(empty);
-    expect(none.cardBeforeHeader + none.cardAfterShare + none.sheetAtEnd).not.toContain("<");
+    expect(none.cardAfterHeader + none.cardAfterShare + none.sheetAtEnd).not.toContain("<");
   });
 
-  it("places photo review's reported card before the header, its review cards after sharing and its sheets at the end", async () => {
+  it("places photo review's reported card after the guest count, its review cards after sharing and its sheets at the end", async () => {
     const event = await makeEvent("free");
     await addPhoto(event.id, "waiting", "Al", 10, { approved: 0 });
     await addPhoto(event.id, "reported", "Di", 5);
@@ -316,7 +317,7 @@ describe("host event page parts", () => {
     const settings = await (await exports.default.fetch(`https://example.com/host/events/${event.id}/settings`, { headers: { cookie } })).text();
     const sheets = ['<dialog id="qr-sheet"', '<dialog id="review-sheet"', '<dialog id="upgrade-sheet"'];
     const pages: [string, string[]][] = [
-      [html, ['class="card review reported"', 'class="event-header"', 'class="sharecard"', 'class="card review"', ...sheets]],
+      [html, ['class="event-header"', 'class="card review reported"', 'class="sharecard"', 'class="card review"', ...sheets]],
       [settings, ['id="settings-card"', ...sheets]],
     ];
     for (const [body, order] of pages) {
@@ -343,7 +344,7 @@ async function renderReviewSpots(event: OwnedEvent) {
   const load = photoReview.hostEventPage!.load!(env, event)!;
   const [result] = await env.DB.batch([load.statement]);
   const spots = load.render(result!);
-  return { cardBeforeHeader: String(spots.cardBeforeHeader), cardAfterShare: String(spots.cardAfterShare), sheetAtEnd: String(spots.sheetAtEnd) };
+  return { cardAfterHeader: String(spots.cardAfterHeader), cardAfterShare: String(spots.cardAfterShare), sheetAtEnd: String(spots.sheetAtEnd) };
 }
 
 describe("the host event page with parts", () => {
@@ -387,10 +388,10 @@ describe("the host event page with parts", () => {
     await invite(full.id, "amy@example.com", 1);
     const justMe = await makeEvent("guests_50", { justMe: true });
 
-    const load = async (event: OwnedEvent) => {
+    const load = async (event: OwnedEvent, page?: HostPage) => {
       const counter = { trips: 0, batches: [] as number[] };
       const request = new Request(`https://example.com/host/events/${event.id}`);
-      const response = await renderHostEventPage(request, { ...env, DB: countRoundTrips(env.DB, counter) }, event, PARTS);
+      const response = await renderHostEventPage(request, { ...env, DB: countRoundTrips(env.DB, counter) }, event, PARTS, [], page);
       expect(response.status).toBe(200);
       await response.text();
       return counter;
@@ -398,7 +399,10 @@ describe("the host event page with parts", () => {
     const fullLoad = await load(full);
     const justMeLoad = await load(justMe);
 
-    expect(fullLoad.batches).toEqual([justMeLoad.batches[0]! + 2, STATS_STATEMENTS]);
+    const statsLoad = await load(full, "stats");
+    expect(fullLoad.batches).toEqual([justMeLoad.batches[0]! + 2]);
+    expect(statsLoad.batches).toEqual([...fullLoad.batches, STATS_STATEMENTS]);
+    expect(statsLoad.trips).toBeLessThanOrEqual(MAX_ROUND_TRIPS);
     expect(fullLoad.trips).toBeLessThanOrEqual(MAX_ROUND_TRIPS);
     expect(justMeLoad.trips).toBe(fullLoad.trips);
   });

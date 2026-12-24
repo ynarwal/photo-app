@@ -54,6 +54,24 @@ async function planOf(id: number) {
 afterEach(() => vi.restoreAllMocks());
 
 describe("upgrading a free event", () => {
+  it("shows a page that says nothing was charged and leads back to the prices when Stripe is down", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    stubStripe(500);
+    const { id, host } = await createFreeEvent("checkout-way-back@example.com");
+    const res = await upgrade(id, host, "guests_25");
+    expect(res.status).toBe(502);
+    expect(res.headers.get("content-type")).toBe("text/html; charset=utf-8");
+    const page = await res.text();
+    expect(page).toContain("You haven’t been charged.");
+    expect(page).toContain(`href="/host/events/${id}/upgrade"`);
+  });
+
+  it("names the letters of a plain refusal, so its apostrophes aren't garbled", async () => {
+    const { id, host } = await createFreeEvent("checkout-garbled@example.com");
+    const res = await upgrade(id, host, "free");
+    expect(res.headers.get("content-type")).toBe("text/plain; charset=utf-8");
+  });
+
   it("shows the host every paid tier with its guest limit and price", async () => {
     const { id, host } = await createFreeEvent("checkout-tiers@example.com");
     const page = await (await exports.default.fetch(`${ORIGIN}/host/events/${id}`, { headers: { cookie: host } })).text();

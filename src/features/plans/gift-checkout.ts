@@ -27,5 +27,5 @@ export async function openGiftCheckout(request: Request, env: Env): Promise<Gift
     cancelUrl: giftUrl,
     metadata,
   });
-  return { kind: "answered", response: toCheckout(checkoutUrl) };
+  return { kind: "answered", response: toCheckout(checkoutUrl, { path: GIFT_PATH, label: "Back to the gift" }) };
 }

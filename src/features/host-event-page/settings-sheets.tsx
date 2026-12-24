@@ -5,9 +5,9 @@ import type { HostEventPageParts, HostEventPageSpots } from "../../core/feature"
 import { hasPaidFeatures } from "../../core/event";
 import { DetailsForm, ExtendForm, PasswordForm, SwitchForm, WelcomeForm, type CoverRow } from "./settings-forms";
 
-function SettingSheet({ id, title, children }: { id: string; title: string; children: Child }) {
+function SettingSheet({ id, title, describedBy, children }: { id: string; title: string; describedBy?: string; children: Child }) {
   return (
-    <dialog id={id} class="sheet" aria-labelledby={`${id}-title`}>
+    <dialog id={id} class="sheet" aria-labelledby={`${id}-title`} aria-describedby={describedBy}>
       <SheetHeader>
         <h2 id={`${id}-title`}>{title}</h2>
       </SheetHeader>
@@ -19,18 +19,24 @@ function SettingSheet({ id, title, children }: { id: string; title: string; chil
 export function DeleteEventSheet({ event }: { event: OwnedEvent }) {
   const hasPaid = event.plan !== "free" && event.plan !== "before_pricing";
   return (
-    <dialog id="delete-event-sheet" class="sheet" aria-labelledby="delete-event-title">
+    <dialog id="delete-event-sheet" class="sheet" aria-labelledby="delete-event-title" aria-describedby={hasPaid ? "delete-event-hint delete-event-refund" : "delete-event-hint"}>
       <SheetHeader>
         <h2 id="delete-event-title">Delete this event?</h2>
       </SheetHeader>
-      <p class="hint">Every photo is deleted for good and the link stops working. This can’t be undone, so download the photos you want to keep first.</p>
-      {hasPaid ? <p class="hint">What you paid for this event isn’t refunded, and a prepaid or gifted event you used on it isn’t given back.</p> : null}
+      <p id="delete-event-hint" class="hint">
+        Every photo is deleted for good and the link stops working. This can’t be undone, so download the photos you want to keep first.
+      </p>
+      {hasPaid ? (
+        <p id="delete-event-refund" class="hint">
+          What you paid for this event isn’t refunded, and a prepaid or gifted event you used on it isn’t given back.
+        </p>
+      ) : null}
       <form method="post" action={`/host/events/${event.id}/delete`} class="delete-event">
         <button type="submit" id="delete-event-confirm" class="danger">
           Delete event and photos
         </button>
       </form>
-      <button type="button" class="secondary cancel">
+      <button type="button" class="secondary cancel" autofocus>
         Cancel
       </button>
     </dialog>
@@ -68,7 +74,7 @@ export function JoinSheet({ event, spots }: { event: OwnedEvent; spots: HostEven
         field="invite_only"
         label="Invite-only"
         checked={event.invite_only === 1}
-        note="Only guests you invite by email get in, each through their own link. The shared link and QR code stop working."
+        note="Only guests you invite by email get in, each through their own link. Anyone who opens the shared link or QR code is asked for their email, and an invited guest gets their link sent again."
       />
       {spots.map((spot) => spot.joinSheetSection)}
       <PasswordForm event={event} />
@@ -87,14 +93,16 @@ export function ExtendSheet({ event }: { event: OwnedEvent }) {
 
 export function RevokeSheet({ event }: { event: OwnedEvent }) {
   return (
-    <SettingSheet id="revoke-sheet" title="Revoke this link?">
-      <p class="hint">Printed QR codes and shared links will stop working. Guests will need the new link.</p>
+    <SettingSheet id="revoke-sheet" title="Revoke this link?" describedBy="revoke-hint">
+      <p id="revoke-hint" class="hint">
+        Printed QR codes and shared links will stop working. Guests will need the new link.
+      </p>
       <form method="post" action={`/host/events/${event.id}/revoke`} class="revoke">
         <button type="submit" id="revoke-confirm" class="danger">
           Revoke and make a new link
         </button>
       </form>
-      <button type="button" class="secondary cancel">
+      <button type="button" class="secondary cancel" autofocus>
         Cancel
       </button>
     </SettingSheet>

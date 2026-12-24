@@ -405,6 +405,8 @@ it("sets the light table tokens: neutral grounds, gold, live teal and motion tha
   expect(resolve(light, "live")).toBe("#0fb6ac");
   expect(resolve(light, "switch-on")).toBe("#035d57");
   expect(resolve(dark, "switch-on")).toBe("#0fb6ac");
+  expect(resolve(light, "switch-key")).toBe("#ffffff");
+  expect(contrast(resolve(dark, "switch-key"), resolve(dark, "surface-2")), "the key of a switch that is off, in dark mode").toBeGreaterThanOrEqual(3);
   expect(resolve(dark, "flash-yellow")).toBe("#ffba00");
   expect(resolve(light, "danger-text")).toBe("#b23b1d");
   expect(page).toContain("--ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);");
@@ -459,7 +461,7 @@ it("sets the welcome note as a full-width letter above the photos, not a cobalt 
   expect(welcome).not.toContain("background");
   expect(EVENT_PAGE_CSS).toContain("font: 400 22px/1.32 var(--font); letter-spacing: -0.01em; text-wrap: balance; text-indent: -0.42em; }");
   expect(EVENT_PAGE_CSS).toContain('.welcome p::before { content: "“"; } .welcome p::after { content: "”"; }');
-  expect(EVENT_PAGE_CSS).toContain(".welcome h2 { margin: 0; color: var(--muted); font: 600 13px/1.25 var(--font); }");
+  expect(EVENT_PAGE_CSS).toContain(".welcome h2 { margin: 0; padding-block: 14px; color: var(--muted); font: 600 13px/1.25 var(--font); }");
   expect(EVENT_PAGE_CSS).not.toContain("grid-row: span 2");
 });
 

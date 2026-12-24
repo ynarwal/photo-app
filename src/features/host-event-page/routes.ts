@@ -9,14 +9,14 @@ import { backToHostPage, parseHostPage, type HostPage } from "../../core/host-pa
 import { PASSWORD_MAX, PASSWORD_MIN, hasPaidFeatures, hashPassword, newShareToken, paidPlanOnly, randomToken } from "../../core/event";
 import { downloadLink } from "../expiry";
 import { EVENT_NAME_MAX, isRealDate } from "../host-home";
-import { eventStats } from "../stats";
+import { eventStats, type EventCounts } from "../stats";
 import { CHECKLIST_ITEMS } from "./settings";
 import { WELCOME_NOTE_MAX, WELCOME_SIGNATURE_MAX } from "./settings-forms";
 import { HostEventPage } from "./views";
 import { EditEvent } from "./edit-event";
 import {
   clearPassword,
-  coverPhotoIds,
+  coverPhotoChoices,
   loadPageData,
   replaceShareToken,
   saveApproval,
@@ -50,15 +50,15 @@ routes.post("/download-link", ownedEventGate(), (c) => emailDownloadLink(c.env, 
 routes.post("/password", ownedEventGate(), (c) => setPassword(c.req.raw, c.env, c.var.event));
 routes.post("/revoke", ownedEventGate(), (c) => revokeLink(c.req.raw, c.env, c.var.event));
 
-async function loadSpots(env: Env, event: OwnedEvent, parts: HostEventPageParts[]): Promise<{ lastPhotoAt: number | null; spots: HostEventPageSpots[] }> {
+async function loadSpots(env: Env, event: OwnedEvent, parts: HostEventPageParts[]): Promise<{ lastPhotoAt: number | null; counts: EventCounts; spots: HostEventPageSpots[] }> {
   const loads = parts.flatMap((part) => part.load?.(env, event) ?? []);
-  const { lastPhotoAt, partResults } = await loadPageData(env, event, loads.map((load) => load.statement));
+  const { lastPhotoAt, counts, partResults } = await loadPageData(env, event, loads.map((load) => load.statement));
   const spots = loads.map((load, index) => {
     const result = partResults[index];
     if (!result) throw new Error("D1 batch returned fewer results than statements");
     return load.render(result);
   });
-  return { lastPhotoAt, spots };
+  return { lastPhotoAt, counts, spots };
 }
 
 // Only a piece of a page, so a host who opens the address itself goes to the event.
@@ -76,13 +76,14 @@ export async function renderHostEventPage(
   assistantCards: AssistantCards[] = [],
   page: HostPage = "share",
 ): Promise<Response> {
-  const [{ lastPhotoAt, spots }, stats] = await Promise.all([loadSpots(env, event, parts), eventStats(env, event.id)]);
+  const [{ lastPhotoAt, counts, spots }, stats] = await Promise.all([loadSpots(env, event, parts), page === "stats" ? eventStats(env, event.id) : null]);
   const url = new URL(request.url);
   // Parts read the URL and country themselves, as plans does for the upgrade link, the return from Checkout and the currency.
   return renderPage(
     HostEventPage({
       event,
       page,
+      counts,
       stats,
       hasPhotos: lastPhotoAt !== null,
       lastPhotoAt,
@@ -141,8 +142,9 @@ async function setApproval(request: Request, env: Env, event: OwnedEvent): Promi
 
 async function coverPhotos(request: Request, env: Env, event: OwnedEvent): Promise<Response> {
   const offset = Math.max(0, Number.parseInt(new URL(request.url).searchParams.get("offset") ?? "0", 10) || 0);
-  const ids = await coverPhotoIds(env, event.id, COVER_PAGE_SIZE + 1, offset);
-  return Response.json({ ids: ids.slice(0, COVER_PAGE_SIZE), more: ids.length > COVER_PAGE_SIZE });
+  const photos = await coverPhotoChoices(env, event.id, COVER_PAGE_SIZE + 1, offset);
+  const page = photos.slice(0, COVER_PAGE_SIZE);
+  return Response.json({ ids: page.map((photo) => photo.id), names: page.map((photo) => photo.guest_name), more: photos.length > COVER_PAGE_SIZE });
 }
 
 async function setDetails(request: Request, env: Env, event: OwnedEvent): Promise<Response> {
@@ -154,7 +156,7 @@ async function setDetails(request: Request, env: Env, event: OwnedEvent): Promis
   if (name.length > EVENT_NAME_MAX) return badRequest(`The event name must be ${EVENT_NAME_MAX} characters or fewer.`);
   if (!isRealDate(date)) return badRequest("Please enter a valid event date.");
   await saveDetails(env, event.id, name, date);
-  return backToHostPage(request, event.id);
+  return backToHostPage(request, event.id, "details");
 }
 
 async function setChecklist(request: Request, env: Env, event: OwnedEvent): Promise<Response> {
@@ -222,5 +224,5 @@ async function emailDownloadLink(env: Env, event: OwnedEvent): Promise<Response>
 
 async function revokeLink(request: Request, env: Env, event: OwnedEvent): Promise<Response> {
   await replaceShareToken(env, event.id, newShareToken());
-  return backToHostPage(request, event.id);
+  return backToHostPage(request, event.id, "revoke");
 }
