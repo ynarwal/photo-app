@@ -46,6 +46,20 @@ function envWhereDeleteFails(eventId: number): Env {
   return { ...env, PHOTOS: photos };
 }
 
+// The real bindings, except that deleting from this table throws.
+function envWhereCleanupFails(table: string): Env {
+  const db = new Proxy(env.DB, {
+    get: (target, name) => {
+      if (name !== "prepare") return Reflect.get(target, name).bind(target);
+      return (sql: string) => {
+        if (sql.startsWith(`DELETE FROM ${table}`)) throw new Error("D1 is busy");
+        return target.prepare(sql);
+      };
+    },
+  });
+  return { ...env, DB: db };
+}
+
 async function runScheduled(jobEnv: Env): Promise<void> {
   const controller = { cron: "0 3 * * *", scheduledTime: Date.now(), noRetry() {} } as unknown as ScheduledController;
   await worker.scheduled(controller, jobEnv);
@@ -72,6 +86,19 @@ describe("nightly jobs when one event fails", () => {
     expect(await eventExists(broken)).toBe(true);
     expect(await eventExists(fine)).toBe(false);
     expect(logged(errors)).toContain("R2 is down");
+  });
+
+  it("warn about events that expire soon when clearing old sign-ins fails, then throw", async () => {
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async () => new Response("{}"));
+    const soon = await makeEvent("soon-host@example.com", Date.now() + 9 * DAY);
+
+    await expect(runExpiry(envWhereCleanupFails("sessions"))).rejects.toThrow("expiry: 1 failed");
+
+    expect(recipients(fetchSpy)).toContain("soon-host@example.com");
+    const warned = await env.DB.prepare("SELECT warned_80_at FROM events WHERE id = ?").bind(soon).first("warned_80_at");
+    expect(warned).not.toBeNull();
+    expect(logged(errors)).toContain("nightly old access cleanup item failed: D1 is busy");
   });
 
   it("send the other digests when one email fetch throws, then throw", async () => {

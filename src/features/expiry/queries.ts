@@ -68,10 +68,13 @@ export async function removeSubscriber(env: Env, token: string): Promise<void> {
   await env.DB.prepare("DELETE FROM digest_subscribers WHERE token = ?").bind(token).run();
 }
 
+// Subscribers with new photos to hear about, longest without an email first, so a night that runs out of room starts the next one with those it missed.
 export async function dueDigests(env: Env, now: number): Promise<Subscriber[]> {
   const subs = await env.DB.prepare(
     `SELECT s.id, s.email, s.token, s.last_sent_at, s.event_id, e.name, e.share_token, ${eventSiteOrigin("e")}, e.site_id, ${eventSiteTheme("e")}, (e.password_hash IS NOT NULL OR e.invite_only = 1) AS protected
-    FROM digest_subscribers s JOIN events e ON e.id = s.event_id WHERE s.last_sent_at <= ? AND ${REVEALED_SQL}`,
+    FROM digest_subscribers s JOIN events e ON e.id = s.event_id WHERE s.last_sent_at <= ? AND ${REVEALED_SQL}
+      AND EXISTS (SELECT 1 FROM photos p WHERE p.event_id = s.event_id AND ${SHARED_SQL} AND p.created_at > s.last_sent_at AND (p.guest_id IS NULL OR p.guest_id IS NOT s.guest_id))
+    ORDER BY s.last_sent_at, s.id`,
   )
     .bind(now - DIGEST_MIN_GAP_MS, now)
     .all<Omit<Subscriber, "site_theme"> & SiteThemeJson>();
