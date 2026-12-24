@@ -1,13 +1,13 @@
 import { beforeAll, describe, expect, it } from "vitest";
 
-type GridKeys = typeof import("../src/features/event-page/client/_grid-keys");
-type Rect = import("../src/features/event-page/client/_grid-keys").TileRect;
+type GridKeys = typeof import("../src/client/_grid-keys");
+type Rect = import("../src/client/_grid-keys").TileRect;
 
 let tileInDirection: GridKeys["tileInDirection"];
 let isGridKey: GridKeys["isGridKey"];
 
 beforeAll(async () => {
-  ({ tileInDirection, isGridKey } = await import("../src/features/event-page/client/_grid-keys"));
+  ({ tileInDirection, isGridKey } = await import("../src/client/_grid-keys"));
 });
 
 function grid(count: number, columns: number): Rect[] {

@@ -6,7 +6,7 @@ body.editing { --outline-inset: max(8px, calc((100% - var(--photos)) / 2 - 12px)
 body.event.editing #admin-bar { position: sticky; top: 0; z-index: 4; flex-wrap: nowrap; }
 body.editing #admin-bar > :not(.edit-only) { display: none; }
 #edit-hint { color: var(--fg); font: 600 15px/1.3 var(--font); }
-body.editing #admin-bar #edit-done { padding: 0 16px; border-color: transparent; background: var(--accent); color: var(--accent-fg); }
+body.editing #admin-bar #edit-done { flex: none; padding: 0 16px; border-color: transparent; background: var(--accent); color: var(--accent-fg); white-space: nowrap; }
 body.event.editing :is(#top .actions, #bar, #selectbar, #found, #albums, #digest-open, #new-photos-spot, #chips, #empty, #empty-mine, #skip-link) { display: none; }
 body.event.editing #admin-bar ~ #top { position: relative; top: 0; padding-right: var(--pad); }
 body.event.editing #top h1 { margin-right: 32px; }

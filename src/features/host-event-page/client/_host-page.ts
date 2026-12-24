@@ -1,4 +1,4 @@
-import { HOST_PAGES, parseHostPage, type HostPage, type SavedFrom } from "../../../core/host-pages";
+import { HOST_PAGES, parseHostPage, RELOADING_SAVES, SAVED_COOKIE, type HostPage, type ReloadingSave, type SavedFrom } from "../../../core/host-pages";
 
 // `/host/events/7/settings` is Settings; the event's own address, and `/upgrade` on it, are Share.
 export function pageAt(pathname: string): HostPage {
@@ -19,8 +19,18 @@ export function actionFrom(action: string, page: SavedFrom): string {
   return url.href;
 }
 
-const FORMS_THAT_LEAVE = ["extend", "revoke", "details", "delete-event"];
+const FORMS_THAT_LEAVE: string[] = [...RELOADING_SAVES, "delete-event"];
 
 export function leavesPage(formClasses: Iterable<string>): boolean {
   return [...formClasses].some((name) => FORMS_THAT_LEAVE.includes(name));
+}
+
+export const SAVED_MESSAGES: Record<ReloadingSave, string> = {
+  details: "Name and date saved.",
+  extend: "Extended by 90 days.",
+  revoke: "The old link has stopped working. Share the new one with your guests.",
+};
+
+export function saveBeforeReload(cookies: string): ReloadingSave | null {
+  return RELOADING_SAVES.find((save) => cookies.split("; ").includes(`${SAVED_COOKIE}=${save}`)) ?? null;
 }

@@ -463,7 +463,7 @@ The live dot is a 6px Live circle with a 3px halo of the same colour at 22% that
 - **Danger:** Danger text on a 12% Danger tint. A delete or revoke always asks for confirmation in a sheet first, which opens with Cancel focused.
 - **Sizes:** 44px tall with 18px side padding. Small is 36px with 14px text. Large is 52px with 17px text, used for the main action at the foot of a sheet. All have 3px corners. Icon-only buttons are square at the same heights.
 - **Press:** buttons scale to 0.97 when motion is allowed; secondary and danger buttons also take a slightly stronger fill. Quiet buttons, tabs and filter chips fill with Ink at 10%, since a small scale alone is easy to miss under a finger. Disabled buttons sit at 38% opacity.
-- **Focus:** a 2px ring in Ink, offset 2px, on every control.
+- **Focus:** a 2px ring in Ink, offset 2px, on every control. On a photo in a grid the ring sits inside the photo, with a second 2px line in Ground inside it, so one of the two shows on any picture.
 - **Links** in running text are Ink with a 1px underline in the stronger hairline, offset 3px, that turns Ink on hover.
 
 ### Tracks and keys
@@ -633,7 +633,7 @@ The landing page is the first thing a host judges the app by. Visitors use the p
 
 **The guestbook.** Two notes and a voice message lie on a table as white paper cards with dark ink in both themes, each turned a few degrees. Drag a card and it lifts, and it can’t leave the table. Drag along the wave to move through the voice message. There is no play button, because there is no sound. A visitor can write one note of their own: it drops onto the table, signed "You", and stays in the page.
 
-**The magnifying glass.** The photo fills its frame under a round glass, 168px wide (140px on a phone), that shows it five times bigger. The glass opens on a small detail and follows the pointer, a finger or the arrow keys. Without scripts there is only the photo.
+**The magnifying glass.** The photo fills its frame under a round glass, 168px wide (140px on a phone), that shows it five times bigger. The glass opens on a small detail and follows the pointer, a finger or the arrow keys. When the keyboard is on it, a 3px Gold ring with a thin black line inside it runs around the frame. Without scripts there is only the photo.
 
 **The reveal.** The sky behind the clock and the guest’s phone goes from afternoon to gold to night and round to the next morning as the clock moves, and the string lights come on at dusk. Other guests’ photos pile up face down beside the phone, never in it, with a label that says how many. At the hour they fly into the guest’s grid. The clock, the pile and the whole phone fit on a phone screen above the bar.
 

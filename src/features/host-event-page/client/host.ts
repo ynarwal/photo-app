@@ -1,15 +1,16 @@
 import { byId, find } from "../../../client/dom/find";
 import { openSheet, setUpSheet } from "../../../client/dom/sheets";
 import "../../../client/dom/reveal";
-import { actionFrom, leavesPage, pageAt, pageForOldHash } from "./_host-page";
-import { hostPagePath } from "../../../core/host-pages";
-import { showError, showToast } from "../../../client/dom/toast";
+import { actionFrom, leavesPage, pageAt, pageForOldHash, saveBeforeReload, SAVED_MESSAGES } from "./_host-page";
+import { hostPagePath, SAVED_COOKIE } from "../../../core/host-pages";
+import { showError as showErrorToast, showToast } from "../../../client/dom/toast";
 import { setUpCoverPicker } from "./dom/cover-picker";
 import { askBeforeDiscarding, keepDrafts } from "./dom/drafts";
 import { setUpReviewList } from "./dom/review-list";
 import { setUpReviewDeleteSheet, setUpReviewSheet } from "./dom/review-sheet";
+import { clearError, onlyTextField, showError } from "./dom/edit-sheets";
 import { redrawn } from "./dom/keep-place";
-import { sendForm } from "./dom/send-form";
+import { sendForm, type SentForm } from "./dom/send-form";
 import { setUpSettingForms } from "./dom/setting-forms";
 import { TRY_AGAIN } from "./_save-answer";
 
@@ -45,6 +46,16 @@ if (document.cookie.split("; ").includes("event_created=1")) {
   showToast("Event created. Share the link or print the kit.");
 }
 
+const forgetSave = () => { document.cookie = `${SAVED_COOKIE}=; Path=${hostPagePath(EVENT_ID, "share")}; Max-Age=0`; };
+const justSaved = saveBeforeReload(document.cookie);
+if (justSaved) {
+  forgetSave();
+  showToast(SAVED_MESSAGES[justSaved]);
+  // An event is extended only once, so that row is gone.
+  const row = document.querySelector<HTMLElement>(`[data-sheet="${justSaved}-sheet"]`) ?? document.querySelector<HTMLElement>('[data-sheet="details-sheet"]');
+  (row ?? byId("main")).focus();
+}
+
 const upgradeOnLoad = document.querySelector<HTMLDialogElement>("dialog[data-open-on-load]");
 if (upgradeOnLoad) {
   history.replaceState(null, "", `/host/events/${EVENT_ID}`);
@@ -73,15 +84,23 @@ setUpReviewSheet(openSheet);
 setUpReviewDeleteSheet(openSheet);
 setUpReviewList();
 
+function showNotSaved(form: HTMLFormElement, sent: SentForm & { isSaved: false }) {
+  const isReason = sent.hasAnswer && sent.message !== TRY_AGAIN;
+  const isAboutField = isReason && form.isConnected && onlyTextField(form) !== null;
+  if (isAboutField) showError(form, sent.message);
+  else showErrorToast(sent.message);
+}
+
 async function saveInPlace(form: HTMLFormElement, submitter: HTMLButtonElement | null, refresh: (page: Document) => void) {
   const pressed = submitter ?? document.activeElement;
+  clearError(form);
   const sent = await sendForm(form, submitter);
   // Sending turns the pressed control off, which drops its focus, unless the host has already moved on.
   const isPlaceLost = document.activeElement === document.body;
   const place = isPlaceLost ? pressed : document.activeElement;
   if (sent.isSaved) refresh(sent.page);
   if (place instanceof HTMLElement) redrawn(place)?.focus({ preventScroll: true });
-  if (!sent.isSaved) return showError(TRY_AGAIN);
+  if (!sent.isSaved) return showNotSaved(form, sent);
   showToast("Saved");
 }
 
@@ -89,7 +108,10 @@ const ROW_GROUPS = ["guest-card", "settings-card", "danger-card"];
 const settingsSheets = byId("settings-sheets");
 document.addEventListener("click", (e) => {
   const row = (e.target as Element).closest<HTMLElement>("[data-sheet]");
-  if (row) openSheet(document.getElementById(row.dataset.sheet!) as HTMLDialogElement);
+  if (!row) return;
+  const sheet = document.getElementById(row.dataset.sheet!) as HTMLDialogElement;
+  for (const form of sheet.querySelectorAll("form")) clearError(form);
+  openSheet(sheet);
 });
 
 // Sheets are rebuilt from the saved page, so one that is open is reopened without its animation.
@@ -153,9 +175,10 @@ setUpSettingForms(settingsSheets);
 
 askBeforeDiscarding(settingsSheets);
 
-// The assistant can change anything on the page, so its saves refresh every part a save can change.
+// The assistant can change anything on the page, so its saves refresh every part a save can change. It says itself what it saved.
 document.addEventListener("page-saved", (e) => {
   if (!(e instanceof CustomEvent)) return;
+  forgetSave();
   const page: Document = e.detail;
   refreshAfterSave(page);
   for (const part of [".appbar h1", ".appbar .dateline"]) find(document, part).textContent = find(page, part).textContent;
