@@ -58,7 +58,7 @@ describe("before-the-day checklist", () => {
   });
 
   it("opens the place to do each task from its words, and ticks it only from the round check", async () => {
-    const token = "c8".repeat(16);
+    const token = "ce".repeat(16);
     const id = await makeEvent(token, "2099-01-01");
     await env.DB.prepare("UPDATE events SET plan = 'guests_25' WHERE id = ?").bind(id).run();
     const html = await page(id);
