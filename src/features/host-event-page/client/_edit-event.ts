@@ -37,14 +37,16 @@ export function spotOnPage(wanted: string, isCoveredPartHere: boolean): string {
   return wanted === "part" && !isCoveredPartHere ? "gap" : wanted;
 }
 
-export function outlineBox(pieces: Box[], header: Box, { gap, rowEnd }: { gap: number; rowEnd: number | null }): Box | null {
+export type OutlineGaps = { above: number; left: number; right: number; edge: number };
+
+export function outlineBox(pieces: Box[], header: Box, { gaps, rowEnd }: { gaps: OutlineGaps; rowEnd: number | null }): Box | null {
   const shown = pieces.filter((piece) => piece.right > piece.left && piece.bottom > piece.top);
   if (shown.length === 0) return null;
   const right = rowEnd ?? Math.max(...shown.map((piece) => piece.right));
   return {
-    left: Math.max(Math.min(...shown.map((piece) => piece.left)) - gap, header.left) - header.left,
-    top: Math.max(Math.min(...shown.map((piece) => piece.top)) - gap, header.top) - header.top,
-    right: Math.min(right + gap, header.right) - header.left,
-    bottom: Math.min(Math.max(...shown.map((piece) => piece.bottom)) + gap, header.bottom) - header.top,
+    left: Math.max(Math.min(...shown.map((piece) => piece.left)) - gaps.left, header.left + gaps.edge) - header.left,
+    top: Math.max(Math.min(...shown.map((piece) => piece.top)) - gaps.above, header.top) - header.top,
+    right: Math.min(right + gaps.right, header.right - gaps.edge) - header.left,
+    bottom: Math.min(Math.max(...shown.map((piece) => piece.bottom)) + gaps.above, header.bottom) - header.top,
   };
 }
