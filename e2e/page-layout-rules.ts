@@ -130,19 +130,8 @@ const MEANT: KnownProblem[] = [
   { screens: ["/organisers"], starts: "control covered: button.event-card", reason: "The cards are fanned out like a hand of playing cards, and the part of each that shows takes the tap." },
 ];
 
-const EVERY_HOST_PAGE = ["new", "busy", "long words"].flatMap((event) => hostPages(event as EventKind).map(({ name }) => name));
-
 // Faults that are on main today. Whoever fixes one deletes its line, so the check notices if it comes back.
-export const KNOWN_PROBLEMS: KnownProblem[] = [
-  {
-    screens: ["the guest page of a long words event for a guest", "the guest page with an album of a very long name open", "the guest page with albums of very long names open", ...hostPages("long words").map(({ name }) => name)],
-    starts: "text cut off: h1",
-    reason: "A word in the event's name that is wider than the header loses its end, with no dots to say so.",
-  },
-  { screens: ["the print kit of a long words event"], starts: "text cut off: h2", reason: "A word in the event's name that is wider than a card is cut at both ends." },
-  { screens: ["the guest page with an album of a very long name open"], starts: "tab out of view: button.tab", reason: "A tab wider than its bar shows the end of the album's name, not the start." },
-  { screens: EVERY_HOST_PAGE, starts: "tab out of view: a", reason: "At 320px the tabs scroll before their font arrives, so the last one can end up short of view." },
-];
+export const KNOWN_PROBLEMS: KnownProblem[] = [];
 
 export function newProblems(screen: string, found: string[], known = KNOWN_PROBLEMS): string[] {
   const excused = [...MEANT, ...known].filter(({ screens }) => screens.includes(screen));
