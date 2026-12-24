@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   attemptComment,
+  CONFLICT,
   contextFile,
   decide,
   ESCALATED_MARKER,
@@ -23,7 +24,7 @@ function check(name: string, conclusion: string | null, status = "completed"): C
 
 function input(overrides: Partial<DecideInput> = {}): DecideInput {
   return {
-    pr: { number: 7, state: "open", author: BOT, branch: "factory/issue-7", sha: SHA, body: "Closes #7", labels: [] },
+    pr: { number: 7, state: "open", author: BOT, branch: "factory/issue-7", sha: SHA, body: "Closes #7", labels: [], fromFork: false, mergeable: "clean" },
     trigger: { kind: "automatic", sha: SHA },
     bot: BOT,
     checks: [check("test", "success"), check("e2e", "failure")],
@@ -180,6 +181,61 @@ describe("decide", () => {
   });
 });
 
+describe("decide on a conflict with main", () => {
+  const passed = [check("test", "success"), check("e2e", "success")];
+  const conflicting = { ...input().pr, mergeable: "conflicting" as const };
+  const mainMoved = { kind: "main-moved" as const };
+
+  it("resolves a pull request that conflicts with main, even though every check passed", () => {
+    expect(decide(input({ pr: conflicting, checks: passed, trigger: mainMoved }))).toEqual({ action: "fix", failed: [CONFLICT], attempt: 1, latestReview: null });
+    expect(decide(input({ pr: conflicting, checks: passed }))).toMatchObject({ action: "fix", failed: [CONFLICT] });
+  });
+
+  it("resolves #1758 with its branch at b4e05451 and main at 98adb365", () => {
+    // git merge-tree b4e05451 98adb365 conflicts in src/features/guestbook/views.tsx, so GitHub says mergeable: false.
+    const sha = "b4e05451be7320bd6d54910973633cfa5f004f62";
+    const pr = { ...conflicting, number: 1758, branch: "factory/issue-1756", sha, labels: ["factory"] };
+    const review = { state: "success" as const, description: "Looks fine" };
+    expect(decide(input({ pr, checks: passed, review, trigger: mainMoved }))).toEqual({ action: "fix", failed: [CONFLICT], attempt: 1, latestReview: null });
+  });
+
+  it("leaves a pull request that is only behind main to the merge gate", () => {
+    expect(reason(decide(input({ checks: passed, trigger: mainMoved })))).toBe("Merges cleanly with main.");
+  });
+
+  it("looks again when GitHub hasn't worked out whether it merges", () => {
+    const pr = { ...conflicting, mergeable: "unknown" as const };
+    expect(decide(input({ pr, checks: passed, trigger: mainMoved })).action).toBe("recheck");
+    expect(decide(input({ pr })).action).toBe("recheck");
+  });
+
+  it("leaves alone pull requests not made by the factory, or from a fork", () => {
+    const others = [
+      { ...conflicting, branch: "feature/x" },
+      { ...conflicting, author: "stranger" },
+      { ...conflicting, fromFork: true },
+    ];
+    for (const pr of others) expect(reason(decide(input({ pr, checks: passed, trigger: mainMoved })))).toBe("Not an open factory pull request.");
+  });
+
+  it("leaves a pull request labelled needs-human alone", () => {
+    const pr = { ...conflicting, labels: ["factory", "needs-human"] };
+    expect(reason(decide(input({ pr, checks: passed, trigger: mainMoved })))).toBe("Waiting for a human.");
+  });
+
+  it(`counts conflicts with the other attempts and hands over after ${MAX_ATTEMPTS}`, () => {
+    const comments = [attemptBy(1, "s1", "none"), attemptBy(2, "s2", "none")];
+    expect(decide(input({ pr: conflicting, checks: passed, trigger: mainMoved, comments }))).toMatchObject({ action: "fix", attempt: 3 });
+    const decision = decide(input({ pr: conflicting, checks: passed, trigger: mainMoved, comments: [...comments, attemptBy(3, "s3", "none")] }));
+    expect(decision.action).toBe("escalate");
+    expect(decision.action === "escalate" && decision.comment).toContain(`tried ${MAX_ATTEMPTS} times and ${CONFLICT} still fail`);
+  });
+
+  it("doesn't try the same conflicting commit twice", () => {
+    expect(reason(decide(input({ pr: conflicting, trigger: mainMoved, comments: [attemptBy(1, SHA, "none")] })))).toBe("Already tried this commit since the latest review.");
+  });
+});
+
 describe("attemptComment", () => {
   it("hands the pull request to a human when nothing changed on the branch or in the description", () => {
     const { body, isStuck } = attemptComment(attempt({ number: 2, review: "41" }), { sha: SHA, bodyHash: "hash-a" });
@@ -245,5 +301,12 @@ describe("contextFile", () => {
   it("quotes the latest review when the review failed, without a CI log", () => {
     expect(contextFile(["factory/review"], review(9), null)).toBe(`# Failing: factory/review\n\n## Latest review\n\n${review(9).body}\n`);
     expect(contextFile(["factory/review"], null, null)).toContain("No review comment found.");
+  });
+
+  it("explains how to resolve a conflict with main", () => {
+    const context = contextFile([CONFLICT], null, null);
+    expect(context).toContain("## Conflict with main");
+    expect(context).toContain("git merge origin/main");
+    expect(context).toContain("Never force-push.");
   });
 });

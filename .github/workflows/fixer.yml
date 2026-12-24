@@ -4,6 +4,9 @@ on:
   workflow_run:
     workflows: [CI, Reviewer]
     types: [completed]
+  # A pull request that conflicts with main runs no checks, so a move of main is what shows the conflict.
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       pr:
@@ -17,7 +20,7 @@ jobs:
   fix:
     if: >-
       vars.FACTORY_ENABLED == 'true' &&
-      (github.event_name == 'workflow_dispatch' || (
+      (github.event_name == 'workflow_dispatch' || github.event_name == 'push' || (
         github.event.workflow_run.event == 'pull_request' &&
         github.event.workflow_run.head_repository.full_name == github.repository &&
         startsWith(github.event.workflow_run.head_branch, 'factory/issue-')))
@@ -30,7 +33,7 @@ jobs:
         shell: bash -e {0}
     timeout-minutes: 45
     concurrency:
-      group: fixer-${{ github.event.workflow_run.head_branch || inputs.pr }}
+      group: fixer-${{ github.event.workflow_run.head_branch || inputs.pr || 'main' }}
       cancel-in-progress: false
     steps:
       # The Playwright image has no gh or jq, and no unzip for setup-bun, so fetch pinned builds.
@@ -73,6 +76,7 @@ jobs:
           BRANCH: ${{ github.event.workflow_run.head_branch }}
           EVENT_SHA: ${{ github.event.workflow_run.head_sha }}
           INPUT_PR: ${{ inputs.pr }}
+          EVENT_NAME: ${{ github.event_name }}
         run: |
           cp .fixer-main/scripts/fixer.ts "${RUNNER_TEMP}/fixer.ts"
           rm -rf .fixer-main
@@ -127,10 +131,11 @@ jobs:
           bot_name: ${{ vars.FACTORY_BOT }}
           restrict_untrusted_prs: "false"
           prompt: |
-            You are the fixer in this repo's software factory. Pull request #${{ steps.decide.outputs.pr }} has failing checks: ${{ steps.decide.outputs.failed }}.
+            You are the fixer in this repo's software factory. Pull request #${{ steps.decide.outputs.pr }} needs fixing: ${{ steps.decide.outputs.failed }}.
             This is attempt ${{ steps.decide.outputs.attempt }} of 3.
 
-            Read ${{ steps.decide.outputs.context }} for the failure: the CI log, the reviewer's comment, or both. Read CLAUDE.md and PRODUCT.md and follow them.
+            Read ${{ steps.decide.outputs.context }} for the failure: the CI log, the reviewer's comment, a conflict with main, or more than one. Read CLAUDE.md and PRODUCT.md and follow them.
+            When it is merge-conflict, merge `origin/main` into the branch, resolve each conflict keeping what both sides meant, commit the merge, run `npm run typecheck` and `npm test`, and push. Never force-push, rebase or rewrite the branch's history.
             You are on the branch ${{ steps.decide.outputs.branch }}. Fix what failed and nothing else. Address each problem the reviewer raised, or explain in your summary why you didn't.
             Chromium is installed. Never run the whole e2e suite. When e2e failed, the failing tests are listed in that file: rerun only their spec files (`npx playwright test e2e/<file>.spec.ts`) until they pass, adding `--update-snapshots` only when a screenshot changed because of an intended design change. When you add or change specs, run only those spec files until they pass, then run `node scripts/new-tests-fail-on-main.ts --e2e`, which fails if they all pass on main too. Run `npm run typecheck` and `npm test`. All of these must pass before you commit and push to origin.
             Don't change the owner-only files listed under "Steering" in CLAUDE.md; the Guard check fails any pull request that does.
