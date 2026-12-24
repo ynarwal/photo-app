@@ -394,7 +394,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/event-page/client/_within-time.ts`: gives up on work that takes too long, so one photo can't hold up the rest.
 - `src/features/event-page/client/_unsent.ts`: reading back a saved unsent photo or video, dropping stored copies from an older version.
 - `src/features/event-page/client/_picked-files.ts`: leaves out picked files that are already waiting to be sent.
-- `src/features/event-page/client/_tile-state.ts`: what an unsent file's tile shows: getting ready, uploading, trying again or failed.
+- `src/features/event-page/client/_tile-state.ts`: what an unsent file's tile shows: getting ready, uploading, trying again, failed, or sent and waiting for its real tile.
 - `src/features/event-page/client/_server-words.ts`: the server's own words about what went wrong, or none when it answered with a web page.
 - `src/features/event-page/client/_clip-file.ts`: which picked files are videos, and why one can't be shared.
 - `src/features/event-page/client/_clip-lane.ts`: which video is checked, copied or sent next, beside the photos.
