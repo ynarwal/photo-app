@@ -57,6 +57,14 @@ function startCountdown() {
     resend.disabled = false;
   }, 1000);
 }
+async function whileDisabled(button, work) {
+  button.disabled = true;
+  try {
+    return await work();
+  } finally {
+    button.disabled = false;
+  }
+}
 async function requestLink() {
   try {
     const response = await fetch("/login", { method: "POST", body: new FormData(form), headers: { accept: "application/json" } });
@@ -91,7 +99,7 @@ form.addEventListener("submit", async (e) => {
   e.preventDefault();
   error.hidden = true;
   emailInput.removeAttribute("aria-invalid");
-  const reply = await requestLink();
+  const reply = await whileDisabled(form.querySelector("button"), requestLink);
   if (!reply.ok) {
     error.textContent = reply.message;
     error.hidden = false;
@@ -115,13 +123,15 @@ codeForm.addEventListener("submit", async (e) => {
   const body = new FormData(codeForm);
   body.set("email", emailInput.value);
   body.set("next", nextInput.value);
-  let reply;
-  try {
-    reply = await (await fetch("/login/code", { method: "POST", body })).json();
-  } catch {
-    reply = { ok: false, message: "We couldn’t check the code. Please try again." };
-  }
+  const reply = await whileDisabled(codeForm.querySelector("button"), async () => {
+    try {
+      return await (await fetch("/login/code", { method: "POST", body })).json();
+    } catch {
+      return { ok: false, message: "We couldn’t check the code. Please try again." };
+    }
+  });
   if (reply.ok) {
+    codeForm.querySelector("button").disabled = true;
     location.href = reply.next;
     return;
   }

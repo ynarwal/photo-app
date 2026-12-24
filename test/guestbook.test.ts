@@ -284,6 +284,59 @@ describe("expiry", () => {
   });
 });
 
+describe("a voice message whose save lost its answer", () => {
+  async function postWhile(token: string, save: (go: () => Promise<unknown>) => Promise<unknown>): Promise<number> {
+    let isInserting = false;
+    const db = new Proxy(env.DB, {
+      get(target, property) {
+        if (property === "prepare") {
+          return (sql: string) => {
+            isInserting ||= sql.startsWith("INSERT INTO guestbook ");
+            return target.prepare(sql);
+          };
+        }
+        if (property === "batch") {
+          return (statements: D1PreparedStatement[]) => {
+            if (!isInserting) return target.batch(statements);
+            isInserting = false;
+            return save(() => target.batch(statements));
+          };
+        }
+        const value = Reflect.get(target, property);
+        return typeof value === "function" ? value.bind(target) : value;
+      },
+    });
+    const request = new Request(`${ORIGIN}/e/${token}/guestbook/voice?duration=12`, { method: "POST", headers: { cookie: "guest_name=Ann", "content-type": "audio/webm" }, body: WEBM });
+    const ctx = createExecutionContext();
+    const response = await app.fetch(request, { ...env, DB: db }, ctx);
+    await waitOnExecutionContext(ctx);
+    return response.status;
+  }
+  const storedFiles = async (id: number) => (await env.PHOTOS.list({ prefix: `events/${id}/` })).objects.length;
+
+  it("keeps the recording when the message went in", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { id, token } = await makeEvent();
+    const status = await postWhile(token, async (go) => {
+      await go();
+      throw new Error("Network connection lost.");
+    });
+    expect(status).toBe(201);
+    expect(await list(token)).toHaveLength(1);
+    expect(await storedFiles(id)).toBe(1);
+    warn.mockRestore();
+  });
+
+  it("deletes the recording when the message never went in", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { id, token } = await makeEvent();
+    expect(await postWhile(token, () => Promise.reject(new Error("Network connection lost.")))).toBe(500);
+    expect(await list(token)).toHaveLength(0);
+    expect(await storedFiles(id)).toBe(0);
+    error.mockRestore();
+  });
+});
+
 describe("playing a voice message", () => {
   const OGG = new Uint8Array([...new TextEncoder().encode("OggS"), 4, 5, 6, 7]);
 
