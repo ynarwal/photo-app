@@ -38,6 +38,7 @@ input[role="switch"]:focus-visible { outline: 2px solid var(--accent); outline-o
 .password-field { display: flex; align-items: flex-end; gap: var(--space-sm); margin: 12px 0; }
 .password-field label { flex: 1; min-width: 0; margin: 0; }
 .password-field button.show-password, body.join main form .password-field button.show-password { flex: none; width: 76px; min-height: 52px; margin: 0; padding: 0; border: 1px solid var(--hairline-strong); background: var(--raised); color: var(--fg); font: 600 15px/20px var(--font); }
+.show-password span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 input[type="file"] { padding: 8px 0; }
 fieldset.mode { min-width: 0; border: 0; margin: 12px 0; padding: 0; }
 fieldset.mode legend { padding: 0; }

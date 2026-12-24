@@ -37,7 +37,7 @@ describe("host settings rows", () => {
     const body = await page(await makeEvent("a0".repeat(16)), "/settings");
     const field = body.match(/<div class="password-field">.*?<\/div>/s)?.[0] ?? "";
     expect(field).toMatch(/<input type="password" name="password"/);
-    expect(field).toContain('class="show-password" aria-label="Show password"');
+    expect(field).toMatch(/class="show-password"[^>]*>Show<span> password<\/span><\/button>/);
   });
 
   it("shows each setting’s current value on its row", async () => {
