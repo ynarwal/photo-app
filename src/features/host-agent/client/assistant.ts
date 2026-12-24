@@ -1,3 +1,4 @@
+import { readStored, writeStored } from "../../../client/_stored";
 import { byId, find } from "../../../client/dom/find";
 import { CONVERSATION_MAX, type AgentReply, type AgentRequest, type PlannedCall, type Step, type Turn } from "../protocol";
 import { packHandoff, recentTurns, unpackHandoff } from "./_conversation";
@@ -203,7 +204,7 @@ async function converse(): Promise<void> {
     if (reply.turn.text) addLine("reply", reply.turn.text);
     const newEventPath = await runCalls(reply.planned);
     if (newEventPath !== null) {
-      sessionStorage.setItem(HANDOFF_KEY, packHandoff(newEventPath, turns));
+      writeStored(() => sessionStorage, HANDOFF_KEY, packHandoff(newEventPath, turns));
       location.assign(newEventPath);
       return;
     }
@@ -263,8 +264,8 @@ examples.addEventListener("click", (e) => {
 
 card.hidden = false;
 
-const carriedOn = unpackHandoff(sessionStorage.getItem(HANDOFF_KEY), location.pathname);
-sessionStorage.removeItem(HANDOFF_KEY);
+const carriedOn = unpackHandoff(readStored(() => sessionStorage, HANDOFF_KEY), location.pathname);
+writeStored(() => sessionStorage, HANDOFF_KEY, "");
 if (carriedOn) {
   turns = carriedOn;
   examples.hidden = true;
