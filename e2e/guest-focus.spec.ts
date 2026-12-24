@@ -40,3 +40,41 @@ test("tapping new photos moves on to the first of them", async ({ browser }) => 
   await expect(page.locator("#grid figure")).toHaveCount(4);
   await expect(page.locator(`button.open[data-id="${newest}"]`)).toBeFocused();
 });
+
+test("reporting a photo leaves focus on the viewer's Close button", async ({ browser }) => {
+  const { path } = await hostEvent(browser, { name: "Report it", photos: 2 });
+  const page = await guestPage(browser);
+  await page.goto(path);
+  await page.locator("button.open").first().click();
+  // The seeded photo has no id the server can report.
+  await page.route("**/report", (route) => route.fulfill({ status: 204 }));
+  await page.getByRole("button", { name: "Report to host" }).focus();
+  await page.keyboard.press("Enter");
+  await page.getByRole("dialog", { name: "Report this photo?" }).getByRole("button", { name: "Report", exact: true }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#toast")).toHaveText("Reported. The host will take a look.");
+  await expect(page.locator("#close")).toBeFocused();
+});
+
+test("a slow report leaves focus where the guest has moved on to", async ({ browser }) => {
+  const { path } = await hostEvent(browser, { name: "Slow report", photos: 2 });
+  const page = await guestPage(browser);
+  await page.goto(path);
+  await page.locator("button.open").first().click();
+  let answer = () => {};
+  const isAnswered = new Promise<void>((resolve) => (answer = resolve));
+  await page.route("**/report", async (route) => {
+    await isAnswered;
+    await route.fulfill({ status: 204 });
+  });
+  await page.getByRole("button", { name: "Report to host" }).click();
+  const sheet = page.getByRole("dialog", { name: "Report this photo?" });
+  await sheet.getByRole("button", { name: "Report", exact: true }).click();
+  await page.keyboard.press("Escape");
+  await expect(sheet).toBeHidden();
+  const comment = page.locator("#comments-btn");
+  await comment.focus();
+  answer();
+  await expect(page.locator("#toast")).toHaveText("Reported. The host will take a look.");
+  await expect(comment).toBeFocused();
+});
