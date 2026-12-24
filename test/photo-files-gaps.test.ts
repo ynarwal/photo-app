@@ -2,7 +2,8 @@ import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import worker from "../src/index";
 import { addPendingClip, type NewClip } from "../src/features/photo-files/clips/queries";
-import { clearPendingUploads, photoKeys, recordPendingUpload, type NewPhoto } from "../src/features/photo-files/queries";
+import { clearPendingUploads } from "../src/features/photo-files/pending/queries";
+import { photoKeys, recordPendingUpload, type NewPhoto } from "../src/features/photo-files/queries";
 import { FOUND_MAX } from "../src/features/photo-files/routes";
 import { sha256Hex } from "../src/features/photo-files/upload";
 
@@ -353,7 +354,7 @@ describe("a direct upload", () => {
       originalBytes: ORIGINAL.length,
       albumId: null,
       pending: false,
-      held: false,
+      held: Promise.resolve(false),
       flag: Promise.resolve(null),
       contentHash: null,
       width: null,

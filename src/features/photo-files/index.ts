@@ -1,5 +1,5 @@
 import type { Feature } from "../../core/feature";
-import { clearPendingUploads } from "./queries";
+import { clearPendingUploads } from "./pending/queries";
 import { routes } from "./routes";
 
 export { SELECTION_MAX } from "./routes";

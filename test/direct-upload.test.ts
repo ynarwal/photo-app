@@ -266,6 +266,21 @@ describe("asking for links", () => {
     expect(await statusOf(guest("Ann", ANN_ID), {})).toBe(403);
   });
 
+  it("holds no room when it is turned down", async () => {
+    const ann = guest("Ann", ANN_ID);
+    const other = await env.DB.prepare("INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('o@example.com', 'Other', '2026-06-01', ?, ?) RETURNING id").bind(crypto.randomUUID(), Date.now()).first<number>("id");
+    const album = await env.DB.prepare("INSERT INTO albums (event_id, name, created_at) VALUES (?, 'Theirs', ?) RETURNING id").bind(other, Date.now()).first<number>("id");
+    expect((await call("POST", "/photos/direct", ann, details(FILES, { album: String(album) }))).status).toBe(400);
+    expect(await countRows("pending_uploads")).toBe(0);
+
+    const addPhotos = env.DB.prepare("WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 500) INSERT INTO photos (id, event_id, guest_name, guest_id, content_type, created_at) SELECT ?1 || i, ?1, 'Ann', ?2, 'image/png', ?3 FROM n");
+    await addPhotos.bind(eventId, ANN_ID, Date.now()).run();
+    expect((await call("POST", "/photos/direct", ann, details(FILES))).status).toBe(429);
+    expect(await countRows("pending_uploads")).toBe(0);
+    await start(guest("Bob", BOB_ID));
+    expect(await countRows("pending_uploads")).toBe(1);
+  });
+
   it("counts unfinished uploads towards the hourly limit", async () => {
     await env.DB.prepare(
       "INSERT INTO pending_uploads (id, event_id, guest_id, content_type, created_at) WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 500) SELECT 'limit-' || i, ?, ?, 'image/png', ? FROM n",
