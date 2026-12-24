@@ -8,6 +8,7 @@ import { themeFonts } from "../../core/theme-css";
 const SLIDESHOW_STYLES = `${ALBERT_FONT_FACE}
 ${ALUMNI_FONT_FACE}
 ${JETBRAINS_MONO_FONT_FACE}
+:root { --controls-height: 72px; }
 html, body { margin: 0; height: 100%; background: #000000; color: #e8e8e8; font-family: ${ALBERT_FONT_STACK}; overflow: hidden; }
 #stage { position: absolute; inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
 #stage .slide { position: absolute; inset: 0; display: flex; justify-content: center; gap: 12px; }
@@ -16,8 +17,8 @@ html, body { margin: 0; height: 100%; background: #000000; color: #e8e8e8; font-
 #stage .slide.zoom { animation: slide-zoom var(--slide-s, 6s) linear forwards; }
 @keyframes slide-zoom { from { transform: scale(1); } to { transform: scale(1.06); } }
 @media (prefers-reduced-motion: reduce) { #stage :is(img, video) { transition: none; } #stage .slide.zoom { animation: none; } }
-#empty { position: fixed; inset: 0; z-index: 6; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3vh; background: #000000; color: #e8e8e8; text-align: center; padding: calc(4vh + env(safe-area-inset-top)) calc(4vw + env(safe-area-inset-right)) calc(4vh + env(safe-area-inset-bottom)) calc(4vw + env(safe-area-inset-left)); box-sizing: border-box; }
-#empty[hidden] { display: none; }
+#empty { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3vh; background: #000000; color: #e8e8e8; text-align: center; padding: calc(max(4vh, var(--controls-height)) + env(safe-area-inset-top)) calc(4vw + env(safe-area-inset-right)) calc(4vh + env(safe-area-inset-bottom)) calc(4vw + env(safe-area-inset-left)); box-sizing: border-box; }
+#empty[hidden], #empty:not([hidden]) ~ #corner { display: none; }
 #empty .name { margin: 0; max-width: 100%; font-family: ${ALUMNI_FONT_STACK}; font-weight: 300; font-size: max(34px, min(9vh, 13vw)); line-height: 1.04; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #empty .qr { width: min(48vh, 80vw); height: min(48vh, 80vw); background: #ffffff; border-radius: 0.74vh; padding: 2vh; box-sizing: border-box; line-height: 0; }
 #empty .qr svg { width: 100%; height: 100%; }
@@ -42,19 +43,26 @@ html, body { margin: 0; height: 100%; background: #000000; color: #e8e8e8; font-
 #empty .logo, #card .logo { display: block; max-width: 40vw; max-height: 7vh; width: auto; height: auto; border-radius: 0.6vh; object-fit: contain; }
 #frame-counter { flex: none; color: #b4b4b4; font-family: ${JETBRAINS_MONO_FONT_STACK}; font-weight: 500; font-size: 2.1vh; line-height: 1; font-variant-numeric: tabular-nums; }
 #frame-counter[hidden] { display: none; }
-#card { position: fixed; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4vh; background: #000000; text-align: center; padding: calc(4vh + env(safe-area-inset-top)) calc(4vw + env(safe-area-inset-right)) calc(4vh + env(safe-area-inset-bottom)) calc(4vw + env(safe-area-inset-left)); box-sizing: border-box; }
+#card { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4vh; background: #000000; text-align: center; padding: calc(max(4vh, var(--controls-height)) + env(safe-area-inset-top)) calc(4vw + env(safe-area-inset-right)) calc(4vh + env(safe-area-inset-bottom)) calc(4vw + env(safe-area-inset-left)); box-sizing: border-box; }
 #card[hidden] { display: none; }
 #card .name { margin: 0; max-width: 100%; font-family: ${ALUMNI_FONT_STACK}; font-weight: 300; font-size: max(34px, min(9vh, 13vw)); line-height: 1.04; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #card .qr { width: min(55vh, 80vw); height: min(55vh, 80vw); background: #ffffff; border-radius: 0.74vh; padding: 2vh; box-sizing: border-box; line-height: 0; }
 #card .qr svg { width: 100%; height: 100%; }
 #card .scan { margin: 0; font-size: 4vh; font-weight: 600; letter-spacing: -0.02em; text-wrap: balance; }
+:is(#empty, #card) > * { flex: none; }
+:is(#empty, #card) > .qr { flex: 0 1 auto; min-height: 0; width: auto; aspect-ratio: 1; }
+:is(#empty, #card):not([hidden]) ~ #overhead #highlights-fallback { display: none; }
 #overhead { position: fixed; inset: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: calc(16px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) 0 calc(16px + env(safe-area-inset-left)); pointer-events: none; }
 #controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; pointer-events: auto; transition: opacity 0.3s; }
 #controls[hidden] { display: flex; opacity: 0; pointer-events: none; }
 body:has(#controls[hidden]) { cursor: none; }
 #controls button, #controls a, #controls select { font: inherit; font-size: 15px; font-weight: 600; min-height: 44px; box-sizing: border-box; color: #e8e8e8; background: rgba(58, 58, 58, 0.92); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 3px; padding: 0 18px; text-decoration: none; }
 #controls a { display: inline-flex; align-items: center; }
-#controls :focus-visible { outline: 2px solid #e8e8e8; outline-offset: 2px; }`;
+#controls #album { max-width: 200px; text-overflow: ellipsis; }
+#controls :focus-visible { outline: 2px solid #e8e8e8; outline-offset: 2px; }
+@media (max-width: 960px) { #controls :is(button, a, select) { font-size: 14px; padding: 0 10px; } }
+@media (max-width: 820px) { :root { --controls-height: 124px; } }
+@media (max-width: 480px) { :root { --controls-height: 176px; } }`;
 
 export type SlideshowDocumentProps = {
   name: string;

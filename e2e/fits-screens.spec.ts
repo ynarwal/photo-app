@@ -39,20 +39,74 @@ async function makeScrollable(page: Page) {
   await page.addStyleTag({ content: "main { min-height: 4000px; }" });
 }
 
-async function openSlideshow(browser: Browser, path: string, viewport: { width: number; height: number }): Promise<Page> {
+async function openSlideshow(browser: Browser, path: string, viewport: { width: number; height: number }, query = ""): Promise<Page> {
   const context = await browser.newContext({ viewport });
   const show = await context.newPage();
-  await show.goto(`${path}/slideshow`);
+  await show.goto(`${path}/slideshow${query}`);
   await expect(show.locator("#stage img.on")).toHaveCount(1);
   return show;
 }
 
+const SCREENS = [
+  { width: 320, height: 568 },
+  { width: 360, height: 640 },
+  { width: 390, height: 844 },
+  { width: 430, height: 850 },
+  { width: 568, height: 320 },
+  LANDSCAPE_PHONE,
+  { width: 844, height: 340 },
+  { width: 768, height: 1024 },
+  { width: 820, height: 1180 },
+  { width: 961, height: 600 },
+  { width: 1024, height: 700 },
+  { width: 1280, height: 680 },
+  { width: 1920, height: 1000 },
+];
+const LONG_ALBUM = "A very long album name that goes on and on for ever";
+const LONG_EVENT = "Maximiliana and Bartholomew celebrate twenty five years together";
+
+function addAlbum(path: string, name: string) {
+  const token = path.split("/").pop();
+  runSql(`INSERT INTO albums (event_id, name, created_at) SELECT id, '${name}', ${Date.now()} FROM events WHERE share_token = '${token}'`);
+}
+
+async function expectControlsClearOf(show: Page, parts: string[]) {
+  await show.mouse.move(5, 5);
+  await show.mouse.move(6, 6);
+  const problems = await show.evaluate((selectors) => {
+    const say = (el: Element) => el.id || `${el.className} in ${el.parentElement!.id}`;
+    const isOutside = (el: Element) => {
+      const place = el.getBoundingClientRect();
+      return place.left < 0 || place.top < 0 || place.right > innerWidth || place.bottom > innerHeight;
+    };
+    const overlaps = (one: Element, other: Element) => {
+      const a = one.getBoundingClientRect();
+      const b = other.getBoundingClientRect();
+      return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+    };
+    const isOnTop = (el: Element) => {
+      const { left, top, width, height } = el.getBoundingClientRect();
+      const hit = document.elementFromPoint(left + width / 2, top + height / 2);
+      return hit !== null && el.contains(hit);
+    };
+    const controls = [...document.querySelectorAll("#controls > *")];
+    const others = selectors.map((selector) => document.querySelector(selector)!);
+    return [
+      ...[...controls, ...others].filter(isOutside).map((el) => `${say(el)} runs off the screen`),
+      ...controls.filter((el) => !isOnTop(el)).map((el) => `${say(el)} is covered`),
+      ...controls.flatMap((control) => others.filter((el) => overlaps(control, el)).map((el) => `${say(control)} is over ${say(el)}`)),
+    ];
+  }, parts);
+  expect(problems, JSON.stringify(show.viewportSize())).toEqual([]);
+}
+
 test("the slideshow controls fit any screen and leave the join card alone", async ({ browser, page }) => {
-  test.setTimeout(90_000);
-  const path = createEvent("Fits");
+  test.setTimeout(120_000);
+  const path = createEvent(LONG_EVENT);
+  addAlbum(path, LONG_ALBUM);
   await addPhotos(page, path, "Alma", 1);
 
-  for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }, { width: 568, height: 320 }, LANDSCAPE_PHONE]) {
+  for (const viewport of SCREENS) {
     const show = await openSlideshow(browser, path, viewport);
     const join = await box(show.locator("#join"));
     for (const control of await show.locator("#controls > *").all()) {
@@ -63,8 +117,73 @@ test("the slideshow controls fit any screen and leave the join card alone", asyn
       const isClearOfJoin = place.bottom <= join.top || place.left >= join.right;
       expect(isClearOfJoin).toBe(true);
     }
+    await expectControlsClearOf(show, ["#join", "#credit"]);
+    const name = await box(show.locator("#join .name"));
+    const counter = await box(show.locator("#frame-counter"));
+    expect(name.right).toBeLessThanOrEqual(counter.left);
+    expect(counter.right).toBeLessThanOrEqual(join.right);
     await show.context().close();
   }
+});
+
+test("the slideshow controls take at most three rows on the smallest phone", async ({ browser, page }) => {
+  const path = createEvent("Rows");
+  addAlbum(path, LONG_ALBUM);
+  await addPhotos(page, path, "Alma", 1);
+  const show = await openSlideshow(browser, path, { width: 320, height: 568 });
+  const tops = await show.locator("#controls > *").evaluateAll((controls) => controls.map((control) => control.getBoundingClientRect().top));
+  expect(new Set(tops).size).toBeLessThanOrEqual(3);
+  await show.context().close();
+});
+
+test("an empty slideshow fits any screen, with its controls in reach and no second QR code", async ({ browser }) => {
+  test.setTimeout(120_000);
+  const path = createEvent(LONG_EVENT);
+  addAlbum(path, LONG_ALBUM);
+
+  for (const viewport of SCREENS) {
+    const context = await browser.newContext({ viewport });
+    const show = await context.newPage();
+    await show.goto(`${path}/slideshow`);
+    await expect(show.locator("#empty")).toBeVisible();
+    await expect(show.locator("#join")).toBeHidden();
+    await expectControlsClearOf(show, ["#empty .name", "#empty .qr", "#empty .first", "#empty .waiting"]);
+    const qr = await box(show.locator("#empty .qr"));
+    expect(Math.abs(qr.width - qr.height)).toBeLessThanOrEqual(1);
+    expect(qr.width).toBeGreaterThanOrEqual(80);
+    await context.close();
+  }
+});
+
+test("the full-screen join card fits any screen, with the controls in reach", async ({ browser, page }) => {
+  test.setTimeout(120_000);
+  const path = createEvent(LONG_EVENT);
+  addAlbum(path, LONG_ALBUM);
+  await addPhotos(page, path, "Alma", 1);
+
+  for (const viewport of SCREENS) {
+    const show = await openSlideshow(browser, path, viewport, "?card-every=1");
+    await show.keyboard.press("ArrowRight");
+    await expect(show.locator("#card")).toBeVisible();
+    await expectControlsClearOf(show, ["#card .name", "#card .qr", "#card .scan"]);
+    await show.context().close();
+  }
+});
+
+test("picking an album with no photos leaves a way back to all photos", async ({ browser, page }) => {
+  const path = createEvent("Way back");
+  addAlbum(path, "Speeches");
+  await addPhotos(page, path, "Alma", 1);
+  const show = await openSlideshow(browser, path, { width: 390, height: 844 });
+  const album = show.getByLabel("Album");
+
+  await album.selectOption("Speeches");
+  await expect(show.locator("#empty")).toBeVisible();
+  await expectControlsClearOf(show, ["#empty .name", "#empty .qr"]);
+  await album.selectOption("");
+  await expect(show.locator("#empty")).toBeHidden();
+  await expect(show.locator("#join")).toBeVisible();
+  await show.context().close();
 });
 
 test("Space does one thing in the slideshow", async ({ browser, page }) => {
