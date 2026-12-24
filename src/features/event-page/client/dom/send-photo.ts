@@ -1,7 +1,9 @@
+import { createDirectRest } from "../_direct-rest";
 import { withinTime } from "../_within-time";
 import { responseOutcome } from "../_send-photo";
 import { createTurns } from "../_turns";
 import { WORKER_MAX_AT_ONCE, type Route } from "../_upload-speed";
+import { tellGivenUp } from "./given-up";
 import { photoDetails, type Photo, type Saved, type SendWatch } from "./photo-details";
 import { sendDirect, usesDirectStorage } from "./send-direct";
 import { errorFor, watchedRequest } from "./watched-request";
@@ -11,20 +13,23 @@ export { connectionDropped, permanent, type UploadError } from "./watched-reques
 
 const KNOWN_TIMEOUT_MS = 10_000;
 
-let hasDirectFailed = false;
+const directRest = createDirectRest();
 const takeWorkerTurn = createTurns(WORKER_MAX_AT_ONCE);
 
 export function uploadRoute(): Route {
-  return usesDirectStorage() && !hasDirectFailed ? "direct" : "worker";
+  return usesDirectStorage() && !directRest.isResting(Date.now()) ? "direct" : "worker";
 }
 
-// Straight to R2 when that is switched on. After one failure there, this page sends every photo through the Worker.
+// Straight to R2 when that is switched on. After a failure there, photos go through the Worker for a while.
 export async function sendPhoto(token: string, photo: Photo, watch: SendWatch): Promise<Saved> {
-  if (!hasDirectFailed) {
+  if (uploadRoute() === "direct") {
     const result = await sendDirect(token, photo, watch);
-    if (result.kind === "saved") return result.saved;
+    if (result.kind === "saved") {
+      directRest.worked();
+      return result.saved;
+    }
     if (result.kind === "failed") {
-      hasDirectFailed = true;
+      directRest.failed(Date.now());
       watch.progress(0);
     }
   }
@@ -37,6 +42,7 @@ async function sendThroughWorker(token: string, photo: Photo, { activity, progre
   body.append("original", prepared.original, prepared.originalName);
   body.append("thumb", prepared.thumb, "thumb.jpg");
   body.append("display", prepared.display, "display.jpg");
+  const wasTold = tellGivenUp(body);
   const speedAt = meter.start(Date.now());
   let sent = 0;
   const onSent = (bytes: number, total: number) => {
@@ -49,6 +55,7 @@ async function sendThroughWorker(token: string, photo: Photo, { activity, progre
   activity();
   const outcome = responseOutcome(status, text);
   if (outcome.kind !== "saved") throw errorFor(outcome);
+  wasTold();
   measured(speedAt(Date.now()));
   return JSON.parse(text) as Saved;
 }
