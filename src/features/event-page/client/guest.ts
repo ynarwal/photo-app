@@ -19,6 +19,7 @@ import { setUpCoverView } from "./dom/cover-view";
 import { checkDelayMs } from "./_check-delay";
 import { afterFailedView } from "./_view-answer";
 import { viewToRestore } from "./_saved-view";
+import { viewWords } from "./_view-words";
 import { checkAfter, NO_CHECKS_YET, shouldRescheduleOnTap, takeListing, waitingLabel, type WaitingPhoto } from "./_new-photo-check";
 import { createCounter } from "./dom/counter";
 import { checkViewInputs, fetchView } from "./dom/grid-view";
@@ -283,8 +284,13 @@ let unloaded = Number(gridEnd.dataset.total) - serverLoaded;
 startChecksAtNewest();
 
 const byDeleteButton = document.getElementById("by-delete") as HTMLButtonElement | null;
-function mediaInView(): string {
-  return countedMedia({ photos: serverLoaded + unloaded - Number(gridEnd.dataset.clips), clips: Number(gridEnd.dataset.clips) });
+function countsInView(): { photos: number; clips: number } {
+  const clips = Number(gridEnd.dataset.clips);
+  return { photos: serverLoaded + unloaded - clips, clips };
+}
+const mediaInView = () => countedMedia(countsInView());
+async function setViewAndSay(changes: Record<string, string>): Promise<void> {
+  if (await setView(changes)) announceOnPage(viewWords({ ...countsInView(), sort: SORT, by: BY, isMine: MINE }));
 }
 function syncByDelete(): void {
   if (!byDeleteButton) return;
@@ -389,7 +395,7 @@ function onTab(t: HTMLElement): void {
   if (meaning !== "open") return;
   const wantsMine = tapped === "mine";
   const isWholeEvent = wantsMine || tapped === "";
-  if (isWholeEvent && wantsMine !== MINE) setView({ mine: wantsMine ? "1" : "" });
+  if (isWholeEvent && wantsMine !== MINE) void setViewAndSay({ mine: wantsMine ? "1" : "" });
   else selectAlbum(wantsMine ? "" : tapped);
 }
 for (const t of tabs) t.addEventListener("click", () => onTab(t));
@@ -473,7 +479,7 @@ function showCount(): void {
   const isWholeEvent = gridAlbum === "" && !MINE && BY === "";
   if (isWholeEvent || readyCount > 0) eventHasPhotos = readyCount > 0;
   const canActOnPhotos = n > 0 || BY !== "";
-  for (const el of document.querySelectorAll<HTMLElement>(".needs-photos")) el.hidden = !canActOnPhotos;
+  for (const el of document.querySelectorAll<HTMLElement>(".needs-photos:not(#tabs *)")) el.hidden = !canActOnPhotos;
   for (const el of document.querySelectorAll<HTMLElement>("#tabs .needs-photos, #download-all")) el.hidden = !eventHasPhotos;
   const waitingMessage = document.querySelector<HTMLElement>("#empty.to-shutter");
   if (waitingMessage) waitingMessage.textContent = activeAlbum === "" ? "Add your first photo" : "No photos here yet";
