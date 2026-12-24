@@ -9,6 +9,8 @@ export function redrawn(control: HTMLElement): HTMLElement | null {
   const form = control.closest("form");
   if (!form) return null;
   const drawnAgain = [...document.querySelectorAll("form")].find((candidate) => keyOf(candidate) === keyOf(form));
-  const sameSpot = drawnAgain?.elements[[...form.elements].indexOf(control)];
+  const controls = [...(drawnAgain?.elements ?? [])];
+  // A suggestion leaves the form once it is used, and after the last one there is nothing at its spot.
+  const sameSpot = controls[[...form.elements].indexOf(control)] ?? controls.at(-1);
   return sameSpot instanceof HTMLElement ? sameSpot : null;
 }

@@ -1,4 +1,4 @@
-import { fewPhotosHoldNothingBack, firstPhotosLoadAlone, firstRowLoadsAloneWhenSlow, headerShrinksWithoutMovingPhotos, scrollingStopsThePhotoLoading, thumbnailsLoadAhead } from "./photo-scrolling";
+import { fewPhotosHoldNothingBack, firstPhotosLoadAlone, firstRowLoadsAloneWhenSlow, headerShrinksWithoutMovingPhotos, scrollingStopsThePhotoLoading, selectingLeavesThePageStill, thumbnailsLoadAhead } from "./photo-scrolling";
 import { devices, test } from "./test";
 import { HTTP_SERVER } from "./worker";
 
@@ -26,4 +26,8 @@ test("the first row of photos loads before any others on a slow connection on an
 
 test("an event with only a few photos holds nothing back on a slow connection on an Android phone", async ({ page }) => {
   await fewPhotosHoldNothingBack(page, HTTP_SERVER);
+});
+
+test("tapping a photo to select it doesn't move the page on an Android phone", async ({ page }) => {
+  await selectingLeavesThePageStill(page, HTTP_SERVER, (x, y) => page.touchscreen.tap(x, y));
 });

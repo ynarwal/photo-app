@@ -23,9 +23,11 @@ export const SETTING_SHEET_CSS = `
 :where(body.host, #edit-event) dialog.sheet .cover-row button { width: auto; min-height: 44px; margin: 0; font-size: 14px; }
 :where(body.host, #edit-event) .cover-preview { flex: none; width: 56px; height: 56px; border-radius: var(--radius-button); object-fit: cover; background: var(--line); }
 :where(body.host, #edit-event) #cover-sheet .cover-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; max-height: 55vh; overflow-y: auto; margin-top: var(--space-sm); }
-:where(body.host, #edit-event) dialog.sheet button.tile { margin: 0; padding: 0; min-height: 0; aspect-ratio: 1; border: 0; border-radius: 0; background: var(--line); overflow: hidden; }
+:where(body.host, #edit-event) dialog.sheet button.tile { position: relative; margin: 0; padding: 0; min-height: 0; aspect-ratio: 1; border: 0; border-radius: 0; background: var(--line); overflow: hidden; }
 :where(body.host, #edit-event) dialog.sheet button.tile img { display: block; width: 100%; height: 100%; object-fit: cover; }
 :where(body.host, #edit-event) dialog.sheet button.tile[aria-current="true"] { outline: 3px solid var(--accent); outline-offset: -3px; }
+:where(body.host, #edit-event) #cover-sheet button.tile:focus-visible { outline: 2px solid var(--fg); outline-offset: -2px; }
+:where(body.host, #edit-event) #cover-sheet button.tile:focus-visible::after { content: ""; position: absolute; inset: 2px; border: 2px solid var(--bg); pointer-events: none; }
 :where(body.host, #edit-event) textarea { display: block; width: 100%; margin-top: 4px; padding: 8px 12px; font: inherit; font-size: 16px; box-sizing: border-box; background: var(--raised); color: var(--fg); border: 1px solid var(--hairline-strong); border-radius: var(--radius-control); }
 :where(body.host, #edit-event) textarea:focus { outline: none; border-color: var(--accent); background: var(--raised); box-shadow: 0 0 0 4px color-mix(in srgb, var(--fg) 10%, transparent); }
 :where(body.host, #edit-event) .welcome-form textarea { min-height: 52px; margin-top: 8px; padding: 14px 16px; font-weight: 400; }

@@ -70,6 +70,12 @@ export function keepOpenerFocused(draw: () => void): void {
   if (focused) focusOpener(focused);
 }
 
+// With more than one, the message doesn't say which field it is about.
+export function onlyTextField(form: HTMLFormElement): HTMLElement | null {
+  const [field, ...others] = form.querySelectorAll<HTMLElement>('input:not([type="hidden"], [type="checkbox"], [type="radio"]), textarea');
+  return field && others.length === 0 ? field : null;
+}
+
 export function showError(form: HTMLFormElement, message: string): void {
   clearError(form);
   const error = document.createElement("p");
@@ -78,10 +84,15 @@ export function showError(form: HTMLFormElement, message: string): void {
   error.textContent = message;
   form.after(error);
   error.scrollIntoView({ block: "nearest" });
+  const field = onlyTextField(form);
+  if (!field) return;
+  error.id = `error-${formKey(form)}`;
+  field.setAttribute("aria-describedby", error.id);
 }
 
 export function clearError(form: HTMLFormElement): void {
   form.parentElement?.querySelector(":scope > .error")?.remove();
+  onlyTextField(form)?.removeAttribute("aria-describedby");
 }
 
 export function focusAgain(sheet: HTMLDialogElement, control: string | null, orElse?: HTMLElement | null): void {

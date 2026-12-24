@@ -1,4 +1,4 @@
-import { fewPhotosHoldNothingBack, firstPhotosLoadAlone, firstRowLoadsAloneWhenSlow, headerShrinksWithoutMovingPhotos, thumbnailsLoadAhead } from "./photo-scrolling";
+import { fewPhotosHoldNothingBack, firstPhotosLoadAlone, firstRowLoadsAloneWhenSlow, headerShrinksWithoutMovingPhotos, selectingLeavesThePageStill, thumbnailsLoadAhead } from "./photo-scrolling";
 import { devices, test } from "./test";
 import { SAFARI_SERVER } from "./worker";
 
@@ -22,4 +22,8 @@ test("the first row of photos loads before any others on a slow connection on an
 
 test("an event with only a few photos holds nothing back on a slow connection on an iPhone", async ({ page }) => {
   await fewPhotosHoldNothingBack(page, SAFARI_SERVER);
+});
+
+test("tapping a photo to select it doesn't move the page on an iPhone", async ({ page }) => {
+  await selectingLeavesThePageStill(page, SAFARI_SERVER, (x, y) => page.touchscreen.tap(x, y));
 });
