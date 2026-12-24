@@ -1,7 +1,7 @@
 import { BAR_CSS } from "./bar-styles";
 import { INVITATION_CSS } from "./invitation";
 import { SCREEN_FIT_CSS } from "./screen-fit-styles";
-import { COMPUTER_SCREEN, FLOATING_BAR_SCREEN } from "./short-screen";
+import { BOTTOM_BAR_SCREEN, COMPUTER_SCREEN, FLOATING_BAR_SCREEN } from "./short-screen";
 import { VIEWER_PHONE_CSS } from "./viewer-phone-styles";
 import { VIEWER_STAGE_CSS } from "./viewer-stage-styles";
 import { VIEWER_VIDEO_CSS } from "./viewer-video-styles";
@@ -167,13 +167,13 @@ dialog.sheet #album-tools { display: flex; flex-direction: column; }
 html.welcome-dismissed .welcome { display: none; }
 body.event #empty, body.event #empty-mine { position: fixed; left: 0; right: 0; bottom: calc(128px + env(safe-area-inset-bottom)); margin: 0; text-align: center; color: var(--muted); pointer-events: none; }
 body.event div#empty { top: 55%; bottom: auto; transform: translateY(-50%); padding: 0 var(--space-lg); }
-body.event #toolbar:has(#tabs:not([hidden])) ~ div#empty { position: static; transform: none; margin-top: 48px; }
+body.event #toolbar:has(#tabs:not([hidden])) ~ :is(#empty, #empty-mine) { position: static; transform: none; margin-top: 48px; }
 body.event #empty h2 { margin: 0 0 var(--space-xs); color: var(--fg); font: 600 20px/1.25 var(--font); letter-spacing: -0.01em; }
 body.event #empty p { max-width: 30ch; margin: 0 auto; line-height: 1.6; text-wrap: balance; }
 body.event #empty button { pointer-events: auto; }
 body.event #roll:has(.uploading) ~ #empty { display: none; }
 body.event #roll:has(.uploading) ~ #empty-mine { display: none; }
-body.event #empty.to-shutter::after, body.event #empty-mine::after { content: "↓"; display: block; font-size: 20px; line-height: 1; margin-top: var(--space-xs); }
+@media ${BOTTOM_BAR_SCREEN} { body.event #toolbar:has(#tabs[hidden]) ~ #empty.to-shutter::after { content: "↓"; display: block; font-size: 20px; line-height: 1; margin-top: var(--space-xs); } }
 body.event #empty[hidden], body.event #empty-mine[hidden] { display: none; }
 ${BAR_CSS}
 #digest-open { display: block; width: auto; min-height: 44px; margin: var(--space-md) auto; padding: 0 var(--space-md); border: 0; background: transparent; box-shadow: none; color: var(--fg); font: 600 14px/1.3 var(--font); text-decoration: underline; text-decoration-color: var(--hairline-strong); text-underline-offset: 3px; }

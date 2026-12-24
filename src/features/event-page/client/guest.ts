@@ -453,6 +453,7 @@ const counter = createCounter(byId("counter"));
 // Kept up to date on add and delete; only rescanned when the view or the loaded tiles change.
 let shownCount = 0;
 let readyCount = 0;
+let eventHasPhotos = MINE || BY !== "";
 function updateCount(): void {
   const ready = gridFigures().filter((f) => !f.classList.contains("uploading"));
   readyCount = ready.length;
@@ -464,12 +465,17 @@ function showCount(): void {
   counter.set(n + unloaded);
   byId("empty").hidden = n > 0 || MINE;
   byId("empty-mine").hidden = n > 0 || !MINE;
-  const any = readyCount > 0 || MINE || BY !== "";
-  for (const el of document.querySelectorAll<HTMLElement>(".needs-photos")) el.hidden = !any;
-  byId("filter-btn").hidden = !any && !IS_HOST;
+  const isWholeEvent = gridAlbum === "" && !MINE && BY === "";
+  if (isWholeEvent || readyCount > 0) eventHasPhotos = readyCount > 0;
+  const canActOnPhotos = n > 0 || BY !== "";
+  for (const el of document.querySelectorAll<HTMLElement>(".needs-photos")) el.hidden = !canActOnPhotos;
+  for (const el of document.querySelectorAll<HTMLElement>("#tabs .needs-photos, #download-all")) el.hidden = !eventHasPhotos;
+  const waitingMessage = document.querySelector<HTMLElement>("#empty.to-shutter");
+  if (waitingMessage) waitingMessage.textContent = activeAlbum === "" ? "Add your first photo" : "No photos here yet";
+  byId("filter-btn").hidden = !canActOnPhotos && !IS_HOST;
   const hasAlbumTab = !!document.querySelector('#tabs .tab[data-album]:not([data-album=""]):not([data-album="mine"])');
   const hasGuestbookTab = !!document.getElementById("guestbook-tab");
-  byId("tabs").hidden = !any && !hasAlbumTab && !hasGuestbookTab;
+  byId("tabs").hidden = !eventHasPhotos && !hasAlbumTab && !hasGuestbookTab;
 }
 
 // Tiles
