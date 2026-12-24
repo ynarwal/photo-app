@@ -48,11 +48,11 @@ function ClipMark({ durationMs }: { durationMs: number }) {
   );
 }
 
-export const EAGER_TILES = 12;
+const EAGER_TILES = 12;
 const HIGH_PRIORITY_TILES = 6;
 
-export function Tile({ event, photo, isHost, hasLikes, index }: { event: EventRow; photo: PhotoRow; isHost: boolean; hasLikes: boolean; index: number }) {
-  const loading = index < EAGER_TILES ? "eager" : "lazy";
+export function Tile({ event, photo, isHost, hasLikes, index, eagerTiles = EAGER_TILES }: { event: EventRow; photo: PhotoRow; isHost: boolean; hasLikes: boolean; index: number; eagerTiles?: number }) {
+  const loading = index < eagerTiles ? "eager" : "lazy";
   const durationMs = photo.duration_ms ?? null;
   const kind = durationMs === null ? "photo" : "video";
   const alt = durationMs === null ? `Photo by ${photo.guest_name}` : `Video by ${photo.guest_name}, ${spokenClipLength(durationMs)}`;

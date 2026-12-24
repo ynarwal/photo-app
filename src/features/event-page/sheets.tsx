@@ -186,7 +186,7 @@ export function Sheets({ p, hasPhotos }: { p: PageProps; hasPhotos: boolean }) {
             <button type="button" id="by-delete-confirm" class="danger">
               Delete photos
             </button>
-            <button type="button" id="by-delete-cancel" class="secondary">
+            <button type="button" id="by-delete-cancel" class="secondary" autofocus>
               Cancel
             </button>
           </dialog>
@@ -197,7 +197,7 @@ export function Sheets({ p, hasPhotos }: { p: PageProps; hasPhotos: boolean }) {
             <button type="button" id="album-delete-confirm" class="danger">
               Delete album
             </button>
-            <button type="button" id="album-delete-cancel" class="secondary">
+            <button type="button" id="album-delete-cancel" class="secondary" autofocus>
               Cancel
             </button>
           </dialog>

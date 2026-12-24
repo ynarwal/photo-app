@@ -12,13 +12,14 @@ import { answerGridRequests } from "../../../client/dom/show-view";
 import { createHighlightsTab, keepPressedTabInView, pressTab } from "./dom/tab-bar";
 import { tabKey, tabTapMeans } from "./_tabs";
 import { setUpAlbumSheets } from "./dom/album-sheets";
-import { whileBusy } from "../../../client/dom/busy";
+import { refocusAfterBusy, whileBusy } from "../../../client/dom/busy";
 import { setUpBand } from "./dom/band";
 import { setUpChallenges } from "./dom/challenges";
 import { setUpCoverView } from "./dom/cover-view";
 import { checkDelayMs } from "./_check-delay";
 import { afterFailedView } from "./_view-answer";
 import { viewToRestore } from "./_saved-view";
+import { viewWords } from "./_view-words";
 import { checkAfter, NO_CHECKS_YET, shouldRescheduleOnTap, takeListing, waitingLabel, type WaitingPhoto } from "./_new-photo-check";
 import { createCounter } from "./dom/counter";
 import { checkViewInputs, fetchView } from "./dom/grid-view";
@@ -283,8 +284,13 @@ let unloaded = Number(gridEnd.dataset.total) - serverLoaded;
 startChecksAtNewest();
 
 const byDeleteButton = document.getElementById("by-delete") as HTMLButtonElement | null;
-function mediaInView(): string {
-  return countedMedia({ photos: serverLoaded + unloaded - Number(gridEnd.dataset.clips), clips: Number(gridEnd.dataset.clips) });
+function countsInView(): { photos: number; clips: number } {
+  const clips = Number(gridEnd.dataset.clips);
+  return { photos: serverLoaded + unloaded - clips, clips };
+}
+const mediaInView = () => countedMedia(countsInView());
+async function setViewAndSay(changes: Record<string, string>): Promise<void> {
+  if (await setView(changes)) announceOnPage(viewWords({ ...countsInView(), sort: SORT, by: BY, isMine: MINE }));
 }
 function syncByDelete(): void {
   if (!byDeleteButton) return;
@@ -368,10 +374,13 @@ gridEndWatcher.observe(gridEnd);
 
 setUpScrollRestore({ TOKEN, grid, pageSize: config.pageSize, unloaded: () => unloaded, serverLoaded: () => serverLoaded, loadMore });
 
-setUpFilterSheet({ shown: () => ({ sort: SORT, by: BY }), setView });
+setUpFilterSheet({ shown: () => ({ sort: SORT, by: BY }), setView: setViewAndSay });
 document.body.addEventListener("click", (e) => {
   const chip = targetOf(e).closest<HTMLElement>("#chips .chip");
-  if (chip) setView({ [chip.dataset.clear!]: "" });
+  if (!chip) return;
+  // The chip goes away with the filter it stands for.
+  if (chip === document.activeElement) byId("filter-btn").focus({ preventScroll: true });
+  void setViewAndSay({ [chip.dataset.clear!]: "" });
 });
 
 function stopLoadingView(): void {
@@ -389,7 +398,7 @@ function onTab(t: HTMLElement): void {
   if (meaning !== "open") return;
   const wantsMine = tapped === "mine";
   const isWholeEvent = wantsMine || tapped === "";
-  if (isWholeEvent && wantsMine !== MINE) setView({ mine: wantsMine ? "1" : "" });
+  if (isWholeEvent && wantsMine !== MINE) void setViewAndSay({ mine: wantsMine ? "1" : "" });
   else selectAlbum(wantsMine ? "" : tapped);
 }
 for (const t of tabs) t.addEventListener("click", () => onTab(t));
@@ -481,7 +490,7 @@ function showCount(): void {
   const isWholeEvent = gridAlbum === "" && !MINE && BY === "";
   if (isWholeEvent || readyCount > 0) eventHasPhotos = readyCount > 0;
   const canActOnPhotos = n > 0 || BY !== "";
-  for (const el of document.querySelectorAll<HTMLElement>(".needs-photos")) el.hidden = !canActOnPhotos;
+  for (const el of document.querySelectorAll<HTMLElement>(".needs-photos:not(#tabs *)")) el.hidden = !canActOnPhotos;
   for (const el of document.querySelectorAll<HTMLElement>("#tabs .needs-photos, #download-all")) el.hidden = !eventHasPhotos;
   const waitingMessage = document.querySelector<HTMLElement>("#empty.to-shutter");
   if (waitingMessage) waitingMessage.textContent = activeAlbum === "" ? "Add your first photo" : "No photos here yet";
@@ -585,7 +594,8 @@ function showWaiting(): void {
   if (isNewsToScreenReaders) newPhotosButton.textContent = label;
 }
 const CANT_LOAD_NEW = "Couldn’t load the new photos. Check your signal and try again.";
-newPhotosButton.addEventListener("click", async () => {
+newPhotosButton.addEventListener("click", async (e) => {
+  const isFromKeyboard = e.detail === 0;
   const photos = checks.waiting;
   checks = { ...checks, waiting: [] };
   newPhotosButton.hidden = true;
@@ -594,6 +604,7 @@ newPhotosButton.addEventListener("click", async () => {
   if (missing === null) {
     checks = { ...checks, waiting: [...photos.filter((p) => !isShown(p.id)), ...checks.waiting] };
     showWaiting();
+    refocusAfterBusy(newPhotosButton);
     showErrorToast(CANT_LOAD_NEW);
     return;
   }
@@ -605,6 +616,9 @@ newPhotosButton.addEventListener("click", async () => {
   }
   waitingTiles.clear();
   addWaitingTiles(figures);
+  const firstNew = gridFigures().find((figure) => figures.includes(figure) && !figure.hidden);
+  const hasLostPlace = document.activeElement === document.body || document.activeElement === newPhotosButton;
+  if (firstNew && hasLostPlace) find(firstNew, "button.open").focus({ preventScroll: !isFromKeyboard });
 });
 function scheduleCheck(): void {
   clearTimeout(checkTimer);

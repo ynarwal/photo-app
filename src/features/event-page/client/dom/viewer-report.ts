@@ -1,4 +1,4 @@
-import { closest, find } from "../../../../client/dom/find";
+import { byId, closest, find } from "../../../../client/dom/find";
 import { refocusAfterBusy, whileBusy } from "../../../../client/dom/busy";
 import { kindOf } from "../_media-words";
 
@@ -57,6 +57,9 @@ export function setUpReport({ host, photoUrl, current }: ReportHost): { showRepo
     const shown = current();
     if (shown) showReport(shown);
     if (reporting === tile) sheet.close();
+    // The Report button is off now, so it can't have focus back.
+    const hasLostPlace = document.activeElement === document.body || document.activeElement === opener;
+    if (hasLostPlace) byId("close").focus();
     host.showToast("Reported. The host will take a look.");
   };
   confirm.addEventListener("click", () => {
