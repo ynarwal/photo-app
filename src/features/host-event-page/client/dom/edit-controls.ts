@@ -1,7 +1,10 @@
 import { byId, find } from "../../../../client/dom/find";
-import { outlineBox, spotOnPage, type Box } from "../_edit-event";
+import { outlineBox, spotOnPage, type Box, type OutlineGaps } from "../_edit-event";
 
-const GAP_PX = 4;
+// Every outline on the page stands 12px outside the photos' edge, and at least 8px from the screen's.
+const NAME_GAPS: OutlineGaps = { above: 4, left: 12, right: 12, edge: 8 };
+const NAME_BESIDE_COVER_GAPS: OutlineGaps = { ...NAME_GAPS, left: 4 };
+const COVER_GAPS: OutlineGaps = { above: 4, left: 4, right: 4, edge: 0 };
 const ON_PAGE = "body > .edit-only, main .edit-only, #top .edit-only";
 
 const switchedOff = new Set<HTMLElement>();
@@ -36,7 +39,8 @@ function fitOutline(control: HTMLElement): void {
   const header = byId("top");
   const pieces = [...header.querySelectorAll(control.dataset.outlines ?? "")].map((piece): Box => piece.getBoundingClientRect());
   const isRound = control.dataset.round !== undefined;
-  const box = outlineBox(pieces, header.getBoundingClientRect(), { gap: GAP_PX, rowEnd: isRound ? null : byId("edit-done").getBoundingClientRect().right });
+  const nameGaps = header.classList.contains("has-cover") ? NAME_BESIDE_COVER_GAPS : NAME_GAPS;
+  const box = outlineBox(pieces, header.getBoundingClientRect(), { gaps: isRound ? COVER_GAPS : nameGaps, rowEnd: isRound ? null : byId("edit-done").getBoundingClientRect().right });
   control.hidden = box === null;
   if (!box) return;
   control.style.inset = `${box.top - header.clientTop}px auto auto ${box.left}px`;

@@ -289,13 +289,13 @@ describe("host event page parts", () => {
     await report(event.id, "waiting-1", 70, 80);
 
     const spots = await renderReviewSpots(event);
-    const before = spots.cardBeforeHeader;
+    const top = spots.cardAfterHeader;
     const after = spots.cardAfterShare;
     const sheets = spots.sheetAtEnd;
 
-    expect(before).toContain("Reported by guests (2)");
-    expect(before.indexOf("Ed")).toBeLessThan(before.indexOf("Di"));
-    expect(before).not.toContain("Al");
+    expect(top).toContain("Reported by guests (2)");
+    expect(top.indexOf("Ed")).toBeLessThan(top.indexOf("Di"));
+    expect(top).not.toContain("Al");
     expect(after).toContain("To review (2)");
     expect(after.indexOf("Al")).toBeLessThan(after.indexOf("Bea"));
     expect(after.indexOf("To review")).toBeLessThan(after.indexOf("Held for you (1)"));
@@ -303,10 +303,10 @@ describe("host event page parts", () => {
     expect(sheets).toContain('<dialog id="review-sheet"');
     expect(sheets).toContain('<dialog id="review-delete-sheet"');
     const none = await renderReviewSpots(empty);
-    expect(none.cardBeforeHeader + none.cardAfterShare + none.sheetAtEnd).not.toContain("<");
+    expect(none.cardAfterHeader + none.cardAfterShare + none.sheetAtEnd).not.toContain("<");
   });
 
-  it("places photo review's reported card before the header, its review cards after sharing and its sheets at the end", async () => {
+  it("places photo review's reported card after the guest count, its review cards after sharing and its sheets at the end", async () => {
     const event = await makeEvent("free");
     await addPhoto(event.id, "waiting", "Al", 10, { approved: 0 });
     await addPhoto(event.id, "reported", "Di", 5);
@@ -317,7 +317,7 @@ describe("host event page parts", () => {
     const settings = await (await exports.default.fetch(`https://example.com/host/events/${event.id}/settings`, { headers: { cookie } })).text();
     const sheets = ['<dialog id="qr-sheet"', '<dialog id="review-sheet"', '<dialog id="upgrade-sheet"'];
     const pages: [string, string[]][] = [
-      [html, ['class="card review reported"', 'class="event-header"', 'class="sharecard"', 'class="card review"', ...sheets]],
+      [html, ['class="event-header"', 'class="card review reported"', 'class="sharecard"', 'class="card review"', ...sheets]],
       [settings, ['id="settings-card"', ...sheets]],
     ];
     for (const [body, order] of pages) {
@@ -344,7 +344,7 @@ async function renderReviewSpots(event: OwnedEvent) {
   const load = photoReview.hostEventPage!.load!(env, event)!;
   const [result] = await env.DB.batch([load.statement]);
   const spots = load.render(result!);
-  return { cardBeforeHeader: String(spots.cardBeforeHeader), cardAfterShare: String(spots.cardAfterShare), sheetAtEnd: String(spots.sheetAtEnd) };
+  return { cardAfterHeader: String(spots.cardAfterHeader), cardAfterShare: String(spots.cardAfterShare), sheetAtEnd: String(spots.sheetAtEnd) };
 }
 
 describe("the host event page with parts", () => {

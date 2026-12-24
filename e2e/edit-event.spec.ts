@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { expect, test } from "./test";
+import { expect, test, type Locator } from "./test";
 import { doneButton, editButton, openMore, startEditing, toast } from "./edit-event";
 import { addPhoto, hostEvent, signedInPage } from "./host-event";
 import { runSql } from "./worker";
@@ -134,6 +134,8 @@ test("a host picks a cover and it keeps the note", async ({ browser }) => {
   await host.goto(path);
   await startEditing(host);
   await host.getByRole("button", { name: "Add a cover" }).click();
+  await expect(host.getByRole("button", { name: "Use this photo" })).toHaveCount(2);
+  await expect(host.getByRole("button", { name: "No cover" })).toBeHidden();
   await host.getByRole("button", { name: "Use this photo" }).first().click();
   await expect(host.getByRole("button", { name: "Edit the cover photo" })).toBeVisible();
   await doneButton(host).click();
@@ -331,4 +333,61 @@ test("deleting the event asks first, then takes it away", async ({ browser }) =>
   await host.locator("#delete-event-sheet").getByRole("button", { name: "Delete event and photos" }).click();
   await expect(host).toHaveURL(/\/host$/);
   expect((await host.request.get(path)).status()).toBe(404);
+});
+
+const boxOf = async (part: Locator) => (await part.boundingBox())!;
+
+test("on a small phone the outline of the name and date goes round the whole photo count", async ({ browser }) => {
+  for (const cover of ["NULL", "(SELECT id FROM photos WHERE event_id = events.id LIMIT 1)"]) {
+    const { host, path } = await hostEvent(browser, { name: "Sam’s one-photo party", photos: 1, settings: `cover_photo_id = ${cover}`, viewport: { width: 320, height: 600 } });
+    await host.goto(path);
+    await startEditing(host);
+    const outline = await boxOf(host.getByRole("button", { name: "Edit name and date" }));
+    const count = await boxOf(host.locator("#top .photo-count"));
+    const dot = await boxOf(host.locator("#top .live-dot"));
+    const digits = await boxOf(host.locator("#counter"));
+    expect(count.y + count.height).toBeLessThan(outline.y + outline.height);
+    expect(count.x + count.width).toBeLessThan(outline.x + outline.width);
+    expect(dot.y).toBeGreaterThan(digits.y);
+    expect(dot.y).toBeLessThan(digits.y + digits.height);
+  }
+});
+
+for (const viewport of [{ width: 320, height: 600 }, { width: 393, height: 760 }, { width: 844, height: 340 }, { width: 1280, height: 800 }]) {
+  test(`at ${viewport.width}px the outlines line up with room between them, and the pencil covers no words`, async ({ browser }) => {
+    const { host, id, path } = await hostEvent(browser, { name: "Outlines", photos: 1, settings: "welcome_note = 'Hello'", viewport });
+    runSql(`INSERT INTO albums (event_id, name, created_at, challenge_position) VALUES (${id}, 'The best outfit', 1, 1), (${id}, 'Someone laughing', 2, 2)`);
+    await host.goto(path);
+    await startEditing(host);
+
+    const cover = await boxOf(host.getByRole("button", { name: "Add a cover" }));
+    const challengesOutline = host.getByRole("button", { name: "Edit photo challenges" });
+    const challenges = await boxOf(challengesOutline);
+    const tabs = await boxOf(host.locator("#tabs"));
+    expect(challenges.y - (cover.y + cover.height)).toBeGreaterThanOrEqual(12);
+    expect(tabs.y - (challenges.y + challenges.height)).toBeGreaterThanOrEqual(12);
+    const heading = await boxOf(host.locator("#challenges h2"));
+    expect(heading.y - challenges.y).toBeGreaterThanOrEqual(8);
+
+    const name = await boxOf(host.getByRole("button", { name: "Edit name and date" }));
+    const note = await boxOf(host.getByRole("button", { name: "Edit the welcome note" }));
+    for (const outline of [cover, challenges, note]) expect(outline.x).toBeCloseTo(name.x, 0);
+    const fullWidth = viewport.width < 600 ? [cover, challenges, note] : [challenges, note];
+    for (const outline of fullWidth) expect(outline.x + outline.width).toBeCloseTo(name.x + name.width, 0);
+
+    const pencil = await boxOf(challengesOutline.locator(".edit-pen"));
+    const tally = await boxOf(host.locator("#challenges .tally"));
+    const card = await boxOf(host.locator("#challenges .challenge").first());
+    expect(tally.x + tally.width).toBeLessThan(pencil.x);
+    expect(pencil.y + pencil.height).toBeLessThanOrEqual(card.y);
+  });
+}
+
+test("a new event with no photos or tabs shows no filter button in Edit event", async ({ browser }) => {
+  const { host, path } = await hostEvent(browser, { name: "Fresh", settings: "plan = 'free'" });
+  await host.goto(path);
+  await expect(host.locator("#tabs")).toBeHidden();
+  await startEditing(host);
+  await expect(host.getByRole("button", { name: /^Add a welcome note/ })).toBeVisible();
+  await expect(host.locator("#filter-btn")).toBeHidden();
 });

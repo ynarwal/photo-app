@@ -43,11 +43,13 @@ export function Band({ event, coverId, logo, eventDate, count, ownCount, isHost,
       ) : null}
       {logo}
       <h1 class={event.name.length > LONG_NAME_LENGTH ? "long" : undefined}>{event.name}</h1>
-      <span class="live-dot" aria-hidden="true"></span>
-      <span id="counter" role="img" aria-label={photoCount(count)}>
-        {counterDigits(count)}
+      <span class="photo-count">
+        <span class="live-dot" aria-hidden="true"></span>
+        <span id="counter" role="img" aria-label={photoCount(count)}>
+          {counterDigits(count)}
+        </span>
+        <span class="count-word" aria-hidden="true">{count === 1 ? "photo" : "photos"}</span>
       </span>
-      <span class="count-word" aria-hidden="true">{count === 1 ? "photo" : "photos"}</span>
       <p id="dateline">
         {eventDate}
         {left.soon ? (

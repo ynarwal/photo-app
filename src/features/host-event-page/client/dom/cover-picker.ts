@@ -43,6 +43,7 @@ export function setUpCoverPicker(sheet: HTMLDialogElement, { coverField, save }:
   }
 
   function markSavedCover(): void {
+    find(sheet, "#cover-none").hidden = coverField().value === "";
     for (const tile of grid().querySelectorAll<HTMLElement>(".tile")) {
       if (tile.dataset.cover === coverField().value) tile.setAttribute("aria-current", "true");
       else tile.removeAttribute("aria-current");
