@@ -2,7 +2,7 @@ import { SETTING_SHEET_CSS } from "./styles";
 
 // Sent only to a host who opens Edit event, so guests never download it.
 export const EDIT_EVENT_CSS = `${SETTING_SHEET_CSS}
-body.editing { --outline: 1.5px dashed color-mix(in srgb, var(--fg) 55%, transparent); }
+body.editing { --outline-inset: max(8px, calc((100% - var(--photos)) / 2 - 12px)); --outline: 1.5px dashed color-mix(in srgb, var(--fg) 55%, transparent); }
 body.event.editing #admin-bar { position: sticky; top: 0; z-index: 4; flex-wrap: nowrap; }
 body.editing #admin-bar > :not(.edit-only) { display: none; }
 #edit-hint { color: var(--fg); font: 600 15px/1.3 var(--font); }
@@ -16,19 +16,21 @@ body.event.editing #roll { display: grid; }
 body.event.editing #grid { display: contents; }
 body.event.editing #welcome { display: grid !important; position: relative; }
 body.editing #welcome-dismiss { visibility: hidden; }
-body.editing #challenges { position: relative; margin-top: 6px; }
+body.event.editing #challenges { position: relative; margin: 22px 0 12px; }
+body.editing #challenges .head { padding-right: 30px; }
 button.edit-part { position: absolute; z-index: 2; inset: 0 8px; width: auto; min-height: 44px; margin: 0; padding: 0; border: var(--outline); border-radius: var(--radius-control); background: transparent; box-shadow: none; }
 button.edit-part[data-round] { border-radius: 50%; }
 :is(button.edit-part, button.edit-gap, #edit-look button):active { background: color-mix(in srgb, var(--fg) 8%, transparent); box-shadow: none; transform: none; }
 :is(button.edit-part, button.edit-gap, #edit-look button, #edit-bar button, #edit-done):focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
-#challenges > .edit-part { inset: -4px max(8px, calc((100% - var(--photos)) / 2 - 12px)); }
+#challenges > .edit-part { inset: -10px var(--outline-inset) 0; }
 .edit-pen { position: absolute; right: 8px; bottom: 8px; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--fg); color: var(--bg); }
 .edit-pen svg { width: 15px; height: 15px; }
 [data-outlines] > .edit-pen { right: 6px; top: 3px; bottom: auto; width: 24px; height: 24px; }
-[data-outlines] > .edit-pen svg { width: 13px; height: 13px; }
+#challenges .edit-pen { right: 6px; top: 5px; bottom: auto; width: 24px; height: 24px; }
+:is([data-outlines], #challenges > .edit-part) > .edit-pen svg { width: 13px; height: 13px; }
 [data-round] > .edit-pen { right: -4px; top: auto; bottom: -4px; width: 20px; height: 20px; }
 [data-round] > .edit-pen svg { width: 11px; height: 11px; }
-#edit-look { display: flex; flex-wrap: wrap; gap: var(--space-sm); padding: 10px max(var(--space-md), calc((100% - var(--photos)) / 2)) 2px; }
+#edit-look { display: flex; flex-wrap: wrap; gap: var(--space-sm); padding: 12px var(--outline-inset) 0; }
 #edit-look:empty { display: none; }
 #edit-look button { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-sm); flex: 1 1 140px; width: auto; min-height: 44px; margin: 0; padding: 0 12px; border: var(--outline); border-radius: var(--radius-control); background: transparent; box-shadow: none; color: var(--fg); font: 600 14px/1.2 var(--font); }
 #edit-look svg { flex: none; width: 20px; height: 20px; color: var(--muted); }

@@ -352,3 +352,33 @@ test("on a small phone the outline of the name and date goes round the whole pho
     expect(dot.y).toBeLessThan(digits.y + digits.height);
   }
 });
+
+for (const viewport of [{ width: 320, height: 600 }, { width: 393, height: 760 }, { width: 844, height: 340 }, { width: 1280, height: 800 }]) {
+  test(`at ${viewport.width}px the outlines line up with room between them, and the pencil covers no words`, async ({ browser }) => {
+    const { host, id, path } = await hostEvent(browser, { name: "Outlines", photos: 1, settings: "welcome_note = 'Hello'", viewport });
+    runSql(`INSERT INTO albums (event_id, name, created_at, challenge_position) VALUES (${id}, 'The best outfit', 1, 1), (${id}, 'Someone laughing', 2, 2)`);
+    await host.goto(path);
+    await startEditing(host);
+
+    const cover = await boxOf(host.getByRole("button", { name: "Add a cover" }));
+    const challengesOutline = host.getByRole("button", { name: "Edit photo challenges" });
+    const challenges = await boxOf(challengesOutline);
+    const tabs = await boxOf(host.locator("#tabs"));
+    expect(challenges.y - (cover.y + cover.height)).toBeGreaterThanOrEqual(12);
+    expect(tabs.y - (challenges.y + challenges.height)).toBeGreaterThanOrEqual(12);
+    const heading = await boxOf(host.locator("#challenges h2"));
+    expect(heading.y - challenges.y).toBeGreaterThanOrEqual(8);
+
+    const name = await boxOf(host.getByRole("button", { name: "Edit name and date" }));
+    const note = await boxOf(host.getByRole("button", { name: "Edit the welcome note" }));
+    for (const outline of [cover, challenges, note]) expect(outline.x).toBeCloseTo(name.x, 0);
+    const fullWidth = viewport.width < 600 ? [cover, challenges, note] : [challenges, note];
+    for (const outline of fullWidth) expect(outline.x + outline.width).toBeCloseTo(name.x + name.width, 0);
+
+    const pencil = await boxOf(challengesOutline.locator(".edit-pen"));
+    const tally = await boxOf(host.locator("#challenges .tally"));
+    const card = await boxOf(host.locator("#challenges .challenge").first());
+    expect(tally.x + tally.width).toBeLessThan(pencil.x);
+    expect(pencil.y + pencil.height).toBeLessThanOrEqual(card.y);
+  });
+}
