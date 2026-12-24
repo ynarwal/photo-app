@@ -58,4 +58,12 @@ body.event.selecting { padding-bottom: calc(160px + env(safe-area-inset-bottom))
 #selectbar button.icon svg { width: 22px; height: 22px; }
 #selectbar button.busy::after { content: ""; display: inline-block; width: 14px; height: 14px; margin-left: 8px; vertical-align: -2px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin 700ms linear infinite; }
 @media (prefers-reduced-motion: reduce) { #selectbar button.busy::after { animation-duration: 2s; } }
+@media (max-width: 599px) {
+  #selectbar { justify-content: flex-start; row-gap: 4px; }
+  #selectbar #select-cancel { order: 1; }
+  #selectbar #selected-count { order: 2; flex: 1; text-align: start; }
+  #selectbar #select-all { order: 3; }
+  #selectbar::after { content: ""; order: 4; flex-basis: 100%; }
+  #selectbar :is(#selected-share, #selected-delete, #selected-download) { order: 5; flex: 1 1 auto; padding-inline: 12px; }
+}
 `;

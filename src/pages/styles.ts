@@ -164,6 +164,7 @@ body.event > .event-cover { display: block; width: 100%; max-width: 75rem; margi
 .phone #toolbar, body.event #toolbar { flex-wrap: nowrap; gap: var(--space-xs); overflow: visible; padding: 2px 0 var(--space-sm); margin-block: 0; }
 .phone #toolbar > *, body.event #toolbar > * { flex: none; }
 .phone #toolbar #tabs, body.event #toolbar #tabs { flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+#tabs::-webkit-scrollbar { display: none; }
 .phone #toolbar #tabs, body.event #toolbar #tabs, body.host .tabs { flex: 0 1 auto; gap: 0; width: fit-content; max-width: 100%; padding: 3px; border-radius: var(--radius-pill); background: var(--surface-2); box-shadow: var(--shadow-recess); }
 .phone #toolbar #tabs, body.event #toolbar #tabs { margin-inline-end: auto; }
 #tabs::after { content: ""; position: sticky; right: 0; z-index: 1; flex: none; width: var(--space-lg); border-radius: 0 var(--radius-pill) var(--radius-pill) 0; background: linear-gradient(to right, transparent, var(--surface-2)); pointer-events: none; }
