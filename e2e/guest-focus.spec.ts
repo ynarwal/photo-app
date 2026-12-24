@@ -78,3 +78,15 @@ test("a slow report leaves focus where the guest has moved on to", async ({ brow
   await expect(page.locator("#toast")).toHaveText("Reported. The host will take a look.");
   await expect(comment).toBeFocused();
 });
+
+test("downloading the QR code as a picture keeps focus on its button", async ({ browser }) => {
+  const { host, id } = await hostEvent(browser, { name: "QR" });
+  await host.goto(`/host/events/${id}`);
+  await host.locator("#show-qr").click();
+  const png = host.locator("#download-qr-png");
+  await png.focus();
+  const download = host.waitForEvent("download");
+  await host.keyboard.press("Enter");
+  await download;
+  await expect(png).toBeFocused();
+});
