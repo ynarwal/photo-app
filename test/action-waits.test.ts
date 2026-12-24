@@ -30,7 +30,7 @@ const PASSWORD = "open-sesame";
 
 const DIRECT_UPLOADS = { FEATURE_FLAG_PRESIGNED_URLS: "on", R2_BUCKET_URL: "https://photos.example.com/bucket", R2_ACCESS_KEY_ID: "key", R2_SECRET_ACCESS_KEY: "secret" };
 
-type Action = { name: string; method?: string; path: string; cookie?: string; form?: Record<string, string | File>; json?: unknown; body?: Uint8Array; headers?: Record<string, string>; status: number; waits: number };
+type Action = { name: string; method?: string; path: string; cookie?: string; form?: Record<string, string | File>; json?: unknown; body?: Uint8Array; headers?: Record<string, string>; status: number; wholePage?: number; waits: number };
 
 async function hash(token: string): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
@@ -66,6 +66,7 @@ function requestFor(action: Action): Request {
   return new Request(`${ORIGIN}${action.path}`, { method: action.method ?? "GET", headers, body, redirect: "manual" });
 }
 
+// A streamed page starts arriving before its photos are read, so wholePage counts the waits until all of it has arrived.
 async function answer(action: Action, waits: Waits): Promise<Response> {
   vi.stubGlobal("fetch", (input: RequestInfo | URL) => {
     const url = new URL(input instanceof Request ? input.url : input);
@@ -75,6 +76,7 @@ async function answer(action: Action, waits: Waits): Promise<Response> {
   const response = await worker.fetch(requestFor(action) as Parameters<typeof worker.fetch>[0], { ...heldEnv(env, waits), ...DIRECT_UPLOADS } as Env, ctx);
   const roundsBeforeReply = waits.rounds.length;
   const reply = await response.text();
+  if (action.wholePage !== undefined) expect(waits.rounds.length, `whole page: ${action.name}`).toBe(action.wholePage);
   await waitOnExecutionContext(ctx);
   waits.rounds.length = roundsBeforeReply;
   if (response.status !== action.status) throw new Error(`"${action.name}" got ${response.status}: ${reply.slice(0, 120)}`);
@@ -114,12 +116,12 @@ beforeAll(async () => {
   const image = (name: string, size: number) => new File([new Uint8Array(size)], name, { type: "image/jpeg" });
   const page = { "sec-fetch-dest": "document", accept: "text/html" };
   actions = [
-    { name: "guest opens the event", path: e, headers: page, status: 200, waits: 1 },
+    { name: "guest opens the event", path: e, headers: page, status: 200, wholePage: 2, waits: 1 },
     { name: "guest saves a name", method: "POST", path: `${e}/name`, form: { name: "Zoe" }, status: 303, waits: 1 },
-    { name: "guest opens the event again", path: e, cookie: GUEST, headers: page, status: 200, waits: 1 },
+    { name: "guest opens the event again", path: e, cookie: GUEST, headers: page, status: 200, wholePage: 2, waits: 1 },
     { name: "guest scrolls or sorts the grid", path: `${e}?fragment=1&sort=liked`, cookie: GUEST, status: 200, waits: 2 },
-    { name: "guest loads a thumbnail", path: `${p}/thumb`, cookie: GUEST, status: 200, waits: 2 },
-    { name: "guest opens a photo", path: `${p}/display`, cookie: GUEST, status: 200, waits: 2 },
+    { name: "guest loads a thumbnail", path: `${p}/thumb`, cookie: GUEST, status: 200, waits: 1 },
+    { name: "guest opens a photo", path: `${p}/display`, cookie: GUEST, status: 200, waits: 1 },
     { name: "guest sends a photo", method: "POST", path: `${e}/photos`, cookie: GUEST, form: { original: image("a.jpg", 10), thumb: image("t.jpg", 5) }, status: 201, waits: 4 },
     { name: "guest starts sending a photo", method: "POST", path: `${e}/photos/direct`, cookie: GUEST, form: { type: "image/jpeg", original_bytes: "10", thumb_bytes: "5", display_bytes: "7" }, status: 201, waits: 2 },
     { name: "guest finishes sending a photo", method: "POST", path: `${e}/photos/direct/${SENT_PHOTO}`, cookie: GUEST, status: 201, waits: 4 },
@@ -148,11 +150,11 @@ beforeAll(async () => {
     { name: "guest signs up for the digest", method: "POST", path: `${e}/digest`, cookie: GUEST, json: { email: "zoe@example.com" }, status: 204, waits: 2 },
     { name: "guest meets the password page", path: `/e/${LOCKED}`, headers: page, status: 401, waits: 1 },
     { name: "guest enters the password", method: "POST", path: `/e/${LOCKED}/password`, form: { password: PASSWORD }, status: 303, waits: 2 },
-    { name: "guest with the password loads a thumbnail", path: `/e/${LOCKED}/photos/${LOCKED_PHOTO}/thumb`, cookie: `guest_name=Zoe; ${unlocked}`, status: 200, waits: 2 },
-    { name: "guest with the password opens the event", path: `/e/${LOCKED}`, headers: page, cookie: `guest_name=Zoe; ${unlocked}`, status: 200, waits: 1 },
+    { name: "guest with the password loads a thumbnail", path: `/e/${LOCKED}/photos/${LOCKED_PHOTO}/thumb`, cookie: `guest_name=Zoe; ${unlocked}`, status: 200, waits: 1 },
+    { name: "guest with the password opens the event", path: `/e/${LOCKED}`, headers: page, cookie: `guest_name=Zoe; ${unlocked}`, status: 200, wholePage: 2, waits: 1 },
     { name: "guest meets the invite-only page", path: `/e/${INVITED}`, headers: page, status: 200, waits: 1 },
     { name: "guest follows an invite", path: `/i/${INVITE}`, headers: page, status: 303, waits: 2 },
-    { name: "invited guest opens the event", path: `/e/${INVITED}`, headers: page, cookie: `guest_name=Ann; invite=${INVITE}`, status: 200, waits: 1 },
+    { name: "invited guest opens the event", path: `/e/${INVITED}`, headers: page, cookie: `guest_name=Ann; invite=${INVITE}`, status: 200, wholePage: 2, waits: 1 },
     { name: "visitor opens the landing page", path: "/", status: 200, waits: 0 },
     { name: "visitor opens pricing", path: "/pricing", status: 200, waits: 0 },
     { name: "visitor opens the sample event", path: "/demo", status: 200, waits: 0 },
@@ -168,7 +170,7 @@ beforeAll(async () => {
     { name: "host opens Guest page", path: `${h}/guest-page`, cookie: HOST, status: 200, waits: 2 },
     { name: "host opens Settings", path: `${h}/settings`, cookie: HOST, status: 200, waits: 2 },
     { name: "host opens Stats", path: `${h}/stats`, cookie: HOST, status: 200, waits: 2 },
-    { name: "host opens the guest page", path: e, cookie: HOST_AS_GUEST, headers: page, status: 200, waits: 1 },
+    { name: "host opens the guest page", path: e, cookie: HOST_AS_GUEST, headers: page, status: 200, wholePage: 2, waits: 1 },
     { name: "host opens print cards", path: `${h}/cards`, cookie: HOST, status: 200, waits: 1 },
     { name: "host opens the upgrade page", path: `${h}/upgrade`, cookie: HOST, status: 200, waits: 2 },
     { name: "host picks a cover photo", path: `${h}/cover-photos`, cookie: HOST, status: 200, waits: 2 },

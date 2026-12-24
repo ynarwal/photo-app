@@ -1,5 +1,6 @@
 import type { AlbumsRow, PhotosRow } from "../../core/db-rows.generated";
 import { EVENT_COLUMNS, EVENT_LIVE, guestId, type EventRow } from "../../core/event";
+import { takeEarlyFile } from "../../core/early-files/queries";
 import { eventHost } from "../../core/host-session";
 import { takePreloadedPhoto, type OpenEvent, type PreloadedPhoto } from "../../core/queries";
 import { approvedVisibleSql, isRevealed, parseReveal, type RevealColumns } from "../../core/reveal";
@@ -105,8 +106,10 @@ export function getOriginalRange(env: Env, photo: ViewablePhoto, range: R2Range,
   return env.PHOTOS.get(`events/${photo.eventId}/${photo.id}/original`, { range, onlyIf });
 }
 
-export function getPhotoFile(env: Env, photo: ViewablePhoto, kind: string, onlyIf: Headers): Promise<R2ObjectBody | R2Object | null> {
-  return env.PHOTOS.get(`events/${photo.eventId}/${photo.id}/${kind}`, { onlyIf });
+export async function getPhotoFile(env: Env, photo: ViewablePhoto, kind: string, onlyIf: Headers): Promise<R2ObjectBody | R2Object | null> {
+  const key = `events/${photo.eventId}/${photo.id}/${kind}`;
+  const early = await takeEarlyFile(env, key);
+  return early ?? env.PHOTOS.get(key, { onlyIf });
 }
 
 function copyStatement(env: Env, eventId: number, contentHash: string | null): D1PreparedStatement {

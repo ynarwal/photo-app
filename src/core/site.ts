@@ -1,6 +1,7 @@
 import type { Context, MiddlewareHandler } from "hono";
 import type { EventRow } from "./event";
 import type { AppEnv } from "./feature";
+import { dropEarlyFile } from "./early-files/queries";
 import { eventHost, sessionEmail } from "./host-session";
 import { OFFLINE_PATH, SHARE_ORIGIN, WORKER_PATH, notFound, styleText } from "./html";
 import { iconLinks } from "./safe-html";
@@ -122,6 +123,7 @@ export function siteGate(): MiddlewareHandler<AppEnv> {
     const refusal = tokenPath ? await eventRefusal(c, tokenPath.kind, tokenPath.token) : null;
     if (refusal) c.res = refusal;
     else await next();
+    void dropEarlyFile(c.env);
     if (!isHtmlNotFound(c.res) || c.var.isInviteForm) return;
     const company = await companyFor(c.req.raw, c.env);
     if (company) c.res = companyNotFound(company);
