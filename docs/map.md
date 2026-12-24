@@ -230,6 +230,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/host-event-page/client/dom/drafts.ts`: finds unsaved text and switches in a sheet, asks before discarding them, and keeps them through a redraw.
 - `src/features/host-event-page/client/dom/setting-forms.ts`: switches that save themselves and the note's letter count.
 - `src/features/host-event-page/client/dom/cover-picker.ts`: fills the cover sheet with photos as the host scrolls.
+- `src/features/host-event-page/client/dom/keep-place.ts`: finds the row, switch or button the host was on after a save has redrawn it.
 - `src/features/host-event-page/client/dom/edit-controls.ts`: puts Edit event's outlines and buttons on the page, switches the rest off, and takes them away.
 - `src/features/host-event-page/client/dom/edit-sheets.ts`: adds and redraws Edit event's sheets, their errors and where focus goes.
 - `src/features/host-event-page/client/dom/saved-page.ts`: shows a saved name, cover, strip, note or likes on the event page.
@@ -350,6 +351,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/event-page/client/_flight.ts`: the maths of the viewer's open, close and drag animations.
 - `src/features/event-page/client/_name-sheet.ts`: what the name sheet's button says, by what happens after the guest gives a name.
 - `src/features/event-page/client/_photo-link.ts`: links to one photo, and how many photos a page holds while looking for it.
+- `src/features/event-page/client/_filter-choice.ts`: which of the filter sheet's choices differ from the view on the page.
 - `src/features/event-page/client/_viewer-bar.ts`: what a key does in the viewer, and when its controls may leave the screen.
 - `src/features/event-page/client/_viewer-loading.ts`: which photos the viewer fetches, at what priority, and when to retry.
 - `src/features/event-page/client/_zoom.ts`: the viewer's zoom limits, how far a photo gives past them, where it comes to rest and what a double-tap does.
@@ -454,6 +456,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/event-page/client/dom/guest-sheets.ts`: how the guest page's sheets close: swiping down, Escape and the back button, keeping focus inside.
 - `src/features/event-page/client/dom/photo-picker.ts`: the shutter and camera buttons, and which picker each opens after the album and name sheets.
 - `src/features/event-page/client/dom/drop-photos.ts`: adding photos by dropping or pasting them onto the guest page.
+- `src/features/event-page/client/dom/filter-sheet.ts`: the filter sheet: moving through the choices with the arrow keys, and changing the grid when it closes.
 - `src/features/event-page/client/dom/grid-view.ts`: fetching another view of the grid, and the filter sheet's choices that match it.
 - `src/features/event-page/client/dom/reveal-fill.ts`: fills the guest grid when the reveal happens while the page is open.
 - `src/features/event-page/client/dom/scroll-restore.ts`: brings a guest back to where they were in the grid.
@@ -561,6 +564,7 @@ Browser code that several features share, and `offline.ts`, the page script ever
 - `src/client/dom/strip.ts`: moves on to the next photo or video once a swipe has carried the strip there and the finger is up.
 - `src/client/dom/tile-order.ts`: the photo or video before or after another in the grid, and loading more of the grid to find one.
 - `src/client/_tap-outside.ts`: whether a tap landed outside a sheet.
+- `src/client/dom/copy-text.ts`: copies text and says whether it worked.
 - `src/client/dom/may-close.ts`: asks a sheet's listeners whether it may close.
 - `src/client/dom/present.ts`: opens and wraps a present on a tap, or once when it comes on screen.
 - `src/client/dom/tap-outside.ts`: closes a sheet when the guest or host taps outside it, but not when they just miss a button inside it.

@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test, type Browser, type Page } from "./test";
+import { hostEvent } from "./host-event";
 import { joinAs } from "./join";
 import { BASE_URL, runSql } from "./worker";
 
@@ -310,4 +311,38 @@ test("a comment posted while the list is still loading stays on screen", async (
   await page.getByRole("button", { name: "Post" }).click();
   await expect(page.locator("#comments p")).toHaveText(["CleoLovely day", "CleoAnd the cake"]);
   await expect(page.locator("#comments-btn-count")).toHaveText("2");
+});
+
+test("posting and deleting comments by keyboard is read out and keeps the place", async ({ browser, page }) => {
+  const { host, path } = await hostEvent(browser, { name: `Comment keys ${RUN}` });
+  await page.goto(path);
+  await joinAs(page, "Cleo");
+  await page.locator("#pick").setInputFiles([{ name: "a.png", mimeType: "image/png", buffer: PNG }]);
+  await page.locator('#grid figure[data-mine="1"]:not(.uploading) button.open').click();
+  await expect(page.locator("#photo-announce")).toHaveText("Photo by Cleo, 1 of 1");
+  await page.locator("#comments-btn").click();
+  const post = page.locator("#comment-form button");
+  for (const words of ["What a day", "And the cake"]) {
+    await page.getByLabel("Add a comment").fill(words);
+    await post.focus();
+    await page.keyboard.press("Enter");
+    await expect(page.locator("#comments p").filter({ hasText: words })).toHaveCount(1);
+    await expect(page.getByRole("status").filter({ hasText: `Comment posted: ${words}` })).toHaveCount(1);
+    await expect(post).toBeFocused();
+  }
+
+  await host.goto(path);
+  await host.locator("button.open").click();
+  await expect(host.locator("#photo-announce")).toHaveText("Photo by Cleo, 1 of 1");
+  await host.locator("#comments-btn").click();
+  const deletes = host.getByRole("button", { name: "Delete comment" });
+  await expect(deletes).toHaveCount(2);
+  await deletes.first().focus();
+  await host.keyboard.press("Enter");
+  await expect(deletes).toHaveCount(1);
+  await expect(host.getByRole("status").filter({ hasText: "Comment deleted" })).toHaveCount(1);
+  await expect(deletes).toBeFocused();
+  await host.keyboard.press("Enter");
+  await expect(deletes).toHaveCount(0);
+  await expect(host.getByRole("button", { name: "Close comments" })).toBeFocused();
 });

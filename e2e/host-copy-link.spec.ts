@@ -50,7 +50,7 @@ test("the Copy link button stays on one line and clear of the event's words, on 
       const copy = el.querySelector(".copy-row")!;
       const box = copy.getBoundingClientRect();
       const words = document.createRange();
-      words.selectNodeContents(copy);
+      words.selectNodeContents(copy.querySelector("span")!);
       const isUnderButton = (line: Element) => {
         const rect = line.getBoundingClientRect();
         return rect.right > box.left && rect.left < box.right && rect.bottom > box.top && rect.top < box.bottom;
@@ -62,7 +62,9 @@ test("the Copy link button stays on one line and clear of the event's words, on 
         tapHeight: parseFloat(getComputedStyle(copy, "::after").height),
       };
     });
-    expect(layout, `at ${width}px`).toMatchObject({ covered: [], lines: 1, isTextInside: true });
+    const isIconOnly = width < 360;
+    await expect(button.locator("svg")).toBeVisible({ visible: isIconOnly });
+    expect(layout, `at ${width}px`).toMatchObject({ covered: [], lines: isIconOnly ? 0 : 1, isTextInside: true });
     expect(layout.tapHeight, `at ${width}px`).toBeGreaterThanOrEqual(44);
   }
 });

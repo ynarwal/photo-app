@@ -137,7 +137,9 @@ describe("refunding a pack from the packs page", () => {
     const cookie = await signIn(email);
     await addPack(email, "cs_failed");
     stripeFake(500);
-    expect((await postRefund(cookie, "cs_failed")).status).toBe(502);
+    const failed = await postRefund(cookie, "cs_failed");
+    expect(failed.status).toBe(502);
+    expect(await failed.text()).toContain('href="/host/packs"');
     expect(await creditsOf("cs_failed")).toBe(5);
     expect(await packsPage(cookie)).toContain('value="cs_failed"');
   });

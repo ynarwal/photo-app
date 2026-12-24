@@ -186,7 +186,7 @@ export function errorPage(company: CompanyLook | null = null): string {
 }
 
 export function badRequest(message: string, status = 400): Response {
-  return new Response(message, { status, headers: { "content-type": "text/plain" } });
+  return new Response(message, { status, headers: { "content-type": "text/plain; charset=utf-8" } });
 }
 
 const COUNT_FORMAT = new Intl.NumberFormat("en");

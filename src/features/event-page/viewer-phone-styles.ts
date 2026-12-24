@@ -8,7 +8,7 @@ export const VIEWER_PHONE_CSS = `#viewer #more-btn { display: none; }
 #more-sheet .danger { background: color-mix(in srgb, var(--void-red) 12%, transparent); color: var(--void-red); border-color: transparent; }
 #more-sheet .danger:active { background: color-mix(in srgb, var(--void-red) 20%, transparent); }
 @media (max-width: 899px) {
-  #viewer .who-box { position: fixed; display: grid; align-content: center; gap: 2px 12px; pointer-events: none; }
+  #viewer .who-box { position: fixed; display: grid; align-content: safe center; gap: 2px 12px; pointer-events: none; }
   #viewer #who { font-size: 17px; line-height: 22px; }
   #viewer #when { font-size: 13px; line-height: 18px; }
   #viewer #position { display: block; color: var(--fg); font-size: 13px; line-height: 18px; white-space: nowrap; }
@@ -24,7 +24,7 @@ export const VIEWER_PHONE_CSS = `#viewer #more-btn { display: none; }
 @media ${BOTTOM_BAR_SCREEN} {
   #viewer { --caption-height: calc(60px + env(safe-area-inset-top)); --actions-height: calc(60px + env(safe-area-inset-bottom)); --photo-inset: max(var(--caption-height), var(--actions-height)); }
   #viewer #stage { padding-block: var(--photo-inset); }
-  #viewer .who-box { inset: 0 0 auto; height: var(--caption-height); grid-template-columns: minmax(0, 1fr) auto; padding: env(safe-area-inset-top) calc(16px + env(safe-area-inset-right)) 0 calc(68px + env(safe-area-inset-left)); }
+  #viewer .who-box { inset: 0 0 auto; min-height: var(--caption-height); grid-template-columns: minmax(0, 1fr) auto; padding: env(safe-area-inset-top) calc(16px + env(safe-area-inset-right)) 0 calc(68px + env(safe-area-inset-left)); }
   #viewer #position { grid-area: 1 / 2 / span 2; align-self: center; }
   #viewer .info { height: var(--actions-height); padding: 4px 8px calc(4px + env(safe-area-inset-bottom)); }
   #viewer .actions { flex: 1; max-width: 32rem; margin: 0 auto; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }

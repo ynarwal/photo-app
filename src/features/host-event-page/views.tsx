@@ -152,14 +152,14 @@ function QrSheet({ event }: { event: OwnedEvent }) {
         {raw(PRINT_ICON)}
         Print QR code
       </button>
-      <a class="secondary action" id="download-qr" href={`/host/events/${event.id}/qr.svg`} download>
-        {raw(QR_ICON)}
-        Download QR code
-      </a>
       <button type="button" class="secondary action" id="download-qr-png" data-src={`/host/events/${event.id}/qr.svg`} data-filename={`${slug(event.name, "event")}-qr.png`}>
         {raw(QR_ICON)}
-        Download QR as PNG
+        Download QR code
       </button>
+      <a class="secondary action" id="download-qr" href={`/host/events/${event.id}/qr.svg`} download>
+        {raw(QR_ICON)}
+        Download for a print shop (SVG)
+      </a>
     </dialog>
   );
 }
