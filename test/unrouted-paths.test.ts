@@ -160,7 +160,7 @@ function pageName(res: Response, body: string, token: string): string {
   const isHtml = type === "text/html; charset=utf-8";
   if (body === "") return "no body";
   if (isHtml && body === NOT_FOUND_BODY) return "not found page";
-  if (type === "text/plain" && body === "Password required.") return "Password required.";
+  if (type === "text/plain; charset=utf-8" && body === "Password required.") return "Password required.";
   const isPasswordForm = isHtml && body.includes(`<form method="post" action="/e/${token}/password">`);
   if (isPasswordForm && body.includes("That password is wrong. Try again.")) return "wrong password page";
   if (isPasswordForm && !body.includes('role="alert"')) return "password page";

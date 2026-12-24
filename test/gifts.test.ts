@@ -190,7 +190,9 @@ describe("the gift page", () => {
   it("tells the gifter when Stripe can't open the payment page", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     vi.spyOn(globalThis, "fetch").mockImplementation(async () => Response.json({}, { status: 500 }));
-    expect((await postGift(VALID)).status).toBe(502);
+    const res = await postGift(VALID);
+    expect(res.status).toBe(502);
+    expect(await res.text()).toContain('href="/gift"');
   });
 });
 
