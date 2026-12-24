@@ -11,14 +11,31 @@ const E2E_TEST_NAME = /\[[a-z]+\] › [^ ]+\.spec\.ts:[0-9]+:[0-9]+ › [^%\n]+/
 const FENCE = "```";
 const MAX_BUFFER = 256 * 1024 * 1024;
 
-export type PullRequest = { number: number; state: string; author: string; branch: string; sha: string; body: string; labels: string[] };
+export const CONFLICT = "merge-conflict";
+const RECHECKS = 6;
+const RECHECK_MS = 10_000;
+
+// GitHub works out `mergeable` a little after a push, and says null until then.
+export type Mergeable = "clean" | "conflicting" | "unknown";
+export type PullRequest = {
+  number: number;
+  state: string;
+  author: string;
+  branch: string;
+  sha: string;
+  body: string;
+  labels: string[];
+  fromFork: boolean;
+  mergeable: Mergeable;
+};
 export type CheckRun = { name: string; status: string; conclusion: string | null };
 export type ReviewStatus = { state: "pending" | "success" | "failure" | "error"; description: string | null };
 export type Comment = { id: number; author: string; body: string };
-export type Trigger = { kind: "manual" } | { kind: "automatic"; sha: string };
+export type Trigger = { kind: "manual" } | { kind: "automatic"; sha: string } | { kind: "main-moved" };
 export type DecideInput = { pr: PullRequest; trigger: Trigger; bot: string; checks: CheckRun[]; review: ReviewStatus | null; comments: Comment[] };
 export type Decision =
   | { action: "skip"; reason: string }
+  | { action: "recheck"; reason: string }
   | { action: "escalate"; comment: string }
   | { action: "fix"; failed: string[]; attempt: number; latestReview: Comment | null };
 export type Attempt = { number: number; summary: string; runUrl: string; sha: string; bodyHash: string; review: string };
@@ -61,12 +78,30 @@ function reviewErrorComment(situation: string, description: string | null): stri
   ].join("\n\n");
 }
 
+function nextAttempt(failed: string[], pr: PullRequest, bot: string, comments: Comment[], review: ReviewStatus | null): Decision {
+  const { attempts, latestReview } = history(comments, bot);
+  const isTried = attempts.some((attempt) => attempt.sha === pr.sha && attempt.review === reviewKey(latestReview));
+  if (isTried && review?.state === "error") {
+    return { action: "escalate", comment: reviewErrorComment("The fixer already tried this commit, and nothing will run again on its own.", review.description) };
+  }
+  if (isTried) return { action: "skip", reason: "Already tried this commit since the latest review." };
+  if (attempts.length >= MAX_ATTEMPTS) {
+    return { action: "escalate", comment: `The fixer tried ${attempts.length} times and ${failed.join(" ")} still fail. Over to a human.\n\n${ESCALATED_MARKER}` };
+  }
+  return { action: "fix", failed, attempt: attempts.length + 1, latestReview };
+}
+
 export function decide({ pr, trigger, bot, checks, review, comments }: DecideInput): Decision {
-  const isFactoryPr = pr.state === "open" && pr.author === bot && pr.branch.startsWith("factory/issue-");
+  const isFactoryPr = pr.state === "open" && pr.author === bot && pr.branch.startsWith("factory/issue-") && !pr.fromFork;
   if (!isFactoryPr) return { action: "skip", reason: "Not an open factory pull request." };
   if (trigger.kind === "automatic" && trigger.sha !== pr.sha) return { action: "skip", reason: `Stale run for ${trigger.sha}, head is ${pr.sha}.` };
-  const isParked = trigger.kind === "automatic" && pr.labels.includes("needs-human");
+  const isParked = trigger.kind !== "manual" && pr.labels.includes("needs-human");
   if (isParked) return { action: "skip", reason: "Waiting for a human." };
+
+  if (pr.mergeable === "unknown") return { action: "recheck", reason: "GitHub hasn't worked out yet whether it merges with main." };
+  // A conflict stops the checks from running again, so it comes before waiting for them.
+  if (pr.mergeable === "conflicting") return nextAttempt([CONFLICT], pr, bot, comments, review);
+  if (trigger.kind === "main-moved") return { action: "skip", reason: "Merges cleanly with main." };
 
   const runs = checks.filter((run) => REQUIRED_CHECKS.includes(run.name));
   const hasEveryCheck = REQUIRED_CHECKS.every((name) => runs.some((run) => run.name === name));
@@ -80,17 +115,7 @@ export function decide({ pr, trigger, bot, checks, review, comments }: DecideInp
     return { action: "escalate", comment: reviewErrorComment("`test` and `e2e` didn't fail, so the fixer has nothing to fix.", review.description) };
   }
   if (failed.length === 0) return { action: "skip", reason: "Nothing failed." };
-
-  const { attempts, latestReview } = history(comments, bot);
-  const isTried = attempts.some((attempt) => attempt.sha === pr.sha && attempt.review === reviewKey(latestReview));
-  if (isTried && isReviewError) {
-    return { action: "escalate", comment: reviewErrorComment("The fixer already tried this commit, and nothing will run again on its own.", review.description) };
-  }
-  if (isTried) return { action: "skip", reason: "Already tried this commit since the latest review." };
-  if (attempts.length >= MAX_ATTEMPTS) {
-    return { action: "escalate", comment: `The fixer tried ${attempts.length} times and ${failed.join(" ")} still fail. Over to a human.\n\n${ESCALATED_MARKER}` };
-  }
-  return { action: "fix", failed, attempt: attempts.length + 1, latestReview };
+  return nextAttempt(failed, pr, bot, comments, review);
 }
 
 export function failingE2eTests(log: string): string[] {
@@ -104,6 +129,12 @@ function tail(log: string): string {
 
 export function contextFile(failed: string[], latestReview: Comment | null, ciLog: string | null): string {
   const sections = [`# Failing: ${failed.join(" ")}`];
+  if (failed.includes(CONFLICT)) {
+    sections.push(
+      "## Conflict with main",
+      "The branch no longer merges cleanly with `main`, so no check will run again. Run `git fetch origin main` and `git merge origin/main`, resolve each conflict keeping what both sides meant, and commit the merge. Then run `npm run typecheck` and `npm test`, and push to the same branch. Never force-push.",
+    );
+  }
   if (failed.includes("factory/review")) sections.push("## Latest review", latestReview?.body ?? "No review comment found.");
   if (ciLog !== null && failed.includes("e2e")) sections.push("## Failing e2e tests", failingE2eTests(ciLog).join("\n") || "No test names found in the log.");
   if (ciLog !== null) sections.push(`## Failed CI log (last ${LOG_TAIL_LINES} lines)`, `${FENCE}\n${tail(ciLog)}\n${FENCE}`);
@@ -123,7 +154,11 @@ declare const process: { argv: string[]; env: Record<string, string | undefined>
 type Gh = (...args: string[]) => string;
 type Hash = (text: string) => string;
 
-const PULL_FIELDS = '{number, state, author: .user.login, branch: .head.ref, sha: .head.sha, body: (.body // ""), labels: [.labels[].name]}';
+const PULL_FIELDS = [
+  '{number, state, author: .user.login, branch: .head.ref, sha: .head.sha, body: (.body // ""), labels: [.labels[].name],',
+  'fromFork: ((.head.repo.full_name // "") != .base.repo.full_name),',
+  'mergeable: (if .mergeable == null then "unknown" elif .mergeable then "clean" else "conflicting" end)}',
+].join(" ");
 
 function required(name: string): string {
   const value = process.env[name];
@@ -142,9 +177,11 @@ function fetchPull(gh: Gh, repo: string, number: string): PullRequest {
   return JSON.parse(gh("api", `repos/${repo}/pulls/${number}`, "--jq", PULL_FIELDS)) as PullRequest;
 }
 
-function openPull(gh: Gh, repo: string, branch: string): PullRequest | undefined {
-  const head = `${required("GITHUB_REPOSITORY_OWNER")}:${branch}`;
-  return jsonLines<PullRequest>(gh("api", `repos/${repo}/pulls?state=open&head=${head}`, "--jq", `.[] | ${PULL_FIELDS}`))[0];
+// The list leaves out `mergeable`, so callers fetch each pull request again.
+function openPullNumbers(gh: Gh, repo: string, branch: string | null): string[] {
+  const head = branch === null ? "" : `&head=${required("GITHUB_REPOSITORY_OWNER")}:${branch}`;
+  const numbers = gh("api", `repos/${repo}/pulls?state=open&per_page=100${head}`, "--jq", '.[] | select(.head.ref | startswith("factory/issue-")) | .number');
+  return numbers.split("\n").filter(Boolean);
 }
 
 function handToHuman(gh: Gh, repo: string, pr: string): void {
@@ -152,8 +189,8 @@ function handToHuman(gh: Gh, repo: string, pr: string): void {
 }
 
 function failedCiLog(gh: Gh, repo: string, sha: string, failed: string[]): string | null {
-  const isOnlyReview = failed.every((name) => name === "factory/review");
-  if (isOnlyReview) return null;
+  const hasFailedCi = failed.some((name) => REQUIRED_CHECKS.includes(name));
+  if (!hasFailedCi) return null;
   const run = gh("run", "list", "--repo", repo, "--workflow", "ci.yml", "--commit", sha, "--json", "databaseId", "--jq", ".[0].databaseId // empty").trim();
   if (!run) return null;
   try {
@@ -165,32 +202,45 @@ function failedCiLog(gh: Gh, repo: string, sha: string, failed: string[]): strin
 }
 
 async function decideCommand(gh: Gh, hash: Hash): Promise<void> {
-  const fs = await import("node:fs");
   const repo = required("REPO");
   const bot = required("BOT");
   const inputPr = process.env.INPUT_PR ?? "";
-  const trigger: Trigger = inputPr ? { kind: "manual" } : { kind: "automatic", sha: required("EVENT_SHA") };
-  const pr = inputPr ? fetchPull(gh, repo, inputPr) : openPull(gh, repo, required("BRANCH"));
-  if (pr === undefined) {
-    console.log("No open pull request.");
-    return;
-  }
+  const isPushToMain = process.env.EVENT_NAME === "push";
+  const trigger: Trigger = inputPr ? { kind: "manual" } : isPushToMain ? { kind: "main-moved" } : { kind: "automatic", sha: required("EVENT_SHA") };
+  const numbers = inputPr ? [inputPr] : openPullNumbers(gh, repo, isPushToMain ? null : required("BRANCH"));
+  if (numbers.length === 0) console.log("No open factory pull request.");
 
-  const checks = jsonLines<CheckRun>(gh("api", "--paginate", `repos/${repo}/commits/${pr.sha}/check-runs?per_page=100`, "--jq", ".check_runs[] | {name, status, conclusion}"));
-  const statuses = jsonLines<ReviewStatus>(gh("api", `repos/${repo}/commits/${pr.sha}/status`, "--jq", '.statuses[] | select(.context == "factory/review") | {state, description}'));
-  const comments = jsonLines<Comment>(gh("api", "--paginate", `repos/${repo}/issues/${pr.number}/comments?per_page=100`, "--jq", ".[] | {id, author: .user.login, body}"));
-  const decision = decide({ pr, trigger, bot, checks, review: statuses[0] ?? null, comments });
-  if (decision.action === "skip") {
-    console.log(decision.reason);
+  // One fix per run, so a push to main resolves the first conflicting pull request and the next push gets the rest.
+  for (const number of numbers) {
+    const { pr, decision } = await decideOne(gh, repo, number, trigger, bot);
+    console.log(`#${pr.number}: ${decision.action === "skip" || decision.action === "recheck" ? decision.reason : decision.action}`);
+    if (decision.action === "skip" || decision.action === "recheck") continue;
+    if (decision.action === "escalate") {
+      handToHuman(gh, repo, String(pr.number));
+      gh("pr", "comment", String(pr.number), "--repo", repo, "--body", decision.comment);
+      console.log("Handed over to a human.");
+      continue;
+    }
+    await writeFixOutputs(gh, hash, repo, pr, decision);
     return;
   }
-  if (decision.action === "escalate") {
-    handToHuman(gh, repo, String(pr.number));
-    gh("pr", "comment", String(pr.number), "--repo", repo, "--body", decision.comment);
-    console.log("Handed over to a human.");
-    return;
-  }
+}
 
+async function decideOne(gh: Gh, repo: string, number: string, trigger: Trigger, bot: string): Promise<{ pr: PullRequest; decision: Decision }> {
+  const { setTimeout } = await import("node:timers/promises");
+  for (let look = 1; ; look++) {
+    const pr = fetchPull(gh, repo, number);
+    const checks = jsonLines<CheckRun>(gh("api", "--paginate", `repos/${repo}/commits/${pr.sha}/check-runs?per_page=100`, "--jq", ".check_runs[] | {name, status, conclusion}"));
+    const statuses = jsonLines<ReviewStatus>(gh("api", `repos/${repo}/commits/${pr.sha}/status`, "--jq", '.statuses[] | select(.context == "factory/review") | {state, description}'));
+    const comments = jsonLines<Comment>(gh("api", "--paginate", `repos/${repo}/issues/${pr.number}/comments?per_page=100`, "--jq", ".[] | {id, author: .user.login, body}"));
+    const decision = decide({ pr, trigger, bot, checks, review: statuses[0] ?? null, comments });
+    if (decision.action !== "recheck" || look >= RECHECKS) return { pr, decision };
+    await setTimeout(RECHECK_MS);
+  }
+}
+
+async function writeFixOutputs(gh: Gh, hash: Hash, repo: string, pr: PullRequest, decision: Extract<Decision, { action: "fix" }>): Promise<void> {
+  const fs = await import("node:fs");
   const context = `${required("RUNNER_TEMP")}/fix-context.md`;
   fs.writeFileSync(context, contextFile(decision.failed, decision.latestReview, failedCiLog(gh, repo, pr.sha, decision.failed)));
   const outputs = {
