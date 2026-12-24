@@ -105,6 +105,8 @@ test("with the largest text, both buttons of the landing page's bottom bar are o
     expect(box.x + box.width).toBeLessThanOrEqual(PHONE.width);
     expect(await wordsPastEdge(link)).toBe(0);
   }
+  const heights = await page.evaluate(() => ({ bar: document.querySelector(".sticky-bar")!.getBoundingClientRect().height, room: parseFloat(getComputedStyle(document.documentElement).scrollPaddingBottom) }));
+  expect(heights.room).toBeGreaterThanOrEqual(heights.bar);
 });
 
 test("with the largest text, Done in Edit event stays on one line", async ({ browser }) => {
