@@ -99,5 +99,5 @@ it("gives a first-time guest an id to keep, and says when the photo is still wai
   expect(guestId).toBeDefined();
   expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM event_guests WHERE event_id = ? AND guest_id = ?").bind(eventId, guestId!).first("n")).toBe(1);
   const again = await claim(token, await sha([1, 6, 1]), `guest_name=Max; guest_id_${token}=${guestId}`);
-  expect(again.headers.get("set-cookie")).toBeNull();
+  expect(again.headers.getSetCookie().map((cookie) => cookie.split(";")[0])).toEqual(["guest_name=Max"]);
 });

@@ -40,6 +40,7 @@ function show(): void {
   note.textContent = view.note;
   button.hidden = view.button === null;
   button.textContent = view.button;
+  button.classList.toggle("secondary", IS_GUEST || state === "on");
 }
 
 async function currentSubscription(): Promise<PushSubscription | null> {

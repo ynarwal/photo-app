@@ -5,7 +5,7 @@ import { eventGate } from "../../core/access";
 import { findEvent, type OpenEvent } from "../../core/queries";
 import { guestHead, guestIcon, guestTitle, renderPage, streamPage, type StyleDelivery } from "../../core/layout";
 import { stylesheet } from "../../pages/stylesheet";
-import { getCookie, GUEST_COOKIE, GUEST_COOKIE_TTL_S, GUEST_NAME_MAX, eventGuestId, eventGuestIdSetCookie, guestId, guestIdSetCookie, hasPaidFeatures, reactionsOf } from "../../core/event";
+import { getCookie, GUEST_NAME_MAX, eventGuestId, eventGuestIdSetCookie, guestId, guestIdSetCookie, guestNameSetCookie, hasPaidFeatures, keepGuestName, reactionsOf } from "../../core/event";
 import { eventHost, actingName } from "../../core/host-session";
 import { componentHtml, formatEventDate, manifestResponse, notFound } from "../../core/html";
 import { joinScreen } from "../../core/join-screen";
@@ -165,7 +165,7 @@ async function showEvent(request: Request, env: Env, event: OpenEvent, parts: Ev
   if (isFirstVisit) page.headers.append("set-cookie", `${STYLES_COOKIE}=${stylesheet().hash}; Path=/e; Max-Age=${STYLES_COOKIE_TTL_S}; HttpOnly; Secure; SameSite=Lax`);
   if (!linkGuestId && !isPreview) page.headers.append("set-cookie", guestIdSetCookie(token, gid));
   if (!knownGuestId && !isPreview) page.headers.append("set-cookie", eventGuestIdSetCookie(event.id, gid));
-  return page;
+  return isPreview ? page : keepGuestName(request, page);
 }
 
 async function submitName(request: Request, env: Env, event: OpenEvent): Promise<Response> {
@@ -178,7 +178,7 @@ async function submitName(request: Request, env: Env, event: OpenEvent): Promise
     status: 303,
     headers: {
       location: `/e/${event.share_token}`,
-      "set-cookie": `${GUEST_COOKIE}=${encodeURIComponent(name)}; Path=/; Max-Age=${GUEST_COOKIE_TTL_S}; Secure; SameSite=Lax`,
+      "set-cookie": guestNameSetCookie(name),
     },
   });
 }
