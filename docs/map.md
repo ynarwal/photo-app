@@ -62,8 +62,8 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/ai-check/views.tsx`: the host's "Flag inappropriate photos" row and sheet.
 - `src/features/albums/index.ts`: the albums view feature: its tab and section on the guest event page, and the route that fills it.
 - `src/features/albums/routes.ts`: the albums view's cards for one guest, as HTML.
-- `src/features/albums/queries.ts`: the photos behind each card: counts and the best-liked prints a guest may see.
-- `src/features/albums/shelf.ts`: turns those rows into the cards for albums, Highlights, Most liked and people.
+- `src/features/albums/queries.ts`: the names of the albums and challenges a host made.
+- `src/features/albums/shelf.ts`: sorts the photos a guest may see into the cards for albums, Highlights, Most liked and people.
 - `src/features/albums/views.tsx`: the Albums tab, the cards and their styles.
 - `src/features/albums/client/albums.ts`: the albums view in the browser: opening it, filling it, and showing a card's photos.
 - `src/features/albums/client/_card-view.ts`: what the grid shows for a card, and how to undo it.
@@ -468,8 +468,8 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/expiry/views.tsx`: days left with the warning style for the last two weeks, the expiry date and the guest page's expiry sheet with its styles.
 - `src/features/photo-book/index.ts`: the made album feature: the album page the app composes from an event's photos.
 - `src/features/photo-book/routes.ts`: the album page for one guest.
-- `src/features/photo-book/load.ts`: loads the photos a guest may see and composes their album.
-- `src/features/photo-book/queries.ts`: those photos with their likes, comments, size and camera time.
+- `src/features/photo-book/load.ts`: loads the photos a guest may see, for the albums view too, and composes their album.
+- `src/features/photo-book/queries.ts`: those photos with their likes, comments, size, album and camera time.
 - `src/features/photo-book/chapters.ts`: splits photos into chapters where the day paused, and names them.
 - `src/features/photo-book/compose.ts`: picks the photos for each chapter and lays them out as pages.
 - `src/features/photo-book/views.tsx`: the album page's markup.
