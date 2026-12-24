@@ -174,7 +174,7 @@ export function EventBody({ p, scripts = PAGE_SCRIPTS }: { p: PageProps; scripts
         <button type="button" id="bulk-delete-confirm" class="danger">
           Delete
         </button>
-        <button type="button" id="bulk-delete-cancel" class="secondary">
+        <button type="button" id="bulk-delete-cancel" class="secondary" autofocus>
           Cancel
         </button>
       </dialog>

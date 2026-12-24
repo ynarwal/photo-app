@@ -53,6 +53,7 @@ test("guests comment on a photo and the host deletes the comment", async ({ brow
     return deletes === 1 ? route.fulfill({ status: 500, body: "" }) : route.fallback();
   });
   await host.locator("#comments").getByRole("button", { name: "Delete comment" }).click();
+  await expect(question.getByRole("button", { name: "Cancel" })).toBeFocused();
   await question.getByRole("button", { name: "Cancel" }).click();
   await expect(question).toBeHidden();
   await expect(host.locator("#comments p")).toHaveCount(1);

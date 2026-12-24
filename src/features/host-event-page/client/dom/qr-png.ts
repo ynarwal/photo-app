@@ -1,4 +1,4 @@
-import { whileBusy } from "../../../../client/dom/busy";
+import { refocusAfterBusy, whileBusy } from "../../../../client/dom/busy";
 import { byId } from "../../../../client/dom/find";
 import { hideToast, showError } from "../../../../client/dom/toast";
 
@@ -37,9 +37,11 @@ export function setUpQrPng(): void {
       png = await whileBusy(pngButton, () => drawPng(src));
     } catch (error) {
       console.warn("Couldn’t make the QR code’s PNG.", error);
+      refocusAfterBusy(pngButton);
       showError(CANT_DOWNLOAD);
       return;
     }
+    refocusAfterBusy(pngButton);
     hideToast(CANT_DOWNLOAD);
     const link = document.createElement("a");
     link.href = URL.createObjectURL(png);
