@@ -4,7 +4,7 @@ import type { AppEnv, EventPageParts, EventPageViewer } from "../../core/feature
 import { eventGate } from "../../core/access";
 import { findEvent, type OpenEvent } from "../../core/queries";
 import { guestHead, guestIcon, guestTitle, renderPage, streamPage } from "../../core/layout";
-import { GUEST_COOKIE, GUEST_COOKIE_TTL_S, GUEST_NAME_MAX, eventGuestId, eventGuestIdSetCookie, guestId, guestIdSetCookie, hasPaidFeatures, reactionsOf } from "../../core/event";
+import { GUEST_NAME_MAX, eventGuestId, eventGuestIdSetCookie, guestId, guestIdSetCookie, guestNameSetCookie, hasPaidFeatures, keepGuestName, reactionsOf } from "../../core/event";
 import { eventHost, actingName } from "../../core/host-session";
 import { componentHtml, formatEventDate, manifestResponse, notFound } from "../../core/html";
 import { joinScreen } from "../../core/join-screen";
@@ -157,7 +157,7 @@ async function showEvent(request: Request, env: Env, event: OpenEvent, parts: Ev
   const page = await eventPage(env, { event, parts, isHost, isPreview, revealed, viewer, view: { ...view, tab: null } });
   if (!linkGuestId && !isPreview) page.headers.append("set-cookie", guestIdSetCookie(token, gid));
   if (!knownGuestId && !isPreview) page.headers.append("set-cookie", eventGuestIdSetCookie(event.id, gid));
-  return page;
+  return isPreview ? page : keepGuestName(request, page);
 }
 
 async function submitName(request: Request, env: Env, event: OpenEvent): Promise<Response> {
@@ -170,7 +170,7 @@ async function submitName(request: Request, env: Env, event: OpenEvent): Promise
     status: 303,
     headers: {
       location: `/e/${event.share_token}`,
-      "set-cookie": `${GUEST_COOKIE}=${encodeURIComponent(name)}; Path=/; Max-Age=${GUEST_COOKIE_TTL_S}; Secure; SameSite=Lax`,
+      "set-cookie": guestNameSetCookie(name),
     },
   });
 }
