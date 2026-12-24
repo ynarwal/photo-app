@@ -1,7 +1,6 @@
 import { copyText } from "../../../client/dom/copy-text";
 import { byId, find } from "../../../client/dom/find";
 import { fillEventName } from "../../../client/dom/event-name-draft";
-import { copyText } from "../../../client/dom/copy-text";
 import { openSheet } from "../../../client/dom/sheets";
 import { showError, showToast } from "../../../client/dom/toast";
 

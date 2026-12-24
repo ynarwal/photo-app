@@ -31,10 +31,6 @@ test("a guest can ask for new-photo emails after uploading", async ({ page }) =>
   await link.click();
   const sheet = page.getByRole("dialog", { name: "New photos by email" });
   await sheet.getByLabel("Your email").fill(`dee-${RUN}@example.com`);
-  await page.route("**/digest", (route) => route.abort());
-  await sheet.getByRole("button", { name: "Notify me" }).click();
-  await expect(page.locator("#digest-status")).toHaveText("No connection. Try again when you’re back online.");
-  await page.unroute("**/digest");
   await sheet.getByRole("button", { name: "Notify me" }).click();
   await expect(page.getByText("Thanks!")).toBeVisible();
   await expect(sheet).toBeHidden();

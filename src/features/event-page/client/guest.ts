@@ -13,7 +13,6 @@ import { createHighlightsTab, keepPressedTabInView, pressTab } from "./dom/tab-b
 import { tabKey, tabTapMeans } from "./_tabs";
 import { setUpAlbumSheets } from "./dom/album-sheets";
 import { whileBusy } from "../../../client/dom/busy";
-import { copyText } from "../../../client/dom/copy-text";
 import { setUpBand } from "./dom/band";
 import { setUpChallenges } from "./dom/challenges";
 import { setUpCoverView } from "./dom/cover-view";
