@@ -53,9 +53,9 @@ describe("host deletes a photo", () => {
     expect(res.status).toBe(204);
     expect(await env.DB.prepare("SELECT id FROM photos WHERE id = ?").bind(id).first()).toBeNull();
     const event = await env.DB.prepare("SELECT id FROM events WHERE share_token = ?").bind(token).first<{ id: number }>();
-    expect(await env.PHOTOS.head(`events/${event!.id}/${id}/original`)).toBeNull();
-    expect(await env.PHOTOS.head(`events/${event!.id}/${id}/thumb`)).toBeNull();
-    expect(await env.PHOTOS.head(`events/${event!.id}/${id}/display`)).toBeNull();
+    await vi.waitFor(async () => expect(await env.PHOTOS.head(`events/${event!.id}/${id}/original`)).toBeNull());
+    await vi.waitFor(async () => expect(await env.PHOTOS.head(`events/${event!.id}/${id}/thumb`)).toBeNull());
+    await vi.waitFor(async () => expect(await env.PHOTOS.head(`events/${event!.id}/${id}/display`)).toBeNull());
     expect((await del(token, id, cookie)).status).toBe(404);
   });
 
