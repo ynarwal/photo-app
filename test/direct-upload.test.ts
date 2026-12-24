@@ -315,6 +315,29 @@ describe("the nightly job", () => {
     expect(await original(saved.id)).not.toBeNull();
     expect(await countRows("pending_uploads")).toBe(1);
   });
+
+  it("never asks R2 to delete more files at once than it accepts", async () => {
+    const R2_DELETE_MAX = 1000;
+    await env.DB.prepare(
+      "INSERT INTO pending_uploads (id, event_id, guest_id, content_type, created_at) WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 600) SELECT 'stale-' || i, ?, ?, 'image/png', ? FROM n",
+    )
+      .bind(eventId, ANN_ID, Date.now() - DAY_MS - 1)
+      .run();
+    const strictBucket = new Proxy(env.PHOTOS, {
+      get(target, property) {
+        if (property === "delete") {
+          return async (keys: string[]) => {
+            if (keys.length > R2_DELETE_MAX) throw new Error("delete: too many keys");
+            await target.delete(keys);
+          };
+        }
+        const value = Reflect.get(target, property);
+        return typeof value === "function" ? value.bind(target) : value;
+      },
+    });
+    await photoFiles.scheduled!(Object.create(env, { PHOTOS: { value: strictBucket } }));
+    expect(await countRows("pending_uploads")).toBe(0);
+  });
 });
 
 describe("finishing someone else's upload", () => {

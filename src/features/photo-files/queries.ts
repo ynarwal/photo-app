@@ -257,7 +257,8 @@ async function abandonParts(env: Env, row: Record<string, unknown>): Promise<voi
   }
 }
 
-const CLEARED_AT_ONCE = 300;
+// R2 deletes at most 1,000 files in one call, and each upload may have four.
+const CLEARED_AT_ONCE = 250;
 
 export async function clearPendingUploads(env: Env, before: number): Promise<void> {
   for (;;) {
