@@ -113,3 +113,23 @@ test("a guest changes their name without the page loading again", async ({ brows
   await page.reload();
   await expect(page.locator("#me-name")).toHaveText("Evelyn");
 });
+
+test("on a phone the sheets that ask before deleting start on Cancel", async ({ browser }) => {
+  const { host, path } = await hostEvent(browser, { name: "Careful", photos: 3 });
+  await host.goto(path);
+  await host.locator("button.open").first().click();
+  await host.locator("#more-btn").click();
+  await host.getByRole("button", { name: "Delete photo" }).click();
+  await expect(host.locator("#delete-cancel")).toBeFocused();
+  await host.locator("#delete-cancel").click();
+  await host.locator("#close").click();
+  await expect(host.locator("#viewer")).toBeHidden();
+
+  for (const question of ["bulk-delete", "by-delete", "album-delete"]) {
+    await host.locator(`#${question}-sheet`).evaluate((sheet) => (sheet as HTMLDialogElement).showModal());
+    await expect(host.locator(`#${question}-cancel`)).toBeFocused();
+    await host.keyboard.press("Enter");
+    await expect(host.locator(`#${question}-sheet`)).toBeHidden();
+    await host.waitForFunction(() => !history.state?.sheet);
+  }
+});
