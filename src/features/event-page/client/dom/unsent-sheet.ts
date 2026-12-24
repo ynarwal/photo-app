@@ -17,6 +17,7 @@ function pictureOf({ file, prepared, clip }: SheetItem): Blob | null {
 
 function reasonFor(item: SheetItem): string {
   if (item.state === "failed") return "Didn’t upload. " + item.reason;
+  if (item.state === "sent") return "Uploaded. It’s in the album, and opens here once your signal is back.";
   if (isPreparing(item)) return "Getting this video ready. After that it uploads by itself.";
   return "Not shared yet. It uploads by itself; it will try again if the connection drops.";
 }
@@ -47,7 +48,8 @@ export function createUnsentSheet<T extends SheetItem>({ onRetry, onRemove }: Sh
     URL.revokeObjectURL(url);
     url = picture ? URL.createObjectURL(picture) : "";
     img.src = url;
-    img.alt = `Your ${item.clip ? "video" : "photo"}, not shared yet`;
+    const kind = item.clip ? "video" : "photo";
+    img.alt = item.state === "sent" ? `Your ${kind}` : `Your ${kind}, not shared yet`;
     refresh(item);
     sheet.showModal();
   }

@@ -27,8 +27,9 @@ export function setLikeLabel(figure: HTMLElement): void {
 }
 
 // Tiles that arrive after the page loaded come from the server's Tile, like every other tile.
+// Null when the server never sent them, which says nothing about whether the photos are there.
 const TILE_RETRY_WAITS_MS = [0, 1000, 3000];
-export async function fetchTiles(ids: string[]): Promise<Map<string, HTMLElement>> {
+export async function fetchTiles(ids: string[]): Promise<Map<string, HTMLElement> | null> {
   const tiles = new Map<string, HTMLElement>();
   if (ids.length === 0) return tiles;
   const url = new URL(location.href);
@@ -46,5 +47,16 @@ export async function fetchTiles(ids: string[]): Promise<Map<string, HTMLElement
     }
     return tiles;
   }
-  return tiles;
+  return null;
+}
+
+const FIRST_RETRY_MS = 15_000;
+const LONGEST_RETRY_MS = 120_000;
+export async function fetchTileUntilShown(id: string, isShown: (id: string) => boolean): Promise<HTMLElement | undefined> {
+  for (let waitMs = FIRST_RETRY_MS; !isShown(id); waitMs = Math.min(waitMs * 2, LONGEST_RETRY_MS)) {
+    const tiles = await fetchTiles([id]);
+    if (tiles) return tiles.get(id);
+    await new Promise((resolve) => setTimeout(resolve, waitMs));
+  }
+  return undefined;
 }
