@@ -11,9 +11,18 @@ export function hostPagePath(eventId: number | string, page: SavedFrom): string 
   return page === "share" ? `/host/events/${eventId}` : `/host/events/${eventId}/${page}`;
 }
 
+// These saves load the page again, which then says what was saved.
+export const RELOADING_SAVES = ["details", "extend", "revoke"] as const;
+export type ReloadingSave = (typeof RELOADING_SAVES)[number];
+export const SAVED_COOKIE = "host_saved";
+
 // A save names the page it was made from in `?from=`, so the host lands back on it.
-export function backToHostPage(request: Request, eventId: number): Response {
+export function backToHostPage(request: Request, eventId: number, save?: ReloadingSave): Response {
   const name = new URL(request.url).searchParams.get("from");
   const from = name === "edit" ? name : parseHostPage(name);
-  return new Response(null, { status: 303, headers: { location: hostPagePath(eventId, from) } });
+  const headers = new Headers({ location: hostPagePath(eventId, from) });
+  // Edit event sends the same forms without leaving its page, and says for itself what was saved.
+  const saysOnNextPage = save !== undefined && from !== "edit";
+  if (saysOnNextPage) headers.set("set-cookie", `${SAVED_COOKIE}=${save}; Path=${hostPagePath(eventId, "share")}; Max-Age=60; Secure; SameSite=Lax`);
+  return new Response(null, { status: 303, headers });
 }

@@ -143,4 +143,5 @@ test("a new date from the assistant moves the date photos are kept until, on the
   await askFor(host, "Move it to 20 May 2028");
   await expect(host.getByText("Moved to May.")).toBeVisible();
   await expect(kept).toHaveText("Photos are kept until Mon 19 Jun 2028.");
+  expect((await host.context().cookies()).map((cookie) => cookie.name)).not.toContain("host_saved");
 });
