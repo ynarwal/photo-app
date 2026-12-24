@@ -189,11 +189,34 @@ describe("the right password", () => {
   });
 });
 
+async function hostPage(token: string, page = ""): Promise<string> {
+  const { id } = (await env.DB.prepare("SELECT id FROM events WHERE share_token = ?").bind(token).first<{ id: number }>())!;
+  return (await ask(`/host/events/${id}${page}`, "GET", HOST_COOKIE)).text();
+}
+
+describe("the host's share card", () => {
+  const INVITED_ONLY = "Only guests you’ve invited can get in";
+  const NEEDS_PASSWORD = "Guests will also need the password";
+
+  it("says who the link lets in", async () => {
+    const notes = { [OPENED]: [false, false], [LOCKED]: [false, true], [INVITE_ONLY]: [true, false], [BOTH]: [true, true] };
+    for (const [token, [isInvitedOnly, needsPassword]] of Object.entries(notes)) {
+      const page = await hostPage(token);
+      expect(page.includes(INVITED_ONLY), token).toBe(isInvitedOnly);
+      expect(page.includes(NEEDS_PASSWORD), token).toBe(needsPassword);
+    }
+  });
+
+  it("doesn't claim that invite-only stops the shared link, which asks for an email", async () => {
+    const settings = await hostPage(INVITE_ONLY, "/settings");
+    expect(settings).toContain("Anyone who opens the shared link or QR code is asked for their email");
+    expect(settings).not.toContain("The shared link and QR code stop working");
+  });
+});
+
 describe("the host's slideshow sheet", () => {
   async function sheetNote(token: string): Promise<string> {
-    const { id } = (await env.DB.prepare("SELECT id FROM events WHERE share_token = ?").bind(token).first<{ id: number }>())!;
-    const page = await (await ask(`/host/events/${id}`, "GET", HOST_COOKIE)).text();
-    return /<div id="slideshow-note">(.*?)<\/div>/s.exec(page)![1]!;
+    return /<div id="slideshow-note">(.*?)<\/div>/s.exec(await hostPage(token))![1]!;
   }
 
   it("says what the venue screen will need", async () => {

@@ -102,7 +102,10 @@ function ShareGroup({ event, parts }: { event: OwnedEvent; parts: HostEventPageP
             </div>
           </div>
         </div>
-        <div id="pw-note">{event.protected ? <p class="note">Guests will also need the password</p> : null}</div>
+        <div id="pw-note">
+          {event.invite_only === 1 ? <p class="note">Only guests you’ve invited can get in</p> : null}
+          {event.protected ? <p class="note">Guests will also need the password</p> : null}
+        </div>
         <a class="action" id="cards" href={`/host/events/${event.id}/cards`}>
           {raw(CARDS_ICON)}
           Print kit

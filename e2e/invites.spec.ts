@@ -69,3 +69,24 @@ test("a visitor who opens the slideshow or album of an invite-only event is aske
   await page.getByRole("button", { name: "Email me my link" }).click();
   await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
 });
+
+test("the share card and slideshow sheet say who gets in as soon as a save on the page changes it", async ({ browser }) => {
+  const email = `invite-notes-${RUN}@example.com`;
+  const host = await signedInHost(browser, email);
+  const token = randomBytes(16).toString("hex");
+  sql(`INSERT INTO events (host_email, name, event_date, share_token, created_at, expires_at, plan) VALUES ('${email}', 'Notes party ${RUN}', '2027-01-15', '${token}', ${Date.now()}, ${Date.now() + 86_400_000}, 'guests_25')`);
+  await host.goto("/host");
+  await host.getByRole("link", { name: `Notes party ${RUN}` }).first().click();
+  const invitedOnly = host.getByText("Only guests you’ve invited can get in");
+  await expect(host.locator("#share")).toBeVisible();
+  await expect(invitedOnly).toHaveCount(0);
+
+  sql(`UPDATE events SET invite_only = 1 WHERE share_token = '${token}'`);
+  await host.evaluate(async () => {
+    const saved = await (await fetch(location.href)).text();
+    document.dispatchEvent(new CustomEvent("page-saved", { detail: new DOMParser().parseFromString(saved, "text/html") }));
+  });
+  await expect(invitedOnly).toBeVisible();
+  await host.getByRole("button", { name: "Slideshow", exact: true }).click();
+  await expect(host.getByText("This event is invite-only, so that link opens only for invited guests.")).toBeVisible();
+});
