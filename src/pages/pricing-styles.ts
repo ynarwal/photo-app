@@ -15,10 +15,10 @@ const SIZES_CSS = `
 .photo-sheet canvas { position: absolute; inset: 0; width: 100%; height: 100%; color: var(--line); touch-action: pan-y pinch-zoom; cursor: grab; }
 .photo-sheet canvas:active { cursor: grabbing; }
 .price-sizes .answer { grid-area: answer; align-self: end; container-type: inline-size; }
-.price-sizes .readout { display: grid; overflow-x: clip; }
+.price-sizes .readout { display: grid; grid-template-columns: minmax(0, 1fr); overflow-x: clip; }
 .price-sizes .read { grid-area: 1 / 1; visibility: hidden; }
 ${CHECKED_SIZE}
-.price-sizes .size-price { display: flex; align-items: baseline; gap: 14px; margin: 0; color: var(--fg); font: 500 min(clamp(56px, 5.4vw, 80px), 17cqi)/1 var(--mono); letter-spacing: -0.04em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.price-sizes .size-price { display: flex; align-items: baseline; gap: 14px; margin: 0; color: var(--fg); font: 500 min(clamp(56px, 5.4vw, 80px), 17cqi)/1 var(--mono); letter-spacing: -0.04em; font-variant-numeric: tabular-nums; white-space: nowrap; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .price-sizes .size-price span { color: var(--muted); font: 400 22px/1 var(--font); letter-spacing: 0; }
 .price-sizes .size-facts { margin: 12px 0 0; color: var(--muted); font: 400 clamp(14px, 4.4cqi, 17px)/1.5 var(--font); text-wrap: pretty; }
 @media (min-width: 600px) and (max-width: 899px), (min-width: 1280px) { .price-sizes .size-facts span { display: block; } }
@@ -34,9 +34,9 @@ ${CHECKED_SIZE}
 .price-sizes .size { --shrink: 0.03; position: relative; display: flex; min-height: 116px; margin: 0; color: var(--fg); cursor: pointer; }
 .price-sizes .size:has(:checked) { --away: 0; }
 .price-sizes .size input { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; min-height: 0; margin: 0; opacity: 0; cursor: pointer; }
-.price-sizes .size-card { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; padding: 16px; border: 1px solid var(--hairline-strong); border-radius: var(--radius-control); transform: scale(calc(1 - var(--shrink) * var(--away, 1))); transform-origin: calc(100% * var(--place) / var(--last)) 50%; transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease); }
+.price-sizes .size-card { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; gap: var(--space-xs); padding: 16px; border: 1px solid var(--hairline-strong); border-radius: var(--radius-control); transform: scale(calc(1 - var(--shrink) * var(--away, 1))); transform-origin: calc(100% * var(--place) / var(--last)) 50%; transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease); }
 .price-sizes .size:active .size-card { background: color-mix(in srgb, var(--fg) 10%, transparent); }
-.price-sizes .who { white-space: nowrap; color: var(--muted); font: 400 15px/1 var(--font); }
+.price-sizes .who { color: var(--muted); font: 400 15px/1 var(--font); }
 .price-sizes .who b { margin-right: 2px; color: var(--fg); font: 300 44px/0.9 var(--font-display); }
 .price-sizes .cost { font: 500 17px/1.2 var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
 @media (hover: hover) { .price-sizes .size:hover .size-card { background: var(--surface-2); } }
@@ -54,7 +54,7 @@ ${CHOSEN_CARD} :is(.who, .who b) { color: var(--bg); }
   .price-sizes .answer { order: 3; align-self: stretch; margin-top: 18px; }
   .price-sizes .size-row { --card: clamp(136px, 34vw, 240px); display: flex; gap: 10px; margin: 0 calc(-1 * var(--pad)); padding: 6px var(--pad); overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
   .price-sizes .size-row::-webkit-scrollbar { display: none; }
-  .price-sizes .size { --shrink: 0.06; flex: none; width: var(--card); min-height: 100px; scroll-snap-align: start; scroll-margin-left: calc(var(--pad) + var(--place) * (100cqi - var(--card)) / var(--last)); }
+  .price-sizes .size { --shrink: 0.06; flex: none; width: var(--card); min-width: min-content; min-height: 100px; scroll-snap-align: start; scroll-margin-left: calc(var(--pad) + var(--place) * (100cqi - var(--card)) / var(--last)); }
   .price-sizes .size-card { padding: 14px; }
   .price-sizes legend { font-size: clamp(14px, 4.4cqi, 15px); }
   .price-sizes .size-facts { margin-top: 8px; font-size: clamp(14px, 4.4cqi, 15px); }
