@@ -460,7 +460,7 @@ The live dot is a 6px Live circle with a 3px halo of the same colour at 22% that
 - **Primary:** Ink fill with Ground text (near-white on near-black in light mode, the reverse in dark mode). For the one main action on a screen or sheet, so at most one shows at a time. Pressed or hovered, the fill mixes 12% toward the ground. On the landing page the main button may end in a small arrow icon, Gold in light mode and the label's colour in dark mode.
 - **Secondary:** Surface 1 fill, Ink text, a hairline border and the Key shadow, which flattens on press.
 - **Quiet:** no fill, Ink 2 text; Surface 2 fill on hover. For close buttons and low-stakes actions.
-- **Danger:** Danger text on a 12% Danger tint. A delete or revoke always asks for confirmation in a sheet first.
+- **Danger:** Danger text on a 12% Danger tint. A delete or revoke always asks for confirmation in a sheet first, which opens with Cancel focused.
 - **Sizes:** 44px tall with 18px side padding. Small is 36px with 14px text. Large is 52px with 17px text, used for the main action at the foot of a sheet. All have 3px corners. Icon-only buttons are square at the same heights.
 - **Press:** buttons scale to 0.97 when motion is allowed; secondary and danger buttons also take a slightly stronger fill. Quiet buttons, tabs and filter chips fill with Ink at 10%, since a small scale alone is easy to miss under a finger. Disabled buttons sit at 38% opacity.
 - **Focus:** a 2px ring in Ink, offset 2px, on every control.
