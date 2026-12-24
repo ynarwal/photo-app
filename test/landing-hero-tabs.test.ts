@@ -1,3 +1,4 @@
+import { LANDING_HERO_CSS } from "../src/pages/landing-hero-styles";
 import { describe, expect, it } from "vitest";
 import { exports } from "cloudflare:workers";
 import { KIND_PATHS, SAMPLES, SAMPLE_KINDS, dealPhotos, type LandingSamples } from "../src/features/demo";
@@ -16,6 +17,10 @@ function switcherOn(page: string): string {
 }
 
 describe("landing hero tabs", () => {
+  it("shows no scrollbar under the kinds in older Chrome", () => {
+    expect(LANDING_HERO_CSS).toContain(".hero-kinds::-webkit-scrollbar { display: none; }");
+  });
+
   it("offers Wedding first and selected, then the six other kinds, with a field to type another, hidden until script runs", () => {
     const page = landingPage(false);
     const tabs = switcherOn(page);

@@ -204,6 +204,7 @@ describe("the host's share card", () => {
       const page = await hostPage(token);
       expect(page.includes(INVITED_ONLY), token).toBe(isInvitedOnly);
       expect(page.includes(NEEDS_PASSWORD), token).toBe(needsPassword);
+      expect(page.includes('id="invite-guest" data-sheet="join-sheet"'), token).toBe(isInvitedOnly);
     }
   });
 

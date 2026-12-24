@@ -1,4 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
+import { hostEvent } from "./host-event";
 import { expect, test, type Browser, type Page } from "./test";
 import { joinAs } from "./join";
 import { BASE_URL, distinct, runSql } from "./worker";
@@ -440,4 +441,18 @@ test("slideshow tries each failing photo once per retry period instead of loopin
 
   // One try per 2s retry, so about three in 5s; a tight loop would make hundreds.
   for (const count of attempts.values()) expect(count).toBeLessThanOrEqual(4);
+});
+
+test("on a phone held upright the join card shows the whole of an everyday event name", async ({ browser }) => {
+  for (const width of [320, 390]) {
+    const { host, path } = await hostEvent(browser, { name: "Lena & Tom’s wedding", photos: 1, viewport: { width, height: 700 } });
+    await host.goto(`${path}/slideshow`);
+    const name = host.locator("#join .name");
+    await expect(name).toBeVisible();
+    const cutOff = await name.evaluate((el) => ({ sideways: el.scrollWidth - el.clientWidth, below: el.scrollHeight - el.clientHeight }));
+    expect(cutOff.sideways).toBeLessThanOrEqual(1);
+    expect(cutOff.below).toBeLessThanOrEqual(4);
+    const card = (await host.locator("#join").boundingBox())!;
+    expect(card.x + card.width).toBeLessThanOrEqual(width);
+  }
 });

@@ -95,5 +95,5 @@ async function requestInviteLink(request: Request, env: Env, shareToken: string)
   const inviteToken = await findInviteToken(env, event.id, guestEmail);
   const siteTheme = gateEvent?.site_theme ?? null;
   if (inviteToken !== null) await sendInviteEmail(env, { ...event, site_theme: siteTheme }, guestEmail, inviteToken).catch(() => false);
-  return emailPage("Check your email", "If that address is invited, we’ve sent it a personal link.", siteTheme);
+  return emailPage("Check your email", "If that address is invited, we’ve sent it a personal link.", siteTheme, `/e/${shareToken}`);
 }

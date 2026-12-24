@@ -720,9 +720,11 @@ selectAlbum(location.hash.startsWith("#album-") ? location.hash.slice("#album-".
 const offerDigest = setUpDigest(TOKEN, showToast);
 
 // Uploads
+let shownUploads: Promise<unknown> = Promise.resolve();
 document.addEventListener("photo-uploaded", (e) => {
   const { id, tile, album, stillSending } = (e as CustomEvent<{ id: string; tile: HTMLElement; album: string; stillSending: number }>).detail;
-  void addUploadedPhoto(id, tile).then(celebrateFirstUpload);
+  shownUploads = Promise.allSettled([shownUploads, addUploadedPhoto(id, tile)]);
+  if (stillSending === 0) void shownUploads.then(celebrateFirstUpload);
   ownCount++;
   showOwnCount();
   markChallengeDone(album);
