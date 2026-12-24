@@ -68,3 +68,22 @@ test("the cover picker names each photo and is one Tab stop, with arrow keys ins
   await host.keyboard.press("Enter");
   await expect(host.getByRole("button", { name: "Edit the cover photo" })).toBeVisible();
 });
+
+test("an album's tab is in full view while it has focus", async ({ browser }) => {
+  const { host, id, path } = await hostEvent(browser, { name: "Tabs", photos: 2, viewport: { width: 390, height: 700 } });
+  for (const name of ["Ceremony", "Dancing", "Speeches", "Family"]) runSql(`INSERT INTO albums (event_id, name, created_at) VALUES (${id}, '${name}', 1)`);
+  await host.goto(path);
+  const strip = await boxOf(host.locator("#tabs"));
+  const tabs = host.locator("#tabs .tab:visible");
+  const count = await tabs.count();
+  await tabs.first().focus();
+  for (const [key, steps] of [["Tab", count - 1], ["Shift+Tab", count - 1]] as const) {
+    for (let step = 0; step < steps; step++) {
+      await host.keyboard.press(key);
+      const tab = await boxOf(focused(host));
+      const words = await focused(host).textContent();
+      expect(tab.x, `${key} to ${words}`).toBeGreaterThanOrEqual(strip.x);
+      expect(tab.x + tab.width, `${key} to ${words}`).toBeLessThanOrEqual(strip.x + strip.width);
+    }
+  }
+});
