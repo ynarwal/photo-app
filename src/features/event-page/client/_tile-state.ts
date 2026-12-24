@@ -1,6 +1,6 @@
 import { isPreparing, type ClipWork } from "./_clip-lane";
 
-export type UploadState = "saving" | "waiting" | "preparing" | "uploading" | "retrying" | "failed";
+export type UploadState = "waiting" | "preparing" | "uploading" | "retrying" | "failed";
 type TileLook = { state: "preparing" | "uploading" | "retrying" | "failed"; label: string };
 
 // What an unsent file's tile shows. A video that is being got ready looks different from one on its way.

@@ -7,7 +7,7 @@ const UNSENT_STORE = "unsent";
 export type UnsentDatabase = "photo-app-unsent" | "photo-app-unsent-clips";
 
 function openUnsentDb(name: UnsentDatabase): Promise<IDBDatabase | null> {
-  return new Promise((resolve) => {
+  const opened = new Promise<IDBDatabase | null>((resolve, reject) => {
     if (!window.indexedDB) {
       resolve(null);
       return;
@@ -15,7 +15,12 @@ function openUnsentDb(name: UnsentDatabase): Promise<IDBDatabase | null> {
     const req = indexedDB.open(name, 1);
     req.onupgradeneeded = () => req.result.createObjectStore(UNSENT_STORE, { keyPath: "id", autoIncrement: true });
     req.onsuccess = () => resolve(req.result);
-    req.onerror = () => resolve(null);
+    req.onerror = () => reject(req.error);
+  });
+  // Some browsers throw here when storage is blocked, as in private browsing. Photos are still sent, just not kept over a reload.
+  return opened.catch((error: unknown) => {
+    console.warn("This browser can’t keep photos until they are sent.", error);
+    return null;
   });
 }
 

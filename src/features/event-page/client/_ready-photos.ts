@@ -18,7 +18,7 @@ type Options<Item> = {
   unsent: Item[];
   makeCopies(item: Item): Promise<Prepared>;
   findKnown(item: Item, original: Blob): Promise<Saved | null>;
-  onPrepared(item: Item, prepared: Prepared): void;
+  onPrepared(item: Item): void;
   onUnreadable(item: Item): void;
   isOnline(): boolean;
   onChange(): void;
@@ -30,7 +30,7 @@ export function isReady(item: Readiness): boolean {
 
 // Videos wait in the same list but get ready in their own lane.
 function isQueued({ state, clip }: Queued): boolean {
-  return !clip && (state === "waiting" || state === "saving");
+  return !clip && state === "waiting";
 }
 
 export function createReadyPhotos<Item extends Queued>({ unsent, makeCopies, findKnown, onPrepared, onUnreadable, isOnline, onChange }: Options<Item>): () => void {
@@ -58,7 +58,7 @@ export function createReadyPhotos<Item extends Queued>({ unsent, makeCopies, fin
       onUnreadable(item);
       return;
     }
-    onPrepared(item, item.prepared);
+    onPrepared(item);
   }
 
   function askAboutNext(): void {
