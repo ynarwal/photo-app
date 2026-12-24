@@ -10,10 +10,13 @@ type FirstUploadHost = {
   unloaded(): number;
 };
 
-export function setUpDigest(TOKEN: string): () => void {
+export function setUpDigest(TOKEN: string, thank: (message: string) => void): () => void {
   let digestDone = false;
   const digestForm = document.getElementById("digest");
   if (!digestForm) return () => {};
+  const sheet = byId("digest-sheet", HTMLDialogElement);
+  const opener = byId("digest-open");
+  opener.addEventListener("click", () => sheet.showModal());
   digestForm.addEventListener("submit", async (e) => {
     e.preventDefault();
     const note = byId("digest-status");
@@ -29,11 +32,12 @@ export function setUpDigest(TOKEN: string): () => void {
       return;
     }
     digestDone = true;
-    digestForm.innerHTML = "<p tabindex='-1'>Thanks! We’ll email you at most once a day.</p>";
-    find(digestForm, "p").focus();
+    opener.hidden = true;
+    sheet.close();
+    thank("Thanks! We’ll email you at most once a day.");
   });
   function offerDigest(): void {
-    if (digestForm && !digestDone) digestForm.hidden = false;
+    if (!digestDone) opener.hidden = false;
   }
   return offerDigest;
 }

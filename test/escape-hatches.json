@@ -54,8 +54,7 @@
     "non-null-assertion": 1
   },
   "src/features/event-page/client/dom/after-upload.ts": {
-    "as-cast": 2,
-    "html-write": 1
+    "as-cast": 2
   },
   "src/features/event-page/client/dom/album-sheets.ts": {
     "as-cast": 7,

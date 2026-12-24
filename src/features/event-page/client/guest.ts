@@ -8,7 +8,7 @@ import { setUpDigest, setUpFirstUploadCelebration, setUpHomeScreenOffer } from "
 import { countedMedia } from "../../../core/clip-words";
 import { fromServer } from "../../../client/dom/server-html";
 import { answerGridRequests } from "../../../client/dom/show-view";
-import { createHighlightsTab, pressTab, scrollTabIntoView } from "./dom/tab-bar";
+import { createHighlightsTab, keepPressedTabInView, pressTab } from "./dom/tab-bar";
 import { tabKey, tabTapMeans } from "./_tabs";
 import { setUpAlbumSheets } from "./dom/album-sheets";
 import { whileBusy } from "../../../client/dom/busy";
@@ -131,6 +131,7 @@ function renderDays(): void {
   renderDayHeadings({ grid, figures: gridFigures(), sort: SORT, isHidden: activeAlbum !== "" });
 }
 const tabs = [...document.querySelectorAll<HTMLElement>("#tabs .tab[data-album]")];
+keepPressedTabInView(byId("tabs"));
 const filterSheet = byId("filter-sheet", HTMLDialogElement);
 let activeAlbum = "";
 // The album whose photos the grid holds, or "" for the whole event.
@@ -182,8 +183,6 @@ function showAlbum(id: string): void {
   const allPhotosUrl = location.pathname + location.search + keptHash;
   history.replaceState(history.state, "", activeAlbum ? "#album-" + activeAlbum : allPhotosUrl);
   updateCount();
-  // After the count, which shows or hides the Select button beside the tabs.
-  scrollTabIntoView(tabs, shownTab(), byId("tabs"));
   showWaiting();
 }
 
@@ -650,7 +649,7 @@ window.viewerHost = {
 };
 selectAlbum(location.hash.startsWith("#album-") ? location.hash.slice("#album-".length) : "");
 
-const offerDigest = setUpDigest(TOKEN);
+const offerDigest = setUpDigest(TOKEN, showToast);
 
 // Uploads
 document.addEventListener("photo-uploaded", (e) => {
@@ -699,11 +698,12 @@ if (hostShare) {
   find(closest(hostShare, "#host-share"), "#host-show-qr").addEventListener("click", () => document.querySelector<HTMLDialogElement>("#host-qr-sheet")?.showModal());
 }
 
-const SHEET_BUTTONS: Record<string, string> = { "me-sheet": "me", "filter-sheet": "filter-btn", "download-sheet": "download-all", "expiry-sheet": "days-left", "bulk-delete-sheet": "select-toggle" };
+const SHEET_BUTTONS: Record<string, string> = { "me-sheet": "me", "filter-sheet": "filter-btn", "download-sheet": "download-all", "expiry-sheet": "days-left", "bulk-delete-sheet": "select-toggle", "digest-sheet": "digest-open" };
 function openerOf(sheet: HTMLDialogElement): HTMLElement {
   if (sheet === nameSheet) return nameOpener;
   if (sheet === albumSheet) return photoPicker.uploadButton();
-  return document.getElementById(SHEET_BUTTONS[sheet.id] ?? "") ?? shutter;
+  const button = document.getElementById(SHEET_BUTTONS[sheet.id] ?? "");
+  return button && !button.hidden ? button : shutter;
 }
 const afterSheetStepBack = setUpGuestSheets(openerOf);
 
