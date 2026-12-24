@@ -459,7 +459,7 @@ it("sets the welcome note as a full-width letter above the photos, not a cobalt 
   expect(welcome).not.toContain("background");
   expect(EVENT_PAGE_CSS).toContain("font: 400 22px/1.32 var(--font); letter-spacing: -0.01em; text-wrap: balance; text-indent: -0.42em; }");
   expect(EVENT_PAGE_CSS).toContain('.welcome p::before { content: "“"; } .welcome p::after { content: "”"; }');
-  expect(EVENT_PAGE_CSS).toContain(".welcome h2 { margin: 0; color: var(--muted); font: 600 13px/1.25 var(--font); }");
+  expect(EVENT_PAGE_CSS).toContain(".welcome h2 { margin: 0; padding-block: 14px; color: var(--muted); font: 600 13px/1.25 var(--font); }");
   expect(EVENT_PAGE_CSS).not.toContain("grid-row: span 2");
 });
 

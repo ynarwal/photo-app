@@ -33,6 +33,11 @@ export const FEEDBACK_CSS = `
 .feedback .kinds label:has(:checked) { color: var(--fg); }
 .feedback .kinds label:has(:focus-visible) { outline: 2px solid var(--fg); outline-offset: 2px; }
 .feedback .kinds input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; opacity: 0; cursor: pointer; }
+@media (max-width: 359px) {
+  .feedback .kinds { grid-template-columns: repeat(3, auto); }
+  .feedback .kinds::before { display: none; }
+  .feedback .kinds label:has(:checked) { background: var(--surface-3); box-shadow: var(--shadow-key); }
+}
 @media (hover: hover) { .feedback .kinds label:hover { color: var(--fg); } }
 .feedback .opening { display: block; margin: var(--space-lg) 0 0; color: var(--fg); font: 300 40px/1.04 var(--font-display); }
 .feedback .opening span { display: none; }

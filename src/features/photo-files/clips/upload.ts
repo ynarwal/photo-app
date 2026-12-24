@@ -4,7 +4,7 @@ import { badRequest, notFound } from "../../../core/html";
 import { CLIP_ROOM, downloadName } from "../../../core/photos";
 import { savesLocations } from "../../photo-map";
 import { noRoomForClipMessage } from "../../plans";
-import { readThumb, recordPendingUpload, uploadChecks } from "../queries";
+import { freeRoom, readThumb, recordPendingUpload, uploadChecks } from "../queries";
 import {
   DISPLAY_MAX_BYTES,
   FORM_OVERHEAD_BYTES,
@@ -158,7 +158,8 @@ export async function finishClip(request: Request, env: Env, ctx: Pick<Execution
     durationMs: clip.duration_ms,
     readThumb: () => readThumb(env, event.id, id),
   };
-  return recordPhoto(env, ctx, event, sender, upload, checks, (photo) => recordPendingUpload(env, photo));
+  if (checks.copy) await freeRoom(env, id);
+  return recordPhoto(env, ctx, event, sender, upload, checks, (photo) => recordPendingUpload(env, photo, roomFor(event)));
 }
 
 // The phone asks again when the answer to its first finish got lost.

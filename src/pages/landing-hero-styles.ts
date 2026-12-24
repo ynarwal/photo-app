@@ -117,13 +117,15 @@ export const LANDING_HERO_CSS = `.landing .hero { --pad: max(80px, calc((100vw -
   .hero-kinds, .hero-tabs { flex-wrap: wrap; gap: 0 22px; }
   .hero-kinds { margin: 0; padding: 0; overflow: visible; -webkit-mask-image: none; mask-image: none; }
   .landing .hero-typed { margin-right: 0; }
-  .landing .table-foot { grid-template-columns: minmax(0, 1fr) auto; }
-  .landing .hand { grid-area: 1 / 2 / 3 / 3; margin-top: 0; }
   .scan { display: flex; grid-area: 5 / 2 / 6 / 4; align-self: start; align-items: center; gap: var(--space-md); width: fit-content; margin-top: var(--space-xl); color: var(--muted); font: 400 13px/1.5 var(--font); text-decoration: none; }
   .scan:hover { color: var(--fg); }
   .scan:focus-visible { outline: 2px solid var(--fg); outline-offset: 4px; }
   .scan-qr { flex: none; width: 5rem; line-height: 0; background: #fff; padding: 6px; border-radius: var(--radius-control); box-shadow: var(--shadow-1); }
   .scan-qr :is(svg, img) { display: block; width: 100%; height: auto; }
+}
+@media (min-width: 1200px) and (min-height: 800px) {
+  .landing .table-foot { grid-template-columns: minmax(0, 1fr) auto; }
+  .landing .hand { grid-area: 1 / 2 / 3 / 3; margin-top: 0; }
 }
 @media (min-width: 1200px) {
   .landing .hero-try { grid-area: 2 / 3; padding: var(--space-xl) 0 0 var(--space-sm); }

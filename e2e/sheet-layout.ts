@@ -2,6 +2,8 @@
 export function sheetProblems(sheet: HTMLDialogElement): string[] {
   const SLACK_PX = 2;
   const CHOICE_INDENT_PX = 32;
+  const TOUCHING_PX = 4;
+  const LARGE_BUTTON_PX = 48;
   const problems: string[] = [];
   const still = document.createElement("style");
   still.textContent = "*, *::before, *::after { transition: none !important; animation: none !important; }";
@@ -37,6 +39,28 @@ export function sheetProblems(sheet: HTMLDialogElement): string[] {
     const { left: from, right: to } = element.getBoundingClientRect();
     const sticksOut = from < box.left - SLACK_PX || to > box.right + SLACK_PX;
     if (sticksOut && !scrollsSideways(element)) problems.push(`${nameOf(element)} sticks out sideways`);
+  }
+
+  // A link's box may reach into the margin for its hover fill, and the corner X sits there on purpose.
+  for (const control of controls.filter((one) => !one.matches("a, .sheet-x") && !scrollsSideways(one))) {
+    const { left: from, right: to } = control.getBoundingClientRect();
+    if (from < left - SLACK_PX || to > right + SLACK_PX) problems.push(`${nameOf(control)} sticks into the sheet's margin`);
+  }
+
+  for (const button of controls.filter((control) => control.matches("form > button") && control.offsetHeight >= LARGE_BUTTON_PX)) {
+    const rect = button.getBoundingClientRect();
+    const isAloneInRow = controls.filter((other) => sameRow(rect, other.getBoundingClientRect())).length === 1;
+    const room = button.parentElement?.getBoundingClientRect().width ?? 0;
+    if (isAloneInRow && rect.width < room - SLACK_PX) problems.push(`${nameOf(button)} doesn't fill its form: ${Math.round(rect.width)}px of ${Math.round(room)}px`);
+  }
+
+  for (const words of [...sheet.querySelectorAll("p")].filter((one) => isShown(one) && one.textContent?.trim())) {
+    const rect = words.getBoundingClientRect();
+    const above = controls.find((control) => {
+      const box = control.getBoundingClientRect();
+      return sameColumn(rect, box) && Math.abs(rect.top - box.bottom) < TOUCHING_PX;
+    });
+    if (above) problems.push(`the words "${words.textContent?.trim().slice(0, 30)}" touch ${nameOf(above)}`);
   }
 
   const isTyped = (element: Element) => element.matches("textarea, select, input:not([type=checkbox], [type=radio], [type=hidden])");

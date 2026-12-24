@@ -241,6 +241,7 @@ export type PendingUploadsRow = {
   declared_clip_bytes: number | null;
   original_upload_id: string | null;
   clip_upload_id: string | null;
+  room_freed_at: number | null;
 };
 
 export type PhotoReportsRow = {

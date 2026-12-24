@@ -7,7 +7,7 @@ import type { EventRow } from "../../core/event";
 import { keptDaysLeft } from "../expiry";
 import { GIFT_LINES_CSS, GiftLines, type UnusedGift } from "../plans";
 import { Toast } from "../../core/toast";
-import { CAMERA_ICON } from "../../icons";
+import { CAMERA_ICON, COPY_ICON } from "../../icons";
 import { AppBar, HOST_THEME_COLOUR, HostMain } from "../../core/host-layout";
 import { NewEventSheet, type Company } from "./new-event";
 
@@ -44,7 +44,8 @@ function EventRow({ event }: { event: EventCard }) {
     </a>
       {isExpired ? null : (
         <button type="button" class="copy-row" data-link={link} aria-label={`Copy link for ${event.name}`}>
-          Copy link
+          {raw(COPY_ICON)}
+          <span>Copy link</span>
         </button>
       )}
     </div>
@@ -92,10 +93,17 @@ body.host .row-wrap { position: relative; }
 body.host .has-copy a.row .text { padding-right: 92px; }
 body.host .copy-row { position: absolute; right: 40px; top: 50%; translate: 0 -50%; width: 84px; min-height: 36px; margin: 0; padding: 0; border: 1px solid var(--hairline); border-radius: var(--radius-button); background: var(--raised); box-shadow: var(--shadow-key); color: var(--fg); font: 600 14px/1.2 var(--font); }
 body.host .copy-row::after { content: ""; position: absolute; inset: -5px -1px; }
+body.host .copy-row svg { display: none; width: 20px; height: 20px; margin: 0 auto; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 body.host .copy-row:active { background: color-mix(in srgb, var(--fg) 10%, var(--raised)); box-shadow: none; }
 @media (max-width: 399px) {
   body.host .has-copy a.row .chev { display: none; }
   body.host .copy-row { right: 12px; }
+}
+@media (max-width: 359px) {
+  body.host .has-copy a.row .text { padding-right: 52px; }
+  body.host .copy-row { width: 44px; }
+  body.host .copy-row svg { display: block; }
+  body.host .copy-row span { display: none; }
 }
 @media (min-width: 900px) {
   body.host { --pad: max(var(--space-md), calc((100% - 75rem) / 2)); }

@@ -6,7 +6,7 @@ import { clientScriptUrl } from "../../core/client-scripts";
 import { PAGE_TRANSITION, trusted, qrSvg, raw, safeHtml, styleText } from "../../core/html";
 import { originFor } from "../../core/site";
 import type { Child } from "hono/jsx";
-import { Layout, guestHead, guestIcon, guestTitle } from "../../core/layout";
+import { Layout, SheetHeader, guestHead, guestIcon, guestTitle } from "../../core/layout";
 import type { SiteTheme } from "../../core/theme";
 import { Toast } from "../../core/toast";
 import { GUEST_COOKIE, GUEST_COOKIE_TTL_S, GUEST_NAME_MAX, type EventRow } from "../../core/event";
@@ -49,8 +49,10 @@ function HostShareActions({ link, name }: { link: string; name: string }) {
 
 function HostQrSheet({ link }: { link: string }) {
   return (
-    <dialog id="host-qr-sheet" class="sheet" aria-label="QR code">
-      <h2>QR code</h2>
+    <dialog id="host-qr-sheet" class="sheet" aria-labelledby="host-qr-title">
+      <SheetHeader>
+        <h2 id="host-qr-title">QR code</h2>
+      </SheetHeader>
       <div style="background:#fff;padding:16px;border-radius:8px;max-width:280px;margin:8px auto;line-height:0">{raw(qrSvg(link))}</div>
     </dialog>
   );
