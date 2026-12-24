@@ -183,6 +183,7 @@ export function EventBody({ p, scripts = PAGE_SCRIPTS }: { p: PageProps; scripts
       <p id="drop-hint" role="status" hidden>
         {takesClips ? "Drop to add your photos and videos" : "Drop to add your photos"}
       </p>
+      <p id="page-announce" role="status"></p>
       <div id="bar">
         <div id="progress">
           <p id="status" hidden></p>

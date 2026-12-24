@@ -25,6 +25,7 @@ import { checkViewInputs, fetchView } from "./dom/grid-view";
 import { setUpGridKeys } from "./dom/grid-keys";
 import { setUpFilterSheet } from "./dom/filter-sheet";
 import { setUpGuestSheets } from "./dom/guest-sheets";
+import { announceOnPage } from "./dom/page-announce";
 import { setUpHostShare } from "./dom/host-share";
 import { setUpNameSheet } from "./dom/name-sheet";
 import { setUpPhotoPicker } from "./dom/photo-picker";
@@ -435,6 +436,7 @@ byDeleteButton?.addEventListener("click", () => {
 document.getElementById("by-delete-cancel")?.addEventListener("click", () => byDeleteSheet!.close());
 document.getElementById("by-delete-confirm")?.addEventListener("click", async (e) => {
   const name = BY;
+  const chosen = mediaInView();
   const error = find(byDeleteSheet!, "#by-delete-error");
   const res = await whileBusy(e.currentTarget as HTMLButtonElement, () => fetch(`/e/${TOKEN}/photos/delete-by`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name }) }).catch(() => null));
   if (!res || !res.ok) {
@@ -449,6 +451,7 @@ document.getElementById("by-delete-confirm")?.addEventListener("click", async (e
   byDeleteSheet!.close();
   filterSheet.close();
   await setView({ by: "" });
+  announceOnPage(`${chosen} by ${name} deleted`);
 });
 
 // Name pill count
