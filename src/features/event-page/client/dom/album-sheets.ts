@@ -111,6 +111,8 @@ export function setUpAlbumSheets({ TOKEN, tabs, activeAlbum, onTab, setView }: A
     tabs.splice(tabs.findIndex((t) => t.dataset.album === id), 1)[0]!.remove();
     albumChoice(id).remove();
     albumDeleteSheet!.close();
+    // The button that opened the question goes away with the album.
+    document.getElementById("album-new")?.focus();
     await setView({});
   });
 }
