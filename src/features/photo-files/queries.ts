@@ -129,7 +129,7 @@ export async function uploadChecks(env: Env, eventId: number, limitGuestId: stri
   const [recentRows, albumRows, copyRows] = await env.DB.batch([
     env.DB.prepare(
       `SELECT (SELECT COUNT(*) + 9 * COUNT(duration_ms) FROM photos WHERE event_id = ?1 AND guest_id = ?2 AND created_at > ?3) + (SELECT COUNT(*) + 9 * COUNT(duration_ms) FROM pending_uploads WHERE event_id = ?1 AND guest_id = ?2 AND created_at > ?3) AS n,
-        (SELECT COUNT(*) + 9 * COUNT(duration_ms) FROM photos WHERE event_id = ?1) + (SELECT COUNT(*) + 9 * COUNT(duration_ms) FROM pending_uploads WHERE event_id = ?1 AND created_at > ?3) AS eventPhotos`,
+        (SELECT COUNT(*) + 9 * COUNT(duration_ms) FROM photos WHERE event_id = ?1) + (SELECT COUNT(*) + 9 * COUNT(duration_ms) FROM pending_uploads WHERE event_id = ?1 AND created_at > ?3 AND room_freed_at IS NULL) AS eventPhotos`,
     ).bind(eventId, limitGuestId, since),
     env.DB.prepare("SELECT id, event_id FROM albums WHERE id = ?").bind(albumId),
     copyStatement(env, eventId, contentHash),
@@ -170,7 +170,7 @@ async function insertPhoto(env: Env, photo: NewPhoto, room: Room): Promise<Photo
     const [inserted] = await env.DB.batch([
       env.DB.prepare(
         `INSERT OR IGNORE INTO photos (id, event_id, guest_name, content_type, created_at, album_id, guest_id, approved, content_hash, original_bytes, width, height, taken_at, latitude, longitude, held, flag, duration_ms)
-          SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?20 WHERE ?18 IS NULL OR (SELECT COUNT(*) + 9 * COUNT(duration_ms) FROM photos WHERE event_id = ?2) + (SELECT COUNT(*) + 9 * COUNT(duration_ms) FROM pending_uploads WHERE event_id = ?2 AND created_at > ?19) + CASE WHEN ?20 IS NULL THEN 1 ELSE 10 END <= ?18`,
+          SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?20 WHERE ?18 IS NULL OR (SELECT COUNT(*) + 9 * COUNT(duration_ms) FROM photos WHERE event_id = ?2) + (SELECT COUNT(*) + 9 * COUNT(duration_ms) FROM pending_uploads WHERE event_id = ?2 AND created_at > ?19 AND room_freed_at IS NULL) + CASE WHEN ?20 IS NULL THEN 1 ELSE 10 END <= ?18`,
       ).bind(photo.id, photo.eventId, photo.guestName, photo.contentType, Date.now(), photo.albumId, photo.guestId, isApproved ? 1 : 0, photo.contentHash, photo.originalBytes, photo.width, photo.height, photo.takenAt, photo.coordinates?.latitude ?? null, photo.coordinates?.longitude ?? null, photo.held ? 1 : 0, flag, room.limit, room.since, photo.durationMs),
       uploaderStatement(env, photo.id, photo.eventId, photo.guestId),
     ]);
@@ -197,13 +197,13 @@ async function hasPhoto(env: Env, id: string): Promise<boolean> {
 }
 
 type ClipColumn = "duration_ms" | "declared_clip_bytes" | "original_upload_id" | "clip_upload_id";
-export type PendingUpload = Omit<PendingUploadsRow, "created_at" | "declared_hash" | "declared_original_bytes" | ClipColumn>;
+export type PendingUpload = Omit<PendingUploadsRow, "created_at" | "declared_hash" | "declared_original_bytes" | "room_freed_at" | ClipColumn>;
 
 // Holds room for one photo, or answers false when others took the last of it.
 export async function addPendingUpload(env: Env, upload: PendingUpload, room: Room): Promise<boolean> {
   const added = await env.DB.prepare(
     `INSERT INTO pending_uploads (id, event_id, guest_id, content_type, album_id, width, height, taken_at, latitude, longitude, created_at)
-      SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11 WHERE ?12 IS NULL OR (SELECT COUNT(*) + 9 * COUNT(duration_ms) FROM photos WHERE event_id = ?2) + (SELECT COUNT(*) + 9 * COUNT(duration_ms) FROM pending_uploads WHERE event_id = ?2 AND created_at > ?13) + 1 <= ?12`,
+      SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11 WHERE ?12 IS NULL OR (SELECT COUNT(*) + 9 * COUNT(duration_ms) FROM photos WHERE event_id = ?2) + (SELECT COUNT(*) + 9 * COUNT(duration_ms) FROM pending_uploads WHERE event_id = ?2 AND created_at > ?13 AND room_freed_at IS NULL) + 1 <= ?12`,
   )
     .bind(upload.id, upload.event_id, upload.guest_id, upload.content_type, upload.album_id, upload.width, upload.height, upload.taken_at, upload.latitude, upload.longitude, Date.now(), room.limit, room.since)
     .run();
@@ -224,12 +224,18 @@ export async function findPendingUpload(env: Env, eventId: number, id: string, g
 }
 
 // Only one request can take the pending row, so a repeated finish can't record the photo twice or delete its files.
-// The photo had room held for it when it started, so there is no limit here. The AI check comes first, so that room is given up only just before the photo takes it.
-export async function recordPendingUpload(env: Env, photo: NewPhoto): Promise<PhotoCopy | "full" | null> {
+// Room was held for the photo when it started, so there is no limit here unless that room was given back. The AI check comes first, so held room is given up only just before the photo takes it.
+export async function recordPendingUpload(env: Env, photo: NewPhoto, room: Room): Promise<PhotoCopy | "full" | null> {
   await photo.flag;
-  const taken = await env.DB.prepare("DELETE FROM pending_uploads WHERE id = ?").bind(photo.id).run();
-  if (taken.meta.changes === 0) throw new Error("this upload was already finished");
-  return insertPhoto(env, photo, { limit: null, since: 0 });
+  const taken = await env.DB.prepare("DELETE FROM pending_uploads WHERE id = ? RETURNING room_freed_at").bind(photo.id).first();
+  if (!taken) throw new Error("this upload was already finished");
+  const hasHeldRoom = taken.room_freed_at === null;
+  return insertPhoto(env, photo, hasHeldRoom ? { limit: null, since: 0 } : room);
+}
+
+// For an upload the event doesn't need. The row stays, so a finish sent again still works and the hourly limit still counts it.
+export async function freeRoom(env: Env, id: string): Promise<void> {
+  await env.DB.prepare("UPDATE pending_uploads SET room_freed_at = ? WHERE id = ?").bind(Date.now(), id).run();
 }
 
 export type UploadedSizes = { original: number; thumb: number; display: number };
