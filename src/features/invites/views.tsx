@@ -8,7 +8,7 @@ export const INVITES_CSS = `
 .invited { list-style: none; margin: var(--space-md) 0 0; padding: 0; }
 .invited li { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 6px 0; border-top: 1px solid var(--hairline); }
 .invited span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.invited form { flex: none; }
+dialog.sheet .invited form { flex: none; margin: 0; }
 dialog.sheet .invited button { width: auto; min-height: 44px; margin: 0; font-size: 14px; }
 `;
 
