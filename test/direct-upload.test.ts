@@ -1,5 +1,6 @@
 import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:test";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { imageBytes, imageOfSize } from "./fake-images";
 import worker from "../src/index";
 import { photoFiles } from "../src/features/photo-files";
 import { signedGuestCookie } from "./guest-cookie";
@@ -17,7 +18,7 @@ type Link = { url: string; headers: Record<string, string> };
 type Started = { id: string; original: Link; thumb: Link; display: Link };
 type Files = { original: Uint8Array; thumb: Uint8Array; display: Uint8Array };
 
-const FILES: Files = { original: new Uint8Array([1, 2, 3, 4]), thumb: new Uint8Array([5]), display: new Uint8Array([6, 7]) };
+const FILES: Files = { original: imageBytes("image/png", [1, 2, 3, 4]), thumb: imageBytes("image/jpeg", [5]), display: imageBytes("image/jpeg", [6, 7]) };
 
 let token = "";
 let eventId = 0;
@@ -110,8 +111,8 @@ describe("a direct upload", () => {
       guest_name: "Ann",
       guest_id: ANN_ID,
       content_type: "image/png",
-      original_bytes: 4,
-      content_hash: "9f64a747e1b97f131fabb6b447296c9b6f0201e79fb3c5356e6c77e89b6a806a",
+      original_bytes: 12,
+      content_hash: "4353a1de7e0dcc4e87350e22d5c9ee9f3e70e8ce9c31533ec991bee8870c4814",
       width: 40,
       height: 30,
       approved: 1,
@@ -196,7 +197,7 @@ describe("a direct upload", () => {
   it("turns down a stored file bigger than the limit, whatever size was promised", async () => {
     const ann = guest("Ann", ANN_ID);
     const started = await start(ann);
-    await sendFiles(started, { ...FILES, thumb: new Uint8Array(2 * 1024 * 1024 + 1) });
+    await sendFiles(started, { ...FILES, thumb: imageOfSize("image/jpeg", 2 * 1024 * 1024 + 1) });
     expect((await call("POST", `/photos/direct/${started.id}`, ann)).status).toBe(413);
     expect(await countRows("photos")).toBe(0);
   });
@@ -250,7 +251,7 @@ describe("a direct upload", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const run = vi.fn((_model: string, _input: { images: { base64: string }[] }) => Promise.reject(new Error("no model in tests")));
     const { saved } = await uploadDirect(guest("Ann", ANN_ID), FILES, { ...FLAG_ON, AI: { run } as unknown as Ai });
-    expect(run.mock.calls[0]![1].images[0]!.base64).toBe(btoa("\u0005"));
+    expect(run.mock.calls[0]![1].images[0]!.base64).toBe(btoa("ÿØÿ\u0005"));
     expect(saved.pending).toBe(true);
   });
 });

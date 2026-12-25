@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { app } from "../src/index";
 import { questions } from "../src/pages/landing-copy";
 import { signedGuestCookie } from "./guest-cookie";
+import { imageBytes, imageOfSize } from "./fake-images";
 
 const ORIGIN = "https://example.com";
 const HOST_EMAIL = "photo-limit@example.com";
@@ -52,10 +53,10 @@ async function send(path: string, body: FormData | null, cookie: string, workerE
 let zoeIdCookie = "";
 const guestCookie = () => `guest_name=Zoe; ${zoeIdCookie}`;
 
-function upload(bytes = new Uint8Array(++size), cookie = guestCookie()) {
+function upload(bytes = imageOfSize("image/jpeg", ++size), cookie = guestCookie()) {
   const body = new FormData();
   body.append("original", new File([bytes], "a.jpg", { type: "image/jpeg" }));
-  body.append("thumb", new File([new Uint8Array(5)], "t.jpg", { type: "image/jpeg" }));
+  body.append("thumb", new File([imageOfSize("image/jpeg", 5)], "t.jpg", { type: "image/jpeg" }));
   return send("/photos", body, cookie);
 }
 
@@ -112,7 +113,7 @@ describe("how many photos an event can hold", () => {
 
   it("still takes a photo the event already has", async () => {
     await addEvent("free", 1_999);
-    const bytes = new Uint8Array([9, 9, 9]);
+    const bytes = imageBytes("image/jpeg", [9, 9, 9]);
     expect((await upload(bytes)).status).toBe(201);
     expect((await upload(bytes)).status).toBe(201);
     expect(await countRows("photos")).toBe(2_000);
@@ -135,7 +136,7 @@ describe("how many photos an event can hold", () => {
     const refused = await startDirect();
     expect(refused.status).toBe(403);
     expect(await refused.text()).toBe(FREE_FULL);
-    for (const [kind, bytes] of [["original", 4], ["thumb", 1], ["display", 2]] as const) await env.PHOTOS.put(`events/${eventId}/${id}/${kind}`, new Uint8Array(bytes));
+    for (const [kind, type] of [["original", "image/png"], ["thumb", "image/jpeg"], ["display", "image/jpeg"]] as const) await env.PHOTOS.put(`events/${eventId}/${id}/${kind}`, imageBytes(type));
     expect((await send(`/photos/direct/${id}`, null, guestCookie(), DIRECT_ENV)).status).toBe(201);
     expect(await countRows("photos")).toBe(2_000);
   });

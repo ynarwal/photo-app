@@ -1,6 +1,7 @@
 import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:test";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import worker from "../src/index";
+import { imageBytes } from "./fake-images";
 import { signedGuestCookie } from "./guest-cookie";
 
 const ANN = "aaaaaaaa-1111-1111-1111-111111111111";
@@ -32,7 +33,7 @@ async function sendPhoto(): Promise<string> {
   const started = await post("/photos/direct", form);
   expect(started.status).toBe(201);
   const { id } = (await started.json()) as { id: string };
-  for (const file of FILES) await env.PHOTOS.put(`events/${eventId}/${id}/${file}`, file);
+  for (const file of FILES) await env.PHOTOS.put(`events/${eventId}/${id}/${file}`, imageBytes(file === "original" ? "image/png" : "image/jpeg", new TextEncoder().encode(file)));
   return id;
 }
 
@@ -91,8 +92,8 @@ describe("a guest who trips the plan's limit", () => {
     vi.stubGlobal("fetch", sent);
     vi.spyOn(env.PHOTOS, "put").mockRejectedValue(new Error("storage is down"));
     const form = new FormData();
-    form.append("original", new File([new Uint8Array([1, 2, 3])], "a.png", { type: "image/png" }));
-    form.append("thumb", new File([new Uint8Array([4])], "t.jpg", { type: "image/jpeg" }));
+    form.append("original", new File([imageBytes("image/png", [1, 2, 3])], "a.png", { type: "image/png" }));
+    form.append("thumb", new File([imageBytes("image/jpeg", [4])], "t.jpg", { type: "image/jpeg" }));
     expect((await post("/photos", form, { ...env, RESEND_API_KEY: "key" } as Env)).status).toBe(500);
     vi.unstubAllGlobals();
     expect(await claimed()).not.toEqual(before);

@@ -2,11 +2,12 @@ import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { signedGuestCookie } from "./guest-cookie";
+import { imageOfSize } from "./fake-images";
 import coverPicker from "../src/features/host-event-page/client/dom/cover-picker.ts?raw";
 
 const ORIGIN = "https://example.com";
 const TOKEN = "e7".repeat(16);
-const jpeg = (size: number) => new File([new Uint8Array(size)], "a.jpg", { type: "image/jpeg" });
+const jpeg = (size: number) => new File([imageOfSize("image/jpeg", size)], "a.jpg", { type: "image/jpeg" });
 
 async function hash(token: string) {
   const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));

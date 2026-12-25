@@ -2,9 +2,10 @@ import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { signedGuestCookie } from "./guest-cookie";
+import { imageOfSize } from "./fake-images";
 
 const ORIGIN = "https://example.com";
-const jpeg = (size: number) => new File([new Uint8Array(size)], "a.jpg", { type: "image/jpeg" });
+const jpeg = (size: number) => new File([imageOfSize("image/jpeg", size)], "a.jpg", { type: "image/jpeg" });
 
 async function setup(token: string) {
   await env.DB.prepare(

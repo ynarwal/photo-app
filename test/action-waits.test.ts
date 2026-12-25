@@ -2,6 +2,7 @@ import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:
 import { beforeAll, expect, it, vi } from "vitest";
 import worker from "../src/index";
 import { signedGuestCookie } from "./guest-cookie";
+import { imageBytes, imageOfSize } from "./fake-images";
 import { Waits, heldEnv } from "./waits";
 
 const ORIGIN = SITE_ORIGIN;
@@ -106,7 +107,7 @@ beforeAll(async () => {
   const album = await env.DB.prepare("INSERT INTO albums (event_id, name, created_at) VALUES (?, 'Cake', ?) RETURNING id").bind(id, Date.now()).first<{ id: number }>();
   const comment = await env.DB.prepare("INSERT INTO comments (photo_id, guest_name, body, created_at) VALUES (?, 'Zoe', 'hello', ?) RETURNING id").bind(PHOTO, Date.now()).first<{ id: number }>();
   await env.DB.prepare("INSERT INTO pending_uploads (id, event_id, guest_id, content_type, created_at) VALUES (?, ?, ?, 'image/jpeg', ?)").bind(SENT_PHOTO, id, GUEST_ID, Date.now()).run();
-  for (const file of ["original", "thumb", "display"]) await env.PHOTOS.put(`events/${id}/${SENT_PHOTO}/${file}`, `sent-${file}`);
+  for (const file of ["original", "thumb", "display"]) await env.PHOTOS.put(`events/${id}/${SENT_PHOTO}/${file}`, imageBytes("image/jpeg", new TextEncoder().encode(`sent-${file}`)));
   const protect: Action = { name: "protect", method: "POST", path: `/host/events/${lockedId}/password`, cookie: HOST, form: { protect: "1", password: PASSWORD }, status: 303, waits: 0 };
   await answer(protect, new Waits());
   const entered = await answer({ name: "enter", method: "POST", path: `/e/${LOCKED}/password`, form: { password: PASSWORD }, status: 303, waits: 0 }, new Waits());
@@ -114,7 +115,7 @@ beforeAll(async () => {
   const e = `/e/${OPEN}`;
   const p = `${e}/photos/${PHOTO}`;
   const h = `/host/events/${id}`;
-  const image = (name: string, size: number) => new File([new Uint8Array(size)], name, { type: "image/jpeg" });
+  const image = (name: string, size: number) => new File([imageOfSize("image/jpeg", size)], name, { type: "image/jpeg" });
   const page = { "sec-fetch-dest": "document", accept: "text/html" };
   actions = [
     { name: "guest opens the event", path: e, headers: page, status: 200, wholePage: 2, waits: 1 },

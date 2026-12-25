@@ -1,6 +1,7 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
+import { imageBytes, imageOfSize } from "./fake-images";
 import { signedGuestCookie } from "./guest-cookie";
 
 const ORIGIN = "https://example.com";
@@ -16,8 +17,8 @@ async function addEvent(token: string) {
 
 async function upload(token: string, original: number[], guest = "Zoe") {
   const body = new FormData();
-  body.append("original", new File([new Uint8Array(original)], "a.jpg", { type: "image/jpeg" }));
-  body.append("thumb", new File([new Uint8Array(5)], "t.jpg", { type: "image/jpeg" }));
+  body.append("original", new File([imageBytes("image/jpeg", original)], "a.jpg", { type: "image/jpeg" }));
+  body.append("thumb", new File([imageOfSize("image/jpeg", 5)], "t.jpg", { type: "image/jpeg" }));
   return exports.default.fetch(`${ORIGIN}/e/${token}/photos`, { method: "POST", body, headers: { cookie: `guest_name=${guest}; ${await signedGuestCookie(token, crypto.randomUUID())}` } });
 }
 
@@ -64,7 +65,7 @@ describe("duplicate uploads", () => {
     const eventId = await addEvent(token);
     const bytes = [9, 8, 7, 6];
     await upload(token, bytes);
-    const digest = await crypto.subtle.digest("SHA-256", new Uint8Array(bytes));
+    const digest = await crypto.subtle.digest("SHA-256", imageBytes("image/jpeg", bytes));
     const expected = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
     const row = await env.DB.prepare("SELECT content_hash FROM photos WHERE event_id = ?").bind(eventId).first<{ content_hash: string }>();
     expect(row!.content_hash).toBe(expected);
@@ -81,8 +82,8 @@ describe("duplicate uploads", () => {
   it("has R2 store the original's SHA-256", async () => {
     const token = "c".repeat(32);
     const eventId = await addEvent(token);
-    const bytes = new Uint8Array([9, 8, 7, 6]);
-    await upload(token, [...bytes]);
+    const bytes = imageBytes("image/jpeg", [9, 8, 7, 6]);
+    await upload(token, [9, 8, 7, 6]);
     const key = (await env.PHOTOS.list({ prefix: `events/${eventId}/` })).objects.find((o) => o.key.endsWith("/original"))!.key;
     const head = await env.PHOTOS.head(key);
     const hex = (buffer: ArrayBuffer) =>

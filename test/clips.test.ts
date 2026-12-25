@@ -1,5 +1,6 @@
 import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:test";
 import { beforeEach, describe, expect, it } from "vitest";
+import { imageBytes, imageOfSize } from "./fake-images";
 import worker from "../src/index";
 import { photoFiles } from "../src/features/photo-files";
 import { addPendingClip } from "../src/features/photo-files/clips/queries";
@@ -14,7 +15,7 @@ let token = "";
 let eventId = 0;
 let signedIds: Record<string, string> = {};
 const guest = (name: string, id: string) => `guest_name=${name}; ${signedIds[id]}`;
-const jpeg = (name: string) => new File([new Uint8Array([255, 216, 1])], name, { type: "image/jpeg" });
+const jpeg = (name: string) => new File([imageBytes("image/jpeg", [1])], name, { type: "image/jpeg" });
 
 function bytes(length: number, seed = 1): Uint8Array<ArrayBuffer> {
   return new Uint8Array(length).map((_, i) => (i * 31 + seed) % 251);
@@ -187,7 +188,7 @@ describe("video clips", () => {
     const { response } = await addClip(guest("Ann", ANN), bytes(100), bytes(50));
     expect(response.status).toBe(201);
     const photo = new FormData();
-    photo.append("original", new File([bytes(9)], "a.png", { type: "image/png" }));
+    photo.append("original", new File([imageOfSize("image/png", 9)], "a.png", { type: "image/png" }));
     photo.append("thumb", jpeg("thumb.jpg"));
     expect((await call("POST", "/photos", guest("Bob", BOB), photo)).status).toBe(403);
   });
@@ -217,7 +218,7 @@ describe("video clips", () => {
     const ai = { run: async (_model: string, input: unknown) => { seen.push(input); return { response: "none" }; } } as unknown as Ai;
     const response = await call("POST", `/clips/${id}`, cookie, JSON.stringify({ original, clip: [] }), {}, { ...env, AI: ai });
     expect(response.status).toBe(201);
-    expect(JSON.stringify(seen)).toContain(btoa(String.fromCharCode(255, 216, 1)));
+    expect(JSON.stringify(seen)).toContain(btoa(String.fromCharCode(255, 216, 255, 1)));
   });
 
   it("counts a clip as ten photos towards the guest's hourly limit", async () => {

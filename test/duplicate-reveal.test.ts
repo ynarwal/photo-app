@@ -1,6 +1,7 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
+import { imageBytes, imageOfSize } from "./fake-images";
 import { signedGuestCookie } from "./guest-cookie";
 
 const ORIGIN = "https://example.com";
@@ -13,8 +14,8 @@ function call(method: string, path: string, cookie: string, body: BodyInit | nul
 
 async function upload(token: string, cookie: string, bytes: number[]) {
   const body = new FormData();
-  body.append("original", new File([new Uint8Array(bytes)], "a.jpg", { type: "image/jpeg" }));
-  body.append("thumb", new File([new Uint8Array(3)], "t.jpg", { type: "image/jpeg" }));
+  body.append("original", new File([imageBytes("image/jpeg", bytes)], "a.jpg", { type: "image/jpeg" }));
+  body.append("thumb", new File([imageOfSize("image/jpeg", 3)], "t.jpg", { type: "image/jpeg" }));
   const res = await call("POST", `/e/${token}/photos`, cookie, body);
   expect(res.status).toBe(201);
   return ((await res.json()) as { id: string }).id;

@@ -1,6 +1,7 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { imageOfSize } from "./fake-images";
 import { PAID_TIERS, PHOTO_LIMITS } from "../src/features/plans/tiers";
 import { signedGuestCookie } from "./guest-cookie";
 
@@ -259,8 +260,8 @@ async function guest(token: string, name: string) {
 let bytesCount = 0;
 async function uploadPhoto(token: string, cookie: string) {
   const body = new FormData();
-  body.append("original", new File([new Uint8Array(20 + ++bytesCount)], "a.jpg", { type: "image/jpeg" }));
-  body.append("thumb", new File([new Uint8Array(5)], "t.jpg", { type: "image/jpeg" }));
+  body.append("original", new File([imageOfSize("image/jpeg", 20 + ++bytesCount)], "a.jpg", { type: "image/jpeg" }));
+  body.append("thumb", new File([imageOfSize("image/jpeg", 5)], "t.jpg", { type: "image/jpeg" }));
   const res = await exports.default.fetch(`${ORIGIN}/e/${token}/photos`, { method: "POST", body, headers: { cookie } });
   expect(res.status).toBe(201);
   return ((await res.json()) as { id: string }).id;

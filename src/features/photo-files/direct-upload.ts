@@ -4,7 +4,8 @@ import { badRequest, notFound } from "../../core/html";
 import { savesLocations } from "../photo-map";
 import { directStorage, writeLink } from "./presign";
 import { freeRoom, photoKeys, readThumb, recordPendingUpload, uploadChecks, type Coordinates } from "./queries";
-import { findPendingUpload, holdRoom, uploadedFiles, type UploadedSizes } from "./pending/queries";
+import { dropPendingUpload, findPendingUpload, holdRoom, uploadedFiles, type UploadedSizes } from "./pending/queries";
+import { looksLikeImage } from "./image-bytes";
 import {
   DISPLAY_MAX_BYTES,
   FORM_OVERHEAD_BYTES,
@@ -97,11 +98,17 @@ export async function finishDirectUpload(request: Request, env: Env, ctx: Pick<E
     return notFound();
   }
   if (!files) return badRequest("The photo didn’t arrive.", 409);
-  const { sizes } = files;
+  const { sizes, openings } = files;
   const wrongSize = refuseWrongSize(sizes);
   if (wrongSize) {
     await files.original.cancel();
     return wrongSize;
+  }
+  const isImage = looksLikeImage(openings.original, pending.content_type) && looksLikeImage(openings.thumb, "image/jpeg") && looksLikeImage(openings.display, "image/jpeg");
+  if (!isImage) {
+    await files.original.cancel();
+    await dropPendingUpload(env, event.id, id);
+    return badRequest("Only images are allowed.", 415);
   }
   const contentHash = await sha256Hex(files.original);
 

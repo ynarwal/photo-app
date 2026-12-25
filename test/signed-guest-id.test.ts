@@ -1,6 +1,7 @@
 import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:test";
 import { beforeEach, describe, expect, it } from "vitest";
 import worker from "../src/index";
+import { imageBytes } from "./fake-images";
 import { signedGuestCookie } from "./guest-cookie";
 
 const ORIGIN = "https://example.com";
@@ -27,8 +28,8 @@ async function call(method: string, path: string, cookie: string, body: BodyInit
 
 function photo(bytes: number[]) {
   const form = new FormData();
-  form.append("original", new File([new Uint8Array(bytes)], "a.png", { type: "image/png" }));
-  form.append("thumb", new File([new Uint8Array([9])], "t.jpg", { type: "image/jpeg" }));
+  form.append("original", new File([imageBytes("image/png", bytes)], "a.png", { type: "image/png" }));
+  form.append("thumb", new File([imageBytes("image/jpeg", [9])], "t.jpg", { type: "image/jpeg" }));
   return form;
 }
 

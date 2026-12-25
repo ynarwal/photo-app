@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { app } from "../src/index";
 import { hashToken } from "../src/core/host-session";
 import { signedGuestCookie } from "./guest-cookie";
+import { imageOfSize } from "./fake-images";
 
 // Each limit, asked for more than it allows by requests sent at the same time.
 const ORIGIN = "https://example.com";
@@ -103,7 +104,7 @@ describe("photos sent together for the last room in an event", () => {
   async function upload(token: string, bytes: Uint8Array<ArrayBuffer>) {
     const body = new FormData();
     body.append("original", new File([bytes], "a.jpg", { type: "image/jpeg" }));
-    body.append("thumb", new File([new Uint8Array(5)], "t.jpg", { type: "image/jpeg" }));
+    body.append("thumb", new File([imageOfSize("image/jpeg", 5)], "t.jpg", { type: "image/jpeg" }));
     return post(`/e/${token}/photos`, body, await cookie(token));
   }
 
@@ -115,7 +116,7 @@ describe("photos sent together for the last room in an event", () => {
 
   it("takes one, and keeps no files of the photos it turns away", async () => {
     const { id, token } = await addEvent("free", LIMIT - 1);
-    const answers = await together(5, (n) => upload(token, new Uint8Array(10 + n)));
+    const answers = await together(5, (n) => upload(token, imageOfSize("image/jpeg", 10 + n)));
     expect(withStatus(answers, 201)).toBe(1);
     const refused = answers.filter((answer) => answer.status === 403);
     expect(await Promise.all(refused.map((answer) => answer.text()))).toEqual([FULL, FULL, FULL, FULL]);
@@ -126,7 +127,7 @@ describe("photos sent together for the last room in an event", () => {
 
   it("takes the same photo from everyone who sends it", async () => {
     const { id, token } = await addEvent("free", LIMIT - 1);
-    const answers = await together(3, () => upload(token, new Uint8Array(30)));
+    const answers = await together(3, () => upload(token, imageOfSize("image/jpeg", 30)));
     expect(withStatus(answers, 201)).toBe(3);
     expect(await countRows("photos", id)).toBe(LIMIT);
   });

@@ -1,6 +1,7 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { expect, it } from "vitest";
+import { imageBytes, imageOfSize } from "./fake-images";
 import { signedGuestCookie } from "./guest-cookie";
 
 const ORIGIN = "https://example.com";
@@ -26,8 +27,8 @@ it("tells the uploader the saved file name, so a photo added on this page saves 
     .bind("save-name@example.com", "Beach Day", "2026-06-01", token, Date.now())
     .run();
   const body = new FormData();
-  body.append("original", new File([new Uint8Array([9, 8, 7])], "IMG_0001.jpg", { type: "image/jpeg" }));
-  body.append("thumb", new File([new Uint8Array(5)], "thumb.jpg", { type: "image/jpeg" }));
+  body.append("original", new File([imageBytes("image/jpeg", [9, 8, 7])], "IMG_0001.jpg", { type: "image/jpeg" }));
+  body.append("thumb", new File([imageOfSize("image/jpeg", 5)], "thumb.jpg", { type: "image/jpeg" }));
 
   const response = await exports.default.fetch(`${ORIGIN}/e/${token}/photos`, { method: "POST", body, headers: { cookie: `guest_name=Cleo; ${await signedGuestCookie(token, crypto.randomUUID())}` } });
   const saved = (await response.json()) as { id: string; saveName: string };

@@ -7,6 +7,7 @@ import { photoKeys, recordPendingUpload, type NewPhoto } from "../src/features/p
 import { FOUND_MAX } from "../src/features/photo-files/routes";
 import { sha256Hex } from "../src/features/photo-files/upload";
 import { signedGuestCookie } from "./guest-cookie";
+import { imageBytes } from "./fake-images";
 
 const ORIGIN = "https://example.com";
 const HOST_EMAIL = "gaps@example.com";
@@ -21,9 +22,9 @@ const FLAGS_ON: Env = {
   R2_ACCESS_KEY_ID: "key-id",
   R2_SECRET_ACCESS_KEY: "secret",
 };
-const ORIGINAL = new Uint8Array([1, 2, 3, 4]);
-const THUMB = new Uint8Array([5]);
-const DISPLAY = new Uint8Array([6, 7]);
+const ORIGINAL = imageBytes("image/png", [1, 2, 3, 4]);
+const THUMB = imageBytes("image/jpeg", [5]);
+const DISPLAY = imageBytes("image/jpeg", [6, 7]);
 const COPY = new Uint8Array([8, 9, 10]);
 const FILE_KINDS = ["original", "thumb", "display"] as const;
 
@@ -339,7 +340,8 @@ describe("a direct upload", () => {
     const id = await startDirect();
     await arrive(id);
     const thumbKey = photoKeys(eventId, id).thumb;
-    const unreadable = withPhotos({ get: ((key: string) => (key === thumbKey ? Promise.resolve(null) : env.PHOTOS.get(key))) as R2Bucket["get"] }, FLAGS_ON);
+    const isWholeThumb = (key: string, options?: R2GetOptions) => key === thumbKey && !options?.range;
+    const unreadable = withPhotos({ get: ((key: string, options?: R2GetOptions) => (isWholeThumb(key, options) ? Promise.resolve(null) : env.PHOTOS.get(key, options))) as R2Bucket["get"] }, FLAGS_ON);
     expect((await finishDirect(id, unreadable)).status).toBe(500);
     expect(log).toHaveBeenCalledWith(expect.stringContaining("the uploaded thumbnail is gone"));
     expect(await countRows("pending_uploads")).toBe(1);

@@ -1,6 +1,7 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { imageBytes } from "./fake-images";
 import { signedGuestCookie } from "./guest-cookie";
 
 const ORIGIN = "https://example.com";
@@ -27,8 +28,8 @@ describe("event settings come with the event row", () => {
     const guestId = await signedGuestCookie(TOKEN, crypto.randomUUID());
     const sqls = queries();
     const body = new FormData();
-    body.append("original", new File([new Uint8Array([1, 2, 3])], "a.jpg", { type: "image/jpeg" }));
-    body.append("thumb", new File([new Uint8Array([1])], "t.jpg", { type: "image/jpeg" }));
+    body.append("original", new File([imageBytes("image/jpeg", [1, 2, 3])], "a.jpg", { type: "image/jpeg" }));
+    body.append("thumb", new File([imageBytes("image/jpeg", [1])], "t.jpg", { type: "image/jpeg" }));
     const res = await exports.default.fetch(`${ORIGIN}/e/${TOKEN}/photos`, { method: "POST", headers: { cookie: `guest_name=Ann; ${guestId}` }, body });
 
     expect(res.status).toBe(201);
@@ -39,7 +40,7 @@ describe("event settings come with the event row", () => {
   it("refuses guest uploads to a just-me event", async () => {
     await makeEvent(", just_me");
     const body = new FormData();
-    body.append("original", new File([new Uint8Array([1])], "a.jpg", { type: "image/jpeg" }));
+    body.append("original", new File([imageBytes("image/jpeg", [1])], "a.jpg", { type: "image/jpeg" }));
     const res = await exports.default.fetch(`${ORIGIN}/e/${TOKEN}/photos`, { method: "POST", headers: { cookie: `guest_name=Ann; ${await signedGuestCookie(TOKEN, crypto.randomUUID())}` }, body });
     expect(res.status).toBe(403);
   });

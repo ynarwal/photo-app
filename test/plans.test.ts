@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { app, runExpiry } from "../src/index";
 import { plans } from "../src/features/plans";
 import { signedGuestCookie } from "./guest-cookie";
+import { imageBytes, imageOfSize } from "./fake-images";
 
 // Waits for the work the Worker hands to waitUntil, such as the limit emails, before returning the response.
 async function fetchAndWait(url: string, init: RequestInit, workerEnv: Env = env): Promise<Response> {
@@ -26,8 +27,8 @@ const ORIGIN = "https://example.com";
 const WEBM = new Uint8Array([0x1a, 0x45, 0xdf, 0xa3, 1, 2, 3, 4]);
 let count = 0;
 
-async function hash(text: string) {
-  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+async function hash(data: string | Uint8Array<ArrayBuffer>) {
+  const d = await crypto.subtle.digest("SHA-256", typeof data === "string" ? new TextEncoder().encode(data) : data);
   return Array.from(new Uint8Array(d), (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
@@ -56,10 +57,10 @@ async function guest(token: string, name: string) {
   return `guest_name=${name}; ${await signedGuestCookie(token, crypto.randomUUID())}`;
 }
 
-function upload(token: string, cookie: string, bytes = new Uint8Array(10 + ++count), workerEnv: Env = env) {
+function upload(token: string, cookie: string, bytes = imageOfSize("image/jpeg", 10 + ++count), workerEnv: Env = env) {
   const body = new FormData();
   body.append("original", new File([bytes], "a.jpg", { type: "image/jpeg" }));
-  body.append("thumb", new File([new Uint8Array(5)], "t.jpg", { type: "image/jpeg" }));
+  body.append("thumb", new File([imageOfSize("image/jpeg", 5)], "t.jpg", { type: "image/jpeg" }));
   return fetchAndWait(`${ORIGIN}/e/${token}/photos`, { method: "POST", body, headers: { cookie } }, workerEnv);
 }
 
@@ -109,9 +110,9 @@ describe("event plans", () => {
 
   it("counts a guest who adds a photo the event already has", async () => {
     const { id, token, host } = await createEvent("plans-known@example.com");
-    const bytes = new Uint8Array([1, 2, 3, 4, 5, 6, 7]);
+    const bytes = imageBytes("image/jpeg", [1, 2, 3, 4, 5, 6, 7]);
     expect((await upload(token, host, bytes)).status).toBe(201);
-    const sha = await hash(String.fromCharCode(...bytes));
+    const sha = await hash(bytes);
     const claimed = await fetchAndWait(`${ORIGIN}/e/${token}/photos/known`, {
       method: "POST",
       headers: { cookie: await guest(token, "Eve"),"content-type": "application/json" },
@@ -303,7 +304,7 @@ describe("event plans", () => {
   it("emails the host when the 8th guest adds a photo the event already has", async () => {
     const email = "plans-known-email@example.com";
     const { id, token, host } = await createEvent(email);
-    const bytes = new Uint8Array([7, 6, 5, 4, 3, 2, 1]);
+    const bytes = imageBytes("image/jpeg", [7, 6, 5, 4, 3, 2, 1]);
     expect((await upload(token, host, bytes)).status).toBe(201);
     await env.DB.batch(
       Array.from({ length: 7 }, (_, i) =>
@@ -313,7 +314,7 @@ describe("event plans", () => {
     const claimed = await fetchAndWait(`${ORIGIN}/e/${token}/photos/known`, {
       method: "POST",
       headers: { cookie: await guest(token, "Kit"),"content-type": "application/json" },
-      body: JSON.stringify({ hash: await hash(String.fromCharCode(...bytes)) }),
+      body: JSON.stringify({ hash: await hash(bytes) }),
     });
     expect(((await claimed.json()) as { known: boolean }).known).toBe(true);
     expect(sentTo(email).map((mail) => mail.subject)).toEqual(["Close to the free limit: Plan party"]);

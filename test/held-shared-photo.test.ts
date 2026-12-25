@@ -2,6 +2,7 @@ import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { app } from "../src/index";
 import { signedGuestCookie } from "./guest-cookie";
+import { imageOfSize } from "./fake-images";
 
 const ORIGIN = "https://example.com";
 const HOST_EMAIL = "held-shared@example.com";
@@ -14,7 +15,7 @@ const toHex = (bytes: ArrayBuffer) => Array.from(new Uint8Array(bytes), (b) => b
 const sha256 = async (data: BufferSource) => toHex(await crypto.subtle.digest("SHA-256", data));
 
 let size = 100;
-const newFile = () => new Uint8Array(++size).fill(size % 251);
+const newFile = () => imageOfSize("image/jpeg", ++size, size % 251);
 
 async function call(path: string, init: RequestInit, workerEnv: Env = env): Promise<Response> {
   const ctx = createExecutionContext();
@@ -26,7 +27,7 @@ async function call(path: string, init: RequestInit, workerEnv: Env = env): Prom
 async function send(token: string, cookie: string, bytes: Uint8Array<ArrayBuffer>, workerEnv: Env = env): Promise<string> {
   const body = new FormData();
   body.append("original", new File([bytes], "a.jpg", { type: "image/jpeg" }));
-  body.append("thumb", new File([new Uint8Array(5)], "t.jpg", { type: "image/jpeg" }));
+  body.append("thumb", new File([imageOfSize("image/jpeg", 5)], "t.jpg", { type: "image/jpeg" }));
   const response = await call(`/e/${token}/photos`, { method: "POST", body, headers: { cookie } }, workerEnv);
   expect(response.status).toBe(201);
   return ((await response.json()) as { id: string }).id;

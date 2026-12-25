@@ -1,6 +1,7 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { imageBytes, imageOfSize } from "./fake-images";
 import { signedGuestCookie } from "./guest-cookie";
 
 const ORIGIN = "https://example.com";
@@ -20,8 +21,8 @@ describe("upload reads", () => {
       .first<{ id: number }>();
 
     const body = new FormData();
-    body.append("original", new File([new Uint8Array([9, 8, 7])], "a.jpg", { type: "image/jpeg" }));
-    body.append("thumb", new File([new Uint8Array([1])], "t.jpg", { type: "image/jpeg" }));
+    body.append("original", new File([imageBytes("image/jpeg", [9, 8, 7])], "a.jpg", { type: "image/jpeg" }));
+    body.append("thumb", new File([imageBytes("image/jpeg", [1])], "t.jpg", { type: "image/jpeg" }));
     body.append("album", String(album!.id));
 
     const batch = vi.spyOn(env.DB, "batch");
@@ -45,8 +46,8 @@ describe("upload writes", () => {
       .run();
     const spy = vi.spyOn(env.DB, "batch");
     const body = new FormData();
-    body.append("original", new File([new Uint8Array([9, 9, 9])], "a.jpg", { type: "image/jpeg" }));
-    body.append("thumb", new File([new Uint8Array(5)], "t.jpg", { type: "image/jpeg" }));
+    body.append("original", new File([imageBytes("image/jpeg", [9, 9, 9])], "a.jpg", { type: "image/jpeg" }));
+    body.append("thumb", new File([imageOfSize("image/jpeg", 5)], "t.jpg", { type: "image/jpeg" }));
     const res = await exports.default.fetch(`${ORIGIN}/e/${token}/photos`, { method: "POST", body, headers: { cookie: `guest_name=Zoe; ${await signedGuestCookie(token, crypto.randomUUID())}` } });
     expect(res.status).toBe(201);
     const writesBatch = spy.mock.calls.find(([statements]) => statements.length === 2);
