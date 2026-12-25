@@ -234,7 +234,7 @@ export async function readCopies(env: Env, eventId: number, id: string, kinds: (
   const keys = photoKeys(eventId, id);
   const read = async (kind: "thumb" | "display") => {
     const copy = await env.PHOTOS.get(keys[kind]);
-    if (!copy) throw new Error(`the uploaded ${kind === "thumb" ? "thumbnail" : "screen-sized copy"} is gone`);
+    if (!copy) throw new Error(kind === "thumb" ? "the uploaded thumbnail is gone" : "the uploaded screen-sized copy is gone");
     return copy.blob();
   };
   return Promise.all(kinds.map(read));
