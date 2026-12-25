@@ -48,6 +48,10 @@ const QUESTIONS = {
   },
 };
 
+const ONE_COPY_STATE = "A photo a guest added to a private event, such as a wedding or a party.";
+const SEVERAL_COPIES_STATE =
+  "A photo a guest added to a private event, such as a wedding or a party. The images are its small copy for the grid and the copy guests open full size, which should match. Answer yes when any of them shows it.";
+
 const CATEGORIES = ["nudity", "suggestive", "violence", "hate"] as const;
 
 export function isFlag(value: unknown): value is Flag {
@@ -55,13 +59,15 @@ export function isFlag(value: unknown): value is Flag {
 }
 
 // Why a photo should wait for the host, or null when it looks fine. Never throws: a check that fails is "unchecked".
-export async function checkPhoto(env: Env, eventId: number, thumb: Blob, timeoutMs = CHECK_TIMEOUT_MS): Promise<Flag | null> {
+// Every copy other guests can see goes in the one call, so a harmless thumbnail can't vouch for a different full-size photo.
+export async function checkPhoto(env: Env, eventId: number, copies: Blob[], timeoutMs = CHECK_TIMEOUT_MS): Promise<Flag | null> {
   try {
+    const images = await Promise.all(copies.map(async (copy) => ({ content_type: copy.type || "image/jpeg", base64: toBase64(await copy.arrayBuffer()) })));
     const input = {
       model: "clef-2",
-      state: "A photo a guest added to a private event, such as a wedding or a party.",
+      state: images.length > 1 ? SEVERAL_COPIES_STATE : ONE_COPY_STATE,
       questions: QUESTIONS,
-      images: [{ content_type: "image/jpeg", base64: toBase64(await thumb.arrayBuffer()) }],
+      images,
     };
     const signal = AbortSignal.timeout(timeoutMs);
     const timedOut = new Promise<never>((_, reject) => signal.addEventListener("abort", () => reject(new Error(`timed out after ${timeoutMs} ms`))));

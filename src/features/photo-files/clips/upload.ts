@@ -4,7 +4,7 @@ import { badRequest, notFound } from "../../../core/html";
 import { CLIP_ROOM, downloadName } from "../../../core/photos";
 import { savesLocations } from "../../photo-map";
 import { noRoomForClipMessage } from "../../plans";
-import { freeRoom, readThumb, recordPendingUpload, uploadChecks } from "../queries";
+import { freeRoom, readCopies, recordPendingUpload, uploadChecks } from "../queries";
 import {
   DISPLAY_MAX_BYTES,
   FORM_OVERHEAD_BYTES,
@@ -159,7 +159,7 @@ export async function finishClip(request: Request, env: Env, ctx: Pick<Execution
     takenAt: clip.taken_at,
     coordinates: clip.latitude === null || clip.longitude === null ? null : { latitude: clip.latitude, longitude: clip.longitude },
     durationMs: clip.duration_ms,
-    readThumb: () => readThumb(env, event.id, id),
+    readCopies: () => readCopies(env, event.id, id, ["thumb"]),
   };
   if (checks.copy) await freeRoom(env, event.id, sender.existingGuestId, [id]);
   return recordPhoto(env, ctx, event, sender, guest, upload, checks, (photo) => recordPendingUpload(env, photo, roomFor(event)));

@@ -246,12 +246,13 @@ describe("a direct upload", () => {
     expect((await call("GET", `/photos/${saved.id}/original?direct=1`, guest("Bob", BOB_ID))).status).toBe(404);
   });
 
-  it("has its stored thumbnail checked when the host turned photo checks on", async () => {
+  it("has its stored thumbnail and screen-sized copy checked together when the host turned photo checks on", async () => {
     await addEvent({ plan: "guests_50", flag_photos: 1 });
     vi.spyOn(console, "error").mockImplementation(() => {});
     const run = vi.fn((_model: string, _input: { images: { base64: string }[] }) => Promise.reject(new Error("no model in tests")));
     const { saved } = await uploadDirect(guest("Ann", ANN_ID), FILES, { ...FLAG_ON, AI: { run } as unknown as Ai });
-    expect(run.mock.calls[0]![1].images[0]!.base64).toBe(btoa("ÿØÿ\u0005"));
+    expect(run).toHaveBeenCalledTimes(1);
+    expect(run.mock.calls[0]![1].images.map(({ base64 }) => base64)).toEqual([btoa("ÿØÿ\u0005"), btoa("ÿØÿ\u0006\u0007")]);
     expect(saved.pending).toBe(true);
   });
 });

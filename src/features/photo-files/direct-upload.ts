@@ -3,7 +3,7 @@ import type { OpenEvent } from "../../core/queries";
 import { badRequest, notFound } from "../../core/html";
 import { savesLocations } from "../photo-map";
 import { directStorage, writeLink } from "./presign";
-import { freeRoom, photoKeys, readThumb, recordPendingUpload, uploadChecks, type Coordinates } from "./queries";
+import { freeRoom, photoKeys, readCopies, recordPendingUpload, uploadChecks, type Coordinates } from "./queries";
 import { dropPendingUpload, findPendingUpload, holdRoom, uploadedFiles, type UploadedSizes } from "./pending/queries";
 import { looksLikeImage } from "./image-bytes";
 import {
@@ -124,7 +124,7 @@ export async function finishDirectUpload(request: Request, env: Env, ctx: Pick<E
     takenAt: pending.taken_at,
     coordinates: pending.latitude === null || pending.longitude === null ? null : { latitude: pending.latitude, longitude: pending.longitude },
     durationMs: null,
-    readThumb: () => readThumb(env, event.id, id),
+    readCopies: () => readCopies(env, event.id, id, ["thumb", "display"]),
   };
   if (checks.copy) await freeRoom(env, event.id, sender.existingGuestId, [id]);
   return recordPhoto(env, ctx, event, sender, guest, upload, checks, (photo) => recordPendingUpload(env, photo, roomFor(event)));
