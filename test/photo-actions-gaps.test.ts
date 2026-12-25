@@ -202,7 +202,7 @@ describe("what a success answers", () => {
     const party = await partyWithPhoto();
     const like = (cookie: string) => send(party, `/photos/${party.photo}/like`, { cookie });
     expect((await like(nameOnly())).headers.get("set-cookie")).toContain(`guest_id_${party.token}=`);
-    expect((await like(party.guest)).headers.get("set-cookie")).toBeNull();
+    expect((await like(`guest_name=Sam; ${await signedGuestCookie(party.token, party.guestId)}`)).headers.get("set-cookie")).toBeNull();
   });
 
   it("lists likers by first name, whatever spaces were saved around it", async () => {

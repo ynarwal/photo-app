@@ -32,15 +32,36 @@ export async function savePhotoAlbum(env: Env, eventId: number, photoId: string,
   return moved.meta.changes !== 0;
 }
 
-export async function saveLike(env: Env, photo: ViewablePhoto, guest: { id: string; name: string }, liked: boolean): Promise<number> {
+// Likes and unlikes together. Far above what a guest at the party taps, so only a stuck phone or a script meets it.
+export const LIKES_PER_HOUR = 500;
+const HOUR_MS = 60 * 60 * 1000;
+
+// The host is never limited. Null back means the guest is over the hourly limit and nothing changed.
+export async function saveLike(env: Env, photo: ViewablePhoto, guest: { id: string; name: string; isHost: boolean }, liked: boolean): Promise<number | null> {
+  const now = Date.now();
+  // ?1 event, ?2 guest, ?3 an hour ago, ?4 the limit, ?5 host, ?6 now, then ?7 photo and ?8 name. Both writes check the count before either adds to it.
+  const limitArgs = [photo.eventId, guest.id, now - HOUR_MS, LIKES_PER_HOUR, guest.isHost ? 1 : 0, now];
   const change = liked
-    ? env.DB.prepare("INSERT OR IGNORE INTO guest_likes (photo_id, guest_id, guest_name, created_at) VALUES (?, ?, ?, ?)").bind(photo.id, guest.id, guest.name, Date.now())
-    : env.DB.prepare("DELETE FROM guest_likes WHERE photo_id = ? AND guest_id = ?").bind(photo.id, guest.id);
-  const [, count] = await env.DB.batch<{ n: number }>([
-    change,
-    env.DB.prepare("SELECT (SELECT COUNT(*) FROM guest_likes WHERE photo_id = ?1) + (SELECT COUNT(*) FROM likes WHERE photo_id = ?1) AS n").bind(photo.id),
-  ]);
-  return count!.results[0]!.n;
+    ? env.DB.prepare(
+        `INSERT OR IGNORE INTO guest_likes (photo_id, guest_id, guest_name, created_at) SELECT ?7, ?2, ?8, ?6
+          WHERE ?5 = 1 OR (SELECT COUNT(*) FROM like_attempts WHERE event_id = ?1 AND guest_id = ?2 AND attempted_at > ?3) < ?4`,
+      ).bind(...limitArgs, photo.id, guest.name)
+    : env.DB.prepare(
+        `DELETE FROM guest_likes WHERE photo_id = ?7 AND guest_id = ?2
+          AND (?5 = 1 OR (SELECT COUNT(*) FROM like_attempts WHERE event_id = ?1 AND guest_id = ?2 AND attempted_at > ?3) < ?4)`,
+      ).bind(...limitArgs, photo.id);
+  const counted = env.DB.prepare(
+    `INSERT INTO like_attempts (event_id, guest_id, attempted_at) SELECT ?1, ?2, ?6
+      WHERE ?5 = 0 AND (SELECT COUNT(*) FROM like_attempts WHERE event_id = ?1 AND guest_id = ?2 AND attempted_at > ?3) < ?4 RETURNING 1 AS n`,
+  ).bind(...limitArgs);
+  const total = env.DB.prepare("SELECT (SELECT COUNT(*) FROM guest_likes WHERE photo_id = ?1) + (SELECT COUNT(*) FROM likes WHERE photo_id = ?1) AS n").bind(photo.id);
+  const [, attempt, count] = await env.DB.batch<{ n: number }>([change, counted, total]);
+  const isRefused = !guest.isHost && attempt?.results.length === 0;
+  return isRefused ? null : (count?.results[0]?.n ?? 0);
+}
+
+export async function deleteOldLikeAttempts(env: Env, now: number): Promise<void> {
+  await env.DB.prepare("DELETE FROM like_attempts WHERE attempted_at <= ?").bind(now - HOUR_MS).run();
 }
 
 export async function loadLikers(env: Env, photo: ViewablePhoto): Promise<string[]> {
@@ -87,7 +108,6 @@ export async function loadComments(env: Env, photo: ViewablePhoto): Promise<Reco
 
 // Far above what a guest at the party writes, so only a stuck phone or a script meets it.
 export const COMMENTS_PER_HOUR = 100;
-const HOUR_MS = 60 * 60 * 1000;
 
 // The author's guest id is null for the host, who is never limited. Null back means the guest is over the hourly limit and nothing was saved.
 export async function saveComment(env: Env, photo: ViewablePhoto, author: { name: string; guestId: string | null }, body: string, createdAt: number): Promise<number | null> {

@@ -293,9 +293,9 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/notifications/views.tsx`: the host's "Notify me about new photos" row and sheet, and the guest's setting with its styles.
 - `src/features/notifications/client/notifications.ts`: turns notifications on or off in the browser and shows this device's state.
 - `src/features/notifications/client/_notify-state.ts`: what a device can do about notifications, and the words for each state.
-- `src/features/photo-actions/index.ts`: the photo actions feature: its routes under the event link, and removing a photo for the host's review.
+- `src/features/photo-actions/index.ts`: the photo actions feature: its routes under the event link, removing a photo for the host's review, and nightly clearing of old like counts.
 - `src/features/photo-actions/routes.ts`: things done to a photo: likes, comments, albums, highlights, cover, reports and deleting.
-- `src/features/photo-actions/queries.ts`: the D1 rows for likes, comments, albums, highlights, cover and reports, and deleting a photo's rows and files.
+- `src/features/photo-actions/queries.ts`: the D1 rows for likes and each guest's hourly like limit, comments, albums, highlights, cover and reports, and deleting a photo's rows and files.
 - `src/features/photo-review/index.ts`: the photo review feature: its routes under `/host/events/:id`, its styles for the site's stylesheet, and its host event page part, which places the review, held and reported cards and the review sheets.
 - `src/features/photo-review/routes.ts`: approving or deleting photos waiting for review, and keeping or deleting reported photos.
 - `src/features/photo-review/queries.ts`: the statement for the photos waiting for review, held and reported on the host event page, and the D1 rows for approving, checking pending and resolving reports.

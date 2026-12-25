@@ -29,6 +29,7 @@ import {
 const PHOTO_ID_PATTERN = /^[0-9a-f-]{36}$/;
 const ALBUM_NAME_MAX = 50;
 export const COMMENT_MAX = 500;
+const LIKE_LIMIT_MESSAGE = "You’ve liked a lot of photos in the last hour. Please wait a little and try again.";
 const COMMENT_LIMIT_MESSAGE = "You’ve posted a lot of comments in the last hour. Please wait a little and try again.";
 
 export const routes = new Hono<AppEnv>();
@@ -98,9 +99,12 @@ async function likePhoto(request: Request, env: Env, event: OpenEvent, photoId: 
   if (!name) return badRequest("Enter your name first.", 403);
   const photo = await viewablePhoto(request, env, event, photoId);
   if (!photo) return notFound();
-  const existing = guestId(request, event.share_token);
+  const isHost = (await eventHost(request, env, event)) !== null;
+  // Only a signed id counts as the guest's, so a script can't spread its likes across ids it made up.
+  const existing = isHost ? guestId(request, event.share_token) : await signedGuestId(request, env, event);
   const id = existing ?? crypto.randomUUID();
-  const count = await saveLike(env, photo, { id, name }, liked);
+  const count = await saveLike(env, photo, { id, name, isHost }, liked);
+  if (count === null) return badRequest(LIKE_LIMIT_MESSAGE, 429);
   const response = Response.json({ liked, count });
   if (!existing) response.headers.append("set-cookie", await guestIdSetCookie(env, event, id));
   return response;
