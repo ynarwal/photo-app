@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { imageOfSize } from "./fake-images";
 import { signedGuestCookie } from "./guest-cookie";
 import { deleteOldLikeAttempts } from "../src/features/photo-actions/queries";
+import worker from "../src/index";
 
 const ORIGIN = "https://example.com";
 const HOST = "host@example.com";
@@ -96,6 +97,18 @@ describe("the hourly limit on a guest's likes", () => {
     await deleteOldLikeAttempts(env, Date.now());
     const left = await env.DB.prepare("SELECT COUNT(*) AS n FROM like_attempts").first<{ n: number }>();
     expect(left!.n).toBe(1);
+  });
+
+  it("clears like attempts older than an hour in the scheduled jobs", async () => {
+    const token = "a8".repeat(16);
+    const { eventId } = await setup(token);
+    await env.DB.prepare("INSERT INTO like_attempts (event_id, guest_id, attempted_at) VALUES (?1, 'old', ?2), (?1, 'new', ?3)")
+      .bind(eventId, Date.now() - 2 * HOUR_MS, Date.now())
+      .run();
+    const controller = { cron: "0 3 * * *", scheduledTime: Date.now(), noRetry() {} } as unknown as ScheduledController;
+    await worker.scheduled(controller, env);
+    const left = await env.DB.prepare("SELECT guest_id FROM like_attempts WHERE guest_id IN ('old', 'new')").all<{ guest_id: string }>();
+    expect(left.results.map((row) => row.guest_id)).toEqual(["new"]);
   });
 
   it("never limits the host", async () => {
