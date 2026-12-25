@@ -17,6 +17,7 @@ import { createWakeLock } from "./_wake-lock";
 import { createUploadStatus } from "./_upload-status";
 import { createUploadSlots } from "./_upload-slots";
 import { startsAgain, waitingForSignal } from "./_signal";
+import { heldBack } from "./_queue-stop";
 import { connectionDropped, findKnown, permanent, sendPhoto, uploadRoute, type Saved, type UploadError } from "./dom/send-photo";
 import { createItem, showProgress, showState, showThumb, type Item, type Picked } from "./dom/unsent-item";
 import { createUnsentSheet } from "./dom/unsent-sheet";
@@ -68,6 +69,7 @@ const renderStatus = createUploadStatus({
 
 function showStatus(): void {
   const waitingOnLimit = unsent.some((i) => i.state === "failed" && i.limited);
+  const isEventFull = unsent.some((i) => i.state === "failed" && i.full);
   const isStalled = isSending() && navigator.onLine && Date.now() - lastProgressAt >= SLOW_AFTER_MS;
   const waiting = waitingForSignal({
     isOnline: navigator.onLine,
@@ -75,7 +77,7 @@ function showStatus(): void {
     pending: total - finished - failed - blocked,
     restartable: unsent.filter(startsAgain).length,
   });
-  renderStatus({ total, finished, failed, blocked, waitingOnLimit, slow: isStalled, waitingForSignal: waiting, videos, preparing: unsent.filter(isPreparing).length });
+  renderStatus({ total, finished, failed, blocked, waitingOnLimit, isEventFull, slow: isStalled, waitingForSignal: waiting, videos, preparing: unsent.filter(isPreparing).length });
 }
 
 const prepare = createPreparer(prepareWorkerUrl, heicUrl);
@@ -187,13 +189,17 @@ async function upload(item: Item, filesSent: () => void): Promise<void> {
 }
 
 function handleFailure(item: Item, err: UploadError): void {
-  Object.assign(item, NOT_READY);
-  item.limited = Boolean(err.limited);
-  item.refused = Boolean(err.permanent);
+  const refusal = { limited: Boolean(err.limited), full: Boolean(err.full), refused: Boolean(err.permanent) };
+  Object.assign(item, NOT_READY, refusal);
   if (err.noAnswer) isConnectionLost = true;
   const canRetry = !err.permanent && !err.limited && item.attempts < MAX_AUTO_RETRIES;
   if (canRetry) scheduleRetry(item);
   else giveUp(item, err.message, err.final);
+  for (const other of heldBack(err, unsent)) {
+    clearTimeout(other.timer);
+    Object.assign(other, refusal, { isReported: true });
+    giveUp(other, err.message, false);
+  }
 }
 
 function scheduleRetry(item: Item): void {
