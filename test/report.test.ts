@@ -83,6 +83,7 @@ describe("reporting a photo", () => {
     const bob = await guestCookie(token, "Bob");
     await report(token, id, bob);
     expect(await hostPage()).toContain("Reported by guests (1)");
+    expect(await hostPage()).toContain("Reported by 1 guest</small>");
 
     const page = await hostPage();
     expect(page).not.toContain(`<form method="post" action="/host/events/${eventId}/reports/${id}/delete">`);
@@ -104,6 +105,16 @@ describe("reporting a photo", () => {
     expect(await env.DB.prepare("SELECT 1 FROM photos WHERE id = ?").bind(id).first()).toBeNull();
     expect(await reportCount(id)).toBe(0);
   });
+});
+
+it("tells the host how many guests reported each photo", async () => {
+  const token = "da".repeat(16);
+  const { eventId, id } = await setup(token);
+  await report(token, id, await guestCookie(token, "Bob"));
+  await report(token, id, await guestCookie(token, "Cy"));
+  const page = await (await exports.default.fetch(`${ORIGIN}/host/events/${eventId}`, { headers: { cookie: "session=report-host" } })).text();
+  expect(page).toContain("Reported by guests (1)");
+  expect(page).toContain("Reported by 2 guests</small>");
 });
 
 it("is refused from someone who has a name but never opened the event page", async () => {

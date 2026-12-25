@@ -132,6 +132,9 @@ export function ReportedCard({ event, reported }: { event: OwnedEvent; reported:
           <span>
             {p.guest_name}
             <ClipLine durationMs={p.duration_ms} />
+            <small class="report-count">
+              Reported by {formatCount(p.reports)} {p.reports === 1 ? "guest" : "guests"}
+            </small>
           </span>
           <form method="post" action={`/host/events/${event.id}/reports/${p.id}/keep`}>
             <button type="submit" class="secondary" aria-label={`Keep ${kindOf(p)} by ${p.guest_name}`}>
