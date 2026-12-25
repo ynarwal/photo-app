@@ -232,8 +232,8 @@ async function makeEvent(host: string, name: string, token: string, photo: strin
 beforeAll(async () => {
   aId = await makeEvent("access-a@example.com", SECRET_NAME, A_TOKEN, A_PHOTO);
   await makeEvent("access-b@example.com", "Party B", B_TOKEN, B_PHOTO);
-  const comment = await env.DB.prepare("INSERT INTO comments (photo_id, guest_name, body, created_at) VALUES (?, ?, ?, ?) RETURNING id")
-    .bind(A_PHOTO, "Ann", "hello", Date.now())
+  const comment = await env.DB.prepare("INSERT INTO comments (photo_id, guest_name, body, created_at, guest_id) VALUES (?, ?, ?, ?, ?) RETURNING id")
+    .bind(A_PHOTO, "Ann", "hello", Date.now(), crypto.randomUUID())
     .first<{ id: number }>();
   aComment = comment!.id;
   const album = await env.DB.prepare("INSERT INTO albums (event_id, name, created_at) VALUES (?, ?, ?) RETURNING id")
