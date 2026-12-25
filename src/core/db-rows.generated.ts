@@ -20,6 +20,7 @@ export type CommentsRow = {
   guest_name: string;
   body: string;
   created_at: number;
+  guest_id: string | null;
 };
 
 export type CreditPaymentsRow = {

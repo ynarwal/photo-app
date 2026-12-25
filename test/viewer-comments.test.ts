@@ -47,7 +47,7 @@ describe("comments API time", () => {
     const before = Date.now();
     const posted = await exports.default.fetch(url, {
       method: "POST",
-      headers: { cookie: "guest_name=Bob", "content-type": "application/json" },
+      headers: { cookie: `guest_name=Bob; ${await signedGuestCookie(token, crypto.randomUUID())}`, "content-type": "application/json" },
       body: JSON.stringify({ body: "Hi" }),
     });
     expect(((await posted.json()) as { created_at: number }).created_at).toBeGreaterThanOrEqual(before);

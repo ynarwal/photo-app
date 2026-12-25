@@ -1,6 +1,7 @@
 import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:test";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import worker from "../src/index";
+import { signedGuestCookie } from "./guest-cookie";
 
 const ORIGIN = "https://example.com";
 const ALBUM_NAME_MAX = 50;
@@ -191,7 +192,8 @@ describe("what a success answers", () => {
   it("accepts a comment of exactly the longest length", async () => {
     const party = await partyWithPhoto();
     const body = "x".repeat(COMMENT_MAX);
-    const response = await send(party, `/photos/${party.photo}/comments`, { cookie: party.guest, body: { body } });
+    const cookie = `guest_name=Sam; ${await signedGuestCookie(party.token, party.guestId)}`;
+    const response = await send(party, `/photos/${party.photo}/comments`, { cookie, body: { body } });
     expect(response.status).toBe(201);
     expect(await response.json()).toMatchObject({ guest_name: "Sam", body });
   });

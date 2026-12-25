@@ -478,7 +478,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/event-page/client/dom/cover-view.ts`: opens the round cover photo in the header full screen, and closes it by tap or swipe.
 - `src/features/event-page/client/dom/band.ts`: shrinks and grows the guest page's header as it scrolls, without moving the photos under it.
 - `src/features/event-page/client/_check-delay.ts`: how long to wait before the next check for new photos.
-- `src/features/event-page/client/_comment-list.ts`: keeps a comment posted while the list was still loading, and when to say the list did not load.
+- `src/features/event-page/client/_comment-list.ts`: keeps a comment posted while the list was still loading, when to say the list did not load, and which words to show when a comment is refused.
 - `src/features/event-page/client/_view-answer.ts`: whether the page stays or leaves when a tab, filter or sort doesn't load, and what it says.
 - `src/features/event-page/client/_drop-photos.ts`: which drags and pastes over the guest page add photos.
 - `src/features/event-page/client/_few-at-a-time.ts`: runs async work over a list with a limit on how many run at once.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { saysLoadFailed, withoutComment, withPosted } from "../src/features/event-page/client/_comment-list";
+import { postFailureMessage, saysLoadFailed, withoutComment, withPosted } from "../src/features/event-page/client/_comment-list";
 
 const FIRST = { id: 1, body: "First" };
 const MINE = { id: 2, body: "Mine" };
@@ -35,5 +35,22 @@ describe("saying the comments did not load", () => {
   it("happens once for loads that start by themselves, so stepping through photos doesn't nag", () => {
     expect(saysLoadFailed({ isAskedFor: false, hasSaidSo: false })).toBe(true);
     expect(saysLoadFailed({ isAskedFor: false, hasSaidSo: true })).toBe(false);
+  });
+});
+
+describe("the words shown when a comment can't be posted", () => {
+  const FALLBACK = "Couldn’t post the comment.";
+
+  it("are the server's when it turned the comment away, such as for the hourly limit", () => {
+    const limit = "You’ve posted a lot of comments in the last hour. Please wait a little and try again.";
+    expect(postFailureMessage(429, limit, FALLBACK)).toBe(limit);
+    expect(postFailureMessage(403, "Reload the page to comment.\n", FALLBACK)).toBe("Reload the page to comment.");
+  });
+
+  it("are the fallback when the network failed, the server broke or sent a page", () => {
+    expect(postFailureMessage(null, "", FALLBACK)).toBe(FALLBACK);
+    expect(postFailureMessage(500, "Internal error", FALLBACK)).toBe(FALLBACK);
+    expect(postFailureMessage(429, "  ", FALLBACK)).toBe(FALLBACK);
+    expect(postFailureMessage(403, "<!doctype html><p>Blocked</p>", FALLBACK)).toBe(FALLBACK);
   });
 });

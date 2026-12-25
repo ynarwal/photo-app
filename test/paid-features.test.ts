@@ -198,7 +198,8 @@ describe("paid features", () => {
     expect(uploaded.status).toBe(201);
     const { id: photo } = (await uploaded.json()) as { id: string };
     expect((await exports.default.fetch(`${ORIGIN}/e/${token}/photos/${photo}/like`, { method: "POST", headers: { cookie: "guest_name=Bob" } })).ok).toBe(true);
-    expect((await postJson(`/e/${token}/photos/${photo}/comments`, { body: "Lovely" })).status).toBe(201);
+    const bob = `guest_name=Bob; ${await signedGuestCookie(token, crypto.randomUUID())}`;
+    expect((await postJson(`/e/${token}/photos/${photo}/comments`, { body: "Lovely" }, bob)).status).toBe(201);
     expect((await postJson(`/e/${token}/albums`, { name: "Ceremony" }, host)).status).toBe(201);
     expect((await get(`/e/${token}/photos/${photo}/original`)).status).toBe(200);
     const zip = await get(`/e/${token}/photos.zip`);
