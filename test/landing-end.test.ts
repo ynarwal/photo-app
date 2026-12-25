@@ -11,7 +11,7 @@ function rule(selector: string): string {
 
 describe("landing pricing, questions, closing and footer", () => {
   it("puts the footer's wordmark first, before its links", () => {
-    expect(landingPage(false)).toContain(`<footer>${homeLink()}<a href="/weddings">Weddings</a><a href="/birthdays">Birthdays</a><a href="/races">Races</a><a href="/conferences">Conferences</a><a href="/trips">Trips</a><a href="/work-events">Work events</a><a href="/street-parties">Street parties</a><a href="/pricing">Pricing</a><a href="/gift">Give an event</a><a href="/organisers">For organisers</a><a href="/demo">Sample event</a><a href="/feedback">Feedback</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><small>`);
+    expect(landingPage(false)).toContain(`<footer>${homeLink()}<a href="/weddings">Weddings</a><a href="/birthdays">Birthdays</a><a href="/races">Races</a><a href="/conferences">Conferences</a><a href="/trips">Trips</a><a href="/work-events">Work events</a><a href="/street-parties">Street parties</a><a href="/pricing">Pricing</a><a href="/gift">Give an event</a><a href="/organisers">For organisers</a><a href="/demo">Sample event</a><a href="/feedback">Feedback</a><a href="mailto:hello@example.test">Contact</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><small>`);
     expect(landingPage(false)).not.toContain("<footer><b>");
   });
 

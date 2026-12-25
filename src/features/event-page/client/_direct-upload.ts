@@ -1,10 +1,12 @@
 import { responseOutcome, type SendFailure } from "./_send-photo";
+import { serverWords } from "./_server-words";
 
-// "switched-off" means the server stopped taking direct uploads after the page loaded.
+// "switched-off" means the server stopped taking direct uploads after the page loaded. It says so in words; a link that stopped working answers with a page.
 export type StartOutcome = { kind: "ready" } | { kind: "switched-off" } | SendFailure;
 
 export function startOutcome(status: number, responseText: string): StartOutcome {
-  if (status === 404) return { kind: "switched-off" };
+  const isSwitchedOff = status === 404 && serverWords(responseText) !== null;
+  if (isSwitchedOff) return { kind: "switched-off" };
   const outcome = responseOutcome(status, responseText);
   return outcome.kind === "saved" ? { kind: "ready" } : outcome;
 }

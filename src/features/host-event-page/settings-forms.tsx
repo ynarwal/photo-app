@@ -110,7 +110,7 @@ export function PasswordForm({ event }: { event: OwnedEvent }) {
           {isProtected ? "Change password" : "Save password"}
         </button>
       </div>
-      <p class="note">Guests need the link and the password. If you forget it, set a new one.</p>
+      <p class="note">Guests need the link and the password. We can’t show it again, so note it down. If you forget it, set a new one.</p>
     </form>
   );
 }

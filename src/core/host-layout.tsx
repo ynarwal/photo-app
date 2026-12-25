@@ -1,19 +1,35 @@
 import type { Child } from "hono/jsx";
 import { BACK_ICON } from "../icons";
-import { homeLink, photoCount, raw, THEME_DARK } from "./html";
+import { CONTACT_ADDRESS, homeLink, photoCount, raw, THEME_DARK } from "./html";
 
 export const HOST_THEME_COLOUR = THEME_DARK;
 
 type BackLink = { href: string; label: string };
 type AppBarProps = { title: string; back?: BackLink; beforeTitle?: Child; right?: Child; count?: number; dateline?: string; lastPhoto?: string | null };
 
+export const HOST_LAYOUT_CSS = `
+.host-footer { display: flex; flex-wrap: wrap; column-gap: var(--space-lg); margin-top: var(--space-xl); padding-top: var(--space-sm); border-top: 1px solid var(--hairline); }
+.host-footer a { display: inline-flex; align-items: center; min-width: 44px; min-height: 44px; color: var(--faint); font: 400 13px/1.5 var(--font); text-decoration: none; }
+.host-footer a:focus-visible { outline: 2px solid var(--fg); outline-offset: -2px; }
+@media (hover: hover) { .host-footer a:hover { color: var(--fg); } }
+@media print { .host-footer { display: none; } }
+`;
+
 export const BACK_TO_EVENTS: BackLink = { href: "/host", label: "Your events" };
 
 export function HostMain({ children }: { children: Child }) {
   return (
-    <main id="main" tabindex={-1}>
-      {children}
-    </main>
+    <>
+      <main id="main" tabindex={-1}>
+        {children}
+      </main>
+      <footer class="host-footer">
+        <a href={`mailto:${CONTACT_ADDRESS}`}>Help</a>
+        <a href="/pricing">Pricing</a>
+        <a href="/privacy">Privacy</a>
+        <a href="/terms">Terms</a>
+      </footer>
+    </>
   );
 }
 

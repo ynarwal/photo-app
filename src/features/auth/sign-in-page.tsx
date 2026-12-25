@@ -70,12 +70,14 @@ body.host.signin > main { grid-area: ask; box-sizing: border-box; width: 100%; m
 .signin .lead { margin: 14px 0 0; color: var(--muted); font: 400 17px/1.5 var(--font); text-wrap: pretty; }
 .signin .sent-to { margin: 20px 0 0; padding: 14px; border-radius: var(--radius-control); background: var(--surface-2); color: var(--fg); font: 500 16px/1.4 var(--mono); overflow-wrap: anywhere; }
 .signin form { margin: 28px 0 0; }
-.signin form + form { margin: 12px 0 0; }
+.signin .sent-help { margin: 24px 0 0; color: var(--muted); font: 400 15px/1.5 var(--font); text-wrap: pretty; }
+.signin .sent-note { margin: 12px 0 0; color: var(--fg); font: 600 15px/1.5 var(--font); }
+.signin .sent-help ~ form { display: grid; gap: 8px; margin: 12px 0 0; }
 .signin form label { margin: 0; color: var(--fg); font: 600 15px/1.4 var(--font); }
 .signin form input { max-width: none; min-height: 52px; margin: 8px 0 0; font-size: 18px; }
 .signin form input[name="code"] { font: 500 28px/1 var(--mono); letter-spacing: 0.24em; }
 .signin form button { width: 100%; min-height: 52px; margin: 16px 0 0; border-radius: var(--radius-button); font: 600 17px/1 var(--font); }
-.signin form + form button { margin: 0; }
+.signin .sent-help ~ form button { margin: 0; }
 .signin > main > p > a { color: var(--fg); font: 400 17px/1.5 var(--font); text-decoration: underline; text-decoration-color: var(--hairline-strong); text-decoration-thickness: 1px; text-underline-offset: 3px; }
 .signin > main > .lead + p:not(.sent-to) { margin: 16px 0 0; }
 .wall { grid-area: wall; display: grid; grid-template-columns: repeat(5, 1fr); grid-auto-rows: 1fr; gap: 3px; min-height: 0; overflow: hidden; }

@@ -96,7 +96,7 @@ describe("every email about a company event whose creator was removed", () => {
     await env.DB.prepare("WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < ?2) INSERT INTO photos (id, event_id, guest_name, content_type, created_at) SELECT 'crowd-' || i, ?1, 'Guest', 'image/jpeg', ?3 FROM n").bind(crowded, PHOTO_LIMITS.guests_25, now).run();
     expect(await sentBy(() => emailHostNearPhotoLimit(env, crowded, "guests_25"))).toEqual([[ANN]]);
 
-    const date = new Date(now - DAY).toISOString().slice(0, 10);
+    const date = new Date(now - 2 * DAY).toISOString().slice(0, 10);
     const ended = await makeEvent(site, { createdAt: now - 10 * DAY, date });
     await addPhoto(ended, now - DAY);
     expect(await sentBy(() => runHostSummaries(env, now))).toEqual([[ANN]]);

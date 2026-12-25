@@ -8,9 +8,12 @@ import {
   releaseGiftEmail,
   findCreditSession,
   findPackCredits,
+  recordReturn,
   refundCredits,
+  refundEventPayment,
   spendPackCredit,
   upgradeEvent,
+  type RecordedPayment,
 } from "./queries";
 import { checkoutCurrency, readForm, refundFailed, toCheckout, unknownCurrency } from "./checkout-form";
 import { emailGiftRecipient } from "./gift";
@@ -147,13 +150,21 @@ async function stripeWebhook(request: Request, env: Env): Promise<Response> {
   if (purchase?.kind === "gift") return applyGift(env, purchase);
   if (purchase?.kind === "unread-pack") return refuseUnreadPack(purchase.sessionId);
   if (purchase?.kind === "pack") await applyPack(env, purchase);
-  if (purchase?.kind === "event") await applyPayment(env, purchase);
+  if (purchase?.kind === "event") return applyPayment(env, purchase);
   return new Response(null, { status: 204 });
 }
 
-// A refunded pack or gift loses its unused credits. A refund Stripe couldn't tell us about answers 500, so Stripe retries it.
+// A refunded pack or gift loses its unused credits, and a refunded event payment moves its event back to the plan it had before.
+// A refund Stripe couldn't tell us about answers 500, so Stripe retries it.
 async function applyRefund(env: Env, paymentIntent: string): Promise<Response> {
-  const sessionId = (await findCreditSession(env, paymentIntent)) ?? (await findCreditCheckout(env, paymentIntent));
+  const creditSession = await findCreditSession(env, paymentIntent);
+  const eventPayment = creditSession ? null : await refundEventPayment(env, paymentIntent);
+  if (eventPayment?.outcome === "moved-back") console.log(`refund of ${eventPayment.sessionId} moved event ${eventPayment.eventId} back from ${eventPayment.from} to ${eventPayment.to}`);
+  if (eventPayment?.outcome === "plan-kept") {
+    console.warn(`refund of ${eventPayment.sessionId} left event ${eventPayment.eventId} on ${eventPayment.eventPlan}, because it has moved on from the ${eventPayment.bought} this payment bought`);
+  }
+  if (eventPayment) return new Response(null, { status: 204 });
+  const sessionId = creditSession ?? (await findCreditCheckout(env, paymentIntent));
   if (sessionId === "failed") return new Response("Refund lookup failed", { status: 500, headers: { "content-type": "text/plain" } });
   if (sessionId) {
     const removed = await refundCredits(env, sessionId, paymentIntent);
@@ -179,10 +190,37 @@ async function applyPack(env: Env, purchase: PackPurchase): Promise<void> {
   await addPackCredits(env, purchase);
 }
 
-async function applyPayment(env: Env, payment: Payment): Promise<void> {
-  const { planBefore, isNew } = await upgradeEvent(env, payment);
-  const problem = isNew || planBefore === null ? paymentProblem(payment, planBefore) : null;
+// The whole payment when it bought nothing, or what it cost over the difference that was due.
+function centsOwedBack({ amount, tier, currency }: Payment, { planBefore, isApplied }: RecordedPayment): number {
+  const boughtNothing = planBefore === null || isApplied === false;
+  if (boughtNothing) return amount;
+  if (isApplied === null) return 0;
+  const due = upgradeOffers(planBefore).find((offer) => offer.plan === tier.plan)?.due[currency];
+  return due === undefined ? 0 : Math.max(0, amount - due);
+}
+
+// Gives back money the host shouldn't have paid: a second payment for a plan the event already has, one for an event that is gone,
+// or the full price where only the difference was due. A refund Stripe refused answers 500, so Stripe sends the webhook again.
+async function applyPayment(env: Env, payment: Payment): Promise<Response> {
+  const done = new Response(null, { status: 204 });
+  const recorded = await upgradeEvent(env, payment);
+  const problem = recorded.isNew || recorded.planBefore === null ? paymentProblem(payment, recorded.planBefore) : null;
   if (problem) console.warn(problem);
+  const cents = centsOwedBack(payment, recorded);
+  if (cents === 0 || recorded.isReturned) return done;
+  const owed = `payment ${payment.sessionId} for event ${payment.eventId} is owed ${price(cents, payment.currency)} back`;
+  if (!payment.paymentIntent) {
+    console.error(`${owed}, but Stripe named no payment to refund, so refund it by hand`);
+    return done;
+  }
+  const refunded = await refundCheckout(env, payment.sessionId, payment.paymentIntent, cents);
+  if (!refunded) {
+    console.error(`${owed}, and the refund failed, so Stripe will retry the webhook`);
+    return new Response("Refund not made", { status: 500, headers: { "content-type": "text/plain" } });
+  }
+  await recordReturn(env, payment.sessionId, cents);
+  console.log(`${owed}, and it was refunded`);
+  return done;
 }
 
 // The credit is added once and kept. A failed email answers 500, so Stripe delivers the webhook again and the retry sends it.

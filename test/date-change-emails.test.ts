@@ -40,7 +40,7 @@ async function eventWithEmailsSent(date: string): Promise<number> {
 }
 
 async function sendEmailsAfter(date: string): Promise<void> {
-  await runHostSummaries(env, daysAfter(date, 1.1));
+  await runHostSummaries(env, daysAfter(date, 1.6));
   await runRecaps(env, daysAfter(date, 30));
 }
 

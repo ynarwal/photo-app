@@ -243,3 +243,19 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      # Not rolled back: the version before has the same secrets missing. The red deploy is what tells the owner.
+      - id: configured
+        env:
+          SITE_DOMAIN: ${{ secrets.SITE_DOMAIN }}
+        run: |
+          health=$(curl -fsS --retry 3 "https://${SITE_DOMAIN}/health")
+          missing=0
+          if [ "$(echo "$health" | jq -r .payments_configured)" != true ]; then
+            echo "::error::Payments are not set up on the live site, so a host who pays is never upgraded. Set STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET with wrangler secret put. See Going live in README.md."
+            missing=1
+          fi
+          if [ "$(echo "$health" | jq -r .email_configured)" != true ]; then
+            echo "::error::Email is not set up on the live site, so no sign-in code or notice is sent. Set RESEND_API_KEY with wrangler secret put. See Going live in README.md."
+            missing=1
+          fi
+          exit "$missing"

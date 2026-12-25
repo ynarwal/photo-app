@@ -27,7 +27,7 @@ async function upload(token: string, byte: number): Promise<string> {
   const body = new FormData();
   body.append("original", new File([new Uint8Array([byte, 2, 3])], "a.jpg", { type: "image/jpeg" }));
   body.append("thumb", new File([new Uint8Array([byte])], "t.jpg", { type: "image/jpeg" }));
-  const { id } = await (await call("POST", `/e/${token}/photos`, GUEST, body)).json<{ id: string }>();
+  const { id } = await (await call("POST", `/e/${token}/photos`, `${GUEST}; guest_id_${token}=${crypto.randomUUID()}`, body)).json<{ id: string }>();
   return id;
 }
 

@@ -142,6 +142,7 @@ it("serves each feature's rules in the same stylesheet, after the shared rules",
   const featureCss = css.slice(SHARED_CSS.length);
   expect(featureCss).toContain("#gb-list li {");
   expect(featureCss).toContain(".invited li {");
+  expect(featureCss).toContain("dialog.sheet .invited form { flex: none; margin: 0; }");
   expect(featureCss).toContain(".pending-photo span {");
   expect(featureCss).toContain("#digest .row {");
   expect(featureCss).toContain("#selectbar span {");

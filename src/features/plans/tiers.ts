@@ -170,3 +170,8 @@ export function planComesFirst(plan: Plan, counted: number, checkout: CheckoutRe
   const isFull = limit !== null && counted >= limit;
   return isFull || checkout !== null;
 }
+
+export function parsePlan(value: unknown): Plan | null {
+  const names: Plan[] = ["before_pricing", "free", ...PAID_TIERS.map((tier) => tier.plan)];
+  return names.find((plan) => plan === value) ?? null;
+}

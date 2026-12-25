@@ -11,10 +11,10 @@ function footerLinks(page: string): string[] {
 }
 
 describe("the marketing pages' footer", () => {
-  it("links every kind of event's page, pricing, gifts, organisers, privacy and terms from every marketing page", async () => {
+  it("links every kind of event's page, pricing, gifts, organisers, our contact address, privacy and terms from every marketing page", async () => {
     for (const path of PAGES) {
       const links = footerLinks(await (await exports.default.fetch(`https://example.com${path}`)).text());
-      expect(links, path).toEqual(expect.arrayContaining([...Object.values(KIND_PATHS), "/pricing", "/gift", "/organisers", "/feedback", "/privacy", "/terms"]));
+      expect(links, path).toEqual(expect.arrayContaining([...Object.values(KIND_PATHS), "/pricing", "/gift", "/organisers", "/feedback", "mailto:hello@example.test", "/privacy", "/terms"]));
     }
   });
 

@@ -78,6 +78,7 @@ describe("emailing the download link", () => {
     expect(body.text).toContain(link);
     expect(body.text).toContain('Download every photo from "Party foxtrot" as a zip:');
     expect(body.text).toContain("Anyone with the link can download the photos, so keep it to yourself.");
+    expect(body.text).toContain("or until you revoke the event’s link, set a password or make it invite-only.");
   });
 
   it("can be pressed again and gives the same working link", async () => {

@@ -37,6 +37,7 @@ async function addPhoto(guest: Guest, token: string): Promise<string> {
   const body = new FormData();
   body.append("original", new File([new Uint8Array(size)], "a.jpg", { type: "image/jpeg" }));
   body.append("thumb", new File([new Uint8Array(size)], "t.jpg", { type: "image/jpeg" }));
+  await visit(guest, `/e/${token}`);
   const response = await visit(guest, `/e/${token}/photos`, { method: "POST", body });
   expect(response.status).toBe(201);
   return ((await response.json()) as { id: string }).id;

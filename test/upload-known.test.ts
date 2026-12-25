@@ -17,7 +17,7 @@ function upload(token: string, original: number[], guest = "Zoe") {
   const body = new FormData();
   body.append("original", new File([new Uint8Array(original)], "a.jpg", { type: "image/jpeg" }));
   body.append("thumb", new File([new Uint8Array(5)], "t.jpg", { type: "image/jpeg" }));
-  return exports.default.fetch(`${ORIGIN}/e/${token}/photos`, { method: "POST", body, headers: { cookie: `guest_name=${guest}` } });
+  return exports.default.fetch(`${ORIGIN}/e/${token}/photos`, { method: "POST", body, headers: { cookie: `guest_name=${guest}; guest_id_${token}=${crypto.randomUUID()}` } });
 }
 
 async function sha(bytes: number[]) {
@@ -25,7 +25,7 @@ async function sha(bytes: number[]) {
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-function claim(token: string, hash: string, cookie = "guest_name=Max") {
+function claim(token: string, hash: string, cookie = `guest_name=Max; guest_id_${token}=${crypto.randomUUID()}`) {
   return exports.default.fetch(`${ORIGIN}/e/${token}/photos/known`, {
     method: "POST",
     body: JSON.stringify({ hash }),
@@ -88,15 +88,17 @@ it("turns away a guest with no name, and every guest when only the host adds pho
   expect(await uploaders()).toBe(before);
 });
 
-it("gives a first-time guest an id to keep, and says when the photo is still waiting for the host", async () => {
+it("counts a first-time guest under the id the event page gave them, and says when the photo is still waiting for the host", async () => {
   const token = "8e".repeat(16);
   const eventId = await addEvent(token);
   await upload(token, [1, 6, 1]);
   await env.DB.prepare("UPDATE photos SET approved = 0 WHERE event_id = ?").bind(eventId).run();
-  const res = await claim(token, await sha([1, 6, 1]));
-  expect(await res.json()).toMatchObject({ known: true, pending: true });
-  const guestId = new RegExp(`guest_id_${token}=([0-9a-f-]{36})`).exec(res.headers.get("set-cookie") ?? "")?.[1];
+  const page = await exports.default.fetch(`${ORIGIN}/e/${token}`, { headers: { cookie: "guest_name=Max" } });
+  const guestId = new RegExp(`guest_id_${token}=([0-9a-f-]{36})`).exec(page.headers.get("set-cookie") ?? "")?.[1];
   expect(guestId).toBeDefined();
+  const res = await claim(token, await sha([1, 6, 1]), `guest_name=Max; guest_id_${token}=${guestId}`);
+  expect(await res.json()).toMatchObject({ known: true, pending: true });
+  expect(res.headers.getSetCookie().map((cookie) => cookie.split(";")[0])).toEqual(["guest_name=Max"]);
   expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM event_guests WHERE event_id = ? AND guest_id = ?").bind(eventId, guestId!).first("n")).toBe(1);
   const again = await claim(token, await sha([1, 6, 1]), `guest_name=Max; guest_id_${token}=${guestId}`);
   expect(again.headers.getSetCookie().map((cookie) => cookie.split(";")[0])).toEqual(["guest_name=Max"]);

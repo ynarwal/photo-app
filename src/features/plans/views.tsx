@@ -1,4 +1,5 @@
 import { CHEVRON_ICON } from "../../icons";
+import { clientScriptUrl } from "../../core/client-scripts";
 import { formatCount, formatEventDate, photoCount, raw } from "../../core/html";
 import type { PrepaidEvents } from "../../core/feature";
 import { SheetHeader } from "../../core/layout";
@@ -39,6 +40,7 @@ function CheckoutNote({ checkout }: { checkout: CheckoutReturn }) {
     return (
       <p class="plan-note" role="status" id="payment-confirming">
         Thanks. Stripe is confirming your payment, and your event upgrades as soon as it does.
+        <script type="module" src={clientScriptUrl("payment-confirming")} />
       </p>
     );
   }

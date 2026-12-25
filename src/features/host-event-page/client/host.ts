@@ -2,7 +2,7 @@ import { byId, find } from "../../../client/dom/find";
 import { openSheet, setUpSheet } from "../../../client/dom/sheets";
 import { reloadWhenKept } from "../../../client/dom/kept-page";
 import "../../../client/dom/reveal";
-import { actionFrom, leavesPage, pageAt, pageForOldHash, saveBeforeReload, SAVED_MESSAGES } from "./_host-page";
+import { actionFrom, leavesPage, pageAt, pageForOldHash, reloadsAfterSave, saveBeforeReload, SAVED_MESSAGES } from "./_host-page";
 import { hostPagePath, SAVED_COOKIE } from "../../../core/host-pages";
 import { showError as showErrorToast, showToast } from "../../../client/dom/toast";
 import { setUpCoverPicker } from "./dom/cover-picker";
@@ -11,7 +11,7 @@ import { setUpReviewList } from "./dom/review-list";
 import { setUpReviewDeleteSheet, setUpReviewSheet } from "./dom/review-sheet";
 import { clearError, onlyTextField, showError } from "./dom/edit-sheets";
 import { redrawn } from "./dom/keep-place";
-import { sendForm, type SentForm } from "./dom/send-form";
+import { holdForm, sendForm, type SentForm } from "./dom/send-form";
 import { setUpSettingForms } from "./dom/setting-forms";
 import { TRY_AGAIN } from "./_save-answer";
 
@@ -103,6 +103,16 @@ async function saveInPlace(form: HTMLFormElement, submitter: HTMLButtonElement |
   showToast("Saved");
 }
 
+// The reloaded page says what was saved, so a refusal is the only answer shown here.
+async function saveThenReload(form: HTMLFormElement, submitter: HTMLButtonElement | null) {
+  clearError(form);
+  const held = holdForm(form, submitter);
+  const sent = await held.send();
+  if (sent.isSaved) return location.reload();
+  held.release(false);
+  showNotSaved(form, sent);
+}
+
 const ROW_GROUPS = ["guest-card", "settings-card", "danger-card"];
 const settingsSheets = byId("settings-sheets");
 document.addEventListener("click", (e) => {
@@ -161,9 +171,14 @@ function refreshAfterSave(page: Document) {
 
 settingsSheets.addEventListener("submit", (e) => {
   const form = e.target as HTMLFormElement;
+  const submitter = e.submitter as HTMLButtonElement | null;
+  if (reloadsAfterSave(form.classList)) {
+    e.preventDefault();
+    return void saveThenReload(form, submitter);
+  }
   if (leavesPage(form.classList)) return;
   e.preventDefault();
-  void saveInPlace(form, e.submitter as HTMLButtonElement | null, refreshAfterSave);
+  void saveInPlace(form, submitter, refreshAfterSave);
 });
 document.getElementById("checklist")?.addEventListener("submit", (e) => {
   if (!(e.target instanceof HTMLFormElement)) return;

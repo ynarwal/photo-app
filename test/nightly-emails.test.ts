@@ -132,7 +132,7 @@ describe("the host's summary email", () => {
   ])("says how many photos wait for approval: $waiting", async ({ waiting, lines }) => {
     const id = await makeEvent();
     await addPhotos(id, [{}, ...Array.from({ length: waiting }, () => ({ approved: 0 }))]);
-    const mail = await mailFrom(() => runHostSummaries(env, Date.parse(EVENT_DATE) + DAY));
+    const mail = await mailFrom(() => runHostSummaries(env, Date.parse(EVENT_DATE) + 1.5 * DAY));
     expect(inboxPreview(mail)).toBe(lines[0]!.replaceAll('"', "").replace(" came in", "").replace(/\.$/, ""));
     expect(linkLabels(mail)).toEqual(["See the event", "Download a zip"]);
     expect(withoutZipToken(mail)).toBe(
@@ -146,7 +146,7 @@ describe("when a nightly email can't be sent, the log says which one", () => {
     { kind: "expiry-warning", item: "expiry warnings", job: "expiry", run: () => runExpiry(env, EXPIRES_AT - 30 * DAY) },
     { kind: "digest", item: "digests", job: "digests", run: () => runDigests(env, Date.parse(EVENT_DATE) + DAY) },
     { kind: "recap", item: "recaps", job: "recaps", run: () => runRecaps(env, Date.parse(EVENT_DATE) + 4 * DAY) },
-    { kind: "host-summary", item: "host summaries", job: "host summaries", run: () => runHostSummaries(env, Date.parse(EVENT_DATE) + DAY) },
+    { kind: "host-summary", item: "host summaries", job: "host summaries", run: () => runHostSummaries(env, Date.parse(EVENT_DATE) + 1.5 * DAY) },
   ];
 
   it.each(JOBS)("$kind", async ({ kind, item, job, run }) => {

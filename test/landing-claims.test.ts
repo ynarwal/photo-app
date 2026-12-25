@@ -58,6 +58,17 @@ describe("landing claims match pricing", () => {
     }
   });
 
+  it("answers the refund question on the pricing page with what the terms promise", async () => {
+    const terms = await (await exports.default.fetch("https://example.com/terms")).text();
+    expect(terms).toContain("Email us within 14 days of paying and we’ll refund you in full, as long as no more than 10 guests have added photos or notes to the event.");
+    expect(terms).toContain("A pack of events can be refunded in full within 14 days of paying, as long as none of its events have been");
+    expect(terms).toContain("Until it is used, the person who paid for it can email us at any time for a full refund.");
+    const pricing = await (await exports.default.fetch("https://example.com/pricing")).text();
+    expect(pricing).toContain(
+      "<summary>Can I get a refund?</summary><p>Yes: email us within 14 days of paying for an event and we’ll refund you in full, as long as no more than 10 guests have added photos or notes. A pack is refunded in full within 14 days if none of its events have been used, and an unused gift whenever the person who paid for it asks.</p>",
+    );
+  });
+
   it("mentions the 90-day keep for free events and the one-year keep for paid ones", async () => {
     const page = await landing();
     expect(await pricingPage()).toMatch(/Room for 2,000 photos, kept for 90 days\..*Room for 50,000 photos, kept for a year\./s);

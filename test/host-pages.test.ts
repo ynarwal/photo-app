@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { backToHostPage, hostPagePath, parseHostPage } from "../src/core/host-pages";
-import { actionFrom, leavesPage, pageAt, pageForOldHash, saveBeforeReload } from "../src/features/host-event-page/client/_host-page";
+import { actionFrom, leavesPage, pageAt, pageForOldHash, reloadsAfterSave, saveBeforeReload } from "../src/features/host-event-page/client/_host-page";
 
 it("reads a page name, falling back to Share", () => {
   expect(parseHostPage("guest-page")).toBe("guest-page");
@@ -76,4 +76,10 @@ it("reads which save came before the reload", () => {
 it("leaves the page for the name, extending, revoking and deleting only", () => {
   for (const name of ["details", "extend", "revoke", "delete-event"]) expect(leavesPage([name]), name).toBe(true);
   expect(leavesPage(["invite-add", "protect"])).toBe(false);
+});
+
+it("sends the name, extending and revoking itself, so a refusal is said on the page, and leaves deleting to the browser", () => {
+  for (const name of ["details", "extend", "revoke"]) expect(reloadsAfterSave([name]), name).toBe(true);
+  expect(reloadsAfterSave(["delete-event"])).toBe(false);
+  expect(reloadsAfterSave(["protect"])).toBe(false);
 });

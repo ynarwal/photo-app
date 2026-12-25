@@ -78,7 +78,7 @@ export async function runRehearsal(config: RehearsalConfig, fetchFn: Fetch = fet
   }
 
   async function guest(index: number): Promise<void> {
-    const cookie = `guest_name=${encodeURIComponent(`Rehearsal guest ${index + 1}`)}`;
+    const cookie = `guest_name=${encodeURIComponent(`Rehearsal guest ${index + 1}`)}; guest_id_${match![1]}=${crypto.randomUUID()}`;
     const gap = photosPerGuest > 0 ? durationMs / photosPerGuest : 0;
     await sleep(Math.random() * gap);
     await timed(new Request(eventUrl, { headers: { cookie } }), 200);

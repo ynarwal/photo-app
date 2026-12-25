@@ -6,7 +6,7 @@ import { runDigests, runExpiry, runHostSummaries, runRecaps } from "../src/index
 const ORIGIN = "https://example.com";
 const DAY = 24 * 60 * 60 * 1000;
 const EVENT_DATE = "2026-06-01";
-const MORNING_AFTER = Date.parse(EVENT_DATE) + DAY;
+const MORNING_AFTER = Date.parse(EVENT_DATE) + 1.5 * DAY;
 const RECAP_TIME = Date.parse(EVENT_DATE) + 4 * DAY;
 const PLUM = "#6d2f7a";
 const COBALT = "#1f4fd8";

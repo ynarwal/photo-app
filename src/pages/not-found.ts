@@ -30,6 +30,7 @@ body.not-found { --pad: var(--space-md); max-width: none; padding: 0 0 calc(16px
 .not-found .label { display: flex; align-items: center; gap: 10px; margin: 0 0 var(--space-sm); color: var(--fg); font: 600 20px/1.25 var(--font); letter-spacing: -0.02em; text-wrap: balance; }
 .not-found .label::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--danger-text); }
 .not-found p { margin: 0; color: var(--muted); line-height: 1.6; text-wrap: pretty; }
+.not-found p a { color: var(--fg); }
 .not-found .home { display: flex; width: 100%; border: 0; font: 600 17px/1 var(--font); letter-spacing: -0.011em; cursor: pointer; align-items: center; justify-content: center; min-height: 52px; margin-top: var(--space-xl); border-radius: var(--radius-button); background: var(--accent); color: var(--accent-fg); text-decoration: none; }
 </style>
 ${companyStyle}</head>

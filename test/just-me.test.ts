@@ -22,7 +22,7 @@ async function upload(cookie: string) {
   const body = new FormData();
   body.append("original", jpeg(7));
   body.append("thumb", jpeg(3));
-  return call("POST", `/e/${TOKEN}/photos`, cookie, body);
+  return call("POST", `/e/${TOKEN}/photos`, `${cookie}; guest_id_${TOKEN}=${crypto.randomUUID()}`, body);
 }
 
 async function setup() {

@@ -63,6 +63,18 @@ describe("the deploy job in ci.yml", () => {
     expect(steps[healthIndex]).not.toContain("github.sha");
   });
 
+  it("fails the deploy when the live site says payments or email are not set up, without rolling back", () => {
+    const configuredIndex = steps.findIndex((step) => step.includes("id: configured"));
+    const configured = steps[configuredIndex]!;
+    expect(configuredIndex).toBeGreaterThan(uploadIndex);
+    expect(configured).toContain('curl -fsS --retry 3 "https://${SITE_DOMAIN}/health"');
+    expect(configured).toContain('if [ "$(echo "$health" | jq -r .payments_configured)" != true ]; then');
+    expect(configured).toContain('if [ "$(echo "$health" | jq -r .email_configured)" != true ]; then');
+    expect(configured).toContain('exit "$missing"');
+    expect(configured.match(/secrets\.\w+/g)).toEqual(["secrets.SITE_DOMAIN"]);
+    expect(steps[rollbackIndex]).not.toContain("steps.configured");
+  });
+
   it("gives the smoke test the production site and the smoke event links", () => {
     expect(steps[healthIndex]).toContain('site="https://${SITE_DOMAIN}"');
     expect(steps[uploadIndex]).toContain("SMOKE_SITE_URL: https://${{ secrets.SITE_DOMAIN }}");

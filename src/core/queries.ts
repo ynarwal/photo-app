@@ -205,23 +205,25 @@ export type OwnedEvent = EventRow & {
 };
 
 
-export type SignedInHost = { email: string; event: OwnedEvent | null };
+export type HostSession = Pick<SessionsRow, "email" | "expires_at">;
 
-type SignedInHostRow = Omit<OwnedEvent, "site_theme" | "id"> & { site_theme: string | null; id: number | null };
+export type SignedInHost = { session: HostSession; event: OwnedEvent | null };
+
+type SignedInHostRow = Omit<OwnedEvent, "site_theme" | "id"> & { site_theme: string | null; id: number | null; session_expires_at: number };
 
 // The session and the event in one round trip. Null when nobody is signed in, and a null event when it isn't theirs.
 // A personal event belongs to its creator. A company event belongs to the company, so only its current members match.
 export async function findSignedInHost(env: Env, tokenHash: string, eventId: string): Promise<SignedInHost | null> {
   const row = await env.DB.prepare(
-    `WITH session AS (SELECT email AS signed_in_email FROM sessions WHERE token_hash = ? AND expires_at > ?)
-     SELECT ${EVENT_COLUMNS}, extended, kit_line, faces_enabled, password_hash IS NOT NULL AS protected, cover_photo_id, welcome_note, welcome_signature, checklist_done, approval_required, flag_photos, photo_map, invite_only, just_me, likes_enabled, comments_enabled, reveal_mode, reveal_at, plan, signed_in_email, ${EVENT_SITE_THEME}
+    `WITH session AS (SELECT email AS signed_in_email, expires_at AS session_expires_at FROM sessions WHERE token_hash = ? AND expires_at > ?)
+     SELECT ${EVENT_COLUMNS}, extended, kit_line, faces_enabled, password_hash IS NOT NULL AS protected, cover_photo_id, welcome_note, welcome_signature, checklist_done, approval_required, flag_photos, photo_map, invite_only, just_me, likes_enabled, comments_enabled, reveal_mode, reveal_at, plan, signed_in_email, session_expires_at, ${EVENT_SITE_THEME}
      FROM session LEFT JOIN events ON events.id = ? AND (site_id IS NULL AND host_email = signed_in_email OR site_id IN (SELECT site_id FROM site_members WHERE email = signed_in_email))`,
   )
     .bind(tokenHash, Date.now(), eventId)
     .first<SignedInHostRow>();
   if (!row) return null;
-  const { id, ...rest } = row;
-  return { email: row.signed_in_email, event: id === null ? null : withSiteTheme({ ...rest, id }) };
+  const { id, session_expires_at, ...rest } = row;
+  return { session: { email: row.signed_in_email, expires_at: session_expires_at }, event: id === null ? null : withSiteTheme({ ...rest, id }) };
 }
 
 export async function isSiteMember(env: Env, siteId: number, email: string): Promise<boolean> {
@@ -249,11 +251,16 @@ export async function findHostEvents(env: Env, tokenHash: string): Promise<HostE
   return events.results;
 }
 
-export async function findSessionEmail(env: Env, tokenHash: string): Promise<string | null> {
-  const row = await env.DB.prepare("SELECT email FROM sessions WHERE token_hash = ? AND expires_at > ?")
-    .bind(tokenHash, Date.now())
-    .first<Pick<SessionsRow, "email">>();
-  return row?.email ?? null;
+export async function findSession(env: Env, tokenHash: string): Promise<HostSession | null> {
+  return env.DB.prepare("SELECT email, expires_at FROM sessions WHERE token_hash = ? AND expires_at > ?").bind(tokenHash, Date.now()).first<HostSession>();
+}
+
+// False when the session was signed out or already extended meanwhile.
+export async function extendSession(env: Env, tokenHash: string, now: number, dueBefore: number, expiresAt: number): Promise<boolean> {
+  const row = await env.DB.prepare("UPDATE sessions SET expires_at = ?1 WHERE token_hash = ?2 AND expires_at > ?3 AND expires_at < ?4 RETURNING 1 AS extended")
+    .bind(expiresAt, tokenHash, now, dueBefore)
+    .first();
+  return row !== null;
 }
 
 // What the invite gate and its screen need, and whether the visitor's cookie holds an invite.
@@ -265,6 +272,11 @@ export async function findInviteOnlyEvent(env: Env, token: string): Promise<Invi
 
 export async function findRevealColumns(env: Env, eventId: number): Promise<Pick<EventsRow, "reveal_mode" | "reveal_at"> | null> {
   return env.DB.prepare("SELECT reveal_mode, reveal_at FROM events WHERE id = ?").bind(eventId).first<Pick<EventsRow, "reveal_mode" | "reveal_at">>();
+}
+
+// The emailed zip link and any zip links still open stop working, for when the host changes who can reach the event.
+export function endDownloadLinks(env: Env, eventId: number): D1PreparedStatement[] {
+  return [env.DB.prepare("UPDATE events SET download_token = NULL WHERE id = ?").bind(eventId), env.DB.prepare("DELETE FROM zip_links WHERE event_id = ?").bind(eventId)];
 }
 
 // Counts an attempt before its password is checked, so guesses sent together can't pass the limit. Null when none are left.

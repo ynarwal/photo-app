@@ -6,8 +6,8 @@ import { BASE_URL, runSql } from "./worker";
 
 const RUN = randomBytes(3).toString("hex");
 
-function sql(command: string) {
-  runSql(command);
+function sql(command: string): string {
+  return runSql(command);
 }
 
 async function signedInHost(browser: Browser, email: string): Promise<Page> {
@@ -95,4 +95,27 @@ test("the share card and slideshow sheet say who gets in as soon as a save on th
   await whoCanJoin.getByRole("button", { name: "Close" }).click();
   await host.getByRole("button", { name: "Slideshow", exact: true }).click();
   await expect(host.getByText("This event is invite-only, so that link opens only for invited guests.")).toBeVisible();
+});
+
+test("a host is told when the guest list is full, and can send an invitation again", async ({ browser }) => {
+  test.setTimeout(90_000);
+  const email = `invite-limits-${RUN}@example.com`;
+  const host = await signedInHost(browser, email);
+  const token = randomBytes(16).toString("hex");
+  sql(`INSERT INTO events (host_email, name, event_date, share_token, created_at, expires_at, plan, invite_only) VALUES ('${email}', 'Full party ${RUN}', '2027-01-15', '${token}', ${Date.now()}, ${Date.now() + 86_400_000}, 'guests_25', 1)`);
+  const invited = Array.from({ length: 25 }, (_, i) => `((SELECT id FROM events WHERE share_token = '${token}'), 'full-${i}-${RUN}@example.com', '${randomBytes(16).toString("hex")}', ${Date.now() + i})`);
+  sql(`INSERT INTO invites (event_id, email, token, created_at) VALUES ${invited.join(", ")}`);
+  const id = JSON.parse(sql(`SELECT id FROM events WHERE share_token = '${token}'`))[0].results[0].id;
+  await host.goto(`/host/events/${id}/settings`);
+  await host.getByRole("button", { name: /^Who can join/ }).click();
+  const whoCanJoin = host.getByRole("dialog", { name: "Who can join" });
+
+  await whoCanJoin.getByLabel("Invite a guest").fill(`one-more-${RUN}@example.com`);
+  await whoCanJoin.getByRole("button", { name: "Send invitation" }).click();
+  await expect(host.getByText("This event can have 25 invited guests. Remove one to invite someone else.")).toBeVisible();
+
+  const sendsTo = (address: string) => JSON.parse(sql(`SELECT COUNT(*) AS n FROM invite_sends WHERE email = '${address}'`))[0].results[0].n;
+  await whoCanJoin.getByRole("button", { name: `Resend the invitation to full-0-${RUN}@example.com` }).click();
+  await expect.poll(() => sendsTo(`full-0-${RUN}@example.com`)).toBe(1);
+  expect(sendsTo(`one-more-${RUN}@example.com`)).toBe(0);
 });

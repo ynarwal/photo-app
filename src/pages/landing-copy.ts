@@ -1,6 +1,6 @@
 import { formatCount } from "../core/html";
 import type { SampleKind } from "../features/demo";
-import { FREE_LIMIT, PACK_RANGE, paidPhotoLimits, PHOTO_LIMITS, priceList, type Currency } from "../features/plans";
+import { FREE_LIMIT, PACK_RANGE, PACK_REFUND_DAYS, paidPhotoLimits, PHOTO_LIMITS, priceList, type Currency } from "../features/plans";
 
 export const LARGEST_EVENT = Math.max(...priceList("usd").map((tier) => tier.guests));
 
@@ -240,12 +240,16 @@ export const FAQ_TITLE = "Answers before\nyou ask";
 // Asked on the pricing page, which has room for the numbers.
 export const UPLOADS_QUESTION = "Is there a limit on uploads?";
 
+export const REFUND_QUESTION = "Can I get a refund?";
+export const PRICING_ONLY_QUESTIONS = [UPLOADS_QUESTION, REFUND_QUESTION];
+
 export function questions(currency: Currency): string[][] {
   const [freeTier, cheapestTier] = priceList(currency);
   const freeGuests = freeTier?.guests;
   const { fewest, most } = paidPhotoLimits();
   return [
     ["Is it really free?", `For up to ${freeGuests} guests, yes, and a bigger event pays once, from ${cheapestTier?.label}, with no subscription. If a free event passes ${freeGuests} guests, no guest is stopped: new guests still join and add photos, which wait for you until you upgrade.`],
+    [REFUND_QUESTION, `Yes: email us within ${PACK_REFUND_DAYS} days of paying for an event and we’ll refund you in full, as long as no more than ${freeGuests} guests have added photos or notes. A pack is refunded in full within ${PACK_REFUND_DAYS} days if none of its events have been used, and an unused gift whenever the person who paid for it asks.`],
     ["Do guests need an app?", "No app and no account: they open the link in their phone’s browser and type their name once. Try it in the sample event, where nothing you do is saved."],
     ["Isn’t a group chat enough?", "Group chats usually shrink photos when they send them; here, every download is full size. Guests don’t join a group or share their phone number, and every photo is in one grid."],
     ["Who can see the photos?", "Only people with the event’s link, and on a paid event you can add a password, or make it invite-only so each guest gets their own link by email. Nothing is sent to analytics or ad services."],
@@ -254,7 +258,7 @@ export function questions(currency: Currency): string[][] {
     ["Can guests find photos they’re in?", "Yes, when the host turns it on. Each guest takes a selfie, and their own phone finds the photos they’re in."],
     ["Can I set it up early?", "Yes, up to two years ahead: an event is always kept until at least 30 days after its date, and you can extend it once by another 90 days. Copy a ready-made invite, a day-of reminder and a last call for the MC, and add challenges like “the first dance”, whose photos land in their own album."],
     ["How long are photos kept?", "A free event and its photos are deleted after 90 days, and a paid event after a year. The host gets a warning email first, with a link to download every photo as a zip, and can extend once."],
-    ["What if the wifi is bad?", "Photos wait on the guest’s phone and try again when the signal comes back, so nothing is lost. Guests can keep taking photos meanwhile."],
+    ["What if wifi is bad?", "Photos wait on the guest’s phone and try again when the signal comes back, so nothing is lost. Guests can keep taking photos meanwhile."],
     ["Do I need a photographer?", "This doesn’t replace one. It gathers the photos guests take from their seats, the moments a photographer can’t be at."],
     ["Does it take videos?", "Yes, on a paid event: guests can add clips of up to 30 seconds from their camera roll, next to their photos. A free event takes photos only."],
     [UPLOADS_QUESTION, `Each photo can be up to 25 MB, and each video up to 100 MB and 30 seconds. An event holds up to ${formatCount(PHOTO_LIMITS.free)} photos if it’s free or ${formatCount(fewest)} to ${formatCount(most)} if it’s paid, depending on its plan, and one guest can add up to 500 photos an hour, with a video counting as 10.`],

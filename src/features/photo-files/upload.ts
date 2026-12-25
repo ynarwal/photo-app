@@ -33,6 +33,8 @@ function logLimitEmailFailure(error: unknown): void {
   console.error(`limit emails failed: ${error instanceof Error ? error.message : "unknown error"}`);
 }
 
+export const NO_GUEST_ID_MESSAGE = "Reload the page to send your photos.";
+
 export type Sender = { isHost: boolean; name: string; existingGuestId: string | null };
 
 // The person adding a photo, or the response that turns them away.
@@ -41,7 +43,10 @@ export async function parseSender(request: Request, env: Env, event: OpenEvent):
   if (event.just_me === 1 && !isHost) return badRequest("Only the host can add photos to this event.", 403);
   const name = await actingName(request, env, event);
   if (!name) return badRequest("Enter your name first.", 403);
-  return { isHost, name, existingGuestId: guestId(request, event.share_token) };
+  const existingGuestId = guestId(request, event.share_token);
+  // The event page gives every guest an id, so a sender without one never opened it.
+  if (!isHost && !existingGuestId) return badRequest(NO_GUEST_ID_MESSAGE, 403);
+  return { isHost, name, existingGuestId };
 }
 
 // The phone names its uploads straight to storage that failed, so a photo sent again doesn't hold two places.

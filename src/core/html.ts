@@ -176,6 +176,7 @@ export async function withSecurityHeaders(response: Response): Promise<Response>
 }
 
 export const SHARE_ORIGIN = SITE_ORIGIN;
+export const CONTACT_ADDRESS = EMAIL_FROM;
 
 export function notFound(): Response {
   return new Response(notFoundPage(), { status: 404, headers: { "content-type": "text/html; charset=utf-8" } });
@@ -187,7 +188,8 @@ export function hostOnly(): Response {
 
 export function errorPage(company: CompanyLook | null = null): string {
   const reload = `<button class="home" type="button" onclick="${trusted("location.reload()")}">Reload</button>`;
-  return messagePage("Something went wrong", "Something went wrong", "Try again in a moment.", reload, company);
+  const tellUs = company ? "" : ` If it keeps happening, tell us at <a href="mailto:${CONTACT_ADDRESS}">${CONTACT_ADDRESS}</a>.`;
+  return messagePage("Something went wrong", "Something went wrong", `Try again in a moment.${tellUs}`, reload, company);
 }
 
 export function badRequest(message: string, status = 400): Response {

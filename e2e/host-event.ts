@@ -7,7 +7,7 @@ type Wanted = { name: string; photos?: number; settings?: string; viewport?: { w
 
 export async function signedInPage(browser: Browser, email: string, viewport = { width: 360, height: 740 }): Promise<Page> {
   const session = randomBytes(32).toString("hex");
-  runSql(`INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${createHash("sha256").update(session).digest("hex")}', '${email}', ${Date.now() + 3600_000})`);
+  runSql(`INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${createHash("sha256").update(session).digest("hex")}', '${email}', ${Date.now() + 30 * 86_400_000})`);
   const context = await browser.newContext({ viewport });
   await context.addCookies([{ name: "session", value: session, url: BASE_URL }]);
   return context.newPage();

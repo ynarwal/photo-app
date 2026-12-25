@@ -37,7 +37,7 @@ function upload(token: string, album?: string) {
   body.append("original", jpeg(7 + ++uploadCount));
   body.append("thumb", jpeg(3));
   if (album !== undefined) body.append("album", album);
-  return exports.default.fetch(`${ORIGIN}/e/${token}/photos`, { method: "POST", body, headers: { cookie: "guest_name=Ann" } });
+  return exports.default.fetch(`${ORIGIN}/e/${token}/photos`, { method: "POST", body, headers: { cookie: `guest_name=Ann; guest_id_${token}=${crypto.randomUUID()}` } });
 }
 
 describe("albums", () => {

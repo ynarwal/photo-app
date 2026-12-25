@@ -409,7 +409,7 @@ describe("the reveal setting behind the host event gate", () => {
   });
 });
 
-const INVITE_ACTIONS = ["/invite-only", "/invites", "/invites/remove"];
+const INVITE_ACTIONS = ["/invite-only", "/invites", "/invites/resend", "/invites/remove"];
 
 function postInviteForm(path: string, cookie: string, fields: Record<string, string>) {
   return exports.default.fetch(`${ORIGIN}${path}`, { method: "POST", redirect: "manual", headers: { cookie }, body: new URLSearchParams(fields) });

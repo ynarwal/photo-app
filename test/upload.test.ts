@@ -14,7 +14,7 @@ async function addEvent(token = TOKEN) {
   return row!.id;
 }
 
-function post(token: string, original: File, thumb: File | null, cookie: string | null = "guest_name=Zoe") {
+function post(token: string, original: File, thumb: File | null, cookie: string | null = `guest_name=Zoe; guest_id_${token}=${crypto.randomUUID()}`) {
   const body = new FormData();
   body.append("original", original);
   if (thumb) body.append("thumb", thumb);
@@ -57,7 +57,7 @@ describe("photo upload", () => {
     body.append("display", jpeg(3));
     let status = 0;
     try {
-      const response = await exports.default.fetch(`${ORIGIN}/e/${token}/photos`, { method: "POST", body, headers: { cookie: "guest_name=Zoe" } });
+      const response = await exports.default.fetch(`${ORIGIN}/e/${token}/photos`, { method: "POST", body, headers: { cookie: `guest_name=Zoe; guest_id_${token}=${crypto.randomUUID()}` } });
       status = response.status;
     } catch {
       status = 500;
@@ -77,7 +77,7 @@ describe("photo upload", () => {
     body.append("original", new File([new Uint8Array([1, 2, 3])], "a.jpg", { type: "image/jpeg" }));
     body.append("thumb", jpeg(5));
     body.append("display", new File([new Uint8Array([9, 9])], "d.jpg", { type: "image/jpeg" }));
-    const created = await exports.default.fetch(`${ORIGIN}/e/${token}/photos`, { method: "POST", body, headers: { cookie: "guest_name=Zoe" } });
+    const created = await exports.default.fetch(`${ORIGIN}/e/${token}/photos`, { method: "POST", body, headers: { cookie: `guest_name=Zoe; guest_id_${token}=${crypto.randomUUID()}` } });
     const { id } = (await created.json()) as { id: string };
     expect(await env.PHOTOS.head(`events/${eventId}/${id}/display`)).not.toBeNull();
     const shown = await exports.default.fetch(`${ORIGIN}/e/${token}/photos/${id}/display`);
@@ -96,7 +96,7 @@ describe("photo upload", () => {
     body.append("original", new File([new Uint8Array([1, 2, 3])], "a.png", { type: "image/png" }));
     body.append("thumb", jpeg(5));
     body.append("display", jpeg(6));
-    const { id } = (await (await exports.default.fetch(`${ORIGIN}/e/${token}/photos`, { method: "POST", body, headers: { cookie: "guest_name=Zoe" } })).json()) as { id: string };
+    const { id } = (await (await exports.default.fetch(`${ORIGIN}/e/${token}/photos`, { method: "POST", body, headers: { cookie: `guest_name=Zoe; guest_id_${token}=${crypto.randomUUID()}` } })).json()) as { id: string };
     const typeOf = async (kind: string) => {
       const res = await exports.default.fetch(`${ORIGIN}/e/${token}/photos/${id}/${kind}`);
       await res.arrayBuffer();
@@ -114,7 +114,7 @@ describe("photo upload", () => {
     body.append("original", jpeg());
     body.append("thumb", jpeg(5));
     body.append("display", new File(["x"], "d.txt", { type: "text/plain" }));
-    const res = await exports.default.fetch(`${ORIGIN}/e/${token}/photos`, { method: "POST", body, headers: { cookie: "guest_name=Zoe" } });
+    const res = await exports.default.fetch(`${ORIGIN}/e/${token}/photos`, { method: "POST", body, headers: { cookie: `guest_name=Zoe; guest_id_${token}=${crypto.randomUUID()}` } });
     expect(res.status).toBe(415);
   });
 
@@ -136,7 +136,7 @@ describe("photo upload", () => {
     const res = await exports.default.fetch(`${ORIGIN}/e/${"a".repeat(32)}/photos`, {
       method: "POST",
       body: "x",
-      headers: { cookie: "guest_name=Zoe", "content-type": "multipart/form-data; boundary=zzz", "content-length": String(60 * 1024 * 1024) },
+      headers: { cookie: `guest_name=Zoe; guest_id_${"a".repeat(32)}=${crypto.randomUUID()}`, "content-type": "multipart/form-data; boundary=zzz", "content-length": String(60 * 1024 * 1024) },
     });
     expect(res.status).toBe(413);
     expect(await res.text()).toContain("Photos must be under 25 MB.");
@@ -177,7 +177,7 @@ describe("the smaller copies sent with a photo", () => {
     body.append("original", jpeg());
     body.append("thumb", jpeg(thumbBytes));
     body.append("display", jpeg(displayBytes));
-    const res = await exports.default.fetch(`${ORIGIN}/e/${token}/photos`, { method: "POST", body, headers: { cookie: "guest_name=Zoe" } });
+    const res = await exports.default.fetch(`${ORIGIN}/e/${token}/photos`, { method: "POST", body, headers: { cookie: `guest_name=Zoe; guest_id_${token}=${crypto.randomUUID()}` } });
     expect(res.status).toBe(413);
     expect(await res.text()).toBe(message);
     expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM photos WHERE event_id = ?").bind(eventId).first("n")).toBe(0);

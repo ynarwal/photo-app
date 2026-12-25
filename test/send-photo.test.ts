@@ -46,13 +46,20 @@ describe("responseOutcome", () => {
 
   it("never shows a guest the web page a server answered with", () => {
     const page = "\n<!DOCTYPE html><html><body><h1>Not found</h1></body></html>";
-    expect(responseOutcome(404, page)).toEqual({ kind: "turned-down", message: "This event’s link has stopped working. Ask the host for a new one." });
+    expect(responseOutcome(404, page)).toEqual({ kind: "shut-out", message: "This link no longer works. Reload the page, or ask the host for the new link." });
     expect(responseOutcome(403, page)).toEqual({ kind: "turned-down", message: "The server turned it down." });
     expect(responseOutcome(429, page)).toEqual({ kind: "limited", message: "Too many photos. Try again in a while." });
   });
 
+  it("tells a guest to reload when the event's password changed, whatever the server said", () => {
+    const passwordChanged = { kind: "shut-out", message: "This event now needs its password. Reload the page to enter it." };
+    expect(responseOutcome(401, "Password required.")).toEqual(passwordChanged);
+    expect(responseOutcome(401, "<!DOCTYPE html><html></html>")).toEqual(passwordChanged);
+    expect(responseOutcome(401, "")).toEqual(passwordChanged);
+  });
+
   it("turns down other 4xx answers with the server's words or a fallback", () => {
-    for (const status of [400, 401, 403, 404, 410, 413, 415, 422]) {
+    for (const status of [400, 403, 404, 410, 413, 415, 422]) {
       expect(responseOutcome(status, "This photo is too big.")).toEqual({ kind: "turned-down", message: "This photo is too big." });
       expect(responseOutcome(status, "")).toEqual({ kind: "turned-down", message: "The server turned it down." });
     }

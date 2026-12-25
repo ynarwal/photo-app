@@ -199,12 +199,14 @@ describe("the recap", () => {
 });
 
 describe("the morning-after summary", () => {
+  const SUMMARY_DUE = NOW + DAY / 2;
+
   it("counts one guest and one waiting photo in the singular", async () => {
     const mails = catchEmails();
     await makeEvent({ id: 11 });
     await addPhoto(11);
     await addPhoto(11, { approved: 0 });
-    await runHostSummaries(env, NOW);
+    await runHostSummaries(env, SUMMARY_DUE);
     expect(mails[0]!.subject).toMatch(/ from 1 guest at Party$/);
     expect(mails[0]!.text).toContain("1 photo is waiting for your approval.");
   });
@@ -214,7 +216,7 @@ describe("the morning-after summary", () => {
     await makeEvent({ id: 11 });
     await addPhoto(11);
     await addPhoto(11, { guestId: "g2" });
-    await runHostSummaries(env, NOW);
+    await runHostSummaries(env, SUMMARY_DUE);
     expect(mails[0]!.subject).toBe("2 photos from 2 guests at Party");
     expect(mails[0]!.text).not.toContain("waiting");
   });
@@ -224,9 +226,9 @@ describe("the morning-after summary", () => {
     await addPhoto(11);
     vi.spyOn(console, "error").mockImplementation(() => {});
     catchEmails(500);
-    await runHostSummaries(env, NOW);
+    await runHostSummaries(env, SUMMARY_DUE);
     const mails = catchEmails();
-    await runHostSummaries(env, NOW + DAY);
+    await runHostSummaries(env, SUMMARY_DUE + DAY);
     expect(mails).toHaveLength(1);
   });
 });

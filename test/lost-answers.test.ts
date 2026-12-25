@@ -52,7 +52,7 @@ async function upload(withEnv: Env): Promise<number> {
   form.append("thumb", new File([new Uint8Array([4])], "thumb.jpg", { type: "image/jpeg" }));
   form.append("display", new File([new Uint8Array([5])], "display.jpg", { type: "image/jpeg" }));
   const ctx = createExecutionContext();
-  const response = await worker.fetch(new Request(`${ORIGIN}/e/${token}/photos`, { method: "POST", headers: { cookie: "guest_name=Ann" }, body: form }), withEnv, ctx);
+  const response = await worker.fetch(new Request(`${ORIGIN}/e/${token}/photos`, { method: "POST", headers: { cookie: `guest_name=Ann; guest_id_${token}=${crypto.randomUUID()}` }, body: form }), withEnv, ctx);
   await waitOnExecutionContext(ctx);
   return response.status;
 }

@@ -97,6 +97,39 @@ test("Share in select mode is disabled while the originals load, then opens the 
   expect(shared).toEqual([1]);
 });
 
+test("when the phone refuses the share sheet after the photos load, a second tap shares them at once", async ({ browser, page }) => {
+  const path = await createEvent(browser);
+  await page.addInitScript(() => {
+    const shared: number[] = [];
+    let isTapOld = true;
+    Object.assign(window, { shared });
+    navigator.canShare = () => true;
+    navigator.share = async (data) => {
+      if (isTapOld) {
+        isTapOld = false;
+        throw new DOMException("The tap that asked for this is too old.", "NotAllowedError");
+      }
+      shared.push(data?.files?.length ?? 0);
+    };
+  });
+  await uploadOne(page, path);
+  const originals: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().includes("/original")) originals.push(request.url());
+  });
+  await page.getByRole("button", { name: "Select", exact: true }).click();
+  await page.locator("button.open").first().click();
+  const share = page.locator("#selected-share");
+  await share.click();
+  await expect(share).toHaveText("Share 1 photo");
+  await expect(share).toBeEnabled();
+  await expect(page.locator("#toast-message")).not.toHaveText("Couldn’t share the photos. Try again.");
+  await share.click();
+  await expect.poll(() => page.evaluate(() => (window as unknown as { shared: number[] }).shared)).toEqual([1]);
+  await expect(share).toHaveText("Share");
+  expect(originals).toHaveLength(1);
+});
+
 test("sharing six selected photos fetches no more than three originals at once and counts them on the button", async ({ browser, page }) => {
   const path = await createEvent(browser);
   await page.addInitScript(() => {

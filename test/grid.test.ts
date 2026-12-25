@@ -22,7 +22,7 @@ async function upload(token: string, name: string) {
   const response = await exports.default.fetch(`${ORIGIN}/e/${token}/photos`, {
     method: "POST",
     body,
-    headers: { cookie: `guest_name=${name}` },
+    headers: { cookie: `guest_name=${name}; guest_id_${token}=${crypto.randomUUID()}` },
   });
   return ((await response.json()) as { id: string }).id;
 }

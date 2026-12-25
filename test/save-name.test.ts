@@ -28,7 +28,7 @@ it("tells the uploader the saved file name, so a photo added on this page saves 
   body.append("original", new File([new Uint8Array([9, 8, 7])], "IMG_0001.jpg", { type: "image/jpeg" }));
   body.append("thumb", new File([new Uint8Array(5)], "thumb.jpg", { type: "image/jpeg" }));
 
-  const response = await exports.default.fetch(`${ORIGIN}/e/${token}/photos`, { method: "POST", body, headers: { cookie: "guest_name=Cleo" } });
+  const response = await exports.default.fetch(`${ORIGIN}/e/${token}/photos`, { method: "POST", body, headers: { cookie: `guest_name=Cleo; guest_id_${token}=${crypto.randomUUID()}` } });
   const saved = (await response.json()) as { id: string; saveName: string };
 
   expect(response.status).toBe(201);

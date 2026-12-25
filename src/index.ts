@@ -5,9 +5,10 @@ import { pricingPage } from "./pages/pricing";
 import { privacyPage } from "./pages/privacy";
 import { termsPage } from "./pages/terms";
 import { ICON_SVG } from "./app-icon";
-import { sessionEmail } from "./core/host-session";
+import { sessionEmail, sessionRenewal } from "./core/host-session";
 import { clientScriptUrl } from "./core/client-scripts";
 import { CLIENT_SCRIPTS } from "./core/client-scripts.generated";
+import { HOST_LAYOUT_CSS } from "./core/host-layout";
 import { SHARED_CSS } from "./pages/styles";
 import { MARKETING_CSS, MARKETING_STYLESHEET_URL, setStylesheet } from "./pages/stylesheet";
 import { offlinePage } from "./pages/not-found";
@@ -64,7 +65,7 @@ const EVENT_PAGE_PARTS = FEATURES.flatMap((feature) => feature.eventPage ?? []);
 const EARLY_STARTS = [startPageReads(EVENT_PAGE_PARTS), ...FEATURES.flatMap((feature) => feature.earlyStarts ?? [])];
 const ASSISTANT_CARDS = FEATURES.flatMap((feature) => feature.assistantCards ?? []);
 const REACTIONS = FEATURES.flatMap((feature) => feature.on ?? []);
-const STYLESHEET_CSS = SHARED_CSS + FEATURES.map((feature) => feature.css ?? "").join("");
+const STYLESHEET_CSS = SHARED_CSS + HOST_LAYOUT_CSS + FEATURES.map((feature) => feature.css ?? "").join("");
 const STYLESHEET_URL = setStylesheet(STYLESHEET_CSS);
 
 // workerd rejects a named export of the main module that isn't a function or handler, so the stylesheet is exported as a function.
@@ -137,7 +138,8 @@ export function pathPattern(path: string): string {
 app.onError(async (error, c) => {
   const route = `${c.req.method} ${pathPattern(new URL(c.req.url).pathname)}`;
   const message = error instanceof Error ? error.message : "unknown error";
-  console.error(`500 ${route}: ${message}`);
+  const stack = error instanceof Error ? (error.stack ?? "no stack") : "no stack";
+  console.error(`500 ${route}: ${message}\n${stack}`);
   return new Response(errorPage(await errorLook(c.req.raw, c.env)), { status: 500, headers: { "content-type": "text/html; charset=utf-8" } });
 });
 app.notFound(() => notFound());
@@ -154,6 +156,7 @@ app.use(async (c, next) => {
   return next();
 });
 
+app.use(sessionRenewal());
 app.use(siteGate(EARLY_STARTS));
 
 app.use(async (c, next) => {
@@ -188,7 +191,17 @@ for (const path of Object.keys(OFFLINE_FILES)) {
 app.get(CLIENT_SCRIPT_ROUTE, (c) => staticFile(c.req.raw, ASSET_FILES));
 app.get(STYLESHEET_ROUTE, (c) => staticFile(c.req.raw, ASSET_FILES));
 app.get(MARKETING_STYLESHEET_ROUTE, (c) => staticFile(c.req.raw, ASSET_FILES));
-app.get("/health", async (c) => Response.json({ status: "ok", version: DEPLOYED_VERSION, nightly_finished_at: await nightlyFinishedAt(c.env) }));
+// Says whether the secrets are set, never what they are, so the deploy can fail when a host could pay and never be upgraded.
+app.get("/health", async (c) => {
+  const { STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, RESEND_API_KEY } = c.env;
+  return Response.json({
+    status: "ok",
+    version: DEPLOYED_VERSION,
+    nightly_finished_at: await nightlyFinishedAt(c.env),
+    payments_configured: Boolean(STRIPE_SECRET_KEY && STRIPE_WEBHOOK_SECRET),
+    email_configured: Boolean(RESEND_API_KEY),
+  });
+});
 app.get("/robots.txt", () => new Response(ROBOTS_TXT, { headers: { "content-type": "text/plain; charset=utf-8" } }));
 app.get("/sitemap.xml", (c) => {
   const origin = new URL(c.req.url).origin;
