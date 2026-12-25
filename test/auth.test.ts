@@ -40,7 +40,17 @@ describe("login", () => {
     expect(await response.text()).toContain("Check your email");
     expect(spy.mock.calls[0]![0]).toBe("https://api.resend.com/emails");
     expect(sent.to).toBe("host@example.com");
-    expect(sent.from).toBe("hello@example.test");
+    expect(sent.from).toBe('"everyone.camera" <hello@example.test>');
+  });
+
+  it("names the product in the sign-in email's subject and sender, and its link still signs in", async () => {
+    const { sent, link } = await requestLink("named@example.com");
+    expect(sent.subject).toBe("Your everyone.camera sign-in code");
+    expect(sent.from).toMatch(/^"everyone\.camera" </);
+    expect(sent.text).toMatch(/Your sign-in code: \d{6}/);
+    vi.restoreAllMocks();
+    const response = await openSignInLink(link!);
+    expect(response.headers.get("set-cookie")).toMatch(/^session=/);
   });
 
   describe("pop-up submit", () => {

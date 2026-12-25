@@ -159,13 +159,13 @@ export const FROM_ADDRESS = EMAIL_FROM;
 // A display name with a comma, quote or other special character would split or break the header unless it is quoted.
 const PLAIN_DISPLAY_NAME = /^[A-Za-z0-9 !#$%&'*+/=?^_`{|}~-]+$/;
 
-function fromCompany(appName: string): string {
+export function fromName(appName: string): string {
   const name = PLAIN_DISPLAY_NAME.test(appName) ? appName : `"${appName.replace(/["\\]/g, "\\$&")}"`;
   return `${name} <${FROM_ADDRESS}>`;
 }
 
 export function emailBody(content: EmailContent): { text: string; html: string; from: string } {
-  const from = content.company ? fromCompany(content.company.theme.appName) : FROM_ADDRESS;
+  const from = content.company ? fromName(content.company.theme.appName) : FROM_ADDRESS;
   return { text: emailText(content), html: emailHtml(content), from };
 }
 export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
