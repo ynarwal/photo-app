@@ -88,7 +88,9 @@ describe("host event list", () => {
     await add("Open", 80);
     const html = await page(cookie);
     expect(rowFor(html, "Closing")).toContain('<small class="soon">4 days left</small>');
-    expect(rowFor(html, "Open")).not.toMatch(/80|days/);
+    const openWords = rowFor(html, "Open").replace(/^[^>]*>|<[^>]*>/g, " ");
+    expect(openWords).toContain("Thu 1 Jan");
+    expect(openWords).not.toMatch(/80|days/);
     expect(await stylesheetFor(html)).toMatch(/\.row-wrap \.tags \.soon \{ background: var\(--gold\); color: var\(--on-gold\); \}/);
   });
 
