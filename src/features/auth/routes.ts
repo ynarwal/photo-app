@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import type { AppEnv } from "../../core/feature";
-import { emailBody, EMAIL_PATTERN, sendEmail } from "../../core/email";
+import { emailBody, EMAIL_PATTERN, fromName, sendEmail } from "../../core/email";
+import { APP_NAME } from "../../core/html";
 import { getCookie, randomToken } from "../../core/event";
 import { hashToken, SESSION_COOKIE, SESSION_TTL_S, sessionCookie, sessionEmail } from "../../core/host-session";
 import { createSession, deleteSession, isLoginTokenUsable, isOverSignInLimit, LOGIN_TOKEN_TTL_MS, saveLoginToken, useLoginCode, useLoginToken } from "./queries";
@@ -86,13 +87,14 @@ async function sendLoginEmail(request: Request, env: Env): Promise<Response> {
   const link = `${origin}/login/verify?token=${token}${nextParam}`;
   const sent = await sendEmail(env, "sign-in", {
     to: email,
-    subject: "Your sign-in code",
+    subject: `Your ${APP_NAME} sign-in code`,
     ...emailBody({
       preheader: "Your sign-in code, valid for 15 minutes",
       paragraphs: ["Type this code where you asked to sign in, or use the button. It works once and expires in 15 minutes.", "If you didn’t ask for this, you can ignore this email."],
       button: { label: "Sign in", url: link },
       code: { intro: "Your sign-in code:", digits: code },
     }),
+    from: fromName(APP_NAME),
   });
   if (!sent) return refuse(502, "We couldn’t send the email. Please try again.");
 
