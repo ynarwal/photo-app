@@ -1,6 +1,7 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { expect, it } from "vitest";
+import { imageOfSize } from "./fake-images";
 
 const ORIGIN = "https://example.com";
 const HEART_ON = 'aria-pressed="true" aria-label="Like photo by';
@@ -35,8 +36,8 @@ let photos = 0;
 async function addPhoto(guest: Guest, token: string): Promise<string> {
   const size = 10 + ++photos;
   const body = new FormData();
-  body.append("original", new File([new Uint8Array(size)], "a.jpg", { type: "image/jpeg" }));
-  body.append("thumb", new File([new Uint8Array(size)], "t.jpg", { type: "image/jpeg" }));
+  body.append("original", new File([imageOfSize("image/jpeg", size)], "a.jpg", { type: "image/jpeg" }));
+  body.append("thumb", new File([imageOfSize("image/jpeg", size)], "t.jpg", { type: "image/jpeg" }));
   await visit(guest, `/e/${token}`);
   const response = await visit(guest, `/e/${token}/photos`, { method: "POST", body });
   expect(response.status).toBe(201);

@@ -3,6 +3,7 @@ import { exports } from "cloudflare:workers";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { runDigests, runRecaps } from "../src/index";
 import { signedGuestCookie } from "./guest-cookie";
+import { imageBytes, imageOfSize } from "./fake-images";
 
 const ORIGIN = "https://example.com";
 const HOUR = 60 * 60 * 1000;
@@ -22,7 +23,7 @@ function call(method: string, path: string, cookie: string, body: BodyInit | nul
 }
 
 const form = (body: string) => new Blob([body], { type: "application/x-www-form-urlencoded" });
-const jpeg = (size: number) => new File([new Uint8Array(size)], "a.jpg", { type: "image/jpeg" });
+const jpeg = (size: number) => new File([imageOfSize("image/jpeg", size)], "a.jpg", { type: "image/jpeg" });
 
 async function setup(token: string) {
   const email = `reveal-${token.slice(0, 4)}@example.com`;
@@ -36,7 +37,7 @@ async function setup(token: string) {
   const bob = `guest_name=Bob; ${await signedGuestCookie(token, BOB_ID)}`;
   const upload = async (cookie: string) => {
     const body = new FormData();
-    body.append("original", new File([cookie], "a.jpg", { type: "image/jpeg" }));
+    body.append("original", new File([imageBytes("image/jpeg", new TextEncoder().encode(cookie))], "a.jpg", { type: "image/jpeg" }));
     body.append("thumb", jpeg(3));
     body.append("display", jpeg(5));
     const res = await call("POST", `/e/${token}/photos`, cookie, body);

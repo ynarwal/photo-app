@@ -1,6 +1,7 @@
 import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { imageBytes, imageOfSize } from "./fake-images";
 import app from "../src/index";
 import { checkPhoto } from "../src/features/ai-check";
 import { signedGuestCookie } from "./guest-cookie";
@@ -53,8 +54,8 @@ async function makeEvent({ plan = "guests_50", flagPhotos = 1, approval = 0 } = 
 
 async function upload(aiEnv: Env, token: string, cookie = "guest_name=Ann", size = 100 + ++uploadCount) {
   const body = new FormData();
-  body.append("original", new File([new Uint8Array(size)], "a.jpg", { type: "image/jpeg" }));
-  body.append("thumb", new File([new Uint8Array([1, 2, 3])], "t.jpg", { type: "image/jpeg" }));
+  body.append("original", new File([imageOfSize("image/jpeg", size)], "a.jpg", { type: "image/jpeg" }));
+  body.append("thumb", new File([imageBytes("image/jpeg", [1, 2, 3])], "t.jpg", { type: "image/jpeg" }));
   const ctx = createExecutionContext();
   const response = await app.fetch(new Request(`${ORIGIN}/e/${token}/photos`, { method: "POST", body, headers: { cookie: `${cookie}; ${await signedGuestCookie(token, crypto.randomUUID())}` } }), aiEnv, ctx);
   await waitOnExecutionContext(ctx);

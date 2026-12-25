@@ -1,6 +1,7 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
+import { imageOfSize } from "./fake-images";
 
 const ORIGIN = "https://example.com";
 const TOKEN = "e".repeat(32);
@@ -20,8 +21,8 @@ async function signIn(email: string, token: string) {
 let uploadCount = 0;
 function upload(cookie: string) {
   const body = new FormData();
-  body.append("original", new File([new Uint8Array(10 + ++uploadCount)], "a.jpg", { type: "image/jpeg" }));
-  body.append("thumb", new File([new Uint8Array(5)], "t.jpg", { type: "image/jpeg" }));
+  body.append("original", new File([imageOfSize("image/jpeg", 10 + ++uploadCount)], "a.jpg", { type: "image/jpeg" }));
+  body.append("thumb", new File([imageOfSize("image/jpeg", 5)], "t.jpg", { type: "image/jpeg" }));
   return exports.default.fetch(`${ORIGIN}/e/${TOKEN}/photos`, { method: "POST", body, headers: { cookie } });
 }
 

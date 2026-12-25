@@ -1,6 +1,7 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { describe, expect, it, vi } from "vitest";
+import { imageBytes, imageOfSize } from "./fake-images";
 import { signedGuestCookie } from "./guest-cookie";
 
 const ORIGIN = "https://example.com";
@@ -27,7 +28,7 @@ async function post(token: string, original: File, thumb: File | null, cookieOrD
   });
 }
 
-const jpeg = (size = 10) => new File([new Uint8Array(size)], "a.jpg", { type: "image/jpeg" });
+const jpeg = (size = 10) => new File([size === 0 ? new Uint8Array(0) : imageOfSize("image/jpeg", size)], "a.jpg", { type: "image/jpeg" });
 
 describe("photo upload", () => {
   it("stores original and thumbnail in R2 and records the photo", async () => {
@@ -76,26 +77,26 @@ describe("photo upload", () => {
     const token = "9".repeat(32);
     const eventId = await addEvent(token);
     const body = new FormData();
-    body.append("original", new File([new Uint8Array([1, 2, 3])], "a.jpg", { type: "image/jpeg" }));
+    body.append("original", new File([imageBytes("image/jpeg", [1, 2, 3])], "a.jpg", { type: "image/jpeg" }));
     body.append("thumb", jpeg(5));
-    body.append("display", new File([new Uint8Array([9, 9])], "d.jpg", { type: "image/jpeg" }));
+    body.append("display", new File([imageBytes("image/jpeg", [9, 9])], "d.jpg", { type: "image/jpeg" }));
     const created = await exports.default.fetch(`${ORIGIN}/e/${token}/photos`, { method: "POST", body, headers: { cookie: `guest_name=Zoe; ${await signedGuestCookie(token, crypto.randomUUID())}` } });
     const { id } = (await created.json()) as { id: string };
     expect(await env.PHOTOS.head(`events/${eventId}/${id}/display`)).not.toBeNull();
     const shown = await exports.default.fetch(`${ORIGIN}/e/${token}/photos/${id}/display`);
-    expect(new Uint8Array(await shown.arrayBuffer())).toEqual(new Uint8Array([9, 9]));
+    expect(new Uint8Array(await shown.arrayBuffer())).toEqual(imageBytes("image/jpeg", [9, 9]));
 
     await env.PHOTOS.delete(`events/${eventId}/${id}/display`);
     const fallback = await exports.default.fetch(`${ORIGIN}/e/${token}/photos/${id}/display`);
     expect(fallback.status).toBe(200);
-    expect(new Uint8Array(await fallback.arrayBuffer())).toEqual(new Uint8Array([1, 2, 3]));
+    expect(new Uint8Array(await fallback.arrayBuffer())).toEqual(imageBytes("image/jpeg", [1, 2, 3]));
   });
 
   it("sends each copy as what it is: the smaller ones as JPEG, and the original standing in for one as itself", async () => {
     const token = crypto.randomUUID().replaceAll("-", "");
     const eventId = await addEvent(token);
     const body = new FormData();
-    body.append("original", new File([new Uint8Array([1, 2, 3])], "a.png", { type: "image/png" }));
+    body.append("original", new File([imageBytes("image/png", [1, 2, 3])], "a.png", { type: "image/png" }));
     body.append("thumb", jpeg(5));
     body.append("display", jpeg(6));
     const { id } = (await (await exports.default.fetch(`${ORIGIN}/e/${token}/photos`, { method: "POST", body, headers: { cookie: `guest_name=Zoe; ${await signedGuestCookie(token, crypto.randomUUID())}` } })).json()) as { id: string };
@@ -146,7 +147,7 @@ describe("photo upload", () => {
 
   it("rejects files over 25 MB", async () => {
     await addEvent("f".repeat(32));
-    const big = new File([new Uint8Array(25 * 1024 * 1024 + 1)], "big.jpg", { type: "image/jpeg" });
+    const big = new File([imageOfSize("image/jpeg", 25 * 1024 * 1024 + 1)], "big.jpg", { type: "image/jpeg" });
     expect((await post("f".repeat(32), big, jpeg())).status).toBe(413);
   });
 

@@ -2,6 +2,7 @@ import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { runHostSummaries } from "../src/index";
+import { imageOfSize } from "./fake-images";
 import { signedGuestCookie } from "./guest-cookie";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -41,8 +42,8 @@ const guestCookie = async (token: string, name: string) => `guest_name=${name}; 
 let size = 10;
 async function addPhoto(token: string, cookie: string): Promise<void> {
   const body = new FormData();
-  body.append("original", new File([new Uint8Array(++size)], "a.jpg", { type: "image/jpeg" }));
-  body.append("thumb", new File([new Uint8Array(5)], "t.jpg", { type: "image/jpeg" }));
+  body.append("original", new File([imageOfSize("image/jpeg", ++size)], "a.jpg", { type: "image/jpeg" }));
+  body.append("thumb", new File([imageOfSize("image/jpeg", 5)], "t.jpg", { type: "image/jpeg" }));
   expect((await exports.default.fetch(`${ORIGIN}/e/${token}/photos`, { method: "POST", body, headers: { cookie } })).status).toBe(201);
 }
 

@@ -2,6 +2,7 @@ import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { runDigests, runRecaps } from "../src/index";
+import { imageOfSize } from "./fake-images";
 
 const ORIGIN = "https://example.com";
 const DAY = 24 * 60 * 60 * 1000;
@@ -26,7 +27,7 @@ async function makeEvent(email: string, token: string, date = "2026-06-01", crea
   return row!.id;
 }
 
-const jpeg = (size: number) => new File([new Uint8Array(size)], "a.jpg", { type: "image/jpeg" });
+const jpeg = (size: number) => new File([imageOfSize("image/jpeg", size)], "a.jpg", { type: "image/jpeg" });
 
 function upload(token: string, cookie: string, album = "") {
   const body = new FormData();

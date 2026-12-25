@@ -1,13 +1,14 @@
 import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { imageOfSize } from "./fake-images";
 import worker from "../src/index";
 import { signedGuestCookie } from "./guest-cookie";
 
 const ORIGIN = "https://example.com";
 const DELETE_MARKUP = '<button type="button" id="delete"';
 let uploadCount = 0;
-const jpeg = (size: number) => new File([new Uint8Array(size)], "a.jpg", { type: "image/jpeg" });
+const jpeg = (size: number) => new File([imageOfSize("image/jpeg", size)], "a.jpg", { type: "image/jpeg" });
 
 async function hash(token: string) {
   const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));

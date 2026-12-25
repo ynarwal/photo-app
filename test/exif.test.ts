@@ -1,6 +1,7 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
+import { imageBytes } from "./fake-images";
 import { readLocation, readPhotoDetails, readTakenAt } from "../src/features/event-page/client/_exif";
 import { parseCoordinates, takenAtMillis } from "../src/features/photo-files/upload";
 import { signedGuestCookie } from "./guest-cookie";
@@ -68,8 +69,8 @@ it("stores taken_at from an upload", async () => {
     .run();
   const sendWith = async (takenAt: string | null) => {
     const body = new FormData();
-    body.append("original", new File([crypto.randomUUID()], "a.jpg", { type: "image/jpeg" }));
-    body.append("thumb", new File(["t"], "t.jpg", { type: "image/jpeg" }));
+    body.append("original", new File([imageBytes("image/jpeg", new TextEncoder().encode(crypto.randomUUID()))], "a.jpg", { type: "image/jpeg" }));
+    body.append("thumb", new File([imageBytes("image/jpeg", new TextEncoder().encode("t"))], "t.jpg", { type: "image/jpeg" }));
     if (takenAt !== null) body.append("taken_at", takenAt);
     const res = await exports.default.fetch(`${ORIGIN}/e/${TOKEN}/photos`, { method: "POST", body, headers: { cookie: `guest_name=Zoe; ${await signedGuestCookie(TOKEN, crypto.randomUUID())}` } });
     const { id } = (await res.json()) as { id: string };

@@ -1,13 +1,14 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
+import { imageOfSize } from "./fake-images";
 import { signedGuestCookie } from "./guest-cookie";
 
 const ORIGIN = "https://example.com";
 const HOST = "challenges@example.com";
 const GUEST_ID = "11111111-2222-3333-4444-555555555555";
 const OTHER_GUEST_ID = "66666666-7777-8888-9999-000000000000";
-const jpeg = (size: number) => new File([new Uint8Array(size)], "a.jpg", { type: "image/jpeg" });
+const jpeg = (size: number) => new File([imageOfSize("image/jpeg", size)], "a.jpg", { type: "image/jpeg" });
 
 async function hash(token: string) {
   const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));

@@ -11,6 +11,7 @@ import {
   THUMB_MAX_BYTES,
   UPLOAD_LIMIT_WINDOW_MS,
   countSender,
+  filesLookLikeImages,
   parseCoordinates,
   parseSender,
   pixelCount,
@@ -71,6 +72,7 @@ export async function startClip(request: Request, env: Env, event: OpenEvent, re
   const form = await readForm();
   const details = parseDetails(form);
   if (details instanceof Response) return details;
+  if (!(await filesLookLikeImages([details.still.thumb, details.still.display]))) return badRequest("Only images are allowed.", 415);
 
   const limitGuestId = sender.isHost ? null : sender.existingGuestId;
   const albumId = wholeNumber(form.get("album")) || null;

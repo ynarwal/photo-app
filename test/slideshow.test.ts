@@ -2,6 +2,7 @@ import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import qrcode from "qrcode-generator";
 import { describe, expect, it } from "vitest";
+import { imageBytes } from "./fake-images";
 import { signedGuestCookie } from "./guest-cookie";
 
 const ORIGIN = "https://example.com";
@@ -15,8 +16,8 @@ async function addEvent(token: string, name: string) {
 let uploadCount = 0;
 async function upload(token: string) {
   const body = new FormData();
-  body.append("original", new File([new Uint8Array([++uploadCount])], "a.jpg", { type: "image/jpeg" }));
-  body.append("thumb", new File([new Uint8Array([1])], "t.jpg", { type: "image/jpeg" }));
+  body.append("original", new File([imageBytes("image/jpeg", [++uploadCount])], "a.jpg", { type: "image/jpeg" }));
+  body.append("thumb", new File([imageBytes("image/jpeg", [1])], "t.jpg", { type: "image/jpeg" }));
   await exports.default.fetch(`${ORIGIN}/e/${token}/photos`, { method: "POST", body, headers: { cookie: `guest_name=Cleo; ${await signedGuestCookie(token, crypto.randomUUID())}` } });
 }
 
@@ -77,8 +78,8 @@ describe("slideshow photos after a given photo before the reveal", () => {
     const bobCookie = `guest_name=Bob; ${await signedGuestCookie(token, "bbbbbbbb-2222-2222-2222-222222222222")}`;
     const send = async (cookie: string, byte: number) => {
       const body = new FormData();
-      body.append("original", new File([new Uint8Array([byte])], "a.jpg", { type: "image/jpeg" }));
-      body.append("thumb", new File([new Uint8Array([1])], "t.jpg", { type: "image/jpeg" }));
+      body.append("original", new File([imageBytes("image/jpeg", [byte])], "a.jpg", { type: "image/jpeg" }));
+      body.append("thumb", new File([imageBytes("image/jpeg", [1])], "t.jpg", { type: "image/jpeg" }));
       const res = await exports.default.fetch(`${ORIGIN}/e/${token}/photos`, { method: "POST", body, headers: { cookie } });
       return ((await res.json()) as { id: string }).id;
     };
@@ -146,8 +147,8 @@ describe("slideshow", () => {
       .bind(event!.id, "Ceremony", Date.now())
       .first<{ id: number }>();
     const body = new FormData();
-    body.append("original", new File([new Uint8Array([++uploadCount])], "a.jpg", { type: "image/jpeg" }));
-    body.append("thumb", new File([new Uint8Array([1])], "t.jpg", { type: "image/jpeg" }));
+    body.append("original", new File([imageBytes("image/jpeg", [++uploadCount])], "a.jpg", { type: "image/jpeg" }));
+    body.append("thumb", new File([imageBytes("image/jpeg", [1])], "t.jpg", { type: "image/jpeg" }));
     body.append("album", String(album!.id));
     await exports.default.fetch(`${ORIGIN}/e/${token}/photos`, { method: "POST", body, headers: { cookie: `guest_name=Cleo; ${await signedGuestCookie(token, crypto.randomUUID())}` } });
     const response = await exports.default.fetch(`${ORIGIN}/e/${token}/slideshow/photos`);

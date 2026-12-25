@@ -2,6 +2,7 @@ import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import worker from "../src/index";
 import { signedGuestCookie } from "./guest-cookie";
+import { imageBytes } from "./fake-images";
 
 const ORIGIN = "https://example.com";
 const FILES = ["display", "original", "thumb"];
@@ -49,9 +50,9 @@ function withInsert(insert: (save: () => ReturnType<Batch>) => ReturnType<Batch>
 
 async function upload(withEnv: Env): Promise<number> {
   const form = new FormData();
-  form.append("original", new File([new Uint8Array([1, 2, 3])], "a.png", { type: "image/png" }));
-  form.append("thumb", new File([new Uint8Array([4])], "thumb.jpg", { type: "image/jpeg" }));
-  form.append("display", new File([new Uint8Array([5])], "display.jpg", { type: "image/jpeg" }));
+  form.append("original", new File([imageBytes("image/png", [1, 2, 3])], "a.png", { type: "image/png" }));
+  form.append("thumb", new File([imageBytes("image/jpeg", [4])], "thumb.jpg", { type: "image/jpeg" }));
+  form.append("display", new File([imageBytes("image/jpeg", [5])], "display.jpg", { type: "image/jpeg" }));
   const guestCookie = await signedGuestCookie(token, crypto.randomUUID());
   const ctx = createExecutionContext();
   const response = await worker.fetch(new Request(`${ORIGIN}/e/${token}/photos`, { method: "POST", headers: { cookie: `guest_name=Ann; ${guestCookie}` }, body: form }), withEnv, ctx);

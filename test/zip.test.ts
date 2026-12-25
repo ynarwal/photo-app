@@ -1,6 +1,7 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
+import { imageBytes, imageOfSize } from "./fake-images";
 import { signedGuestCookie } from "./guest-cookie";
 import { zipLength, zipStream, type ZipEntry } from "../src/core/zip";
 
@@ -17,7 +18,7 @@ async function addEvent(token: string, name: string) {
 async function upload(token: string, name: string, bytes: Uint8Array) {
   const body = new FormData();
   body.append("original", new File([bytes], "a.jpg", { type: "image/jpeg" }));
-  body.append("thumb", new File([new Uint8Array(3).fill(1)], "t.jpg", { type: "image/jpeg" }));
+  body.append("thumb", new File([imageOfSize("image/jpeg", 3, 1)], "t.jpg", { type: "image/jpeg" }));
   await exports.default.fetch(`${ORIGIN}/e/${token}/photos`, { method: "POST", body, headers: { cookie: `guest_name=${name}; ${await signedGuestCookie(token, crypto.randomUUID())}` } });
 }
 
@@ -59,10 +60,10 @@ describe("download all", () => {
     const b = "b2".repeat(16);
     await addEvent(a, "Ana's Wedding!");
     await addEvent(b, "Other");
-    await upload(a, "Cleo", new Uint8Array([1, 2, 3, 4, 5]));
+    await upload(a, "Cleo", imageBytes("image/jpeg", [1, 2, 3, 4, 5]));
     await new Promise((resolve) => setTimeout(resolve, 5));
-    await upload(a, "Dan", new Uint8Array(100_000).fill(9));
-    await upload(b, "Eve", new Uint8Array([7, 7]));
+    await upload(a, "Dan", imageOfSize("image/jpeg", 100_000, 9));
+    await upload(b, "Eve", imageBytes("image/jpeg", [7, 7]));
 
     const response = await exports.default.fetch(`${ORIGIN}/e/${a}/photos.zip`);
     expect(response.headers.get("content-type")).toBe("application/zip");
@@ -71,17 +72,17 @@ describe("download all", () => {
     expect(files).toHaveLength(2);
     expect(files[0]!.name).toMatch(/^cleo-\d{8}T\d{6}-[0-9a-f]{8}\.jpg$/);
     expect(files[1]!.name).toMatch(/^dan-/);
-    expect([...files[0]!.data]).toEqual([1, 2, 3, 4, 5]);
+    expect([...files[0]!.data]).toEqual([0xff, 0xd8, 0xff, 1, 2, 3, 4, 5]);
     expect(files[1]!.data).toHaveLength(100_000);
     expect(files.some((f) => f.name.startsWith("eve"))).toBe(false);
-    expect(files[0]!.crc).toBe(0x470b99f4);
+    expect(files[0]!.crc).toBe(0xbea85188);
   });
 
   it("dates entries by when the photo was taken, or uploaded when that is unknown", async () => {
     const token = "c3".repeat(16);
     await addEvent(token, "Dates");
-    await upload(token, "Cleo", new Uint8Array([1]));
-    await upload(token, "Dan", new Uint8Array([2]));
+    await upload(token, "Cleo", imageBytes("image/jpeg", [1]));
+    await upload(token, "Dan", imageBytes("image/jpeg", [2]));
     const taken = Date.UTC(2024, 4, 17, 12, 30, 40);
     await env.DB.prepare("UPDATE photos SET taken_at = ? WHERE guest_name = 'Cleo' AND event_id = (SELECT id FROM events WHERE share_token = ?)").bind(taken, token).run();
     const uploaded = (await env.DB.prepare("SELECT created_at FROM photos WHERE guest_name = 'Dan' AND event_id = (SELECT id FROM events WHERE share_token = ?)").bind(token).first<{ created_at: number }>())!.created_at;
@@ -112,10 +113,10 @@ describe("download selected", () => {
     const b = "e5".repeat(16);
     await addEvent(a, "Sel A");
     await addEvent(b, "Sel B");
-    await upload(a, "Cleo", new Uint8Array([1]));
-    await upload(a, "Dan", new Uint8Array([2, 2]));
-    await upload(a, "Fay", new Uint8Array([3, 3, 3]));
-    await upload(b, "Eve", new Uint8Array([7]));
+    await upload(a, "Cleo", imageBytes("image/jpeg", [1]));
+    await upload(a, "Dan", imageBytes("image/jpeg", [2, 2]));
+    await upload(a, "Fay", imageBytes("image/jpeg", [3, 3, 3]));
+    await upload(b, "Eve", imageBytes("image/jpeg", [7]));
     const rows = async (token: string) =>
       (await env.DB.prepare("SELECT id FROM photos WHERE event_id = (SELECT id FROM events WHERE share_token = ?) ORDER BY rowid").bind(token).all<{ id: string }>()).results.map((r) => r.id);
     const second = (await rows(a))[1]!;
@@ -150,7 +151,7 @@ describe("zip content-length", () => {
     it(`equals the streamed bytes for ${count} photo(s)`, async () => {
       const token = `${count}e`.repeat(16);
       await addEvent(token, "Length");
-      for (let i = 0; i < count; i++) await upload(token, "Ann", new Uint8Array(100 + i * 37).fill(i + 1));
+      for (let i = 0; i < count; i++) await upload(token, "Ann", imageOfSize("image/jpeg", 100 + i * 37, i + 1));
       const res = await exports.default.fetch(`${ORIGIN}/e/${token}/photos.zip`);
       const body = new Uint8Array(await res.arrayBuffer());
       expect(body.length).toBeGreaterThan(count * 100);
@@ -160,8 +161,8 @@ describe("zip content-length", () => {
 
   it("sends no length when a photo's file is missing", async () => {
     await addEvent("cd".repeat(16), "Missing");
-    await upload("cd".repeat(16), "Ann", new Uint8Array(50).fill(1));
-    await upload("cd".repeat(16), "Ann", new Uint8Array(60).fill(2));
+    await upload("cd".repeat(16), "Ann", imageOfSize("image/jpeg", 50, 1));
+    await upload("cd".repeat(16), "Ann", imageOfSize("image/jpeg", 60, 2));
     const listed = await env.PHOTOS.list({ prefix: "events/" });
     const original = listed.objects.find((o) => o.key.endsWith("/original") && o.size === 50)!;
     await env.PHOTOS.delete(original.key);

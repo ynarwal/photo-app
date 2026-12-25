@@ -1,6 +1,7 @@
 import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:test";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import worker from "../src/index";
+import { imageBytes } from "./fake-images";
 import { signedGuestCookie } from "./guest-cookie";
 
 const ANN = "aaaaaaaa-1111-1111-1111-111111111111";
@@ -10,7 +11,7 @@ const PAID_LIMIT = 2500;
 
 let token = "";
 let eventId = 0;
-const jpeg = (name: string) => new File([new Uint8Array([255, 216, 1])], name, { type: "image/jpeg" });
+const jpeg = (name: string) => new File([imageBytes("image/jpeg", [1])], name, { type: "image/jpeg" });
 
 async function addEvent(plan: string): Promise<void> {
   token = crypto.randomUUID().replaceAll("-", "");
@@ -54,8 +55,8 @@ async function addClip(video: Uint8Array<ArrayBuffer>): Promise<{ finishAgain: (
 
 async function addPhotoDirect(): Promise<string> {
   const { id } = await (await call("POST", "/photos/direct", photoDetails(), DIRECT)).json<{ id: string }>();
-  const files = { original: [1, 2, 3, 4], thumb: [5], display: [6, 7] };
-  for (const [kind, bytes] of Object.entries(files)) await env.PHOTOS.put(`events/${eventId}/${id}/${kind}`, new Uint8Array(bytes));
+  const files = { original: imageBytes("image/png", [1, 2, 3, 4]), thumb: imageBytes("image/jpeg", [5]), display: imageBytes("image/jpeg", [6, 7]) };
+  for (const [kind, bytes] of Object.entries(files)) await env.PHOTOS.put(`events/${eventId}/${id}/${kind}`, bytes);
   return (await (await call("POST", `/photos/direct/${id}`, null, DIRECT)).json<{ id: string }>()).id;
 }
 
@@ -124,7 +125,7 @@ describe("room in a nearly full event", () => {
 
   describe("held by an upload straight to storage that failed", () => {
     const BOB = "bbbbbbbb-2222-2222-2222-222222222222";
-    const png = () => new File([new Uint8Array([9, 9])], "a.png", { type: "image/png" });
+    const png = () => new File([imageBytes("image/png", [9, 9])], "a.png", { type: "image/png" });
 
     async function startedWithTheLastRoom(): Promise<string> {
       await addEvent("free");
@@ -146,7 +147,7 @@ describe("room in a nearly full event", () => {
 
     it("isn't used twice when the phone gave up on a photo and then finishes it anyway", async () => {
       const id = await startedWithTheLastRoom();
-      for (const kind of ["original", "thumb", "display"]) await env.PHOTOS.put(`events/${eventId}/${id}/${kind}`, new Uint8Array([1, 2, 3, 4]));
+      for (const kind of ["original", "thumb", "display"]) await env.PHOTOS.put(`events/${eventId}/${id}/${kind}`, imageBytes(kind === "original" ? "image/png" : "image/jpeg", [1, 2, 3, 4]));
       expect((await call("POST", "/photos", form({ original: png(), thumb: jpeg("thumb.jpg"), gave_up: id }))).status).toBe(201);
       expect((await call("POST", `/photos/direct/${id}`, null, DIRECT)).status).toBe(403);
       expect(await env.DB.prepare("SELECT COUNT(*) AS photos FROM photos WHERE event_id = ?").bind(eventId).first()).toEqual({ photos: FREE_LIMIT });
@@ -163,7 +164,7 @@ describe("room in a nearly full event", () => {
     await addClip(VIDEO);
     await fillEvent(PAID_LIMIT - 20);
     await addClip(VIDEO);
-    const photo = form({ original: new File([new Uint8Array([9, 9])], "a.png", { type: "image/png" }), thumb: jpeg("thumb.jpg") });
+    const photo = form({ original: new File([imageBytes("image/png", [9, 9])], "a.png", { type: "image/png" }), thumb: jpeg("thumb.jpg") });
     expect((await call("POST", "/photos", photo)).status).toBe(201);
   });
 

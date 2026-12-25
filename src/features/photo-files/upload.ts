@@ -8,6 +8,7 @@ import type { Emit } from "../../core/feature";
 import { checkPhoto, emailHostAboutFlag } from "../ai-check";
 import { savesLocations } from "../photo-map";
 import { countUploader, emailHostAtLimits, emailHostNearPhotoLimit, fullEventMessage, isNearPhotoLimit, PHOTO_LIMITS } from "../plans";
+import { looksLikeImage, OPENING_BYTES } from "./image-bytes";
 import { addUploader, findCopy, freeRoom, releaseHeld, storeNewPhoto, uploadChecks, type Coordinates, type NewPhoto, type PhotoCopy, type Room, type UploadChecks } from "./queries";
 
 export const PHOTO_MAX_BYTES = 25 * 1024 * 1024;
@@ -116,6 +117,7 @@ export async function uploadPhoto(request: Request, env: Env, ctx: Pick<Executio
   if (original.size === 0 || original.size > PHOTO_MAX_BYTES) return badRequest("Photos must be under 25 MB.", 413);
   if (thumb.size === 0 || thumb.size > THUMB_MAX_BYTES) return badRequest("Thumbnail is too large.", 413);
   if (display && (display.size === 0 || display.size > DISPLAY_MAX_BYTES)) return badRequest("Screen-sized copy is too large.", 413);
+  if (!(await filesLookLikeImages([original, thumb, display]))) return badRequest("Only images are allowed.", 415);
 
   const refusal = refuseOtherEventsAlbum(checks, event) ?? refuseFullEvent(checks, event);
   if (refusal) return refusal;
@@ -123,6 +125,12 @@ export async function uploadPhoto(request: Request, env: Env, ctx: Pick<Executio
   const upload: Upload = { id: crypto.randomUUID(), contentType: original.type, originalBytes: original.size, contentHash, width, height, takenAt, coordinates, durationMs: null, readThumb: async () => thumb };
   const guest = countSender(env, event, sender);
   return recordPhoto(env, ctx, event, sender, guest, upload, checks, (photo) => storeNewPhoto(env, photo, { original, thumb, display }, roomFor(event)));
+}
+
+// Whether each file opens like the image type it was sent as. A missing file passes.
+export async function filesLookLikeImages(files: (Blob | null)[]): Promise<boolean> {
+  const checks = files.map(async (file) => file === null || looksLikeImage(new Uint8Array(await file.slice(0, OPENING_BYTES).arrayBuffer()), file.type));
+  return (await Promise.all(checks)).every(Boolean);
 }
 
 export type Upload = Pick<NewPhoto, "id" | "contentType" | "originalBytes" | "contentHash" | "width" | "height" | "takenAt" | "coordinates" | "durationMs"> & { readThumb: () => Promise<Blob> };

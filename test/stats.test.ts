@@ -2,6 +2,7 @@ import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { eventStats } from "../src/features/stats";
+import { imageOfSize } from "./fake-images";
 import { signedGuestCookie } from "./guest-cookie";
 
 const ORIGIN = "https://example.com";
@@ -96,8 +97,8 @@ describe("typical time to first upload", () => {
     const cookie = `guest_name=${name}; ${await signedGuestCookie(TOKEN2, gid)}`;
     await exports.default.fetch(`${ORIGIN}/e/${TOKEN2}`, { headers: { cookie } });
     const body = new FormData();
-    body.append("original", new File([new Uint8Array(10 + ++uploadCount)], "a.jpg", { type: "image/jpeg" }));
-    body.append("thumb", new File([new Uint8Array(5)], "t.jpg", { type: "image/jpeg" }));
+    body.append("original", new File([imageOfSize("image/jpeg", 10 + ++uploadCount)], "a.jpg", { type: "image/jpeg" }));
+    body.append("thumb", new File([imageOfSize("image/jpeg", 5)], "t.jpg", { type: "image/jpeg" }));
     const res = await exports.default.fetch(`${ORIGIN}/e/${TOKEN2}/photos`, { method: "POST", body, headers: { cookie } });
     return ((await res.json()) as { id: string }).id;
   }

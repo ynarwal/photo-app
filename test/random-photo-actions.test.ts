@@ -6,6 +6,7 @@ import {
   type Model, type Reveal, type Surfaces, type Viewer,
 } from "./photo-model";
 import { signedGuestCookie } from "./guest-cookie";
+import { imageOfSize } from "./fake-images";
 
 const FIRST_SEED = 1;
 const RUNS = 12;
@@ -40,7 +41,7 @@ function generator(seed: number): Random {
 
 const pick = <T>(random: Random, options: readonly T[]): T => options[Math.floor(random() * options.length)]!;
 const toHex = (buffer: ArrayBuffer) => Array.from(new Uint8Array(buffer), (b) => b.toString(16).padStart(2, "0")).join("");
-const fileBytes = (file: number) => new Uint8Array(20).fill(file);
+const fileBytes = (file: number) => imageOfSize("image/jpeg", 20, file);
 
 async function sha256(bytes: Uint8Array<ArrayBuffer>): Promise<string> {
   return toHex(await crypto.subtle.digest("SHA-256", bytes));

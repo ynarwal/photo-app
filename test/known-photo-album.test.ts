@@ -2,9 +2,10 @@ import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { signedGuestCookie } from "./guest-cookie";
+import { imageBytes, imageOfSize } from "./fake-images";
 
 const ORIGIN = "https://example.com";
-const FILE = new Uint8Array([4, 2, 4, 2]);
+const FILE = imageBytes("image/jpeg", [4, 2, 4, 2]);
 
 // The album the last answer said the photo is in.
 let saidAlbum: string | undefined;
@@ -25,7 +26,7 @@ async function makeAlbum(eventId: number, name: string): Promise<number> {
 async function send(token: string, cookie: string, album: string): Promise<string> {
   const body = new FormData();
   body.append("original", new File([FILE], "a.jpg", { type: "image/jpeg" }));
-  body.append("thumb", new File([new Uint8Array(5)], "t.jpg", { type: "image/jpeg" }));
+  body.append("thumb", new File([imageOfSize("image/jpeg", 5)], "t.jpg", { type: "image/jpeg" }));
   body.append("album", album);
   const response = await exports.default.fetch(`${ORIGIN}/e/${token}/photos`, { method: "POST", body, headers: { cookie } });
   expect(response.status).toBe(201);

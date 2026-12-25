@@ -3,6 +3,7 @@ import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { nameHint } from "../src/features/event-page/page";
 import { signedGuestCookie } from "./guest-cookie";
+import { imageBytes } from "./fake-images";
 
 const ORIGIN = "https://example.com";
 const EMAIL = "switches@example.com";
@@ -26,8 +27,8 @@ async function makeEvent(token: string) {
 
 async function upload(token: string, byte: number): Promise<string> {
   const body = new FormData();
-  body.append("original", new File([new Uint8Array([byte, 2, 3])], "a.jpg", { type: "image/jpeg" }));
-  body.append("thumb", new File([new Uint8Array([byte])], "t.jpg", { type: "image/jpeg" }));
+  body.append("original", new File([imageBytes("image/jpeg", [byte, 2, 3])], "a.jpg", { type: "image/jpeg" }));
+  body.append("thumb", new File([imageBytes("image/jpeg", [byte])], "t.jpg", { type: "image/jpeg" }));
   const { id } = await (await call("POST", `/e/${token}/photos`, `${GUEST}; ${await signedGuestCookie(token, crypto.randomUUID())}`, body)).json<{ id: string }>();
   return id;
 }

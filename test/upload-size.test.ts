@@ -1,6 +1,7 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { expect, it } from "vitest";
+import { imageBytes } from "./fake-images";
 import { signedGuestCookie } from "./guest-cookie";
 import { prepare } from "../src/features/event-page/client/_prepare";
 
@@ -12,8 +13,8 @@ async function uploadWithSize(fields: Record<string, string>): Promise<{ width: 
     .bind(TOKEN, Date.now())
     .run();
   const body = new FormData();
-  body.append("original", new File([crypto.randomUUID()], "a.jpg", { type: "image/jpeg" }));
-  body.append("thumb", new File(["t"], "t.jpg", { type: "image/jpeg" }));
+  body.append("original", new File([imageBytes("image/jpeg", new TextEncoder().encode(crypto.randomUUID()))], "a.jpg", { type: "image/jpeg" }));
+  body.append("thumb", new File([imageBytes("image/jpeg", new TextEncoder().encode("t"))], "t.jpg", { type: "image/jpeg" }));
   for (const [key, value] of Object.entries(fields)) body.append(key, value);
   const res = await exports.default.fetch(`${ORIGIN}/e/${TOKEN}/photos`, { method: "POST", body, headers: { cookie: `guest_name=Zoe; ${await signedGuestCookie(TOKEN, crypto.randomUUID())}` } });
   expect(res.status).toBe(201);

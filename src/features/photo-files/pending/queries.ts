@@ -1,4 +1,5 @@
 import type { PendingUploadsRow } from "../../../core/db-rows.generated";
+import { OPENING_BYTES } from "../image-bytes";
 import { checkStatements, photoKeys, readChecks, type Room, type UploadChecks } from "../queries";
 
 type ClipColumn = "duration_ms" | "declared_clip_bytes" | "original_upload_id" | "clip_upload_id";
@@ -35,14 +36,28 @@ export async function findPendingUpload(env: Env, eventId: number, id: string, g
 }
 
 export type UploadedSizes = { original: number; thumb: number; display: number };
+export type Openings = { original: Uint8Array; thumb: Uint8Array; display: Uint8Array };
+
+async function opening(env: Env, key: string): Promise<{ size: number; bytes: Uint8Array } | null> {
+  const object = await env.PHOTOS.get(key, { range: { offset: 0, length: OPENING_BYTES } });
+  return object ? { size: object.size, bytes: new Uint8Array(await object.arrayBuffer()) } : null;
+}
 
 // The caller must read `original` or cancel it.
-export async function uploadedFiles(env: Env, eventId: number, id: string): Promise<{ sizes: UploadedSizes; original: ReadableStream<Uint8Array> } | null> {
+export async function uploadedFiles(env: Env, eventId: number, id: string): Promise<{ sizes: UploadedSizes; openings: Openings; original: ReadableStream<Uint8Array> } | null> {
   const keys = photoKeys(eventId, id);
-  const [original, thumb, display] = await Promise.all([env.PHOTOS.get(keys.original), env.PHOTOS.head(keys.thumb), env.PHOTOS.head(keys.display)]);
-  if (original && thumb && display) return { sizes: { original: original.size, thumb: thumb.size, display: display.size }, original: original.body };
+  const [original, originalStart, thumb, display] = await Promise.all([env.PHOTOS.get(keys.original), opening(env, keys.original), opening(env, keys.thumb), opening(env, keys.display)]);
+  if (original && originalStart && thumb && display) {
+    return { sizes: { original: original.size, thumb: thumb.size, display: display.size }, openings: { original: originalStart.bytes, thumb: thumb.bytes, display: display.bytes }, original: original.body };
+  }
   await original?.body.cancel();
   return null;
+}
+
+// Throws away a photo sent straight to R2 that is refused once it arrives.
+export async function dropPendingUpload(env: Env, eventId: number, id: string): Promise<void> {
+  await env.PHOTOS.delete(Object.values(photoKeys(eventId, id)));
+  await env.DB.prepare("DELETE FROM pending_uploads WHERE id = ? AND event_id = ?").bind(id, eventId).run();
 }
 
 // Throws away the parts of a clip that never finished. R2 refuses when it already has, or when the clip did finish.

@@ -1,6 +1,7 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { expect, it } from "vitest";
+import { imageBytes, imageOfSize } from "./fake-images";
 import { signedGuestCookie } from "./guest-cookie";
 
 const ORIGIN = "https://example.com";
@@ -26,8 +27,8 @@ it("keeps the words Add photos with the + for every guest, before and after thei
   const token = "d".repeat(32);
   await addEvent(token);
   const body = new FormData();
-  body.append("original", new File([new Uint8Array([1, 0, 0, 0, 0, 0, 0])], "a.jpg", { type: "image/jpeg" }));
-  body.append("thumb", new File([new Uint8Array(3)], "a.jpg", { type: "image/jpeg" }));
+  body.append("original", new File([imageBytes("image/jpeg", [1, 0, 0, 0, 0, 0, 0])], "a.jpg", { type: "image/jpeg" }));
+  body.append("thumb", new File([imageOfSize("image/jpeg", 3)], "a.jpg", { type: "image/jpeg" }));
   const uploaded = await exports.default.fetch(`${ORIGIN}/e/${token}/photos`, { method: "POST", body, headers: { cookie: await cookieOf(token, "Ann", ANN) } });
   expect(uploaded.ok).toBe(true);
 
