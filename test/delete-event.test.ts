@@ -24,7 +24,11 @@ async function makeEvent(host: string, plan = "free") {
   return { id: row!.id, token };
 }
 
-const deleteEvent = (id: number, cookie: string) => exports.default.fetch(`${ORIGIN}/host/events/${id}/delete`, { method: "POST", headers: { cookie }, redirect: "manual" });
+const deleteEvent = (id: number, cookie: string, typed: string | null = "Party") => {
+  const body = new FormData();
+  if (typed !== null) body.set("confirm_name", typed);
+  return exports.default.fetch(`${ORIGIN}/host/events/${id}/delete`, { method: "POST", headers: { cookie }, body, redirect: "manual" });
+};
 const filesOf = async (id: number) => (await env.PHOTOS.list({ prefix: `events/${id}/` })).objects.length;
 const photosOf = async (id: number) => (await env.DB.prepare("SELECT id FROM photos WHERE event_id = ?").bind(id).all()).results.length;
 const settings = async (id: number, cookie: string) => (await exports.default.fetch(`${ORIGIN}/host/events/${id}/settings`, { headers: { cookie } })).text();
@@ -53,6 +57,47 @@ describe("a host deleting an event", () => {
     expect((await deleteEvent(event.id, await signIn("delete-other@example.com"))).status).toBe(404);
     expect(await photosOf(event.id)).toBe(1);
     expect(await filesOf(event.id)).toBe(1);
+  });
+
+  it("is refused unless the host typed the event's name, which ignores case and spaces at the ends", async () => {
+    const cookie = await signIn("delete-typed@example.com");
+    const event = await makeEvent("delete-typed@example.com");
+    for (const typed of [null, "", "Part", "Birthday", "P arty"]) {
+      const res = await deleteEvent(event.id, cookie, typed);
+      expect(res.status, String(typed)).toBe(400);
+      expect(await photosOf(event.id)).toBe(1);
+      expect(await filesOf(event.id)).toBe(1);
+    }
+    const noBody = await exports.default.fetch(`${ORIGIN}/host/events/${event.id}/delete`, { method: "POST", headers: { cookie }, redirect: "manual" });
+    expect(noBody.status).toBe(400);
+    expect((await exports.default.fetch(`${ORIGIN}/e/${event.token}`)).status).toBe(200);
+
+    expect((await deleteEvent(event.id, cookie, "  pARTY ")).status).toBe(303);
+    expect(await photosOf(event.id)).toBe(0);
+    expect(await filesOf(event.id)).toBe(0);
+  });
+
+  it("says how many photos and videos go, and waits for the name before the button works", async () => {
+    const cookie = await signIn("delete-count@example.com");
+    const { id } = await makeEvent("delete-count@example.com");
+    const onePhoto = await settings(id, cookie);
+    expect(onePhoto).toContain("<strong>1 photo</strong> will be deleted for good.");
+    expect(onePhoto).toMatch(/<input type="text" name="confirm_name" data-event-name="Party"[^>]*required/);
+    expect(onePhoto).toMatch(/<button type="submit" id="delete-event-confirm" class="danger" disabled/);
+
+    const add = (contentType: string, approved: number) =>
+      env.DB.prepare("INSERT INTO photos (id, event_id, guest_name, content_type, created_at, approved) VALUES (?, ?, 'Bo', ?, ?, ?)").bind(crypto.randomUUID(), id, contentType, Date.now(), approved).run();
+    await add("image/jpeg", 0);
+    await add("video/mp4", 1);
+    await add("video/quicktime", 1);
+    expect(await settings(id, cookie)).toContain("<strong>2 photos and 2 videos</strong> will be deleted for good.");
+
+    const edit = await (await exports.default.fetch(`${ORIGIN}/host/events/${id}/edit`, { headers: { cookie } })).text();
+    expect(edit).toContain("<strong>2 photos and 2 videos</strong> will be deleted for good.");
+
+    const empty = await makeEvent("delete-count@example.com");
+    await env.DB.prepare("DELETE FROM photos WHERE event_id = ?").bind(empty.id).run();
+    expect(await settings(empty.id, cookie)).toContain("No photos have been added yet.");
   });
 
   it("goes to the event list instead of saving in the background, which can't show a deleted event", async () => {

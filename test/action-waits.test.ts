@@ -193,7 +193,7 @@ beforeAll(async () => {
     { name: "host starts checkout", method: "POST", path: `${h}/upgrade`, cookie: HOST, form: { tier: "guests_250" }, status: 303, waits: 2 },
     { name: "host opens prepaid events", path: "/host/packs", cookie: HOST, status: 200, waits: 1 },
     { name: "host resets the link", method: "POST", path: `/host/events/${doomedId}/revoke`, cookie: HOST, status: 303, waits: 2 },
-    { name: "host deletes an event", method: "POST", path: `/host/events/${doomedId}/delete`, cookie: HOST, status: 303, waits: 3 },
+    { name: "host deletes an event", method: "POST", path: `/host/events/${doomedId}/delete`, cookie: HOST, form: { confirm_name: "party" }, status: 303, waits: 3 },
     { name: "host signs out", method: "POST", path: "/logout", cookie: HOST, status: 302, waits: 1 },
   ];
 });

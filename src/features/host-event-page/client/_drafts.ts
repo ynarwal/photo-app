@@ -1,3 +1,5 @@
+import { CONFIRM_NAME_FIELD } from "../../../core/host-pages";
+
 export type Field = { form: string; name: string; kind: string; value: string; saved: string };
 
 // The reveal time is shown by a script, from a hidden field that is compared instead.
@@ -8,8 +10,10 @@ export function matching(fields: Field[], field: Field): Field | undefined {
 }
 
 // While a save is on its way, what was sent counts as saved, so only what was typed since is a draft.
+// The event's name typed to delete it is a question, not a change to keep.
 export function isDraft(field: Field, sent: Field[]): boolean {
-  if (field.kind === "hidden") return false;
+  const isAnswer = field.kind === "hidden" || field.name === CONFIRM_NAME_FIELD;
+  if (isAnswer) return false;
   return field.value !== (matching(sent, field)?.value ?? field.saved);
 }
 

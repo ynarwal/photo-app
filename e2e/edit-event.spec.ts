@@ -330,7 +330,12 @@ test("deleting the event asks first, then takes it away", async ({ browser }) =>
   await host.goto(path);
   await startEditing(host);
   await (await openMore(host)).getByRole("button", { name: /^Delete event/ }).click();
-  await host.locator("#delete-event-sheet").getByRole("button", { name: "Delete event and photos" }).click();
+  const sheet = host.locator("#delete-event-sheet");
+  await expect(sheet).toContainText("1 photo will be deleted for good.");
+  const confirm = sheet.getByRole("button", { name: "Delete event and photos" });
+  await expect(confirm).toBeDisabled();
+  await sheet.getByLabel("Type Deleted to delete it").fill("deleted");
+  await confirm.click();
   await expect(host).toHaveURL(/\/host$/);
   expect((await host.request.get(path)).status()).toBe(404);
 });
