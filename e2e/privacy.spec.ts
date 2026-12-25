@@ -141,6 +141,27 @@ test("another event's link never shows a photo's screen-sized copy", async ({ br
   expect((await request.get(`${benPath}/photos/${photoId}/display`)).status()).toBe(404);
 });
 
+test("event pages, photos and host pages tell search engines not to index them", async ({ browser, page, request }) => {
+  const ana = await signedInHost(browser, `robots-ana-${RUN}@example.com`);
+  const anaPath = await createEvent(ana, `Robots A ${RUN}`);
+  const hostPage = new URL(ana.url()).pathname;
+
+  await page.goto(anaPath);
+  await joinAs(page, "Alma");
+  await page.locator("#pick").setInputFiles({ name: "a.png", mimeType: "image/png", buffer: PNG });
+  await expect(page.locator("button.open")).toHaveCount(1);
+  const thumb = (await page.locator("button.open img").first().getAttribute("src"))!;
+  const original = thumb.replace(/thumb$/, "original");
+
+  for (const url of [anaPath, thumb, original]) {
+    expect((await page.request.get(url)).headers()["x-robots-tag"], url).toContain("noindex");
+  }
+  for (const url of ["/host", hostPage]) {
+    expect((await ana.request.get(url)).headers()["x-robots-tag"], url).toContain("noindex");
+  }
+  expect((await request.get("/")).headers()["x-robots-tag"]).toBeUndefined();
+});
+
 test("another event's photo id in the hash shows nothing", async ({ browser, page }) => {
   const ana = await signedInHost(browser, `hash-ana-${RUN}@example.com`);
   const ben = await signedInHost(browser, `hash-ben-${RUN}@example.com`);
