@@ -171,3 +171,29 @@ test("a link to the guestbook presses only its tab for a guest who sorted the ph
   await expect(page.locator("body")).not.toHaveClass(/switching/);
   await expect(page.locator('#tabs .tab[aria-pressed="true"]')).toHaveText(/Guestbook/);
 });
+
+test("a guest who has left many notes in the last hour is told to add more shortly, and the note isn't saved", async ({ browser, page }) => {
+  const { id, path } = await hostEvent(browser, { name: "Busy guestbook" });
+  const token = path.replace("/e/", "");
+  await page.goto(`${path}#guestbook`);
+  const cookie = (await page.context().cookies()).find((c) => c.name === `guest_id_${token}`);
+  const guestId = cookie!.value.split(".")[0];
+  runSql(`WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 20)
+    INSERT INTO guestbook (id, event_id, guest_name, body, created_at, guest_id)
+    SELECT 'busy-${RUN}-' || i, ${id}, 'Cleo', 'Note ' || i, ${Date.now()}, '${guestId}' FROM n`);
+  await page.reload();
+  await expect(page.locator("#gb-list li")).toHaveCount(20);
+
+  await page.getByRole("button", { name: "Leave a note" }).click();
+  const nameSheet = page.locator("#name-sheet");
+  await nameSheet.getByLabel("Your name").fill("Cleo");
+  await nameSheet.getByRole("button", { name: "Save" }).click();
+  const sheet = page.locator("#gb-sheet");
+  const words = sheet.getByLabel("For the hosts");
+  await words.fill("One too many");
+  await sheet.getByRole("button", { name: "Send note" }).click();
+  await expect(words).toHaveAccessibleDescription(/You’ve left a lot of notes in the last hour\. You can add more shortly\./);
+  await expect(page.locator("#gb-list li")).toHaveCount(20);
+  const [saved] = JSON.parse(runSql(`SELECT COUNT(*) AS n FROM guestbook WHERE event_id = ${id} AND body = 'One too many'`)) as { results: { n: number }[] }[];
+  expect(saved?.results[0]?.n).toBe(0);
+});

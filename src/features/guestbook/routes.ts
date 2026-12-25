@@ -34,6 +34,8 @@ async function listMessages(env: Env, event: OpenEvent): Promise<Response> {
 type Author = { event: OpenEvent; name: string; guestId: string | null };
 
 const NO_GUEST_ID_MESSAGE = "Reload the page to send your note.";
+const NOTE_LIMIT_MESSAGE = "You’ve left a lot of notes in the last hour. You can add more shortly.";
+const VOICE_LIMIT_MESSAGE = "You’ve left a lot of voice messages in the last hour. You can add more shortly.";
 
 async function findAuthor(request: Request, env: Env, event: OpenEvent): Promise<Author | Response> {
   if (event.just_me === 1) return noGuestbook();
@@ -60,7 +62,7 @@ async function postNote(request: Request, env: Env, event: OpenEvent, emit: Emit
   if (!body) return badRequest("Write a note first.");
   if (body.length > NOTE_MAX) return badRequest(`Notes must be ${NOTE_MAX} characters or fewer.`);
   const note: Note = { id: crypto.randomUUID(), guest_name: author.name, created_at: Date.now(), kind: "note", body };
-  await saveNote(env, event.id, author.guestId, note);
+  if ((await saveNote(env, event.id, author.guestId, note)) === "over limit") return badRequest(NOTE_LIMIT_MESSAGE, 429);
   return await created(emit, author, note);
 }
 
@@ -122,7 +124,7 @@ async function postVoice(request: Request, env: Env, event: OpenEvent, emit: Emi
   if (!startsLike(bytes, type)) return badRequest("Only voice recordings are allowed.", 415);
 
   const voice: Voice = { id: crypto.randomUUID(), guest_name: author.name, created_at: Date.now(), kind: "voice", audio_type: type, duration_s: duration };
-  await saveVoice(env, event.id, author.guestId, voice, bytes);
+  if ((await saveVoice(env, event.id, author.guestId, voice, bytes)) === "over limit") return badRequest(VOICE_LIMIT_MESSAGE, 429);
   return await created(emit, author, voice);
 }
 

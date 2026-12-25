@@ -201,7 +201,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/gift/client/_gift-draft.ts`: writes and reads what the giver typed.
 - `src/features/guestbook/index.ts`: the guestbook feature: its routes under the event link, its folder in the host's photos zip, its styles for the site's stylesheet, and its section and tab on the event page.
 - `src/features/guestbook/routes.ts`: the guestbook routes: written notes and voice messages, playing and deleting them, and the host's guestbook zip.
-- `src/features/guestbook/queries.ts`: the guestbook's D1 rows, their count for the event page's batch, and the voice recordings in R2.
+- `src/features/guestbook/queries.ts`: the guestbook's D1 rows, their count for the event page's batch, each guest's hourly limit on notes and voice messages, and the voice recordings in R2.
 - `src/features/guestbook/views.tsx`: the Guestbook tab and section on the event page, their styles, and the note and voice length limits.
 - `src/features/guestbook/client/guestbook.ts`: the Guestbook tab in the browser: writing notes, recording voice messages and listing them.
 - `src/features/guestbook/client/_format-seconds.ts`: writes a length in seconds as minutes and seconds, like 1:05.
