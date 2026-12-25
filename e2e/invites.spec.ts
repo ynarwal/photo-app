@@ -105,10 +105,8 @@ test("a host is told when the guest list is full, and can send an invitation aga
   sql(`INSERT INTO events (host_email, name, event_date, share_token, created_at, expires_at, plan, invite_only) VALUES ('${email}', 'Full party ${RUN}', '2027-01-15', '${token}', ${Date.now()}, ${Date.now() + 86_400_000}, 'guests_25', 1)`);
   const invited = Array.from({ length: 25 }, (_, i) => `((SELECT id FROM events WHERE share_token = '${token}'), 'full-${i}-${RUN}@example.com', '${randomBytes(16).toString("hex")}', ${Date.now() + i})`);
   sql(`INSERT INTO invites (event_id, email, token, created_at) VALUES ${invited.join(", ")}`);
-  await host.goto("/host");
-  await host.getByRole("link", { name: `Full party ${RUN}` }).first().click();
-  await expect(host.locator("#share")).toBeVisible();
-  await goToHostPage(host, "Settings");
+  const id = JSON.parse(sql(`SELECT id FROM events WHERE share_token = '${token}'`))[0].results[0].id;
+  await host.goto(`/host/events/${id}/settings`);
   await host.getByRole("button", { name: /^Who can join/ }).click();
   const whoCanJoin = host.getByRole("dialog", { name: "Who can join" });
 
