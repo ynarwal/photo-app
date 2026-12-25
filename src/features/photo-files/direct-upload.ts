@@ -28,6 +28,8 @@ import {
 } from "./upload";
 
 // The links last five minutes to start sending, and a big photo on poor wifi can take much longer to arrive.
+// Plain words, so the page can tell this from a link that stopped working, which answers with the not-found page.
+const DIRECT_OFF_MESSAGE = "Photos go through the server for now.";
 const FINISH_WITHIN_MS = 60 * 60 * 1000;
 
 type PhotoDetails = { contentType: string; sizes: UploadedSizes; albumId: number | null; width: number | null; height: number | null; takenAt: number | null; coordinates: Coordinates | null };
@@ -53,7 +55,7 @@ function parseDetails(form: FormData): PhotoDetails | Response {
 // Hands out links for the browser to send one photo's three files straight to R2.
 export async function startDirectUpload(request: Request, env: Env, event: OpenEvent, readForm: () => Promise<FormData>): Promise<Response> {
   const storage = directStorage(env);
-  if (!storage) return notFound();
+  if (!storage) return badRequest(DIRECT_OFF_MESSAGE, 404);
   const sender = await parseSender(request, env, event);
   if (sender instanceof Response) return sender;
   const declaredBytes = Number(request.headers.get("content-length"));

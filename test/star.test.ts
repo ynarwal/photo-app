@@ -25,7 +25,7 @@ async function setup(token: string) {
   const res = await exports.default.fetch(`${ORIGIN}/e/${token}/photos`, {
     method: "POST",
     body,
-    headers: { cookie: "guest_name=Ann" },
+    headers: { cookie: `guest_name=Ann; guest_id_${token}=${crypto.randomUUID()}` },
   });
   return { id: ((await res.json()) as { id: string }).id, host: `session=s-${token}` };
 }

@@ -169,9 +169,11 @@ describe("a direct upload", () => {
     });
   });
 
-  it("gives a new guest an id they can finish with", async () => {
-    const started = await call("POST", "/photos/direct", "guest_name=Cleo", details(FILES));
-    const cookie = started.headers.get("set-cookie")!.split(";")[0]!;
+  it("lets a new guest start and finish with the id the event page gave them", async () => {
+    const page = await call("GET", "", "guest_name=Cleo");
+    const cookie = page.headers.getSetCookie().find((set) => set.startsWith(`guest_id_${token}=`))!.split(";")[0]!;
+    const started = await call("POST", "/photos/direct", `guest_name=Cleo; ${cookie}`, details(FILES));
+    expect(started.headers.getSetCookie().join()).not.toContain("guest_id_");
     const body = (await started.json()) as Started;
     await sendFiles(body);
     expect((await call("POST", `/photos/direct/${body.id}`, `guest_name=Cleo; ${cookie}`)).status).toBe(201);
@@ -361,7 +363,8 @@ describe("finishing someone else's upload", () => {
     await sendFiles(started);
     const finish = async (cookie: string) => (await call("POST", `/photos/direct/${started.id}`, cookie)).status;
     expect(await finish("")).toBe(403);
-    expect(await finish("guest_name=Ann")).toBe(404);
+    expect(await finish("guest_name=Ann")).toBe(403);
+    expect(await finish(guest("Ann", BOB_ID))).toBe(404);
     expect(await countRows("photos")).toBe(0);
     expect(await finish(guest("Ann", ANN_ID))).toBe(201);
   });

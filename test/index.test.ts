@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { homeLink } from "../src/core/html";
+import worker from "../src/index";
 
 describe("home page", () => {
   it("lays the photos on a table with a count, loose photos and a gap, right after the hero text", async () => {
@@ -37,7 +38,7 @@ describe("home page", () => {
     expect(page).toContain('<meta name="description"');
     expect(page).not.toContain("Coming soon");
     expect(page).toContain("Looking for an event? Open your host’s link or QR code.");
-    expect(page).toContain(`<footer>${homeLink()}<a href="/weddings">Weddings</a><a href="/birthdays">Birthdays</a><a href="/races">Races</a><a href="/conferences">Conferences</a><a href="/trips">Trips</a><a href="/work-events">Work events</a><a href="/street-parties">Street parties</a><a href="/pricing">Pricing</a><a href="/gift">Give an event</a><a href="/organisers">For organisers</a><a href="/demo">Sample event</a><a href="/feedback">Feedback</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><small>`);
+    expect(page).toContain(`<footer>${homeLink()}<a href="/weddings">Weddings</a><a href="/birthdays">Birthdays</a><a href="/races">Races</a><a href="/conferences">Conferences</a><a href="/trips">Trips</a><a href="/work-events">Work events</a><a href="/street-parties">Street parties</a><a href="/pricing">Pricing</a><a href="/gift">Give an event</a><a href="/organisers">For organisers</a><a href="/demo">Sample event</a><a href="/feedback">Feedback</a><a href="mailto:hello@example.test">Contact</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><small>`);
     expect(page).toContain("Everyone can see and download every photo, unless you hold some back.");
     expect(page.match(/<p class="step-text">/g)).toHaveLength(3);
     expect(page).toContain("The host gets a warning email first, with a link to download every photo as a zip, and can extend once.");
@@ -63,7 +64,23 @@ describe("health check", () => {
     const response = await exports.default.fetch("https://example.com/health");
 
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ status: "ok", version: "dev", nightly_finished_at: expect.any(Number) });
+    expect(await response.json()).toEqual({ status: "ok", version: "dev", nightly_finished_at: expect.any(Number), payments_configured: true, email_configured: true });
+  });
+
+  it("says which of payments and email are not set up, without showing a secret", async () => {
+    const ctx = { waitUntil() {}, passThroughOnException() {} } as unknown as ExecutionContext;
+    const health = async (changed: Record<string, string | undefined>) => {
+      const response = await worker.fetch(new Request("https://example.com/health"), { ...env, ...changed } as unknown as Env, ctx);
+      return { text: await response.clone().text(), ...(await response.json<{ payments_configured: boolean; email_configured: boolean }>()) };
+    };
+
+    expect(await health({ STRIPE_WEBHOOK_SECRET: undefined })).toMatchObject({ payments_configured: false, email_configured: true });
+    expect(await health({ STRIPE_SECRET_KEY: "" })).toMatchObject({ payments_configured: false, email_configured: true });
+    expect(await health({ RESEND_API_KEY: "" })).toMatchObject({ payments_configured: true, email_configured: false });
+    const { text } = await health({});
+    expect(text).not.toContain(env.STRIPE_SECRET_KEY);
+    expect(text).not.toContain(env.STRIPE_WEBHOOK_SECRET);
+    expect(text).not.toContain(env.RESEND_API_KEY);
   });
 
   it("keeps serving the landing page on other paths", async () => {

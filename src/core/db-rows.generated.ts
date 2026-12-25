@@ -164,6 +164,13 @@ export type HostBrandsRow = {
   wrapper: string | null;
 };
 
+export type InviteSendsRow = {
+  sender: string | null;
+  ip: string | null;
+  email: string | null;
+  sent_at: number;
+};
+
 export type InvitesRow = {
   event_id: number;
   email: string;
@@ -187,6 +194,11 @@ export type LoginAttemptsRow = {
   attempted_at: number;
 };
 
+export type LoginCodeAttemptsRow = {
+  ip: string;
+  attempted_at: number;
+};
+
 export type LoginTokensRow = {
   token_hash: string;
   email: string;
@@ -194,6 +206,7 @@ export type LoginTokensRow = {
   used_at: number | null;
   code: string | null;
   code_attempts: number;
+  browser_hash: string | null;
 };
 
 export type PackCreditsRow = {
@@ -211,6 +224,15 @@ export type PasswordAttemptsRow = {
   event_id: number;
   ip: string;
   attempted_at: number;
+};
+
+export type PaymentRefundsRow = {
+  stripe_session_id: string;
+  payment_intent: string | null;
+  plan_before: string | null;
+  returned_cents: number | null;
+  returned_at: number | null;
+  refunded_at: number | null;
 };
 
 export type PaymentsRow = {

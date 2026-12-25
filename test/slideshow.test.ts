@@ -16,7 +16,7 @@ async function upload(token: string) {
   const body = new FormData();
   body.append("original", new File([new Uint8Array([++uploadCount])], "a.jpg", { type: "image/jpeg" }));
   body.append("thumb", new File([new Uint8Array([1])], "t.jpg", { type: "image/jpeg" }));
-  await exports.default.fetch(`${ORIGIN}/e/${token}/photos`, { method: "POST", body, headers: { cookie: "guest_name=Cleo" } });
+  await exports.default.fetch(`${ORIGIN}/e/${token}/photos`, { method: "POST", body, headers: { cookie: `guest_name=Cleo; guest_id_${token}=${crypto.randomUUID()}` } });
 }
 
 async function photoIds(token: string): Promise<string[]> {
@@ -148,7 +148,7 @@ describe("slideshow", () => {
     body.append("original", new File([new Uint8Array([++uploadCount])], "a.jpg", { type: "image/jpeg" }));
     body.append("thumb", new File([new Uint8Array([1])], "t.jpg", { type: "image/jpeg" }));
     body.append("album", String(album!.id));
-    await exports.default.fetch(`${ORIGIN}/e/${token}/photos`, { method: "POST", body, headers: { cookie: "guest_name=Cleo" } });
+    await exports.default.fetch(`${ORIGIN}/e/${token}/photos`, { method: "POST", body, headers: { cookie: `guest_name=Cleo; guest_id_${token}=${crypto.randomUUID()}` } });
     const response = await exports.default.fetch(`${ORIGIN}/e/${token}/slideshow/photos`);
     const photos = ((await response.json()) as { photos: { album: string }[] }).photos;
     expect(photos.map((p) => p.album)).toEqual([String(album!.id)]);

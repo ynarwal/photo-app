@@ -24,8 +24,8 @@ What every feature shares. Core never imports a feature: `docs/architecture.md` 
 - `src/core/reveal.ts`: the reveal rule: when guests see each other's photos, and `seesEveryone`, which lets the host see them all along.
 - `src/core/access.ts`: the gates in front of every `/e/` route: the invite-only check and its email page, the password check with the password page and form, `eventGate`, `inviteLinkGate` and `paidOnly`, the middleware that applies them to a feature's routes, and `passwordForm` and `refusedOrNotFound`, which answer the password form and any `/e/` path no route answers.
 - `src/core/feature.ts`: the `Feature` type every feature exports, `AppEnv`, `EventEnv` and `HostEnv` for its Hono routes, the event and host event base paths, the zip hook, the announcements a feature can emit or react to, and the parts a feature adds to the host event page.
-- `src/core/host-session.ts`: the host's session cookie and reading it, `eventHost`, and `ownedEvent` and `ownedEventGate`, which load an event only for its host (its creator, or for a company event the company's current members), and the name a guest or host acts under.
-- `src/core/host-layout.tsx`: the app bar shared by host pages.
+- `src/core/host-session.ts`: the host's session cookie and reading it, `sessionRenewal`, which gives a session in use another 30 days at most once a day, `eventHost`, and `ownedEvent` and `ownedEventGate`, which load an event only for its host (its creator, or for a company event the company's current members), and the name a guest or host acts under.
+- `src/core/host-layout.tsx`: the app bar shared by host pages, and the footer of help, pricing, privacy and terms links that ends them, with its styles.
 - `src/core/host-pages.ts`: the host event's four pages (Share, Look, Settings, Stats), their addresses, and sending a save back to the page it came from.
 - `src/core/setting.ts`: what one event setting is: its words, value, sheet and switches, and where Edit event offers it. The Look and Settings pages and Edit event all draw from it.
 - `src/core/layout.tsx`: the page layout, sheet header, rendering and streaming pages, and the head tags of guest pages.
@@ -87,7 +87,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/albums/client/_card-view.ts`: what the grid shows for a card, and how to undo it.
 - `src/features/auth/index.ts`: the sign-in feature: its routes at the site root.
 - `src/features/auth/routes.ts`: host sign-in by emailed link or code, and sign-out.
-- `src/features/auth/queries.ts`: the D1 rows for login tokens, sign-in limits and sessions.
+- `src/features/auth/queries.ts`: the D1 rows for login tokens, sign-in limits, wrong-code limits and sessions.
 - `src/features/auth/create-event-page.tsx`: the page a new host lands on to name their event on a sign and ask for a sign-in link.
 - `src/features/auth/sign-in-page.tsx`: the sign-in page, its message pages and its wall of sample photos, which develop as the visitor types.
 - `src/features/auth/client/create-event.ts`: writes the typed name on that sign and keeps it for the new event form.
@@ -273,8 +273,8 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/host-home/client/host-home.ts`: the host's home page: the new event sheet and copying event links.
 - `src/features/host-home/client/new-event.ts`: the new event page, filling in today's date.
 - `src/features/invites/index.ts`: the invites feature: its routes, its styles for the site's stylesheet, and its invite list in the host event page's "Who can join" sheet.
-- `src/features/invites/routes.ts`: invite-only events: switching it on, adding and removing invited guests, each guest's own invite link at `/i/:token`, and emailing it again on request.
-- `src/features/invites/queries.ts`: the D1 reads and writes for invites and the invite-only switch, and the invited guests for the host event page's batch.
+- `src/features/invites/routes.ts`: invite-only events: switching it on, adding and removing invited guests up to the plan's guest limit, sending an invitation again, each guest's own invite link at `/i/:token`, and emailing it again on request.
+- `src/features/invites/queries.ts`: the D1 reads and writes for invites and the invite-only switch, the limits on how many invitation emails go out, and the invited guests for the host event page's batch.
 - `src/features/invites/views.tsx`: the host's invite form and list with their styles, and the page that says the link was emailed.
 - `src/features/messages/index.ts`: the messages feature: its button, sheet and styles on the host event page. No routes of its own.
 - `src/features/messages/views.tsx`: ready-made messages the host can copy or share (invite, reminder, last call and thank-you), the button that opens them and their sheet.
@@ -297,8 +297,8 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/photo-review/queries.ts`: the statement for the photos waiting for review, held and reported on the host event page, and the D1 rows for approving, checking pending and resolving reports.
 - `src/features/photo-review/views.tsx`: the cards for photos waiting for review, held photos and reported photos with their styles, and the sheets to review or delete one.
 - `src/features/plans/index.ts`: the plans feature: Checkout and the Stripe webhook, the limit emails sent when a guest contributes, the upgrade card and sheet it adds to the host event page, the guest limits and price list that other features and the landing page show, and the lines about unused gifts on the host home.
-- `src/features/plans/routes.ts`: the page where a host buys a pack of events of any size and count and refunds an unused one within 14 days, starting Stripe Checkout for a pack, a gift or a bigger tier, and the Stripe webhook that marks an event paid or adds a pack's or gift's credits once its signature checks out, emails a gift's recipient and answers 500 when that email fails so Stripe retries, removes a pack's or gift's unused credits once its payment is refunded in full, and logs a payment that was ignored, underpaid or more than the difference due.
-- `src/features/plans/stripe.ts`: opening a Stripe Checkout page, refunding a pack's whole payment, checking a webhook's signature, reading it as an event upgrade, a pack, a gift or a full refund, and asking Stripe which pack or gift an older refunded payment bought.
+- `src/features/plans/routes.ts`: the page where a host buys a pack of events of any size and count and refunds an unused one within 14 days, starting Stripe Checkout for a pack, a gift or a bigger tier, and the Stripe webhook that marks an event paid or adds a pack's or gift's credits once its signature checks out, emails a gift's recipient and answers 500 when that email fails so Stripe retries, removes a pack's or gift's unused credits once its payment is refunded in full, moves an event back to the plan it had before a payment that is refunded in full, and logs and refunds a payment that bought nothing or cost more than the difference due.
+- `src/features/plans/stripe.ts`: opening a Stripe Checkout page that closes after half an hour, refunding all or part of a payment, checking a webhook's signature, reading it as an event upgrade, a pack, a gift or a full refund, and asking Stripe which pack or gift an older refunded payment bought.
 - `src/features/plans/packs.ts`: the counts and discounts of event packs, reading a pack's count and size from a form or from Checkout metadata, what each pack costs, and the one pack sold before December 2026.
 - `src/features/plans/packs-page.tsx`: the event packs page: what the host has left of each size, the refund buttons, and the picker.
 - `src/features/plans/pack-picker.tsx`: the form that picks how many events and guests, with every price already in it, on the packs page and the organisers page.
@@ -308,7 +308,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/plans/gift-lines.tsx`: the host home's line for each unused gift.
 - `src/features/plans/gift-checkout.ts`: opens Stripe Checkout for a gift, or says which field was refused.
 - `src/features/plans/checkout-form.ts`: what every payment form shares: reading it, its currency and the way to Checkout.
-- `src/features/plans/queries.ts`: counting guests, claiming the limit emails, recording a Stripe payment while moving an event up to a paid tier and releasing the photos that now fit, adding a gift's credit and claiming or releasing its email, keeping the Stripe payment behind each pack or gift and removing its unused credits when it is refunded, and counting and spending a host's prepaid credits at the tier the host picks, a gift before a pack's, with gifts left out of the pack count, which is kept for each size.
+- `src/features/plans/queries.ts`: counting guests, claiming the limit emails, recording a Stripe payment while moving an event up to a paid tier and releasing the photos that now fit, keeping what a refund of that payment needs and moving the event back when it is refunded in full, adding a gift's credit and claiming or releasing its email, keeping the Stripe payment behind each pack or gift and removing its unused credits when it is refunded, and counting and spending a host's prepaid credits at the tier the host picks, a gift before a pack's, with gifts left out of the pack count, which is kept for each size.
 - `src/features/plans/pack-refunds/queries.ts`: finding the packs a host can still refund, within 14 days and with none of their events used, taking out their credits while Stripe refunds them, and putting the credits back if Stripe refuses.
 - `src/features/plans/host-page/queries.ts`: the plans part's statement in the host event page's batch: the event's photo count, so the page can say when it is full, and the host's unused credits above the event's plan for the plan card and upgrade sheet.
 - `src/features/plans/photo-limit/queries.ts`: claiming the email to a host whose event is nearly full of photos, and releasing the claim when it fails to send.
@@ -320,6 +320,9 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/plans/client/price-sizes.ts`: picks a size on the `/pricing` page by tapping, swiping, dragging or the arrow keys, and keeps the photos, the cards and the price at one position.
 - `src/features/plans/client/_price-sizes.ts`: that position: where a scroll or a drag puts it, which size it settles on, how it glides there and how much of each price shows.
 - `src/features/plans/client/_photo-sheet.ts`: where each guest's photo goes on the `/pricing` page's sheet, at a size and between two.
+- `src/features/plans/client/payment-confirming.ts`: after Checkout, checks every few seconds whether Stripe has confirmed the payment, reloads the host event page or the packs page when it has, and asks the host to reload after two minutes.
+- `src/features/plans/client/_payment-confirming.ts`: what to do after each of those checks: reload, check again or stop and ask.
+- `src/features/plans/client/dom/fetch-page.ts`: fetches the page as the server sends it now, or nothing when it can't.
 - `src/features/plans/client/dom/photo-sheet.ts`: draws that sheet of photos on its canvas.
 - `src/features/print-kit/index.ts`: the print kit feature: its routes under `/host/events/:id`.
 - `src/features/print-kit/routes.ts`: the printable cards page, the QR file and saving the kit's one-line instruction.
@@ -373,7 +376,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/event-page/styles.ts`: the guest event page's own rules for the site's stylesheet: the top band and its actions, the toolbar's filter button and chips, the page's sheets and how a dragged one springs back, the photo roll with its welcome card, day dividers, photo and upload tiles, selection mode, the empty state, the email digest form, the like and highlight buttons, and the photo viewer with its comments panel.
 - `src/features/event-page/client/viewer.ts`: the guest page's full-size viewer for photos and videos: opening, closing and moving between them.
 - `src/features/event-page/client/_flight.ts`: the maths of the viewer's open, close and drag animations.
-- `src/features/event-page/client/_name-sheet.ts`: what the name sheet's button says, by what happens after the guest gives a name.
+- `src/features/event-page/client/_name-sheet.ts`: what the name sheet's button says, by what happens after the guest gives a name, and the first letter of a name.
 - `src/features/event-page/client/_photo-link.ts`: links to one photo, and how many photos a page holds while looking for it.
 - `src/features/event-page/client/_filter-choice.ts`: which of the filter sheet's choices differ from the view on the page.
 - `src/features/event-page/client/_viewer-bar.ts`: what a key does in the viewer, and when its controls may leave the screen.
@@ -426,6 +429,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/event-page/client/_unsent.ts`: reading back a saved unsent photo or video, dropping stored copies from an older version.
 - `src/features/event-page/client/_picked-files.ts`: leaves out picked files that are already waiting to be sent.
 - `src/features/event-page/client/_tile-state.ts`: what an unsent file's tile shows: getting ready, uploading, trying again, failed, or sent and waiting for its real tile.
+- `src/features/event-page/client/_share-selection.ts`: keeps the files fetched for sharing several photos when the browser wants a new tap, and what the Share button says then.
 - `src/features/event-page/client/_server-words.ts`: the server's own words about what went wrong, or none when it answered with a web page.
 - `src/features/event-page/client/_clip-file.ts`: which picked files are videos, and why one can't be shared.
 - `src/features/event-page/client/_clip-lane.ts`: which video is checked, copied or sent next, beside the photos.

@@ -34,6 +34,30 @@ The Cloudflare token needs access to both zones. Move in two steps, so a problem
 
 Keep `REDIRECT_DOMAIN` set after that. A deploy without it detaches the old address.
 
+## Going live
+
+Payments and email need three secrets on the live Worker. Set each one with Wrangler and paste the value when asked:
+
+```
+npx wrangler secret put STRIPE_SECRET_KEY
+npx wrangler secret put STRIPE_WEBHOOK_SECRET
+npx wrangler secret put RESEND_API_KEY
+```
+
+`STRIPE_SECRET_KEY` is the live secret key from the Stripe dashboard. `RESEND_API_KEY` is the Resend key for the domain `EMAIL_FROM` is on.
+
+`STRIPE_WEBHOOK_SECRET` is the signing secret of a webhook endpoint you add in Stripe. Point it at `https://<your domain>/stripe/webhook` and turn on these three events:
+
+- `checkout.session.completed`
+- `checkout.session.async_payment_succeeded`
+- `charge.refunded`
+
+Without the first two, a host pays and the event never upgrades. Without the third, a refund you make in the Stripe dashboard leaves the event on its paid plan and a refunded pack keeps its credits.
+
+`/health` reports `payments_configured` and `email_configured` as true or false, never the values. After each deploy, CI reads them and the run goes red if either is false. That deploy is not rolled back, because the version before has the same secret missing.
+
+Refunds are made in the Stripe dashboard. A full refund of an event's payment moves the event back to the plan it had before that payment. Its photos, settings and expiry date stay as they are. A partial refund changes nothing. A payment that bought nothing (a second payment for the same size, or one for a deleted event) is refunded by the webhook itself, and an upgrade paid at the full price gets back what it paid over the difference. Disputes are not handled: a chargeback changes nothing in the app.
+
 ## Feature flags and R2 secrets on the live site
 
 Feature flags are Wrangler secrets, so switching one doesn't need a deploy. A flag is on only when its value is `on`. These were set on the live site on 20 December 2026:

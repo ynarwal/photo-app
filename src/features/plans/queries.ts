@@ -1,6 +1,6 @@
 import { EVENT_LIFETIME_MS, PAID_EVENT_LIFETIME_MS, type Plan } from "../../core/event";
 import type { GiftPurchase, PackPurchase, Payment } from "./stripe";
-import { FREE_LIMIT, GUEST_LIMITS, NEAR_FREE_LIMIT, PAID_TIERS, paidTier, type PackCredit, type Tier, type UnusedGift } from "./tiers";
+import { FREE_LIMIT, GUEST_LIMITS, NEAR_FREE_LIMIT, PAID_TIERS, paidTier, parsePlan, type PackCredit, type Tier, type UnusedGift } from "./tiers";
 
 // A guest counts once, the first time they add a photo or a guestbook note. The host never counts.
 export function countGuest(env: Env, eventId: number, guestId: string): D1PreparedStatement {
@@ -78,8 +78,10 @@ export async function releaseLimitEmail(env: Env, claim: LimitEmailClaim): Promi
   await env.DB.prepare("UPDATE events SET past_limit_emailed_at = NULL WHERE id = ?1").bind(claim.eventId).run();
 }
 
-// planBefore is null when the event no longer exists. isNew is false when Stripe sent this session before.
-export type RecordedPayment = { planBefore: Plan | null; isNew: boolean };
+// planBefore is the event's plan when Stripe first sent this payment, or null when the event was already gone.
+// isNew is false when Stripe sent this session before. isApplied is null once the event and its payment row are deleted.
+// isReturned is true once the money the payment was owed back has been refunded.
+export type RecordedPayment = { planBefore: Plan | null; isNew: boolean; isApplied: boolean | null; isReturned: boolean };
 
 function plansBelow(tier: Tier): string {
   const lower: Plan[] = ["free", ...PAID_TIERS.filter((other) => other.guests < tier.guests).map((other) => other.plan)];
@@ -109,16 +111,68 @@ function upgradeStatements(env: Env, eventId: number, tier: Tier, condition = "T
 }
 
 // Records the payment and upgrades the event. A repeated or late webhook changes nothing but its own payment row.
-export async function upgradeEvent(env: Env, { sessionId, eventId, tier, amount, currency }: Payment): Promise<RecordedPayment> {
-  const [before, recorded] = await env.DB.batch<{ plan: Plan }>([
-    env.DB.prepare("SELECT plan FROM events WHERE id = ?").bind(eventId),
+export async function upgradeEvent(env: Env, { sessionId, paymentIntent, eventId, tier, amount, currency }: Payment): Promise<RecordedPayment> {
+  const results = await env.DB.batch<Record<string, unknown>>([
+    env.DB.prepare("INSERT OR IGNORE INTO payment_refunds (stripe_session_id, payment_intent, plan_before) VALUES (?1, ?2, (SELECT plan FROM events WHERE id = ?3))").bind(sessionId, paymentIntent, eventId),
     env.DB.prepare(
       `INSERT OR IGNORE INTO payments (stripe_session_id, event_id, plan, amount, currency, applied, created_at)
         SELECT ?1, id, ?2, ?3, ?7, plan IN (SELECT value FROM json_each(?4)), ?5 FROM events WHERE id = ?6`,
     ).bind(sessionId, tier.plan, amount, plansBelow(tier), Date.now(), eventId, currency),
     ...upgradeStatements(env, eventId, tier),
+    env.DB.prepare(
+      `SELECT plan_before, returned_at, (SELECT applied FROM payments WHERE payments.stripe_session_id = payment_refunds.stripe_session_id) AS applied
+        FROM payment_refunds WHERE stripe_session_id = ?`,
+    ).bind(sessionId),
   ]);
-  return { planBefore: before?.results[0]?.plan ?? null, isNew: (recorded?.meta.changes ?? 0) > 0 };
+  const row = results.at(-1)?.results[0];
+  return {
+    planBefore: parsePlan(row?.plan_before),
+    isNew: (results[1]?.meta.changes ?? 0) > 0,
+    isApplied: typeof row?.applied === "number" ? row.applied === 1 : null,
+    isReturned: typeof row?.returned_at === "number",
+  };
+}
+
+export async function recordReturn(env: Env, sessionId: string, cents: number): Promise<void> {
+  await env.DB.prepare("UPDATE payment_refunds SET returned_cents = ?2, returned_at = ?3 WHERE stripe_session_id = ?1 AND returned_at IS NULL").bind(sessionId, cents, Date.now()).run();
+}
+
+// plan-kept means the event has since moved off the plan this payment bought, so the owner decides what it keeps.
+// nothing-to-undo means the refund was seen before, the payment never moved the plan, or the event is gone.
+export type RefundedPayment = { sessionId: string; eventId: number | null } & (
+  | { outcome: "moved-back"; from: Plan; to: Plan }
+  | { outcome: "plan-kept"; bought: Plan; eventPlan: Plan }
+  | { outcome: "nothing-to-undo" }
+);
+
+// Marks an event payment refunded in full and moves its event back to the plan it had before, once. Returns null when the payment wasn't for an event.
+// Only the plan changes: the event keeps its expiry date, its settings and every photo, shown or held.
+export async function refundEventPayment(env: Env, paymentIntent: string): Promise<RefundedPayment | null> {
+  const [found, moved] = await env.DB.batch<Record<string, unknown>>([
+    env.DB.prepare(
+      `SELECT payment_refunds.stripe_session_id, payment_refunds.plan_before, payment_refunds.refunded_at, payments.event_id, payments.plan, payments.applied, events.plan AS event_plan
+        FROM payment_refunds LEFT JOIN payments USING (stripe_session_id) LEFT JOIN events ON events.id = payments.event_id
+        WHERE payment_refunds.payment_intent = ?`,
+    ).bind(paymentIntent),
+    env.DB.prepare(
+      `UPDATE events SET plan = (SELECT plan_before FROM payment_refunds WHERE payment_intent = ?1)
+        WHERE id IN (SELECT payments.event_id FROM payments JOIN payment_refunds USING (stripe_session_id)
+          WHERE payment_refunds.payment_intent = ?1 AND payment_refunds.refunded_at IS NULL AND payment_refunds.plan_before IS NOT NULL
+            AND payments.applied = 1 AND payments.plan = events.plan)`,
+    ).bind(paymentIntent),
+    env.DB.prepare("UPDATE payment_refunds SET refunded_at = ?2 WHERE payment_intent = ?1 AND refunded_at IS NULL").bind(paymentIntent, Date.now()),
+  ]);
+  const row = found?.results[0];
+  if (!row) return null;
+  const payment = { sessionId: String(row.stripe_session_id), eventId: typeof row.event_id === "number" ? row.event_id : null };
+  const bought = parsePlan(row.plan);
+  const eventPlan = parsePlan(row.event_plan);
+  const planBefore = parsePlan(row.plan_before);
+  const isMoved = (moved?.meta.changes ?? 0) > 0;
+  if (isMoved && bought && planBefore) return { ...payment, outcome: "moved-back", from: bought, to: planBefore };
+  const isFirstRefundOfAppliedPayment = row.refunded_at === null && row.applied === 1 && row.plan_before !== null;
+  if (isFirstRefundOfAppliedPayment && bought && eventPlan) return { ...payment, outcome: "plan-kept", bought, eventPlan };
+  return { ...payment, outcome: "nothing-to-undo" };
 }
 
 // Credits are added only while no refund is recorded, so a late repeat of a refunded purchase adds nothing back.

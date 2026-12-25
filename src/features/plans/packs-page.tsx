@@ -25,6 +25,7 @@ function ReturnNote({ arrived }: { arrived: number }) {
     return (
       <p role="status" id="pack-confirming">
         Thanks. Stripe is confirming your payment, and your events appear here as soon as it does.
+        <script type="module" src={clientScriptUrl("payment-confirming")} />
       </p>
     );
   }

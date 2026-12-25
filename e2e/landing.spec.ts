@@ -31,7 +31,7 @@ test("the landing page opens a sign-in pop-up", async ({ page }) => {
 
 test("the FAQ answers venue wifi, upload limits and photo deletion", async ({ page }) => {
   await page.goto("/");
-  await page.getByText("What if the wifi is bad?").click();
+  await page.getByText("What if wifi is bad?").click();
   await expect(page.getByText("try again when the signal comes back")).toBeVisible();
   await page.getByText("Can guests delete their photos?").click();
   await expect(page.getByText("the host can delete any photo")).toBeVisible();
@@ -103,7 +103,7 @@ test("the questions open on what the small-things tiles used to say, and the til
   await page.goto("/");
   const questions = page.locator("section.faq details");
   const facts = [
-    ["What if the wifi is bad?", "try again when the signal comes back"],
+    ["What if wifi is bad?", "try again when the signal comes back"],
     ["Can guests find photos they’re in?", "their own phone finds the photos they’re in"],
     ["Can I approve photos first?", "nothing appears until you’ve seen it"],
     ["Do I get the original files?", "every photo in one zip"],

@@ -4,7 +4,7 @@ import { runHostSummaries } from "../src/index";
 
 const DAY = 24 * 60 * 60 * 1000;
 const EVENT_DATE = "2026-06-01";
-const MORNING_AFTER = Date.parse(EVENT_DATE) + DAY;
+const MORNING_AFTER = Date.parse(EVENT_DATE) + 1.5 * DAY;
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -62,5 +62,16 @@ describe("host summary email", () => {
     const recipients = sent.mock.calls.map((_, i) => body(sent, i).text as string);
     expect(recipients).toHaveLength(1);
     expect(recipients[0]).toContain(`/host/events/${early}`);
+  });
+
+  it("waits for the nightly run on the second night, so it never arrives on the evening of the event in the Americas", async () => {
+    const id = await makeEvent("s6".repeat(16));
+    await addPhoto(id, "g1");
+    const sent = mockEmail();
+    const firstNightlyRun = Date.parse(`${EVENT_DATE}T03:00:00Z`) + DAY;
+    await runHostSummaries(env, firstNightlyRun);
+    expect(sent).not.toHaveBeenCalled();
+    await runHostSummaries(env, firstNightlyRun + DAY);
+    expect(sent).toHaveBeenCalledTimes(1);
   });
 });

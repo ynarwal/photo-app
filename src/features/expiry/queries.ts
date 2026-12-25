@@ -13,6 +13,8 @@ type Warning = (typeof WARNINGS)[number];
 
 const DIGEST_MIN_GAP_MS = 20 * 60 * 60 * 1000;
 const RECAP_DELAY_DAYS = 3;
+// The nightly run is at 03:00 UTC, so the first one past this is on the second night: the day after the event or later in every timezone.
+const SUMMARY_DELAY_MS = 1.5 * DAY_MS;
 const RECAP_THUMBS = 8;
 
 type SiteThemeJson = { site_id: number | null; site_theme: string | null };
@@ -121,7 +123,7 @@ export async function markRecapSent(env: Env, id: number, now: number): Promise<
   await env.DB.prepare("UPDATE digest_subscribers SET recap_sent_at = ? WHERE id = ?").bind(now, id).run();
 }
 
-// Sent once, the morning after the event date, unless the event was created after that morning.
+// Sent once, a day and a half after the event date starts in UTC, unless the event was created after that.
 // Only guests are counted as they add photos, so the host's own photos have no row in event_guests. Events from before
 // pricing may have guests who were never counted, so everyone who added a photo counts there.
 export async function dueSummaries(env: Env, now: number): Promise<SummaryEvent[]> {
@@ -138,7 +140,7 @@ export async function dueSummaries(env: Env, now: number): Promise<SummaryEvent[
       AND COALESCE(e.expires_at, e.created_at + ${EVENT_LIFETIME_MS}) > ?2
     GROUP BY e.id`,
   )
-    .bind(DAY_MS, now)
+    .bind(SUMMARY_DELAY_MS, now)
     .all<Omit<SummaryEvent, "site_theme"> & SiteThemeJson>();
   return due.results.map(withSiteTheme);
 }
@@ -173,6 +175,7 @@ export async function deleteEvent(env: Env, id: number): Promise<void> {
 export async function deleteStaleAccess(env: Env, now: number): Promise<void> {
   await env.DB.prepare("DELETE FROM password_attempts WHERE attempted_at <= ?").bind(now - ATTEMPT_WINDOW_MS).run();
   await env.DB.prepare("DELETE FROM login_attempts WHERE attempted_at <= ?").bind(now - 60 * 60 * 1000).run();
+  await env.DB.prepare("DELETE FROM login_code_attempts WHERE attempted_at <= ?").bind(now - 60 * 60 * 1000).run();
   await env.DB.prepare("DELETE FROM sessions WHERE expires_at <= ?").bind(now).run();
   await env.DB.prepare("DELETE FROM zip_links WHERE expires_at <= ?").bind(now).run();
   await env.DB.prepare("DELETE FROM login_tokens WHERE expires_at <= ?").bind(now - DAY_MS).run();

@@ -1,7 +1,7 @@
 import { KIND_PATHS, SAMPLE_KINDS, type SampleKind } from "../features/demo";
 import { FREE_LIMIT, PHOTO_LIMITS, type Currency } from "../features/plans";
-import { ALBERT_FONT_PRELOAD, ALUMNI_FONT_PRELOAD, ICON_LINKS, SHARE_ORIGIN, escapeHtml, formatCount, homeLink, previewTags, safeHtml, trusted, type SafeHtml } from "../core/html";
-import { CLOSING_TITLE, FAQ_TITLE, HERO_LEAD, KIND_PAGES, PRICING_GIFT_LINK, questions, UPLOADS_QUESTION } from "./landing-copy";
+import { ALBERT_FONT_PRELOAD, ALUMNI_FONT_PRELOAD, CONTACT_ADDRESS, ICON_LINKS, SHARE_ORIGIN, escapeHtml, formatCount, homeLink, previewTags, safeHtml, trusted, type SafeHtml } from "../core/html";
+import { CLOSING_TITLE, FAQ_TITLE, HERO_LEAD, KIND_PAGES, PRICING_GIFT_LINK, PRICING_ONLY_QUESTIONS, questions } from "./landing-copy";
 import { accessSection } from "./landing-access";
 import { landingSample, say } from "./landing-demo";
 import { NearbyScripts } from "./nearby-scripts";
@@ -71,7 +71,7 @@ observer.observe(document.querySelector(".tent-create"));
 
 export function siteFooter(demoHref: string): SafeHtml {
   const kinds = SAMPLE_KINDS.map((kind) => safeHtml`<a href="${escapeHtml(KIND_PATHS[kind])}">${escapeHtml(KIND_PAGES[kind].link)}</a>`).reduce((all, link) => safeHtml`${all}${link}`);
-  return safeHtml`<footer>${homeLink()}${kinds}<a href="/pricing">Pricing</a><a href="/gift">${escapeHtml(PRICING_GIFT_LINK)}</a><a href="/organisers">For organisers</a><a href="${escapeHtml(demoHref)}">Sample event</a><a href="/feedback">Feedback</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><small>Looking for an event? Open your host’s link or QR code.</small></footer>`;
+  return safeHtml`<footer>${homeLink()}${kinds}<a href="/pricing">Pricing</a><a href="/gift">${escapeHtml(PRICING_GIFT_LINK)}</a><a href="/organisers">For organisers</a><a href="${escapeHtml(demoHref)}">Sample event</a><a href="/feedback">Feedback</a><a href="mailto:${escapeHtml(CONTACT_ADDRESS)}">Contact</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><small>Looking for an event? Open your host’s link or QR code.</small></footer>`;
 }
 
 export function landingPage(isHost: boolean, origin = SHARE_ORIGIN, shown: LandingShown = "home", currency: Currency = "usd"): string {
@@ -80,7 +80,7 @@ export function landingPage(isHost: boolean, origin = SHARE_ORIGIN, shown: Landi
   const ctaHref = isHost ? "/host" : CREATE_SIGN_IN;
   const ctaLabel = isHost ? "Your events" : "Create an event";
   const sample = landingSample(kind);
-  const [first = "", ...rest] = questions(currency).filter(([q]) => q !== UPLOADS_QUESTION).map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`);
+  const [first = "", ...rest] = questions(currency).filter(([q = ""]) => !PRICING_ONLY_QUESTIONS.includes(q)).map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`);
   const kindQuestions = KIND_PAGES[kind].questions.map((_, i) => `<details><summary>${say(sample, `question-${i}`)}</summary>${say(sample, `answer-${i}`, "p")}</details>`);
   const faq = [first, ...kindQuestions, ...rest].join("");
   return `<!DOCTYPE html>

@@ -4,6 +4,7 @@ import { announceOnPage } from "./page-announce";
 import { onTapOutside } from "../../../../client/dom/tap-outside";
 import { mapFewAtATime } from "../_few-at-a-time";
 import { MOST_SHARED } from "../_save-way";
+import { afterShareFailed, heldFor, shareLabel, type HeldFiles } from "../_share-selection";
 import { fetchOriginal } from "./fetch-original";
 import { countedMedia } from "../../../../core/clip-words";
 import { hideToast, showError, showToast } from "../../../../client/dom/toast";
@@ -32,6 +33,7 @@ export function setUpSelectMode({ grid, TOKEN, IS_HOST, SELECTION_MAX, unloaded,
   const selectToggle = byId("select-toggle");
   const shareButton = byId("selected-share", HTMLButtonElement);
   const canShareFiles = !!(navigator.canShare && typeof navigator.share === "function" && navigator.canShare({ files: [new File([""], "a.jpg", { type: "image/jpeg" })] }));
+  let heldFiles: HeldFiles<File> | null = null;
   const deleteButton = byId("selected-delete", HTMLButtonElement);
   const bulkDeleteSheet = byId("bulk-delete-sheet", HTMLDialogElement);
   function selectedFigures(): HTMLElement[] {
@@ -62,6 +64,8 @@ export function setUpSelectMode({ grid, TOKEN, IS_HOST, SELECTION_MAX, unloaded,
     // Sharing holds every file in memory at once, which a phone has no room for with videos.
     const canShareSelection = canShareFiles && n > 0 && n <= MOST_SHARED && selectedClips() === 0;
     shareButton.hidden = !canShareSelection;
+    heldFiles = heldFor(heldFiles, selectedIds());
+    if (!shareButton.disabled) shareButton.textContent = shareLabel(heldFiles);
     const areAllMine = selectedFigures().every((f) => f.dataset.mine === "1");
     deleteButton.hidden = n === 0 || !(IS_HOST || areAllMine);
   }
@@ -158,9 +162,8 @@ export function setUpSelectMode({ grid, TOKEN, IS_HOST, SELECTION_MAX, unloaded,
     const showProgress = () => {
       shareButton.textContent = `Preparing ${readyFiles} of ${ids.length}`;
     };
-    showProgress();
-    try {
-      const files = await mapFewAtATime(ids, SHARE_FETCHES_AT_ONCE, async (id) => {
+    const fetchFiles = () =>
+      mapFewAtATime(ids, SHARE_FETCHES_AT_ONCE, async (id) => {
         const response = await fetchOriginal(`/e/${TOKEN}/photos/${id}/original`);
         if (!response.ok) throw new Error("fetch failed");
         const blob = await response.blob();
@@ -169,13 +172,21 @@ export function setUpSelectMode({ grid, TOKEN, IS_HOST, SELECTION_MAX, unloaded,
         const saveName = grid.querySelector<HTMLElement>(`button.open[data-id="${id}"]`)?.dataset.saveName;
         return new File([blob], saveName ?? id.slice(0, 8) + "." + (blob.type.split("/")[1] || "jpg"), { type: blob.type });
       });
+    const held = heldFor(heldFiles, ids);
+    if (!held) showProgress();
+    let files: File[] = [];
+    try {
+      files = held?.files ?? (await fetchFiles());
       await navigator.share({ files });
+      heldFiles = null;
       hideToast(CANT_SHARE);
     } catch (error) {
-      if (error instanceof Error && error.name === "AbortError") return;
-      showError(CANT_SHARE);
+      const failure = afterShareFailed(error);
+      if (failure === "needs-new-tap") heldFiles = heldFor({ ids, files }, selectedIds());
+      const wasRefusedOnAFreshTap = failure === "needs-new-tap" && held !== null;
+      if (failure === "failed" || wasRefusedOnAFreshTap) showError(CANT_SHARE);
     } finally {
-      shareButton.textContent = "Share";
+      shareButton.textContent = shareLabel(heldFiles);
       shareButton.disabled = false;
       shareButton.classList.remove("busy");
       shareButton.removeAttribute("aria-busy");

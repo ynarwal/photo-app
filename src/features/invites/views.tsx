@@ -13,7 +13,7 @@ dialog.sheet .invited button { width: auto; min-height: 44px; margin: 0; font-si
 `;
 
 // On a company event the page wears its theme and names its app where ours would be.
-export function emailPage(title: string, lead: string, siteTheme: SiteTheme | null = null, askAgainPath: string | null = null): Response {
+export function emailPage(title: string, lead: string, siteTheme: SiteTheme | null = null, askAgainPath: string | null = null, status = 200): Response {
   const theme = siteTheme?.theme ?? null;
   const look = siteTheme ? themeStyle(siteTheme) : "";
   const name = theme ? `<span class="wordmark">${escapeHtml(theme.appName)}</span>` : wordmark();
@@ -28,7 +28,7 @@ export function emailPage(title: string, lead: string, siteTheme: SiteTheme | nu
 ${askAgain}
 </main>
 </body>
-</html>`);
+</html>`, status);
 }
 
 export function InviteSection({ event, invited }: { event: OwnedEvent; invited: string[] }) {
@@ -47,6 +47,12 @@ export function InviteSection({ event, invited }: { event: OwnedEvent; invited: 
           {invited.map((email) => (
             <li>
               <span>{email}</span>
+              <form method="post" action={`/host/events/${event.id}/invites/resend`}>
+                <input type="hidden" name="email" value={email} />
+                <button type="submit" class="secondary" aria-label={`Resend the invitation to ${email}`}>
+                  Resend
+                </button>
+              </form>
               <form method="post" action={`/host/events/${event.id}/invites/remove`}>
                 <input type="hidden" name="email" value={email} />
                 <button type="submit" class="danger" aria-label={`Remove ${email}`}>

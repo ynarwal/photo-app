@@ -26,13 +26,16 @@ describe("unhandled errors", () => {
     const page = await response.text();
     expect(page).toContain("Something went wrong");
     expect(page).toContain("Try again in a moment");
+    expect(page).toContain('If it keeps happening, tell us at <a href="mailto:hello@example.test">hello@example.test</a>.');
     expect(page).toContain("Reload</button>");
     expect(page).toContain('<header class="band"><a class="wordmark" href="/">everyone<span class="wm-dot">.</span>camera</a></header>');
     expect(page).not.toContain("database is down");
     expect(response.headers.get("content-security-policy")).toContain("script-src-attr 'unsafe-hashes' 'sha256-");
     expect(log).toHaveBeenCalledTimes(1);
     const line = String(log.mock.calls[0]![0]);
-    expect(line).toBe("500 GET /e/:token: database is down");
+    const [summary, ...stack] = line.split("\n");
+    expect(summary).toBe("500 GET /e/:token: database is down");
+    expect(stack.join("\n")).toMatch(/^Error: database is down\n\s+at /);
     expect(line).not.toContain(TOKEN);
   });
 

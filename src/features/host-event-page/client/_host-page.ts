@@ -25,6 +25,11 @@ export function leavesPage(formClasses: Iterable<string>): boolean {
   return [...formClasses].some((name) => FORMS_THAT_LEAVE.includes(name));
 }
 
+export function reloadsAfterSave(formClasses: Iterable<string>): boolean {
+  const reloading: readonly string[] = RELOADING_SAVES;
+  return [...formClasses].some((name) => reloading.includes(name));
+}
+
 export const SAVED_MESSAGES: Record<ReloadingSave, string> = {
   details: "Name and date saved.",
   extend: "Extended by 90 days.",

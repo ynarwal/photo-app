@@ -2,6 +2,7 @@ import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { servedStylesheet } from "../src";
+import { CONTACT_ADDRESS } from "../src/core/html";
 
 const ORIGIN = "https://example.com";
 
@@ -194,6 +195,26 @@ describe("host event header", () => {
     expect(body).toMatch(/\.event-header \{ margin: 0 0 24px;/);
     expect(body).not.toMatch(/\.event-header \{[^}]*-16px/);
     expect(body).toMatch(/#section-nav a\.pill \{[^}]*min-height: 44px/);
+  });
+
+  it("names the way to the photos on the share card, and tells the host to note the password down", async () => {
+    const { id, shareToken, cookie } = await eventWithCover("hdr-photos@example.com", "tok-hdr-photos", false);
+    const body = await (await page(id, cookie)).text();
+    expect(body).toMatch(new RegExp(`<a class="secondary action" id="manage-photos" href="/e/${shareToken}">.*?Manage photos</a>`, "s"));
+    expect(body).toContain("We can’t show it again, so note it down.");
+  });
+
+  it("ends every host page with help, pricing, privacy and terms links that are 44px tall and not printed", async () => {
+    const { id, cookie } = await eventWithCover("hdr-footer@example.com", "tok-hdr-footer", false);
+    const home = await exports.default.fetch(`${ORIGIN}/host`, { headers: { cookie } });
+    const pages = [home, ...(await Promise.all(["", ...SUBPAGES, "/cards"].map((path) => page(id, cookie, path))))];
+    for (const response of pages) {
+      const html = await response.text();
+      expect(html, response.url).toContain(`</main><footer class="host-footer"><a href="mailto:${CONTACT_ADDRESS}">Help</a><a href="/pricing">Pricing</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></footer>`);
+    }
+    const { css } = servedStylesheet();
+    expect(css).toMatch(/\.host-footer a \{[^}]*min-width: 44px; min-height: 44px;/);
+    expect(css).toContain("@media print { .host-footer { display: none; } }");
   });
 
   it("keeps Open event in the sticky row of every page, beside the page links", async () => {

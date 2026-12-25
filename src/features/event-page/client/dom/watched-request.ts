@@ -11,6 +11,7 @@ export function permanent(message: string, final = false): UploadError {
 
 export function errorFor(failure: SendFailure): UploadError {
   if (failure.kind === "turned-down") return permanent(failure.message);
+  if (failure.kind === "shut-out") return permanent(failure.message, true);
   const err: UploadError = new Error(failure.message);
   if (failure.kind === "limited") err.limited = true;
   if (failure === CONNECTION_DROPPED) err.noAnswer = true;

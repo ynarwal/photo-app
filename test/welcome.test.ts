@@ -23,7 +23,7 @@ async function setup(token: string) {
   const body = new FormData();
   body.append("original", jpeg(7));
   body.append("thumb", jpeg(3));
-  const res = await exports.default.fetch(`${ORIGIN}/e/${token}/photos`, { method: "POST", body, headers: { cookie: "guest_name=Ann" } });
+  const res = await exports.default.fetch(`${ORIGIN}/e/${token}/photos`, { method: "POST", body, headers: { cookie: `guest_name=Ann; guest_id_${token}=${crypto.randomUUID()}` } });
   return { eventId: event!.id, photo: ((await res.json()) as { id: string }).id, host: `session=s-${token}` };
 }
 

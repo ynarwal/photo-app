@@ -67,7 +67,7 @@ function upload(token: string) {
   const body = new FormData();
   body.append("original", new File([new Uint8Array(10 + ++count)], "a.jpg", { type: "image/jpeg" }));
   body.append("thumb", new File([new Uint8Array(5)], "t.jpg", { type: "image/jpeg" }));
-  return exports.default.fetch(`${ORIGIN}/e/${token}/photos`, { method: "POST", body, headers: { cookie: "guest_name=Ann" } });
+  return exports.default.fetch(`${ORIGIN}/e/${token}/photos`, { method: "POST", body, headers: { cookie: `guest_name=Ann; guest_id_${token}=${crypto.randomUUID()}` } });
 }
 
 const postJson = (path: string, body: unknown, cookie = "guest_name=Bob") =>

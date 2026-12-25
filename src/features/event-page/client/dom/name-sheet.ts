@@ -1,6 +1,7 @@
 import { byId, find } from "../../../../client/dom/find";
 import { showToast } from "../../../../client/dom/toast";
 import { readStored, writeStored } from "../../../../client/_stored";
+import { nameInitial } from "../_name-sheet";
 
 type NameSheetParts = {
   config: { token: string; nameMax: number; guestCookie: string; guestCookieTtlS: number };
@@ -75,7 +76,7 @@ export function setUpNameSheet({ config, shutter, hasName, onNamed }: NameSheetP
     keepForAYear(name);
     writeStored(() => localStorage, NAME_KEY, name);
     onNamed(name);
-    byId("me-initial").textContent = (new Intl.Segmenter().segment(name)[Symbol.iterator]().next().value?.segment ?? "").toUpperCase();
+    byId("me-initial").textContent = nameInitial(name, Intl.Segmenter);
     byId("me-name").textContent = name;
   }
 

@@ -46,7 +46,7 @@ async function upload(token: string, fields: Record<string, string> = SYDNEY, co
   body.append("original", new File([crypto.randomUUID()], "a.jpg", { type: "image/jpeg" }));
   body.append("thumb", new File(["t"], "t.jpg", { type: "image/jpeg" }));
   for (const [name, value] of Object.entries(fields)) body.append(name, value);
-  const response = await call(`/e/${token}/photos`, { method: "POST", body, headers: { cookie } }, withEnv);
+  const response = await call(`/e/${token}/photos`, { method: "POST", body, headers: { cookie: `${cookie}; guest_id_${token}=${crypto.randomUUID()}` } }, withEnv);
   expect(response.status).toBe(201);
   const text = await response.text();
   expect(text).not.toContain("33.8568");

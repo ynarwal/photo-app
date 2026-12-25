@@ -75,15 +75,21 @@ describe("invite-only events", () => {
     expect((await get(`/e/${TOKEN_B}/photos/${PHOTO_B}/thumb`, cookie)).status).toBe(404);
   });
 
-  it("sends the email again and keeps one invite when the same address is invited twice", async () => {
+  it("keeps one invite and sends one email when the same address is invited twice, until the host presses Resend", async () => {
     const host = await signIn("invites-d@example.com");
     const id = await makeEvent("invites-d@example.com", "1d".repeat(16), "dddddddd-1111-0000-0000-000000000004");
     const spy = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("{}", { status: 200 }));
     for (let i = 0; i < 2; i++) {
       expect((await post(`/host/events/${id}/invites`, host, { email: "again@example.com" })).status).toBe(303);
     }
-    expect(spy).toHaveBeenCalledTimes(2);
+    expect(spy).toHaveBeenCalledTimes(1);
     expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM invites WHERE event_id = ?").bind(id).first()).toEqual({ n: 1 });
+    expect((await post(`/host/events/${id}/invites/resend`, host, { email: "again@example.com" })).status).toBe(303);
+    expect(spy).toHaveBeenCalledTimes(2);
+    const links = spy.mock.calls.map((call) => /\/i\/[0-9a-f]{32}/.exec(JSON.parse(String(call[1]!.body)).text)![0]);
+    expect(links[1]).toBe(links[0]);
+    expect((await post(`/host/events/${id}/invites/resend`, host, { email: "never-invited@example.com" })).status).toBe(404);
+    expect(spy).toHaveBeenCalledTimes(2);
   });
 
   it("sends no invitation from a free event, which can't be invite-only", async () => {
@@ -286,7 +292,7 @@ describe("an invitation that can't be sent", () => {
     expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM invites WHERE event_id = ?").bind(id).first("n")).toBe(0);
   });
 
-  it("tells the host when the email fails, and sends the same link when they try again", async () => {
+  it("tells the host the guest was added when the email fails, and sends the same link when they press Resend", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const host = await signIn("invites-down@example.com");
     const id = await makeEvent("invites-down@example.com", crypto.randomUUID().replaceAll("-", ""), "eeeeeeee-1111-0000-0000-00000000000c");
@@ -294,10 +300,13 @@ describe("an invitation that can't be sent", () => {
     const linkIn = (call: number) => /\/i\/[0-9a-f]{32}/.exec(JSON.parse(String(spy.mock.calls[call]![1]!.body)).text)![0];
     const failed = await post(`/host/events/${id}/invites`, host, { email: "raj@example.com" });
     expect(failed.status).toBe(502);
-    expect(await failed.text()).toBe("We couldn’t send the invitation. Please try again.");
+    expect(await failed.text()).toBe("raj@example.com is on the guest list, but we couldn’t send the email. Reload the page, then press Resend beside their address.");
+    expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM invites WHERE event_id = ? AND email = 'raj@example.com'").bind(id).first("n")).toBe(1);
     const triedOnce = spy.mock.calls.length;
     spy.mockImplementation(async () => new Response("{}", { status: 200 }));
     expect((await post(`/host/events/${id}/invites`, host, { email: "raj@example.com" })).status).toBe(303);
+    expect(spy.mock.calls.length).toBe(triedOnce);
+    expect((await post(`/host/events/${id}/invites/resend`, host, { email: "raj@example.com" })).status).toBe(303);
     expect(linkIn(triedOnce)).toBe(linkIn(0));
   });
 });

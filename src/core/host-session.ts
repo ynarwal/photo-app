@@ -1,8 +1,8 @@
 import type { MiddlewareHandler } from "hono";
-import { getCookie, guestName, toHex, type EventRow } from "./event";
-import { findSessionEmail, findSignedInHost, isSiteMember, type OwnedEvent, type SignedInHost } from "./queries";
+import { DAY_MS, getCookie, guestName, toHex, type EventRow } from "./event";
+import { extendSession, findSession, findSignedInHost, isSiteMember, type HostSession, type OwnedEvent, type SignedInHost } from "./queries";
 import { hostOnly, keepOutOfCache, notFound } from "./html";
-import type { HostEnv } from "./feature";
+import type { AppEnv, HostEnv } from "./feature";
 
 export type { OwnedEvent };
 
@@ -19,19 +19,48 @@ export function sessionCookie(value: string, maxAge: number): string {
   return `${SESSION_COOKIE}=${value}; Path=/; Max-Age=${maxAge}; HttpOnly; Secure; SameSite=Lax`;
 }
 
-const SESSION_LOOKUPS = new WeakMap<Request, Promise<string | null>>();
+const SESSION_LOOKUPS = new WeakMap<Request, Promise<HostSession | null>>();
 
-export function sessionEmail(request: Request, env: Env): Promise<string | null> {
+export async function sessionEmail(request: Request, env: Env): Promise<string | null> {
+  const session = await lookUpSession(request, env);
+  return session?.email ?? null;
+}
+
+function lookUpSession(request: Request, env: Env): Promise<HostSession | null> {
   const cached = SESSION_LOOKUPS.get(request);
   if (cached) return cached;
-  const lookup = readSessionEmail(request, env);
+  const lookup = readSession(request, env);
   SESSION_LOOKUPS.set(request, lookup);
   return lookup;
 }
 
-async function readSessionEmail(request: Request, env: Env): Promise<string | null> {
+async function readSession(request: Request, env: Env): Promise<HostSession | null> {
   const tokenHash = await sessionHash(request);
-  return tokenHash === null ? null : findSessionEmail(env, tokenHash);
+  return tokenHash === null ? null : findSession(env, tokenHash);
+}
+
+export function isSessionDueForRenewal(expiresAt: number, now: number): boolean {
+  const lastExtended = expiresAt - SESSION_TTL_S * 1000;
+  return now - lastExtended > DAY_MS;
+}
+
+// A host who keeps coming back stays signed in: a session used a day or more after it was last extended gets 30 more days.
+// It only looks at a session the request already read, so it adds no query, and writes at most once a day.
+export function sessionRenewal(): MiddlewareHandler<AppEnv> {
+  return async (c, next) => {
+    await next();
+    const request = c.req.raw;
+    const session = await SESSION_LOOKUPS.get(request)?.catch(() => null);
+    const token = getCookie(request, SESSION_COOKIE);
+    const now = Date.now();
+    if (!session || !token || !isSessionDueForRenewal(session.expires_at, now)) return;
+    const ttlMs = SESSION_TTL_S * 1000;
+    const wasExtended = await extendSession(c.env, await hashToken(token), now, now + ttlMs - DAY_MS, now + ttlMs).catch((error) => {
+      console.error("Couldn't extend the host's session", error);
+      return false;
+    });
+    if (wasExtended) c.header("set-cookie", sessionCookie(token, SESSION_TTL_S), { append: true });
+  };
 }
 
 // For queries that look the session up themselves, so they can run beside sessionEmail. It proves nothing: the session may have expired.
@@ -59,7 +88,7 @@ async function signedInHost(request: Request, env: Env, id: string): Promise<Sig
   const token = getCookie(request, SESSION_COOKIE);
   if (!token) return null;
   const host = await findSignedInHost(env, await hashToken(token), id);
-  SESSION_LOOKUPS.set(request, Promise.resolve(host?.email ?? null));
+  SESSION_LOOKUPS.set(request, Promise.resolve(host?.session ?? null));
   return host;
 }
 

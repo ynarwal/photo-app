@@ -39,10 +39,16 @@ async function addEvent(plan: "free" | "guests_25", photos = 0) {
 
 describe("sign-in code guesses sent together", () => {
   const RIGHT_CODE = "000040";
-  const guess = (email: string, n: number) => post("/login/code", new URLSearchParams({ email, code: String(n).padStart(6, "0") }));
+  const BROWSER = "ab".repeat(32);
+  // Every guess comes from another address, as a spread-out attacker's would, so only the code's own limit can stop them.
+  let guesses = 0;
+  const guess = (email: string, n: number) =>
+    post("/login/code", new URLSearchParams({ email, code: String(n).padStart(6, "0") }), { cookie: `sign_in_browser=${BROWSER}`, "cf-connecting-ip": `10.2.${Math.floor(guesses / 250)}.${guesses++ % 250}` });
 
   async function addCode(email: string) {
-    await env.DB.prepare("INSERT INTO login_tokens (token_hash, email, expires_at, code) VALUES (?, ?, ?, ?)").bind(crypto.randomUUID(), email, Date.now() + HOUR_MS, RIGHT_CODE).run();
+    await env.DB.prepare("INSERT INTO login_tokens (token_hash, email, expires_at, code, browser_hash) VALUES (?, ?, ?, ?, ?)")
+      .bind(crypto.randomUUID(), email, Date.now() + HOUR_MS, RIGHT_CODE, await hashToken(BROWSER))
+      .run();
   }
 
   it("refuses the right code once five wrong ones were sent with it", async () => {

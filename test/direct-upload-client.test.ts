@@ -10,6 +10,12 @@ describe("startOutcome", () => {
     expect(startOutcome(404, "Not found")).toEqual({ kind: "switched-off" });
   });
 
+  it("stops, without sending the photo another way, when the event's link or password no longer lets the guest in", () => {
+    const page = "<!DOCTYPE html><html><body><h1>Not found</h1></body></html>";
+    expect(startOutcome(404, page)).toEqual({ kind: "shut-out", message: "This link no longer works. Reload the page, or ask the host for the new link." });
+    expect(startOutcome(401, "Password required.").kind).toBe("shut-out");
+  });
+
   it("keeps the server's reason when it turns the photo down", () => {
     expect(startOutcome(413, "Photos must be under 25 MB.")).toEqual({ kind: "turned-down", message: "Photos must be under 25 MB." });
     expect(startOutcome(429, "Too many.").kind).toBe("limited");

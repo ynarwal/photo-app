@@ -27,7 +27,7 @@ describe("event settings come with the event row", () => {
     const body = new FormData();
     body.append("original", new File([new Uint8Array([1, 2, 3])], "a.jpg", { type: "image/jpeg" }));
     body.append("thumb", new File([new Uint8Array([1])], "t.jpg", { type: "image/jpeg" }));
-    const res = await exports.default.fetch(`${ORIGIN}/e/${TOKEN}/photos`, { method: "POST", headers: { cookie: "guest_name=Ann" }, body });
+    const res = await exports.default.fetch(`${ORIGIN}/e/${TOKEN}/photos`, { method: "POST", headers: { cookie: `guest_name=Ann; guest_id_${TOKEN}=${crypto.randomUUID()}` }, body });
 
     expect(res.status).toBe(201);
     expect(((await res.json()) as { pending: boolean }).pending).toBe(true);
@@ -38,7 +38,7 @@ describe("event settings come with the event row", () => {
     await makeEvent(", just_me");
     const body = new FormData();
     body.append("original", new File([new Uint8Array([1])], "a.jpg", { type: "image/jpeg" }));
-    const res = await exports.default.fetch(`${ORIGIN}/e/${TOKEN}/photos`, { method: "POST", headers: { cookie: "guest_name=Ann" }, body });
+    const res = await exports.default.fetch(`${ORIGIN}/e/${TOKEN}/photos`, { method: "POST", headers: { cookie: `guest_name=Ann; guest_id_${TOKEN}=${crypto.randomUUID()}` }, body });
     expect(res.status).toBe(403);
   });
 

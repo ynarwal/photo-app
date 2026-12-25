@@ -1,5 +1,5 @@
 import type { Child } from "hono/jsx";
-import { CAMERA_ICON, CARDS_ICON, COPY_ICON, EYE_ICON, MAIL_ICON, PEN_ICON, PRINT_ICON, QR_ICON, SHARE_ICON, SLIDESHOW_ICON } from "../../icons";
+import { ALBUM_ICON, CAMERA_ICON, CARDS_ICON, COPY_ICON, EYE_ICON, MAIL_ICON, PEN_ICON, PRINT_ICON, QR_ICON, SHARE_ICON, SLIDESHOW_ICON } from "../../icons";
 import { slug } from "../../core/photos";
 import { HOST_MANIFEST_PATH, formatCount, formatEventDate, installHead, lastPhotoLine, qrSvg, raw } from "../../core/html";
 import { originFor } from "../../core/site";
@@ -122,6 +122,10 @@ function ShareGroup({ event, parts }: { event: OwnedEvent; parts: HostEventPageP
             <span class="plan-stamp">Paid plan</span>
           </button>
         )}
+        <a class="secondary action" id="manage-photos" href={`/e/${event.share_token}`}>
+          {raw(ALBUM_ICON)}
+          Manage photos
+        </a>
         <a class="secondary action" id="preview" href={`/e/${event.share_token}?preview=1`}>
           {raw(EYE_ICON)}
           See it as a guest

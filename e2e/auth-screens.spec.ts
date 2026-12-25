@@ -87,7 +87,11 @@ test("the sign-in pop-up signs in with the code from the email", async ({ page }
   await sheet.getByLabel("Email", { exact: true }).fill(email);
   await sheet.getByRole("button", { name: "Email me a sign-in link" }).click();
 
-  runSql(`INSERT INTO login_tokens (token_hash, email, expires_at, code) VALUES ('code-${RUN}', '${email}', ${Date.now() + 600_000}, '123456')`);
+  // The real answer to asking sets this cookie, and the code only works in the browser that holds it.
+  const browserId = randomBytes(32).toString("hex");
+  const browserHash = createHash("sha256").update(browserId).digest("hex");
+  await page.context().addCookies([{ name: "sign_in_browser", value: browserId, url: `${BASE_URL}/login` }]);
+  runSql(`INSERT INTO login_tokens (token_hash, email, expires_at, code, browser_hash) VALUES ('code-${RUN}', '${email}', ${Date.now() + 600_000}, '123456', '${browserHash}')`);
   const codeField = sheet.getByLabel("Or type the 6-digit code from the email");
   await codeField.fill("000000");
   await sheet.getByRole("button", { name: "Sign in with code" }).click();
@@ -206,6 +210,32 @@ test("the full page shows the address that was typed, and gives it back to corre
   await expect(page.getByLabel("Email")).toHaveValue(typed);
   await expect(page.getByLabel("Email")).toBeFocused();
   expect(page.url()).not.toContain("margaret");
+});
+
+test("asking for the email again that can't be sent stays on Check your email and says why", async ({ page }) => {
+  const typed = `again-${RUN}@example.com`;
+  await page.goto("/login");
+  // The e2e server sends no email, so this arrives the way a mistyped code does.
+  await page.evaluate((email) => {
+    const form = document.createElement("form");
+    form.method = "post";
+    form.action = "/login/code";
+    for (const [name, value] of Object.entries({ email, code: "000000" })) {
+      const input = document.createElement("input");
+      input.name = name;
+      input.value = value;
+      form.append(input);
+    }
+    document.body.append(form);
+    form.submit();
+  }, typed);
+  await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
+  await expect(page.getByText("check your spam folder too")).toBeVisible();
+
+  await page.getByRole("button", { name: "Send it again" }).click();
+  await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: "couldn’t send the email" })).toBeVisible();
+  await expect(page.locator("main").getByText(typed, { exact: true })).toBeVisible();
 });
 
 test.describe("the wall of photos on the sign-in page", () => {

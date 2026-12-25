@@ -23,7 +23,7 @@ describe("host thumbnails", () => {
     const body = new FormData();
     body.append("original", jpeg(7));
     body.append("thumb", jpeg(3));
-    await exports.default.fetch(`${ORIGIN}/e/${TOKEN}/photos`, { method: "POST", body, headers: { cookie: "guest_name=Ann" } });
+    await exports.default.fetch(`${ORIGIN}/e/${TOKEN}/photos`, { method: "POST", body, headers: { cookie: `guest_name=Ann; guest_id_${TOKEN}=${crypto.randomUUID()}` } });
 
     const res = await exports.default.fetch(`${ORIGIN}/host/events/${row!.id}`, { headers: { cookie: "session=s-lazy" } });
     const html = await res.text();

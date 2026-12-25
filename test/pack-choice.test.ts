@@ -13,8 +13,8 @@ function visit(path: string, cookie = "") {
   return exports.default.fetch(`${ORIGIN}${path}`, { redirect: "manual", headers: { cookie } });
 }
 
-function post(path: string, fields: Record<string, string>) {
-  return exports.default.fetch(`${ORIGIN}${path}`, { method: "POST", redirect: "manual", body: new URLSearchParams(fields) });
+function post(path: string, fields: Record<string, string>, cookie = "") {
+  return exports.default.fetch(`${ORIGIN}${path}`, { method: "POST", redirect: "manual", body: new URLSearchParams(fields), headers: { cookie } });
 }
 
 async function pageAs(host: string, path: string) {
@@ -28,10 +28,11 @@ async function signIn() {
 
 async function askToSignIn(email: string, next: string) {
   const spy = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("{}", { status: 200 }));
-  await post("/login", { email, next });
+  const asked = await post("/login", { email, next });
+  const browser = asked.headers.get("set-cookie")!.split(";")[0]!;
   const text = String(JSON.parse(String(spy.mock.calls[0]![1]?.body)).text);
   vi.restoreAllMocks();
-  return { code: /code[^\d]*(\d{6})/.exec(text)![1]!, link: new URL(/https:\/\/\S+/.exec(text)![0]) };
+  return { code: /code[^\d]*(\d{6})/.exec(text)![1]!, link: new URL(/https:\/\/\S+/.exec(text)![0]), browser };
 }
 
 function picked(page: string, name: string) {
@@ -55,7 +56,7 @@ describe("picking a pack before signing in", () => {
     expect(opened.headers.get("location")).toBe(CHOICE);
 
     const byCode = await askToSignIn("choice-code@example.com", CHOICE);
-    const response = await post("/login/code", { email: "choice-code@example.com", code: byCode.code, next: CHOICE });
+    const response = await post("/login/code", { email: "choice-code@example.com", code: byCode.code, next: CHOICE }, byCode.browser);
     expect(await response.json()).toEqual({ ok: true, next: CHOICE });
   });
 

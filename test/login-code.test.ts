@@ -1,19 +1,33 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { openSignInLink } from "./open-sign-in-link";
 
 const ORIGIN = "https://example.com";
 
 afterEach(() => vi.restoreAllMocks());
 
+// Each test is its own browser at its own address: it keeps the cookie the sign-in email was asked with.
+let tests = 0;
+let browser: Record<string, string> = {};
+beforeEach(() => {
+  tests += 1;
+  browser = { "cf-connecting-ip": `10.1.0.${tests}` };
+});
+
+function keepBrowserCookie(response: Response) {
+  const cookie = response.headers.get("set-cookie")?.split(";")[0];
+  if (cookie) browser = { ...browser, cookie };
+}
+
 async function requestEmail(email: string) {
   const spy = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("{}", { status: 200 }));
-  await exports.default.fetch(`${ORIGIN}/login`, {
+  const response = await exports.default.fetch(`${ORIGIN}/login`, {
     method: "POST",
-    headers: { "content-type": "application/x-www-form-urlencoded" },
+    headers: { "content-type": "application/x-www-form-urlencoded", ...browser },
     body: new URLSearchParams({ email }),
   });
+  keepBrowserCookie(response);
   const sent = JSON.parse(String(spy.mock.calls[0]![1]?.body));
   vi.restoreAllMocks();
   const code = sent.text.match(/code[^\d]*(\d{6})/)![1] as string;
@@ -23,7 +37,7 @@ async function requestEmail(email: string) {
 function submitCode(email: string, code: string) {
   return exports.default.fetch(`${ORIGIN}/login/code`, {
     method: "POST",
-    headers: { "content-type": "application/x-www-form-urlencoded" },
+    headers: { "content-type": "application/x-www-form-urlencoded", ...browser },
     body: new URLSearchParams({ email, code }),
   });
 }
@@ -84,9 +98,10 @@ describe("on the full sign-in page", () => {
     if (next) body.set("next", next);
     const response = await exports.default.fetch(`${ORIGIN}/login`, {
       method: "POST",
-      headers: { "content-type": "application/x-www-form-urlencoded", accept: PAGE_ACCEPT },
+      headers: { "content-type": "application/x-www-form-urlencoded", accept: PAGE_ACCEPT, ...browser },
       body,
     });
+    keepBrowserCookie(response.clone());
     const sent = JSON.parse(String(vi.mocked(globalThis.fetch).mock.calls[0]![1]?.body));
     vi.restoreAllMocks();
     return { page: await response.text(), code: sent.text.match(/code[^\d]*(\d{6})/)![1] as string };
@@ -96,7 +111,7 @@ describe("on the full sign-in page", () => {
     return exports.default.fetch(`${ORIGIN}/login/code`, {
       method: "POST",
       redirect: "manual",
-      headers: { "content-type": "application/x-www-form-urlencoded", accept: PAGE_ACCEPT },
+      headers: { "content-type": "application/x-www-form-urlencoded", accept: PAGE_ACCEPT, ...browser },
       body: new URLSearchParams(fields),
     });
   }
@@ -253,11 +268,11 @@ describe("on the full sign-in page", () => {
 it("returns the host to a host page passed as next, and only a host page", async () => {
   const { code } = await requestEmail("code-next@example.com");
   const body = new URLSearchParams({ email: "code-next@example.com", code, next: "/host/new" });
-  const response = await exports.default.fetch(`${ORIGIN}/login/code`, { method: "POST", body });
+  const response = await exports.default.fetch(`${ORIGIN}/login/code`, { method: "POST", body, headers: browser });
   expect(await response.json()).toEqual({ ok: true, next: "/host/new" });
 
   const second = await requestEmail("code-next-bad@example.com");
   const badBody = new URLSearchParams({ email: "code-next-bad@example.com", code: second.code, next: "https://evil.example/host/new" });
-  const bad = await exports.default.fetch(`${ORIGIN}/login/code`, { method: "POST", body: badBody });
+  const bad = await exports.default.fetch(`${ORIGIN}/login/code`, { method: "POST", body: badBody, headers: browser });
   expect(await bad.json()).toEqual({ ok: true, next: "/host" });
 });

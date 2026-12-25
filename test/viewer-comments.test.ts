@@ -40,7 +40,7 @@ describe("comments API time", () => {
     const body = new FormData();
     body.append("original", new File([new Uint8Array(7)], "a.jpg", { type: "image/jpeg" }));
     body.append("thumb", new File([new Uint8Array(3)], "a.jpg", { type: "image/jpeg" }));
-    const up = await exports.default.fetch(`${ORIGIN}/e/${token}/photos`, { method: "POST", body, headers: { cookie: "guest_name=Ann" } });
+    const up = await exports.default.fetch(`${ORIGIN}/e/${token}/photos`, { method: "POST", body, headers: { cookie: `guest_name=Ann; guest_id_${token}=${crypto.randomUUID()}` } });
     const { id } = (await up.json()) as { id: string };
     const url = `${ORIGIN}/e/${token}/photos/${id}/comments`;
     const before = Date.now();

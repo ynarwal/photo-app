@@ -1,6 +1,7 @@
 import type { OwnedEvent } from "../../core/host-session";
 import { keepForDate } from "../expiry";
 import type { PhotosRow } from "../../core/db-rows.generated";
+import { endDownloadLinks } from "../../core/queries";
 import { SHARED_SQL } from "../../core/reveal";
 import { eventCounts, eventCountsStatement, type EventCounts } from "../stats";
 
@@ -77,14 +78,16 @@ export async function clearPassword(env: Env, eventId: number): Promise<void> {
 }
 
 export async function savePassword(env: Env, eventId: number, hash: string, salt: string): Promise<void> {
-  await env.DB.prepare("UPDATE events SET password_hash = ?, password_salt = ?, password_version = password_version + 1 WHERE id = ?")
-    .bind(hash, salt, eventId)
-    .run();
+  await env.DB.batch([
+    env.DB.prepare("UPDATE events SET password_hash = ?, password_salt = ?, password_version = password_version + 1 WHERE id = ?").bind(hash, salt, eventId),
+    ...endDownloadLinks(env, eventId),
+  ]);
 }
 
 export async function replaceShareToken(env: Env, eventId: number, token: string): Promise<void> {
   await env.DB.batch([
     env.DB.prepare("UPDATE events SET share_token = ? WHERE id = ?").bind(token, eventId),
     env.DB.prepare("DELETE FROM digest_subscribers WHERE event_id = ?").bind(eventId),
+    ...endDownloadLinks(env, eventId),
   ]);
 }

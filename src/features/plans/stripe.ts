@@ -7,6 +7,9 @@ import { PAID_TIERS, parseCurrency, type Currency, type Tier } from "./tiers";
 type Order = { email: string | null; cents: number; currency: Currency; name: string; successUrl: string; cancelUrl: string; metadata: Record<string, string>; reference?: string };
 type CheckoutSession = { url?: string; error?: { type?: string; code?: string } };
 
+// A minute over Stripe's shortest, so a slow request never asks for less than it allows. A stale tab's page is gone before the host can pay twice.
+const CHECKOUT_OPEN_S = 31 * 60;
+
 // Opens Stripe's hosted payment page, the only place that sees card details, and returns its address.
 // Logs Stripe's error type and code but not its message, which can repeat what we sent, such as the host's email.
 export async function openCheckout(env: Env, order: Order): Promise<string | null> {
@@ -14,6 +17,7 @@ export async function openCheckout(env: Env, order: Order): Promise<string | nul
     mode: "payment",
     // New Stripe accounts have this on, which makes Stripe the seller and refuses an item with no tax code.
     "managed_payments[enabled]": "false",
+    expires_at: String(Math.floor(Date.now() / 1000) + CHECKOUT_OPEN_S),
     success_url: order.successUrl,
     cancel_url: order.cancelUrl,
     "line_items[0][quantity]": "1",
@@ -71,8 +75,8 @@ export function packMetadata({ events, tier }: Pack, hostEmail: string): Record<
   return { kind: SIZED_PACK_KIND, host_email: hostEmail, events: String(events), plan: tier.plan };
 }
 
-export type Payment = { sessionId: string; eventId: number; tier: Tier; amount: number; currency: Currency };
 // paymentIntent is the Stripe payment a later refund names, or null when Stripe sent none.
+export type Payment = { sessionId: string; paymentIntent: string | null; eventId: number; tier: Tier; amount: number; currency: Currency };
 export type PackPurchase = { kind: "pack"; sessionId: string; paymentIntent: string | null; hostEmail: string; amount: number; currency: Currency } & PackDue;
 // A paid pack whose size, count, amount or currency this version can't read.
 export type UnreadPack = { kind: "unread-pack"; sessionId: string };
@@ -134,19 +138,21 @@ async function checkoutPaymentIntent(env: Env, sessionId: string): Promise<strin
   return paymentIntentOf(await res.json<StripeObject>());
 }
 
-// Refunds a Checkout session's whole payment, in the currency it was paid in, and returns the payment refunded or null when Stripe didn't.
+// Refunds a Checkout session's payment, in the currency it was paid in, and returns the payment refunded or null when Stripe didn't.
+// Without cents the whole payment goes back. A payment Stripe says was already refunded in full counts as refunded.
 // paymentIntent is null for a purchase made before we kept it, so Stripe is asked for it.
-export async function refundCheckout(env: Env, sessionId: string, paymentIntent: string | null): Promise<string | null> {
+export async function refundCheckout(env: Env, sessionId: string, paymentIntent: string | null, cents?: number): Promise<string | null> {
   try {
     const intent = paymentIntent ?? (await checkoutPaymentIntent(env, sessionId));
     if (!intent) return null;
     const res = await fetch("https://api.stripe.com/v1/refunds", {
       method: "POST",
       headers: { authorization: `Bearer ${env.STRIPE_SECRET_KEY}`, "content-type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({ payment_intent: intent, reason: "requested_by_customer" }),
+      body: new URLSearchParams({ payment_intent: intent, reason: "requested_by_customer", ...(cents === undefined ? {} : { amount: String(cents) }) }),
     });
     if (res.ok) return intent;
     const body = await res.json<CheckoutSession>().catch((): CheckoutSession => ({}));
+    if (body.error?.code === "charge_already_refunded") return intent;
     console.error(`refund failed: status ${res.status}, type ${body.error?.type ?? "none"}, code ${body.error?.code ?? "none"}`);
   } catch (error) {
     console.error(`refund failed: ${error instanceof Error ? error.message : "unknown error"}`);
@@ -169,7 +175,7 @@ export function parsePurchase(body: string): Purchase | null {
   if (!currency) return null;
   const paid = { amount: session.amount_total, currency };
   if (metadata.kind === "gift") return parseGiftPurchase(session.id, paymentIntentOf(session), paid, metadata);
-  return parseEventUpgrade(session.id, paid, metadata);
+  return parseEventUpgrade(session.id, paymentIntentOf(session), paid, metadata);
 }
 
 function packDue(metadata: Metadata, currency: Currency): PackDue | null {
@@ -206,9 +212,9 @@ function parseGiftPurchase(sessionId: string, paymentIntent: string | null, { am
   return { kind: "gift", sessionId, paymentIntent, amount, currency, ...gift.order };
 }
 
-function parseEventUpgrade(sessionId: string, { amount, currency }: Paid, metadata: Metadata): Purchase | null {
+function parseEventUpgrade(sessionId: string, paymentIntent: string | null, { amount, currency }: Paid, metadata: Metadata): Purchase | null {
   const eventId = String(metadata.event_id ?? "");
   const tier = PAID_TIERS.find((candidate) => candidate.plan === metadata.plan);
   if (!/^\d+$/.test(eventId) || !tier || !isWholeAmount(amount)) return null;
-  return { kind: "event", sessionId, eventId: Number(eventId), tier, amount, currency };
+  return { kind: "event", sessionId, paymentIntent, eventId: Number(eventId), tier, amount, currency };
 }

@@ -32,12 +32,13 @@ function signInLead(next: string): string {
   return "Sign in to open your event. We’ll email you a link.";
 }
 
-export function linkExpiredPage(): Promise<Response> {
+export function linkExpiredPage(next: string): Promise<Response> {
+  const signIn = next === AFTER_SIGN_IN ? "/login" : `/login?next=${encodeURIComponent(next)}`;
   return renderSignInPage({
     step: "stopped",
     title: "Link expired",
-    lead: "This link is invalid, expired or already used.",
-    content: safeHtml`<p><a href="/login">Try again</a></p>`,
+    lead: "This link is invalid, expired or already used. A link works once, for 15 minutes.",
+    content: safeHtml`<p><a href="${escapeHtml(signIn)}">Send me a new link</a></p>`,
     status: 400,
   });
 }
@@ -49,7 +50,11 @@ export function confirmSignInPage(token: string, next: string): Promise<Response
   return renderSignInPage({ step: "finishing", title: "Sign in", lead: "Tap the button to finish signing in on this device.", content });
 }
 
-export function checkEmailPage(email: string, next: string, codeError = ""): Promise<Response> {
+export type CheckEmailNotice = { about: "code" | "sending"; message: string; status: 200 | SignInRefusal["status"] };
+
+export function checkEmailPage(email: string, next: string, notice: CheckEmailNotice | null = null): Promise<Response> {
+  const codeError = notice?.about === "code" ? notice.message : "";
+  const sending = notice?.about === "sending" ? notice : null;
   const invalid = codeError ? safeHtml` aria-invalid="true" aria-describedby="code-error"` : safeHtml``;
   const error = codeError ? safeHtml`<p id="code-error" class="field-error" role="alert">${escapeHtml(codeError)}</p>` : safeHtml``;
   const content = safeHtml`<p class="sent-to">${escapeHtml(email)}</p>
@@ -57,8 +62,16 @@ export function checkEmailPage(email: string, next: string, codeError = ""): Pro
 <label>Or type the 6-digit code from the email <input type="text" name="code" inputmode="numeric" pattern="[0-9 ]{6,7}" maxlength="7" autocomplete="one-time-code" required${invalid}></label>
 ${error}<button type="submit">Sign in with code</button>
 </form>
-<form method="post" action="/login"><input type="hidden" name="email" value="${escapeHtml(email)}">${nextField(next)}
+<p class="sent-help">It can take a minute to arrive, so check your spam folder too. The link and the code last 15 minutes.</p>
+${sendingNotice(sending)}<form method="post" action="/login"><input type="hidden" name="email" value="${escapeHtml(email)}">${nextField(next)}
+<button type="submit" name="again" value="1" class="secondary">Send it again</button>
 <button type="submit" name="correct" value="1" class="secondary">Use a different email</button>
 </form>`;
-  return renderSignInPage({ step: "sent", title: "Check your email", lead: "We sent a sign-in link to this address.", content, status: codeError ? 400 : 200 });
+  return renderSignInPage({ step: "sent", title: "Check your email", lead: "We sent a sign-in link to this address.", content, status: notice?.status ?? 200 });
+}
+
+function sendingNotice(sending: CheckEmailNotice | null): SafeHtml {
+  if (sending === null) return safeHtml``;
+  if (sending.status === 200) return safeHtml`<p class="sent-note" role="status">${escapeHtml(sending.message)}</p>`;
+  return safeHtml`<p class="field-error" role="alert">${escapeHtml(sending.message)}</p>`;
 }

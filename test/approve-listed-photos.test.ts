@@ -30,7 +30,7 @@ function upload(token: string, cookie: string, album = "") {
   body.append("original", jpeg(50 + ++uploadCount));
   body.append("thumb", jpeg(3));
   body.append("album", album);
-  return exports.default.fetch(`${ORIGIN}/e/${token}/photos`, { method: "POST", body, headers: { cookie } });
+  return exports.default.fetch(`${ORIGIN}/e/${token}/photos`, { method: "POST", body, headers: { cookie: `${cookie}; guest_id_${token}=${crypto.randomUUID()}` } });
 }
 
 function post(path: string, cookie: string, fields: Record<string, string> = {}) {

@@ -27,7 +27,7 @@ describe("upload reads", () => {
     const response = await exports.default.fetch(`${ORIGIN}/e/${TOKEN}/photos`, {
       method: "POST",
       body,
-      headers: { cookie: "guest_name=Ann" },
+      headers: { cookie: `guest_name=Ann; guest_id_${TOKEN}=${crypto.randomUUID()}` },
     });
 
     expect(response.status).toBe(201);
@@ -46,7 +46,7 @@ describe("upload writes", () => {
     const body = new FormData();
     body.append("original", new File([new Uint8Array([9, 9, 9])], "a.jpg", { type: "image/jpeg" }));
     body.append("thumb", new File([new Uint8Array(5)], "t.jpg", { type: "image/jpeg" }));
-    const res = await exports.default.fetch(`${ORIGIN}/e/${token}/photos`, { method: "POST", body, headers: { cookie: "guest_name=Zoe" } });
+    const res = await exports.default.fetch(`${ORIGIN}/e/${token}/photos`, { method: "POST", body, headers: { cookie: `guest_name=Zoe; guest_id_${token}=${crypto.randomUUID()}` } });
     expect(res.status).toBe(201);
     const writesBatch = spy.mock.calls.find(([statements]) => statements.length === 2);
     expect(writesBatch).toBeDefined();

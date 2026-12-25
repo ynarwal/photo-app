@@ -97,10 +97,11 @@ describe("event plans", () => {
     expect(await planText(id, host)).toBe("Paid · 2 of 25 guests");
   });
 
-  it("counts a guest who gives the cookie it was handed on a first upload only once", async () => {
+  it("counts a guest who gives the cookie the event page handed out only once", async () => {
     const { id, token, host } = await createEvent("plans-cookie@example.com");
-    const first = await upload(token, "guest_name=Dee");
-    const idCookie = first.headers.get("set-cookie")!.split(";")[0]!;
+    const page = await fetchAndWait(`${ORIGIN}/e/${token}`, { headers: { cookie: "guest_name=Dee" } });
+    const idCookie = page.headers.getSetCookie().find((set) => set.startsWith(`guest_id_${token}=`))!.split(";")[0]!;
+    expect((await upload(token, `guest_name=Dee; ${idCookie}`)).status).toBe(201);
     expect((await upload(token, `guest_name=Dee; ${idCookie}`)).status).toBe(201);
     expect(await planText(id, host)).toBe("Free · 1 of 10 guests");
   });
