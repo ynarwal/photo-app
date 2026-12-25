@@ -89,7 +89,9 @@ describe("reporting a photo", () => {
     expect(page).not.toContain(`<form method="post" action="/host/events/${eventId}/reports/${id}/delete">`);
     expect(page).toContain(`class="danger delete-pending" data-action="/host/events/${eventId}/reports/${id}/delete"`);
     expect(page).toContain(`<dialog id="review-delete-sheet"`);
-    expect(page).not.toContain(`<dialog id="review-sheet"`);
+    expect(page).toContain(`<dialog id="review-sheet"`);
+    expect(page).toContain(`data-host-base="/host/events/${eventId}/"`);
+    expect(page).toContain(`class="view-pending" data-id="${id}" data-name="Ann" data-list="reports" aria-label="View photo by Ann"`);
 
     const act = (action: string, cookie: string) =>
       exports.default.fetch(`${ORIGIN}/host/events/${eventId}/reports/${id}/${action}`, { method: "POST", headers: { cookie }, redirect: "manual" });

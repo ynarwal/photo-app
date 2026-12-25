@@ -103,6 +103,15 @@ test("the host sees how many guests reported a photo and can keep it", async ({ 
   await host.goto(hostPage);
   await expect(host.getByRole("heading", { name: "Reported by guests (1)" })).toBeVisible();
   await expect(host.locator("#reported-photos .report-count")).toHaveText("Reported by 2 guests");
+  await host.getByRole("button", { name: "View photo by Cleo" }).click();
+  const sheet = host.locator("#review-sheet");
+  await expect(sheet.getByRole("heading", { name: "Reported photo" })).toBeVisible();
+  const photo = sheet.getByRole("img", { name: "Photo by Cleo" });
+  await expect(photo).toBeVisible();
+  await expect.poll(() => photo.evaluate((el) => (el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+  expect(await photo.getAttribute("src")).toMatch(/\/display$/);
+  await sheet.getByRole("button", { name: "Close" }).click();
+  await expect(sheet).toBeHidden();
   await host.getByRole("button", { name: "Keep photo by Cleo" }).click();
   await expect(host.getByRole("heading", { name: /Reported by guests/ })).toHaveCount(0);
 });
@@ -129,4 +138,16 @@ test("a guest without a name reports a video once they have given one, and the h
 
   await host.goto(hostPage);
   await expect(host.getByRole("heading", { name: "Reported by guests (1)" })).toBeVisible();
+  await host.getByRole("button", { name: "View video by Cleo" }).click();
+  const sheet = host.locator("#review-sheet");
+  await expect(sheet.getByRole("heading", { name: "Reported video" })).toBeVisible();
+  const player = host.locator("#review-clip");
+  await expect(player).toBeVisible();
+  await expect(host.locator("#review-photo")).toBeHidden();
+  await player.evaluate((el) => (el as HTMLVideoElement).play());
+  await expect.poll(() => player.evaluate((el) => (el as HTMLVideoElement).currentTime)).toBeGreaterThan(0);
+  await sheet.getByRole("button", { name: "Keep" }).click();
+  await expect(sheet).toBeHidden();
+  await expect(host.getByRole("heading", { name: /Reported by guests/ })).toHaveCount(0);
+  await expect(host.locator("#toast")).toHaveText("Kept. Nothing left to review.");
 });

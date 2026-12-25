@@ -128,7 +128,17 @@ export function ReportedCard({ event, reported }: { event: OwnedEvent; reported:
       <h2>Reported by guests ({formatCount(reported.length)})</h2>
       {reported.map((p) => (
         <div class="pending-photo" data-review={`reports/${p.id}`}>
-          <img src={`/e/${event.share_token}/photos/${p.id}/thumb`} alt="" width="56" height="56" loading="lazy" decoding="async" />
+          <button
+            type="button"
+            class="view-pending"
+            data-id={p.id}
+            data-name={p.guest_name}
+            data-clip={p.duration_ms ?? undefined}
+            data-list="reports"
+            aria-label={`View ${kindOf(p)} by ${p.guest_name}`}
+          >
+            <img src={`/e/${event.share_token}/photos/${p.id}/thumb`} alt="" width="56" height="56" loading="lazy" decoding="async" />
+          </button>
           <span>
             {p.guest_name}
             <ClipLine durationMs={p.duration_ms} />
@@ -158,7 +168,7 @@ export function ReportedCard({ event, reported }: { event: OwnedEvent; reported:
 
 export function ReviewSheet({ event }: { event: OwnedEvent }) {
   return (
-    <dialog id="review-sheet" class="sheet" aria-labelledby="review-title" data-photo-base={`/e/${event.share_token}/photos/`} data-review-base={`/host/events/${event.id}/review/`}>
+    <dialog id="review-sheet" class="sheet" aria-labelledby="review-title" data-photo-base={`/e/${event.share_token}/photos/`} data-host-base={`/host/events/${event.id}/`}>
       <SheetHeader>
         <h2 id="review-title">Photo to review</h2>
       </SheetHeader>
