@@ -197,12 +197,23 @@ export type EmailMessage = {
 
 // Returns false when Resend says no or doesn't answer in time. Any other error is logged and thrown,
 // so each caller keeps its own policy. The log has the kind and status only, never the address.
-export async function sendEmail(env: Env, kind: EmailKind, message: EmailMessage, timeoutMs = EMAIL_TIMEOUT_MS): Promise<boolean> {
+export function sendEmail(env: Env, kind: EmailKind, message: EmailMessage, timeoutMs = EMAIL_TIMEOUT_MS): Promise<boolean> {
+  return postToResend(env, kind, "https://api.resend.com/emails", { from: FROM_ADDRESS, ...message }, timeoutMs);
+}
+
+// Up to 100 emails in one request, so a long guest list doesn't run into Resend's limit on requests a second.
+// Resend sends all of them or none.
+export function sendEmails(env: Env, kind: EmailKind, messages: EmailMessage[], timeoutMs = EMAIL_TIMEOUT_MS): Promise<boolean> {
+  const batch = messages.map((message) => ({ from: FROM_ADDRESS, ...message }));
+  return postToResend(env, kind, "https://api.resend.com/emails/batch", batch, timeoutMs);
+}
+
+async function postToResend(env: Env, kind: EmailKind, url: string, body: unknown, timeoutMs: number): Promise<boolean> {
   try {
-    const response = await fetch("https://api.resend.com/emails", {
+    const response = await fetch(url, {
       method: "POST",
       headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, "content-type": "application/json" },
-      body: JSON.stringify({ from: FROM_ADDRESS, ...message }),
+      body: JSON.stringify(body),
       signal: AbortSignal.timeout(timeoutMs),
     });
     if (response.ok) return true;

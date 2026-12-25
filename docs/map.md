@@ -277,6 +277,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/host-home/client/new-event.ts`: the new event page, filling in today's date.
 - `src/features/invites/index.ts`: the invites feature: its routes, its styles for the site's stylesheet, and its invite list in the host event page's "Who can join" sheet.
 - `src/features/invites/routes.ts`: invite-only events: switching it on, adding and removing invited guests up to the plan's guest limit, sending an invitation again, each guest's own invite link at `/i/:token`, and emailing it again on request.
+- `src/features/invites/guest-list.ts`: reading a pasted list of guest addresses into the valid ones and the skipped entries, and what the host is told after inviting them.
 - `src/features/invites/queries.ts`: the D1 reads and writes for invites and the invite-only switch, the limits on how many invitation emails go out, and the invited guests for the host event page's batch.
 - `src/features/invites/views.tsx`: the host's invite form and list with their styles, and the page that says the link was emailed.
 - `src/features/messages/index.ts`: the messages feature: its button, sheet and styles on the host event page. No routes of its own.

@@ -1,7 +1,7 @@
 import { refocusAfterBusy, whileBusy } from "../../../client/dom/busy";
 import { byId, closest, find } from "../../../client/dom/find";
 import { fromServer } from "../../../client/dom/server-html";
-import { hideToast, showError as showErrorToast, showToast } from "../../../client/dom/toast";
+import { hideToast, showError as showErrorToast, showNotice, showToast } from "../../../client/dom/toast";
 import { readStored, writeStored } from "../../../client/_stored";
 import { hasReachedServer, type Field } from "./_drafts";
 import { afterDone, afterSave, failuresLast, isSeenAtOnce, leavesEvent, staysOpen } from "./_edit-event";
@@ -155,13 +155,14 @@ function isInServer({ form, sheet, fields }: Save, fresh: ParentNode): boolean {
   return hasReachedServer({ sent: fields, before: servedFields(sheet.id, form), now: now && fieldsOf(now) });
 }
 
-function onSaved({ form, submitter, action, sheet, control }: Save): void {
+function onSaved({ form, submitter, action, sheet, control }: Save, said: string | undefined): void {
   const next = afterSave({ isSaved: true, isSheetOpen: sheet.open, isInList: sheet.id === LIST, staysOpen: staysOpen(action), hasDrafts: hasDrafts(sheet) });
   if (next === "close-sheet") sheet.close();
   else if (sheet.open) focusAgain(sheet, control, form.dataset.item && submitter ? redrawn(submitter) : null);
   // Extending an event takes its sheet away, and no close event reaches here from a sheet that is gone.
   if (!sheet.isConnected) focusOpener(sheet.id);
-  showToast(isSeenAtOnce(action) ? "Saved. Guests see it now." : "Saved");
+  if (said) showNotice(said);
+  else showToast(isSeenAtOnce(action) ? "Saved. Guests see it now." : "Saved");
 }
 
 function onFailed({ form, submitter, action, sheet, control }: Save, message: string): void {
@@ -174,7 +175,11 @@ function onFailed({ form, submitter, action, sheet, control }: Save, message: st
 }
 
 function showResults(fresh: ParentNode | null): void {
-  const results = finished.map(({ save, answer }) => ({ save, message: answer.isSaved || (fresh && !answer.hasAnswer && isInServer(save, fresh)) ? null : answer.message }));
+  const results = finished.map(({ save, answer }) => ({
+    save,
+    message: answer.isSaved || (fresh && !answer.hasAnswer && isInServer(save, fresh)) ? null : answer.message,
+    said: answer.isSaved ? answer.said : undefined,
+  }));
   const parts = fresh ?? savedParts;
   finished = [];
   savedParts = null;
@@ -182,8 +187,8 @@ function showResults(fresh: ParentNode | null): void {
   const saved = results.filter(({ message }) => message === null);
   if (saved.length > 0) hasSaved = true;
   if (parts) showParts(parts, new Set(saved.map(({ save }) => save.sheet.id)));
-  for (const { save, message } of failuresLast(results)) {
-    if (message === null) onSaved(save);
+  for (const { save, message, said } of failuresLast(results)) {
+    if (message === null) onSaved(save, said);
     else onFailed(save, message);
   }
   if (saved.length > 0) void refreshPage();

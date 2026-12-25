@@ -2,15 +2,16 @@ import { NO_SIGNAL, readSaveAnswer } from "../_save-answer";
 import { markNotSaved, markSent } from "./drafts";
 import { showFormState } from "./setting-forms";
 
-export type SentForm = { isSaved: true; page: Document } | { isSaved: false; hasAnswer: boolean; message: string };
+export type SentForm = { isSaved: true; page: Document; said?: string } | { isSaved: false; hasAnswer: boolean; message: string };
 export type HeldForm = { send(): Promise<SentForm>; release(isSaved: boolean): void };
 
 async function post(action: string, body: FormData, signal: AbortSignal | undefined): Promise<SentForm> {
   try {
     const res = await fetch(action, { method: "POST", body, redirect: "follow", signal: signal ?? null });
     const text = await res.text();
-    const answer = readSaveAnswer({ path: new URL(res.url).pathname, status: res.status, contentType: res.headers.get("content-type") ?? "", body: text });
-    return answer.isSaved ? { isSaved: true, page: new DOMParser().parseFromString(text, "text/html") } : { ...answer, hasAnswer: true };
+    const { pathname, search } = new URL(res.url);
+    const answer = readSaveAnswer({ path: pathname, search, status: res.status, contentType: res.headers.get("content-type") ?? "", body: text });
+    return answer.isSaved ? { ...answer, page: new DOMParser().parseFromString(text, "text/html") } : { ...answer, hasAnswer: true };
   } catch {
     return { isSaved: false, hasAnswer: false, message: NO_SIGNAL };
   }
