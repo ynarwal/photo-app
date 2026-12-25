@@ -14,8 +14,12 @@ export function setUpReviewSheet(openSheet: (sheet: HTMLDialogElement) => void):
     if (!thumb) return;
     const id = thumb.dataset.id ?? "";
     const isClip = thumb.dataset.clip !== undefined;
+    const isReported = thumb.dataset.list === "reports";
+    const kind = isClip ? "video" : "photo";
     const still = `${sheet.dataset.photoBase}${id}/display`;
-    find(sheet, "#review-title").textContent = isClip ? "Video to review" : "Photo to review";
+    const rowBase = `${sheet.dataset.hostBase}${isReported ? "reports" : "review"}/${id}/`;
+    const verb = isReported ? "keep" : "approve";
+    find(sheet, "#review-title").textContent = isReported ? `Reported ${kind}` : isClip ? "Video to review" : "Photo to review";
     photo.hidden = isClip;
     clip.hidden = !isClip;
     if (isClip) {
@@ -26,9 +30,11 @@ export function setUpReviewSheet(openSheet: (sheet: HTMLDialogElement) => void):
       photo.src = still;
       photo.alt = `Photo by ${thumb.dataset.name}`;
     }
-    find(sheet, "#review-approve", HTMLFormElement).action = `${sheet.dataset.reviewBase}${id}/approve`;
+    const approve = find(sheet, "#review-approve", HTMLFormElement);
+    approve.action = `${rowBase}${verb}`;
+    find(approve, "button").textContent = isReported ? "Keep" : "Approve";
     const deleteButton = find(sheet, "#review-delete");
-    deleteButton.dataset.action = `${sheet.dataset.reviewBase}${id}/delete`;
+    deleteButton.dataset.action = `${rowBase}delete`;
     deleteButton.toggleAttribute("data-clip", isClip);
     openSheet(sheet);
   });
