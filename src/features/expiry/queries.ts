@@ -195,14 +195,35 @@ export function warningSent({ column }: Warning): SentColumn {
   return { table: "events", column };
 }
 
-export async function dueWarnings(env: Env, { daysBefore, column }: Warning, now: number, dueBy = now): Promise<ExpiringEvent[]> {
+// A warning the email provider refused is tried again this long after each failure, so a few tries fall within the hour.
+// After the last, it waits for the next nightly run, where the count starts again.
+export const WARNING_RETRY_GAPS_MS = [5 * 60 * 1000, 15 * 60 * 1000, 30 * 60 * 1000];
+
+const WARNING_RETRY_AT_SQL = `warning_failed_at + CASE warning_failures ${WARNING_RETRY_GAPS_MS.map((gap, i) => `WHEN ${i + 1} THEN ${gap}`).join(" ")} END`;
+
+export type WarningRun = "nightly" | "catch-up";
+
+// The nightly run tries every due warning. The five-minute catch-up waits out the gap after a failure;
+// failures from before the last nightly run (dueBy) don't count, so each night starts a fresh set of tries.
+export async function dueWarnings(env: Env, { daysBefore, column }: Warning, run: WarningRun, now: number, dueBy = now): Promise<ExpiringEvent[]> {
   const due = await env.DB.prepare(
-    `SELECT ${EVENT_COLUMNS}, extended, ${EVENT_SITE_THEME} FROM events WHERE ${column} IS NULL AND COALESCE(expires_at, created_at + ${EVENT_LIFETIME_MS}) - ? <= ? AND COALESCE(expires_at, created_at + ${EVENT_LIFETIME_MS}) > ?
-      ORDER BY id LIMIT ?`,
+    `SELECT ${EVENT_COLUMNS}, extended, ${EVENT_SITE_THEME} FROM events WHERE ${column} IS NULL AND COALESCE(expires_at, created_at + ${EVENT_LIFETIME_MS}) - ?1 <= ?2 AND COALESCE(expires_at, created_at + ${EVENT_LIFETIME_MS}) > ?3
+      AND (?5 = 'nightly' OR warning_failed_at IS NULL OR warning_failed_at < ?2 OR ${WARNING_RETRY_AT_SQL} <= ?3)
+      ORDER BY id LIMIT ?4`,
   )
-    .bind(daysBefore * DAY_MS, dueBy, now, EMAILS_PER_RUN)
+    .bind(daysBefore * DAY_MS, dueBy, now, EMAILS_PER_RUN, run)
     .all<Omit<ExpiringEvent, "site_theme"> & SiteThemeJson>();
   return due.results.map(withSiteTheme);
+}
+
+export async function recordWarningFailure(env: Env, id: number, run: WarningRun, now: number, dueBy: number): Promise<void> {
+  await env.DB.prepare(
+    `UPDATE events SET warning_failed_at = ?2,
+        warning_failures = CASE WHEN ?4 = 'nightly' OR warning_failed_at IS NULL OR warning_failed_at < ?3 THEN 1 ELSE warning_failures + 1 END
+      WHERE id = ?1`,
+  )
+    .bind(id, now, dueBy, run)
+    .run();
 }
 
 // The time the last nightly run had deleted expired events and moved expiries out; the five-minute job sends only what was due then.

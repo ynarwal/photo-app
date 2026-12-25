@@ -21,6 +21,7 @@ import {
   nightlyCleanupAt,
   photosSinceDigest,
   recordNightlyCleanup,
+  recordWarningFailure,
   starredPhotos,
   swapSentAt,
   warningSent,
@@ -28,6 +29,7 @@ import {
   type RecapSubscriber,
   type Subscriber,
   type SummaryEvent,
+  type WarningRun,
 } from "./queries";
 
 const DIGEST_THUMBS = 4;
@@ -199,22 +201,25 @@ export async function runExpiry(env: Env, now = Date.now()): Promise<void> {
   let failed = await eachItem("expiry deletion", await expiredEventIds(env, now), (id) => deleteEvent(env, id));
   failed += await eachItem("old access cleanup", [now], (time) => deleteStaleAccess(env, time));
   await recordNightlyCleanup(env, now);
-  failed += await sendWarnings(env, now, now);
+  failed += await sendWarnings(env, "nightly", now, now);
   throwIfFailed("expiry", failed);
 }
 
-export async function runWarnings(env: Env, now = Date.now(), dueBy = now): Promise<void> {
-  throwIfFailed("expiry warnings", await sendWarnings(env, now, dueBy));
+async function runCatchUpWarnings(env: Env, now: number, dueBy: number): Promise<void> {
+  throwIfFailed("expiry warnings", await sendWarnings(env, "catch-up", now, dueBy));
 }
 
-async function sendWarnings(env: Env, now: number, dueBy: number): Promise<number> {
+async function sendWarnings(env: Env, run: WarningRun, now: number, dueBy: number): Promise<number> {
   let failed = 0;
   for (const warning of WARNINGS) {
     const sent = warningSent(warning);
-    failed += await eachItem("expiry warnings", await dueWarnings(env, warning, now, dueBy), (event) =>
+    failed += await eachItem("expiry warnings", await dueWarnings(env, warning, run, now, dueBy), (event) =>
       sendOnce(
         () => swapSentAt(env, sent, event.id, null, now),
-        () => swapSentAt(env, sent, event.id, now, null),
+        async () => {
+          await recordWarningFailure(env, event.id, run, now, dueBy);
+          return swapSentAt(env, sent, event.id, now, null);
+        },
         () => sendWarning(env, event, now),
       ),
     );
@@ -231,7 +236,7 @@ const NIGHTLY_STEPS: { name: string; run: SendRun }[] = [
 ];
 
 const CATCH_UP_STEPS: { name: string; run: SendRun }[] = [
-  { name: "expiry warnings", run: runWarnings },
+  { name: "expiry warnings", run: runCatchUpWarnings },
   { name: "digests", run: runDigests },
   { name: "recaps", run: runRecaps },
   { name: "host summaries", run: runHostSummaries },
@@ -257,6 +262,7 @@ export function runNightly(env: Env, now = Date.now()): Promise<void> {
 
 // Every five minutes: the emails that were due at the last nightly run and haven't gone out yet, a capped batch of each.
 // Nothing that became due since then, so warnings and the rest still go out on the nightly schedule.
+// A warning that failed is tried again only a few times, spaced over the hour after it failed.
 export async function runEmailCatchUp(env: Env, now = Date.now()): Promise<void> {
   const dueBy = await nightlyCleanupAt(env);
   if (dueBy === null) return;
