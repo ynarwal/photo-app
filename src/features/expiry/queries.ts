@@ -11,6 +11,17 @@ export const WARNINGS = [{ daysBefore: 30, column: "warned_60_at" }, { daysBefor
 
 type Warning = (typeof WARNINGS)[number];
 
+// Each run sends at most this many emails of each kind; the five-minute job sends the rest.
+export const EMAILS_PER_RUN = 20;
+
+type SentColumn =
+  | { table: "digest_subscribers"; column: "last_sent_at" | "recap_sent_at" }
+  | { table: "events"; column: "summary_sent_at" | Warning["column"] };
+
+export const DIGEST_SENT: SentColumn = { table: "digest_subscribers", column: "last_sent_at" };
+export const RECAP_SENT: SentColumn = { table: "digest_subscribers", column: "recap_sent_at" };
+export const SUMMARY_SENT: SentColumn = { table: "events", column: "summary_sent_at" };
+
 const DIGEST_MIN_GAP_MS = 20 * 60 * 60 * 1000;
 const RECAP_DELAY_DAYS = 3;
 // The nightly run is at 03:00 UTC, so the first one past this is on the second night: the day after the event or later in every timezone.
@@ -69,15 +80,23 @@ export async function removeSubscriber(env: Env, token: string): Promise<void> {
   await env.DB.prepare("DELETE FROM digest_subscribers WHERE token = ?").bind(token).run();
 }
 
-// Subscribers with new photos to hear about, longest without an email first, so a night that runs out of room starts the next one with those it missed.
-export async function dueDigests(env: Env, now: number): Promise<Subscriber[]> {
+// Moves a sent mark from one value to another only if nobody else moved it first, so two runs never send the same email.
+export async function swapSentAt(env: Env, { table, column }: SentColumn, id: number, from: number | null, to: number | null): Promise<boolean> {
+  const swapped = await env.DB.prepare(`UPDATE ${table} SET ${column} = ?1 WHERE id = ?2 AND ${column} IS ?3`).bind(to, id, from).run();
+  return swapped.meta.changes === 1;
+}
+
+// Subscribers with new photos to hear about, longest without an email first, so a run that runs out of room starts the next one with those it missed.
+// Due by dueBy; an event that has expired by now gets none, as the nightly run deletes it first.
+export async function dueDigests(env: Env, now: number, dueBy = now): Promise<Subscriber[]> {
   const subs = await env.DB.prepare(
     `SELECT s.id, s.email, s.token, s.last_sent_at, s.event_id, e.name, e.share_token, ${eventSiteOrigin("e")}, e.site_id, ${eventSiteTheme("e")}, (e.password_hash IS NOT NULL OR e.invite_only = 1) AS protected
     FROM digest_subscribers s JOIN events e ON e.id = s.event_id WHERE s.last_sent_at <= ? AND ${REVEALED_SQL}
+      AND COALESCE(e.expires_at, e.created_at + ${EVENT_LIFETIME_MS}) > ?
       AND EXISTS (SELECT 1 FROM photos p WHERE p.event_id = s.event_id AND ${SHARED_SQL} AND p.created_at > s.last_sent_at AND (p.guest_id IS NULL OR p.guest_id IS NOT s.guest_id))
-    ORDER BY s.last_sent_at, s.id`,
+    ORDER BY s.last_sent_at, s.id LIMIT ?`,
   )
-    .bind(now - DIGEST_MIN_GAP_MS, now)
+    .bind(dueBy - DIGEST_MIN_GAP_MS, now, now, EMAILS_PER_RUN)
     .all<Omit<Subscriber, "site_theme"> & SiteThemeJson>();
   return subs.results.map(withSiteTheme);
 }
@@ -94,18 +113,17 @@ export async function photosSinceDigest(env: Env, sub: Subscriber): Promise<Pick
   return fresh.results;
 }
 
-export async function markDigestSent(env: Env, id: number, now: number): Promise<void> {
-  await env.DB.prepare("UPDATE digest_subscribers SET last_sent_at = ? WHERE id = ?").bind(now, id).run();
-}
-
-export async function dueRecaps(env: Env, now: number): Promise<RecapSubscriber[]> {
+// Only subscribers with a starred photo to show, so those with none never take a run's room.
+export async function dueRecaps(env: Env, now: number, dueBy = now): Promise<RecapSubscriber[]> {
   const subs = await env.DB.prepare(
     `SELECT s.id, s.email, s.token, s.event_id, e.name, e.share_token, ${eventSiteOrigin("e")}, e.site_id, ${eventSiteTheme("e")}, (e.password_hash IS NOT NULL OR e.invite_only = 1) AS protected
     FROM digest_subscribers s JOIN events e ON e.id = s.event_id
     WHERE s.recap_sent_at IS NULL AND strftime('%s', e.event_date) * 1000 + ? <= ?
-      AND COALESCE(e.expires_at, e.created_at + ${EVENT_LIFETIME_MS}) > ? AND ${REVEALED_SQL}`,
+      AND COALESCE(e.expires_at, e.created_at + ${EVENT_LIFETIME_MS}) > ? AND ${REVEALED_SQL}
+      AND EXISTS (SELECT 1 FROM photos p WHERE p.event_id = s.event_id AND ${SHARED_SQL} AND p.starred_at IS NOT NULL)
+    ORDER BY s.id LIMIT ?`,
   )
-    .bind(RECAP_DELAY_DAYS * DAY_MS, now, now, now)
+    .bind(RECAP_DELAY_DAYS * DAY_MS, dueBy, now, now, EMAILS_PER_RUN)
     .all<Omit<RecapSubscriber, "site_theme"> & SiteThemeJson>();
   return subs.results.map(withSiteTheme);
 }
@@ -119,14 +137,10 @@ export async function starredPhotos(env: Env, eventId: number): Promise<Pick<Pho
   return starred.results;
 }
 
-export async function markRecapSent(env: Env, id: number, now: number): Promise<void> {
-  await env.DB.prepare("UPDATE digest_subscribers SET recap_sent_at = ? WHERE id = ?").bind(now, id).run();
-}
-
 // Sent once, a day and a half after the event date starts in UTC, unless the event was created after that.
 // Only guests are counted as they add photos, so the host's own photos have no row in event_guests. Events from before
 // pricing may have guests who were never counted, so everyone who added a photo counts there.
-export async function dueSummaries(env: Env, now: number): Promise<SummaryEvent[]> {
+export async function dueSummaries(env: Env, now: number, dueBy = now): Promise<SummaryEvent[]> {
   const due = await env.DB.prepare(
     `SELECT e.id, e.host_email, e.name, e.event_date, e.share_token, COALESCE(e.expires_at, e.created_at + ${EVENT_LIFETIME_MS}) AS expires_at, ${eventSiteOrigin("e")}, e.site_id, ${eventSiteTheme("e")},
       COUNT(p.id) AS photos,
@@ -137,16 +151,12 @@ export async function dueSummaries(env: Env, now: number): Promise<SummaryEvent[
     WHERE e.summary_sent_at IS NULL
       AND strftime('%s', e.event_date) * 1000 + ?1 <= ?2
       AND e.created_at < strftime('%s', e.event_date) * 1000 + ?1
-      AND COALESCE(e.expires_at, e.created_at + ${EVENT_LIFETIME_MS}) > ?2
-    GROUP BY e.id`,
+      AND COALESCE(e.expires_at, e.created_at + ${EVENT_LIFETIME_MS}) > ?3
+    GROUP BY e.id ORDER BY e.id LIMIT ?4`,
   )
-    .bind(SUMMARY_DELAY_MS, now)
+    .bind(SUMMARY_DELAY_MS, dueBy, now, EMAILS_PER_RUN)
     .all<Omit<SummaryEvent, "site_theme"> & SiteThemeJson>();
   return due.results.map(withSiteTheme);
-}
-
-export async function markSummarySent(env: Env, id: number, now: number): Promise<void> {
-  await env.DB.prepare("UPDATE events SET summary_sent_at = ? WHERE id = ? AND summary_sent_at IS NULL").bind(now, id).run();
 }
 
 export async function expiredEventIds(env: Env, now: number): Promise<number[]> {
@@ -181,17 +191,30 @@ export async function deleteStaleAccess(env: Env, now: number): Promise<void> {
   await env.DB.prepare("DELETE FROM login_tokens WHERE expires_at <= ?").bind(now - DAY_MS).run();
 }
 
-export async function dueWarnings(env: Env, { daysBefore, column }: Warning, now: number): Promise<ExpiringEvent[]> {
+export function warningSent({ column }: Warning): SentColumn {
+  return { table: "events", column };
+}
+
+export async function dueWarnings(env: Env, { daysBefore, column }: Warning, now: number, dueBy = now): Promise<ExpiringEvent[]> {
   const due = await env.DB.prepare(
-    `SELECT ${EVENT_COLUMNS}, extended, ${EVENT_SITE_THEME} FROM events WHERE ${column} IS NULL AND COALESCE(expires_at, created_at + ${EVENT_LIFETIME_MS}) - ? <= ? AND COALESCE(expires_at, created_at + ${EVENT_LIFETIME_MS}) > ?`,
+    `SELECT ${EVENT_COLUMNS}, extended, ${EVENT_SITE_THEME} FROM events WHERE ${column} IS NULL AND COALESCE(expires_at, created_at + ${EVENT_LIFETIME_MS}) - ? <= ? AND COALESCE(expires_at, created_at + ${EVENT_LIFETIME_MS}) > ?
+      ORDER BY id LIMIT ?`,
   )
-    .bind(daysBefore * DAY_MS, now, now)
+    .bind(daysBefore * DAY_MS, dueBy, now, EMAILS_PER_RUN)
     .all<Omit<ExpiringEvent, "site_theme"> & SiteThemeJson>();
   return due.results.map(withSiteTheme);
 }
 
-export async function markWarned(env: Env, { column }: Warning, id: number, now: number): Promise<void> {
-  await env.DB.prepare(`UPDATE events SET ${column} = ? WHERE id = ?`).bind(now, id).run();
+// The time the last nightly run had deleted expired events and moved expiries out; the five-minute job sends only what was due then.
+export async function recordNightlyCleanup(env: Env, now: number): Promise<void> {
+  await env.DB.prepare("INSERT INTO job_runs (name, finished_at) VALUES ('nightly cleanup', ?) ON CONFLICT (name) DO UPDATE SET finished_at = excluded.finished_at")
+    .bind(now)
+    .run();
+}
+
+export async function nightlyCleanupAt(env: Env): Promise<number | null> {
+  const finishedAt = await env.DB.prepare("SELECT finished_at FROM job_runs WHERE name = 'nightly cleanup'").first("finished_at");
+  return typeof finishedAt === "number" ? finishedAt : null;
 }
 
 export async function recordNightlyFinished(env: Env, now: number): Promise<void> {
