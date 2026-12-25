@@ -183,7 +183,7 @@ async function addComment(request: Request, env: Env, event: OpenEvent, id: stri
   const createdAt = Date.now();
   const commentId = await saveComment(env, photo, { name, guestId: signedId }, body, createdAt);
   if (commentId === null) return badRequest(COMMENT_LIMIT_MESSAGE, 429);
-  return Response.json({ id: commentId, guest_name: name, body, created_at: createdAt }, { status: 201 });
+  return Response.json({ id: commentId, guest_name: name, body, created_at: createdAt, by_host: isHost }, { status: 201 });
 }
 
 async function removeComment(request: Request, env: Env, event: OpenEvent, id: string, commentId: number): Promise<Response> {

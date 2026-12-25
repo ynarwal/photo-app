@@ -198,3 +198,22 @@ it("tells the host when a comment they delete is already gone, and never deletes
   expect(await remove(999_999)).toBe(404);
   expect((await list(otherToken, otherId)).map((comment) => comment.body)).toEqual(["Kept"]);
 });
+
+describe("the host's comments", () => {
+  it("are marked as the host's, and those of a guest who calls themselves Host are not", async () => {
+    const token = "cf".repeat(16);
+    const id = await setup(token);
+    for (const name of ["host", "Host", "%20HOST%20"]) expect((await post(token, id, `I am ${name}`, name)).status).toBe(201);
+    const host = await signIn("tok-comments-host");
+    const posted = await exports.default.fetch(url(token, id), { method: "POST", headers: { cookie: host, "content-type": "application/json" }, body: JSON.stringify({ body: "Welcome" }) });
+    expect(await posted.json()).toMatchObject({ guest_name: "Host", body: "Welcome", by_host: true });
+    const listed = (await (await exports.default.fetch(url(token, id))).json()) as { comments: { body: string; by_host: boolean }[] };
+    expect(listed.comments.map((c) => [c.body, c.by_host])).toEqual([
+      ["I am host", false],
+      ["I am Host", false],
+      ["I am %20HOST%20", false],
+      ["Welcome", true],
+    ]);
+    expect(await (await post(token, id, "Me too", "Host")).json()).toMatchObject({ guest_name: "Host", by_host: false });
+  });
+});

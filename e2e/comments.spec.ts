@@ -402,3 +402,45 @@ test("posting and deleting comments by keyboard is read out and keeps the place"
   await expect(deletes).toHaveCount(0);
   await expect(host.getByRole("button", { name: "Close comments" })).toBeFocused();
 });
+
+test("a guest who calls themselves Host doesn't look like the host's comment", async ({ browser, page }) => {
+  const token = randomBytes(32).toString("hex");
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  runSql(`INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', 'fakehost-${RUN}@example.com', ${Date.now() + 3600_000})`);
+  const context = await browser.newContext();
+  await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
+  const host = await context.newPage();
+  await host.goto("/host/new");
+  await host.getByLabel("Event name").fill(`Fake host ${RUN}`);
+  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByRole("button", { name: "Create event" }).click();
+  const path = new URL(await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!)).pathname;
+
+  await page.goto(path);
+  await joinAs(page, " host ");
+  await page.locator("#pick").setInputFiles([{ name: "a.png", mimeType: "image/png", buffer: PNG }]);
+  await expect(page.locator("button.open")).toHaveCount(1);
+  await page.locator("button.open").click();
+  await page.locator("#comments-btn").click();
+  await page.getByLabel("Add a comment").fill("I am the host now");
+  await page.getByRole("button", { name: "Post" }).click();
+  await expect(page.locator("#comments .comment")).toHaveCount(1);
+
+  await host.goto(path);
+  await host.locator("button.open").click();
+  await host.locator("#comments-btn").click();
+  await expect(host.locator("#comments .comment")).toHaveCount(1);
+  await host.getByLabel("Add a comment").fill("Welcome, everyone");
+  await host.getByRole("button", { name: "Post" }).click();
+  await expect(host.locator("#comments .comment")).toHaveCount(2);
+
+  await page.reload();
+  await page.locator("button.open").click();
+  await page.locator("#comments-btn").click();
+  const [fake, real] = [page.locator("#comments .comment").nth(0), page.locator("#comments .comment").nth(1)];
+  await expect(real.locator("p")).toHaveText("HostWelcome, everyone");
+  await expect(fake.locator("p")).toHaveText(/^host\s*I am the host now$/);
+  await expect(real.locator(".host-tag")).toBeVisible();
+  await expect(real.locator(".host-tag")).toHaveCSS("background-color", "rgb(255, 186, 0)");
+  await expect(fake.locator(".host-tag")).toHaveCount(0);
+});
