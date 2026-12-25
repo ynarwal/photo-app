@@ -5,7 +5,8 @@ import { sendHostEmail } from "../../core/host-email";
 import { withSiteTheme } from "../../core/queries";
 import type { Plan } from "../../core/event";
 import { formatCount, SHARE_ORIGIN } from "../../core/html";
-import { claimLimitEmails, countAndRankGuest, releaseLimitEmail, takeFailedLimitEmails, type LimitEmailClaim, type LimitEvent, type TierLimitEvent } from "./queries";
+import { claimLimitEmails, countAndRankGuest, type LimitEvent, type TierLimitEvent } from "./queries";
+import { releaseLimitEmail, takeFailedLimitEmails, type LimitEmailClaim } from "./limit-retry/queries";
 import { claimPhotoLimitEmail, releasePhotoLimitEmail } from "./photo-limit/queries";
 import { FREE_LIMIT, GUEST_LIMITS, NEAR_FREE_LIMIT, nearPhotoLimit, PHOTO_LIMITS, upgradeOffers } from "./tiers";
 
