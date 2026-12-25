@@ -106,6 +106,9 @@ const HTML_SECURITY_HEADERS: Record<string, string> = {
   "strict-transport-security": "max-age=31536000",
 };
 
+// No scheme, so it takes the page's: https on the live site.
+const STRIPE_CHECKOUT_HOST = "checkout.stripe.com";
+
 // Inline code the app wrote itself. Only these snippets get a hash, so injected markup stays blocked.
 const TRUSTED_CODE = new Set<string>();
 
@@ -154,13 +157,20 @@ export async function contentSecurityPolicy(page: string, anyTrustedScript = fal
     `connect-src 'self' blob: ${connectOrigin}`.trim(),
     "object-src 'none'",
     "base-uri 'none'",
+    // Upgrading posts to our own site, which redirects to Stripe's Checkout; browsers check form-action on that redirect too.
+    `form-action 'self' ${STRIPE_CHECKOUT_HOST}`,
     "frame-ancestors 'none'",
   ].join("; ");
 }
 
 export async function withSecurityHeaders(response: Response): Promise<Response> {
   const isHtml = response.headers.get("content-type")?.startsWith("text/html") ?? false;
-  if (!isHtml) return response;
+  if (!isHtml) {
+    if (response.headers.get("x-content-type-options") === "nosniff") return response;
+    const marked = new Response(response.body, response);
+    marked.headers.set("x-content-type-options", "nosniff");
+    return marked;
+  }
   // A streamed page carries its policy already; reading its body here would hold back the head.
   const hasPolicy = response.headers.has("content-security-policy");
   if (hasPolicy) {
