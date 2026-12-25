@@ -134,6 +134,15 @@ describe("pasting a guest list into an invite-only event", () => {
   });
 });
 
+describe("the Who can join sheet", () => {
+  it("has a field that takes several lines, and says a list can be pasted", async () => {
+    const id = await makeEvent();
+    const page = await (await exports.default.fetch(`${ORIGIN}/host/events/${id}/settings`, { headers: { cookie: COOKIE } })).text();
+    expect(page).toMatch(/<textarea name="email"[^>]*aria-describedby="invite-hint"/);
+    expect(page).toContain("paste a list from a spreadsheet or your contacts");
+  });
+});
+
 describe("the host page after a save", () => {
   it("passes on what the save had to say", () => {
     const page = { path: "/host/events/7/settings", status: 200, contentType: "text/html", body: "<div>" };
