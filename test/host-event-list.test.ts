@@ -71,6 +71,7 @@ describe("host event list", () => {
     expect(css).toContain(".row-wrap:has(.stamp) strong { color: var(--faint); }");
     expect(css).toMatch(/\.row-wrap \.tags small \{[^}]*height: 22px;[^}]*background: var\(--surface-2\); color: var\(--muted\); font: 500 12px\/1 var\(--mono\);/);
     expect(html).toMatch(/body\.host \.foot a \{[^}]*height: 44px;/);
+    expect(css).toMatch(/\.row-wrap \.foot \{[^}]*border-top: 1px solid color-mix\(in srgb, var\(--hairline\) 50%, transparent\);/);
     expect(html).toMatch(/body\.host a\.new-event \{[^}]*min-height: 44px;[^}]*background: var\(--accent\); color: var\(--accent-fg\);/);
     expect(html).toMatch(/\.empty-state a\.start \{[^}]*min-height: 52px;[^}]*border-radius: var\(--radius-button\); background: var\(--accent\); color: var\(--accent-fg\); font: 600 17px\/1\.2 var\(--font\);/);
     expect(html).toContain(".who { margin: 0 0 var(--space-lg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--faint); font: 400 13px/1.5 var(--font); }");

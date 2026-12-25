@@ -68,7 +68,7 @@ a.row .text { display: flex; flex-direction: column; gap: 4px; padding: 14px 16p
 a.row strong { color: var(--fg); font: 600 19px/1.25 var(--font); letter-spacing: -0.01em; text-wrap: pretty; overflow-wrap: anywhere; text-decoration: underline; text-decoration-color: var(--hairline-strong); text-decoration-thickness: 1px; text-underline-offset: 3px; }
 a.row small { order: -1; display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: 8px; color: var(--faint); font: 400 13px/1.45 var(--font); font-variant-numeric: tabular-nums; }
 .row-wrap:has(.stamp) strong { color: var(--faint); }
-.row-wrap .foot { display: flex; align-items: center; gap: 8px; min-height: 52px; margin: 0 16px; border-top: 1px solid var(--hairline); }
+.row-wrap .foot { display: flex; align-items: center; gap: 8px; min-height: 52px; margin: 0 16px; border-top: 1px solid color-mix(in srgb, var(--hairline) 50%, transparent); }
 .row-wrap .tags { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 4px; padding: 8px 0; }
 .row-wrap .tags small { display: inline-flex; align-items: center; height: 22px; padding: 0 7px; border-radius: var(--radius-button); background: var(--surface-2); color: var(--muted); font: 500 12px/1 var(--mono); white-space: nowrap; }
 .row-wrap .tags .soon { background: var(--gold); color: var(--on-gold); }
