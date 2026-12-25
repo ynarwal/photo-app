@@ -189,22 +189,17 @@ async function upload(item: Item, filesSent: () => void): Promise<void> {
 }
 
 function handleFailure(item: Item, err: UploadError): void {
-  Object.assign(item, NOT_READY);
-  item.limited = Boolean(err.limited);
-  item.full = Boolean(err.full);
-  item.refused = Boolean(err.permanent);
+  const refusal = { limited: Boolean(err.limited), full: Boolean(err.full), refused: Boolean(err.permanent) };
+  Object.assign(item, NOT_READY, refusal);
   if (err.noAnswer) isConnectionLost = true;
   const canRetry = !err.permanent && !err.limited && item.attempts < MAX_AUTO_RETRIES;
   if (canRetry) scheduleRetry(item);
   else giveUp(item, err.message, err.final);
-  for (const other of heldBack(err, unsent)) holdBack(other, err);
-}
-
-// The server would turn this photo away too, so it waits with the refused one instead of being sent.
-function holdBack(item: Item, err: UploadError): void {
-  clearTimeout(item.timer);
-  Object.assign(item, { limited: Boolean(err.limited), full: Boolean(err.full), refused: Boolean(err.permanent), isReported: true });
-  giveUp(item, err.message, false);
+  for (const other of heldBack(err, unsent)) {
+    clearTimeout(other.timer);
+    Object.assign(other, refusal, { isReported: true });
+    giveUp(other, err.message, false);
+  }
 }
 
 function scheduleRetry(item: Item): void {
