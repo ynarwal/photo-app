@@ -38,10 +38,10 @@ async function setup(token: string) {
 
 const url = (token: string, id: string) => `${ORIGIN}/e/${token}/photos/${id}/comments`;
 
-const post = (token: string, id: string, body: unknown, guest = "Bob") =>
+const post = async (token: string, id: string, body: unknown, guest = "Bob", guestId: string = crypto.randomUUID()) =>
   exports.default.fetch(url(token, id), {
     method: "POST",
-    headers: { cookie: `guest_name=${guest}`, "content-type": "application/json" },
+    headers: { cookie: `guest_name=${guest}; ${await signedGuestCookie(token, guestId)}`, "content-type": "application/json" },
     body: JSON.stringify({ body }),
   });
 
@@ -117,6 +117,73 @@ describe("comments", () => {
     expect(res.status).toBe(204);
     const left = await env.DB.prepare("SELECT COUNT(*) AS n FROM comments WHERE photo_id = ?").bind(id).first<{ n: number }>();
     expect(left!.n).toBe(0);
+  });
+});
+
+describe("the hourly limit on a guest's comments", () => {
+  const LIMIT = 100;
+  const postAs = (token: string, id: string, guestId: string, cookie = "") =>
+    exports.default.fetch(url(token, id), {
+      method: "POST",
+      headers: { cookie: cookie || `guest_name=Bob`, "content-type": "application/json" },
+      body: JSON.stringify({ body: `from ${guestId}` }),
+    });
+  const signed = async (token: string, guestId: string) => `guest_name=Bob; ${await signedGuestCookie(token, guestId)}`;
+  const count = async () => (await env.DB.prepare("SELECT COUNT(*) AS n FROM comments").first<{ n: number }>())!.n;
+
+  it("lets a guest post up to the limit, then refuses the next with a message and saves nothing", async () => {
+    const token = "d1".repeat(16);
+    const id = await setup(token);
+    const guest = crypto.randomUUID();
+    const cookie = await signed(token, guest);
+    const statuses = [];
+    for (let i = 0; i < LIMIT; i++) statuses.push((await postAs(token, id, guest, cookie)).status);
+    expect(statuses.every((status) => status === 201)).toBe(true);
+    const before = await count();
+    const refused = await postAs(token, id, guest, cookie);
+    expect(refused.status).toBe(429);
+    const message = await refused.text();
+    expect(message).toBe("You’ve posted a lot of comments in the last hour. Please wait a little and try again.");
+    expect(message.match(/try again/gi)).toHaveLength(1);
+    expect(await count()).toBe(before);
+  });
+
+  it("still takes comments from another guest in the event, and from the same guest in another event", async () => {
+    const [token, otherToken] = ["d2".repeat(16), "d3".repeat(16)];
+    const [id, otherId] = [await setup(token), await setup(otherToken)];
+    const guest = crypto.randomUUID();
+    const insert = env.DB.prepare("INSERT INTO comments (photo_id, guest_name, body, created_at, guest_id) VALUES (?, 'Bob', 'hi', ?, ?)");
+    await env.DB.batch(Array.from({ length: LIMIT }, () => insert.bind(id, Date.now(), guest)));
+    expect((await postAs(token, id, guest, await signed(token, guest))).status).toBe(429);
+    expect((await postAs(token, id, "other", await signed(token, crypto.randomUUID()))).status).toBe(201);
+    expect((await postAs(otherToken, otherId, guest, await signed(otherToken, guest))).status).toBe(201);
+  });
+
+  it("lets the guest comment again once the hour has passed", async () => {
+    const token = "d4".repeat(16);
+    const id = await setup(token);
+    const guest = crypto.randomUUID();
+    const cookie = await signed(token, guest);
+    for (let i = 0; i < LIMIT; i++) expect((await postAs(token, id, guest, cookie)).status).toBe(201);
+    expect((await postAs(token, id, guest, cookie)).status).toBe(429);
+    await env.DB.prepare("UPDATE comments SET created_at = created_at - 3600000 WHERE photo_id = ?").bind(id).run();
+    expect((await postAs(token, id, guest, cookie)).status).toBe(201);
+  });
+
+  it("never limits the host", async () => {
+    const token = "d5".repeat(16);
+    const id = await setup(token);
+    const host = await signIn("tok-comment-limit-host");
+    for (let i = 0; i <= LIMIT + 5; i++) expect((await postAs(token, id, "host", host)).status).toBe(201);
+  });
+
+  it("asks a guest without the event page's signed id to reload, and saves nothing", async () => {
+    const token = "d6".repeat(16);
+    const id = await setup(token);
+    const unsigned = await postAs(token, id, "x", `guest_name=Bob; guest_id_${token}=${crypto.randomUUID()}`);
+    expect(unsigned.status).toBe(403);
+    expect(await unsigned.text()).toBe("Reload the page to comment.");
+    expect(await list(token, id)).toHaveLength(0);
   });
 });
 

@@ -85,11 +85,21 @@ export async function loadComments(env: Env, photo: ViewablePhoto): Promise<Reco
   return rows.results;
 }
 
-export async function saveComment(env: Env, photo: ViewablePhoto, guestName: string, body: string, createdAt: number): Promise<number> {
-  const row = await env.DB.prepare("INSERT INTO comments (photo_id, guest_name, body, created_at) VALUES (?, ?, ?, ?) RETURNING id")
-    .bind(photo.id, guestName, body, createdAt)
+// Far above what a guest at the party writes, so only a stuck phone or a script meets it.
+export const COMMENTS_PER_HOUR = 100;
+const HOUR_MS = 60 * 60 * 1000;
+
+// The author's guest id is null for the host, who is never limited. Null back means the guest is over the hourly limit and nothing was saved.
+export async function saveComment(env: Env, photo: ViewablePhoto, author: { name: string; guestId: string | null }, body: string, createdAt: number): Promise<number | null> {
+  const row = await env.DB.prepare(
+    `INSERT INTO comments (photo_id, guest_name, body, created_at, guest_id) SELECT ?1, ?2, ?3, ?4, ?5
+      WHERE ?5 IS NULL OR (SELECT COUNT(*) FROM comments JOIN photos ON photos.id = comments.photo_id
+        WHERE comments.guest_id = ?5 AND photos.event_id = ?6 AND comments.created_at > ?7) < ?8
+      RETURNING id`,
+  )
+    .bind(photo.id, author.name, body, createdAt, author.guestId, photo.eventId, createdAt - HOUR_MS, COMMENTS_PER_HOUR)
     .first<Pick<CommentsRow, "id">>();
-  return row!.id;
+  return row?.id ?? null;
 }
 
 export async function deleteComment(env: Env, photo: ViewablePhoto, commentId: number): Promise<boolean> {

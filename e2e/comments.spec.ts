@@ -210,6 +210,34 @@ test("a slow network posts a comment once and failure keeps the text", async ({ 
   await expect(page.locator("#toast")).toHaveText("Couldn’t post the comment.");
 });
 
+test("a guest past the hourly comment limit is told so and the comment isn't posted", async ({ browser, page }) => {
+  const { path } = await hostEvent(browser, { name: `Comment limit ${RUN}` });
+  const token = path.replace("/e/", "");
+  await page.goto(path);
+  await joinAs(page, "Cleo");
+  await page.locator("#pick").setInputFiles([{ name: "a.png", mimeType: "image/png", buffer: PNG }]);
+  await expect(page.locator("button.open")).toHaveCount(1);
+  await page.locator("button.open").click();
+  await page.locator("#comments-btn").click();
+  await page.getByLabel("Add a comment").fill("First");
+  await page.getByRole("button", { name: "Post" }).click();
+  await expect(page.locator("#comments p")).toHaveCount(1);
+
+  const cookie = (await page.context().cookies()).find((c) => c.name === `guest_id_${token}`);
+  const guestId = cookie!.value.split(".")[0];
+  runSql(`WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 99)
+    INSERT INTO comments (photo_id, guest_name, body, created_at, guest_id)
+    SELECT comments.photo_id, 'Cleo', 'Again', ${Date.now()}, '${guestId}' FROM comments, n WHERE comments.guest_id = '${guestId}' AND comments.body = 'First'`);
+
+  await page.getByLabel("Add a comment").fill("One too many");
+  await page.getByRole("button", { name: "Post" }).click();
+  await expect(page.locator("#toast")).toHaveText("You’ve posted a lot of comments in the last hour. Please wait a little and try again.");
+  await expect(page.getByLabel("Add a comment")).toHaveValue("One too many");
+  await expect(page.locator("#comments p")).toHaveCount(1);
+  const [saved] = JSON.parse(runSql(`SELECT COUNT(*) AS n FROM comments WHERE body = 'One too many' AND guest_id = '${guestId}'`)) as { results: { n: number }[] }[];
+  expect(saved!.results[0]!.n).toBe(0);
+});
+
 test("comment form shows a character count within 50 of the limit", async ({ browser, page }) => {
   const token = randomBytes(32).toString("hex");
   const tokenHash = createHash("sha256").update(token).digest("hex");

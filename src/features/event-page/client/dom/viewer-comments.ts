@@ -2,7 +2,7 @@ import { byId, closest, find } from "../../../../client/dom/find";
 import { commentInitials, keyboardOffset, recentTime } from "../../../../core/comment-format";
 import { refocusAfterBusy } from "../../../../client/dom/busy";
 import { setUpCommentDelete } from "./viewer-comment-delete";
-import { saysLoadFailed, withoutComment, withPosted } from "../_comment-list";
+import { postFailureMessage, saysLoadFailed, withoutComment, withPosted } from "../_comment-list";
 
 type Comment = { id: number | string; guest_name: string; body: string; created_at?: number };
 
@@ -222,6 +222,7 @@ export function setUpComments({ host, photoUrl, current, viewer, wide }: Comment
   commentInput.addEventListener("input", updateCommentCount);
 
   const commentForm = byId("comment-form", HTMLFormElement);
+  let postError = CANT_POST;
   commentForm.addEventListener("submit", async (e) => {
     e.preventDefault();
     if (!host.guest()) {
@@ -247,10 +248,12 @@ export function setUpComments({ host, photoUrl, current, viewer, wide }: Comment
       refocusAfterBusy(button);
     }
     if (!res || !res.ok) {
-      host.showError(CANT_POST);
+      const serverText = res ? await res.text().catch(() => "") : "";
+      postError = postFailureMessage(res?.status ?? null, serverText, CANT_POST);
+      host.showError(postError);
       return;
     }
-    host.hideToast(CANT_POST);
+    host.hideToast(postError);
     commentInput.value = "";
     updateCommentCount();
     const posted = (await res.json()) as Comment;

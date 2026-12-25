@@ -70,7 +70,7 @@ describe("Just me mode", () => {
 
     const like = await call("POST", `/e/${TOKEN}/photos/${photo}/like`, GUEST);
     expect(like.status).toBeLessThan(300);
-    const comment = await exports.default.fetch(`${ORIGIN}/e/${TOKEN}/photos/${photo}/comments`, { method: "POST", headers: { cookie: GUEST, "content-type": "application/json" }, body: JSON.stringify({ body: "Wow" }) });
+    const comment = await exports.default.fetch(`${ORIGIN}/e/${TOKEN}/photos/${photo}/comments`, { method: "POST", headers: { cookie: `${GUEST}; ${await signedGuestCookie(TOKEN, crypto.randomUUID())}`, "content-type": "application/json" }, body: JSON.stringify({ body: "Wow" }) });
     expect(comment.status).toBeLessThan(300);
   });
 

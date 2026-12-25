@@ -3,7 +3,7 @@ import type { AppEnv } from "../../core/feature";
 import { eventGate } from "../../core/access";
 import { takePreloadedPhoto, type OpenEvent } from "../../core/queries";
 import { guestId, type EventRow } from "../../core/event";
-import { guestIdSetCookie } from "../../core/guest-id";
+import { guestIdSetCookie, signedGuestId } from "../../core/guest-id";
 import { eventHost, actingName, type EventHost } from "../../core/host-session";
 import { badRequest, notFound } from "../../core/html";
 import { SELECTION_MAX, viewablePhoto } from "../photo-files";
@@ -29,6 +29,7 @@ import {
 const PHOTO_ID_PATTERN = /^[0-9a-f-]{36}$/;
 const ALBUM_NAME_MAX = 50;
 export const COMMENT_MAX = 500;
+const COMMENT_LIMIT_MESSAGE = "You’ve posted a lot of comments in the last hour. Please wait a little and try again.";
 
 export const routes = new Hono<AppEnv>();
 
@@ -171,8 +172,13 @@ async function addComment(request: Request, env: Env, event: OpenEvent, id: stri
   const body = typeof raw === "string" ? raw.trim() : "";
   if (!body) return badRequest("Write a comment first.");
   if (body.length > COMMENT_MAX) return badRequest(`Comments must be ${COMMENT_MAX} characters or fewer.`);
+  const isHost = (await eventHost(request, env, event)) !== null;
+  // The event page gives every guest a signed id, so a script can't dodge the hourly limit by making up new ones.
+  const signedId = isHost ? null : await signedGuestId(request, env, event);
+  if (!isHost && !signedId) return badRequest("Reload the page to comment.", 403);
   const createdAt = Date.now();
-  const commentId = await saveComment(env, photo, name, body, createdAt);
+  const commentId = await saveComment(env, photo, { name, guestId: signedId }, body, createdAt);
+  if (commentId === null) return badRequest(COMMENT_LIMIT_MESSAGE, 429);
   return Response.json({ id: commentId, guest_name: name, body, created_at: createdAt }, { status: 201 });
 }
 

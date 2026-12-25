@@ -34,7 +34,8 @@ async function upload(token: string, byte: number): Promise<string> {
 
 const setSwitch = (eventId: number, name: "likes" | "comments", isOn: boolean) =>
   call("POST", `/host/events/${eventId}/${name}`, HOST, new URLSearchParams(isOn ? { [name]: "1" } : {}));
-const comment = (token: string, photo: string) => call("POST", `/e/${token}/photos/${photo}/comments`, GUEST, JSON.stringify({ body: "Lovely" }));
+const comment = async (token: string, photo: string) =>
+  call("POST", `/e/${token}/photos/${photo}/comments`, `${GUEST}; ${await signedGuestCookie(token, crypto.randomUUID())}`, JSON.stringify({ body: "Lovely" }));
 
 async function eventWithReactions(token: string) {
   const eventId = await makeEvent(token);

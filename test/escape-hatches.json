@@ -203,7 +203,7 @@
     "raw-request-body": 2
   },
   "src/features/photo-actions/queries.ts": {
-    "non-null-assertion": 5,
+    "non-null-assertion": 4,
     "unchecked-d1-row": 4
   },
   "src/features/photo-actions/routes.ts": {
