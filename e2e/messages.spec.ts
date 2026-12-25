@@ -311,7 +311,7 @@ for (const viewport of [{ width: 320, height: 568 }, PHONE, SIDEWAYS, COMPUTER])
 
     await page.locator("#status").evaluate((status: HTMLElement) => {
       status.hidden = false;
-      status.innerHTML = "<button type='button'>3 waiting for the hourly limit, will retry in a while. Tap to retry now</button>";
+      status.innerHTML = "<button type='button'>3 photos waiting. You’ve added the most allowed in an hour, so they’ll be sent by themselves later.</button>";
     });
     await expect(toast).toBeInViewport({ ratio: 1 });
     expect(await coveredBy(page, "#bar")).toEqual([]);

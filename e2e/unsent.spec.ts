@@ -126,7 +126,7 @@ test("a photo refused for the hourly limit shows the server's message and can be
 
   const failedTile = page.locator('.uploading[data-state="failed"]');
   await expect(failedTile).toHaveCount(1);
-  await expect(page.locator("#status")).toContainText("will retry in a while");
+  await expect(page.locator("#status")).toHaveText("1 photo waiting. You’ve added the most allowed in an hour, so it’ll be sent by itself later.");
   await failedTile.locator("button.local").click();
   await expect(page.locator("#unsent-reason")).toContainText(message);
   expect((await page.locator("#unsent-reason").textContent())!.match(/try again/gi)).toHaveLength(1);

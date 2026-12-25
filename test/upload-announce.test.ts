@@ -153,8 +153,31 @@ it("says which photos can't be uploaded, and asks for a tap to retry the rest", 
     "1 photo can’t be uploaded. Tap it to see why.",
     "2 photos can’t be uploaded. Tap one to see why.",
     "2 didn’t upload, tap to retry",
-    "2 waiting for the hourly limit, will retry in a while. Tap to retry now",
+    "2 photos waiting. You’ve added the most allowed in an hour, so they’ll be sent by themselves later.",
   ]);
   tap();
   expect(retries).toBe(1);
+});
+
+it("says what is held by the hourly limit and that it will be sent later, without asking for a retry", () => {
+  const said: (string | null)[] = [];
+  const announcer = { hidden: false, get textContent() { return said.at(-1) ?? null; }, set textContent(value: string | null) { said.push(value); } };
+  const show = createUploadStatus({
+    status: { hidden: true, textContent: "", replaceChildren() {} },
+    announcer,
+    makeRetryButton: () => ({ hidden: false, textContent: "", type: "", addEventListener() {} }),
+    retryAll: () => {},
+  });
+  const held = { finished: 0, blocked: 0, waitingOnLimit: true };
+  show({ ...held, total: 1, failed: 1 });
+  show({ ...held, total: 3, failed: 3, videos: 3 });
+  show({ ...held, total: 1, failed: 1, videos: 1 });
+  show({ ...held, total: 4, failed: 2, finished: 2, videos: 1 });
+  expect(said).toEqual([
+    "1 photo waiting. You’ve added the most allowed in an hour, so it’ll be sent by itself later.",
+    "3 videos waiting. You’ve added the most allowed in an hour, so they’ll be sent by themselves later.",
+    "1 video waiting. You’ve added the most allowed in an hour, so it’ll be sent by itself later.",
+    "2 photos and videos waiting. You’ve added the most allowed in an hour, so they’ll be sent by themselves later.",
+  ]);
+  for (const text of said) expect(text).not.toMatch(/retry/i);
 });
