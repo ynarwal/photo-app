@@ -283,11 +283,14 @@ export function endDownloadLinks(env: Env, eventId: number): D1PreparedStatement
   return [env.DB.prepare("UPDATE events SET download_token = NULL WHERE id = ?").bind(eventId), env.DB.prepare("DELETE FROM zip_links WHERE event_id = ?").bind(eventId)];
 }
 
-// Counts an attempt before its password is checked, so guesses sent together can't pass the limit. Null when none are left.
-export async function claimPasswordAttempt(env: Env, eventId: number, ip: string, since: number, limit: number): Promise<number | null> {
+// Counts an attempt before its password is checked, so guesses sent together can't pass either limit. Null when none are left.
+export async function claimPasswordAttempt(env: Env, eventId: number, ip: string, since: number, limits: { perAddress: number; perEvent: number }): Promise<number | null> {
   const id = await env.DB.prepare(
-    `INSERT INTO password_attempts (event_id, ip, attempted_at) SELECT ?1, ?2, ?3 WHERE (SELECT COUNT(*) FROM password_attempts WHERE event_id = ?1 AND ip = ?2 AND attempted_at > ?4) < ?5 RETURNING rowid AS id`,
-  ).bind(eventId, ip, Date.now(), since, limit).first("id");
+    `INSERT INTO password_attempts (event_id, ip, attempted_at) SELECT ?1, ?2, ?3
+     WHERE (SELECT COUNT(*) FROM password_attempts WHERE event_id = ?1 AND ip = ?2 AND attempted_at > ?4) < ?5
+       AND (SELECT COUNT(*) FROM password_attempts WHERE event_id = ?1 AND attempted_at > ?4) < ?6
+     RETURNING rowid AS id`,
+  ).bind(eventId, ip, Date.now(), since, limits.perAddress, limits.perEvent).first("id");
   return typeof id === "number" ? id : null;
 }
 

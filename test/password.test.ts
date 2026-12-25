@@ -2,6 +2,8 @@ import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { runExpiry } from "../src/index";
+import { imageOfSize } from "./fake-images";
+import { signedGuestCookie } from "./guest-cookie";
 
 const ORIGIN = "https://example.com";
 const PHOTO = "22222222-2222-2222-2222-222222222222";
@@ -173,6 +175,39 @@ describe("event password", () => {
 
     await runExpiry(env, Date.now() + 16 * 60 * 1000);
     expect((await enter(t, "secret", "9.9.9.9")).status).toBe(303);
+  });
+
+  it("caps wrong guesses for the whole event across addresses, without locking out guests already in", async () => {
+    const t = "a8".repeat(16);
+    const other = "a9".repeat(16);
+    const otherId = await makeEvent("pw-cap-other@example.com", other);
+    const id = await makeEvent("pw-cap@example.com", t);
+    const host = await signIn("pw-cap@example.com", "tok-pw-cap");
+    const otherHost = await signIn("pw-cap-other@example.com", "tok-pw-cap-other");
+    await setPassword(id, host, { protect: "1", password: "secret" });
+    await setPassword(otherId, otherHost, { protect: "1", password: "secret" });
+    const guestIn = `guest_name=Ann; ${await signedGuestCookie(t, crypto.randomUUID())}; ${accessCookie(await enter(t, "secret", "5.5.5.5"))}`;
+
+    const now = Date.now();
+    for (let i = 0; i < 95; i++) {
+      await env.DB.prepare("INSERT INTO password_attempts (event_id, ip, attempted_at) VALUES (?, ?, ?)").bind(id, `10.9.0.${i}`, now).run();
+    }
+    for (let i = 0; i < 5; i++) expect((await enter(t, "bad", `10.8.0.${i}`)).status).toBe(401);
+    const refused = await enter(t, "secret", "10.7.0.1");
+    expect(refused.status).toBe(429);
+    expect(refused.headers.get("set-cookie")).toBeNull();
+    expect(await refused.text()).toContain("Too many wrong passwords. Try again in a few minutes.");
+
+    expect((await enter(other, "secret", "10.7.0.1")).status).toBe(303);
+    expect((await exports.default.fetch(`${ORIGIN}/e/${t}`, { headers: { cookie: guestIn } })).status).toBe(200);
+    expect((await exports.default.fetch(`${ORIGIN}/e/${t}/photos/${PHOTO}/thumb`, { headers: { cookie: guestIn } })).status).toBe(200);
+    const body = new FormData();
+    body.append("original", new File([imageOfSize("image/jpeg", 40)], "a.jpg", { type: "image/jpeg" }));
+    body.append("thumb", new File([imageOfSize("image/jpeg", 5)], "t.jpg", { type: "image/jpeg" }));
+    expect((await exports.default.fetch(`${ORIGIN}/e/${t}/photos`, { method: "POST", body, headers: { cookie: guestIn } })).status).toBe(201);
+
+    await runExpiry(env, Date.now() + 16 * 60 * 1000);
+    expect((await enter(t, "secret", "10.7.0.1")).status).toBe(303);
   });
 
   it("shows the switch and share note on the host page", async () => {
