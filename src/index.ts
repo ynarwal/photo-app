@@ -75,6 +75,16 @@ export function servedStylesheet(): { url: string; css: string } {
 
 const CRAWLABLE = [...PUBLIC_PATHS.map((path) => `${path}$`), ...CRAWLABLE_FILES];
 const ROBOTS_TXT = `User-agent: *\n${CRAWLABLE.map((path) => `Allow: ${path}\n`).join("")}Disallow: /\n`;
+// Crawlers that robots.txt keeps out never read a page's meta tag, so event and host responses say noindex in a header too.
+const PRIVATE_PATH = /^\/(e|i|download)\/|^\/(host|admin|login|logout)(\/|$)/;
+
+function withNoindex(request: Request, response: Response): Response {
+  const isPrivate = PRIVATE_PATH.test(new URL(request.url).pathname);
+  if (!isPrivate || response.headers.has("x-robots-tag")) return response;
+  const marked = new Response(response.body, response);
+  marked.headers.set("x-robots-tag", "noindex");
+  return marked;
+}
 
 const CLIENT_SCRIPT_ROUTE = "/assets/:file{[a-z-]+\\.[0-9a-f]+\\.js}";
 const STYLESHEET_ROUTE = "/assets/:file{styles\\.[0-9a-f]+\\.css}";
@@ -265,6 +275,6 @@ export default {
     await recordNightlyFinished(env, Date.now());
   },
   async fetch(request, env, ctx) {
-    return await withSecurityHeaders(await app.fetch(request, env, ctx));
+    return withNoindex(request, await withSecurityHeaders(await app.fetch(request, env, ctx)));
   },
 } satisfies ExportedHandler<Env>;
