@@ -2,9 +2,9 @@ import { byId, closest, find } from "../../../../client/dom/find";
 import { commentInitials, keyboardOffset, recentTime } from "../../../../core/comment-format";
 import { refocusAfterBusy } from "../../../../client/dom/busy";
 import { setUpCommentDelete } from "./viewer-comment-delete";
-import { postFailureMessage, saysLoadFailed, withoutComment, withPosted } from "../_comment-list";
+import { commentAuthor, postFailureMessage, saysLoadFailed, withoutComment, withPosted } from "../_comment-list";
 
-type Comment = { id: number | string; guest_name: string; body: string; created_at?: number };
+type Comment = { id: number | string; guest_name: string; body: string; created_at?: number; by_host?: boolean };
 
 type CommentsHost = {
   host: Window["viewerHost"];
@@ -103,7 +103,15 @@ export function setUpComments({ host, photoUrl, current, viewer, wide }: Comment
     const text = document.createElement("p");
     const by = document.createElement("span");
     by.className = "by";
-    by.textContent = c.guest_name;
+    const author = commentAuthor(c);
+    by.textContent = author.name;
+    if (author.hasHostTag) {
+      by.classList.toggle("tag-only", author.name === "");
+      const tag = document.createElement("span");
+      tag.className = "host-tag";
+      tag.textContent = "Host";
+      by.append(tag);
+    }
     text.append(by, document.createTextNode(c.body));
     row.append(avatar, text);
     if (c.created_at) {

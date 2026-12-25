@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { postFailureMessage, saysLoadFailed, withoutComment, withPosted } from "../src/features/event-page/client/_comment-list";
+import { commentAuthor, postFailureMessage, saysLoadFailed, withoutComment, withPosted } from "../src/features/event-page/client/_comment-list";
 
 const FIRST = { id: 1, body: "First" };
 const MINE = { id: 2, body: "Mine" };
@@ -52,5 +52,14 @@ describe("the words shown when a comment can't be posted", () => {
     expect(postFailureMessage(500, "Internal error", FALLBACK)).toBe(FALLBACK);
     expect(postFailureMessage(429, "  ", FALLBACK)).toBe(FALLBACK);
     expect(postFailureMessage(403, "<!doctype html><p>Blocked</p>", FALLBACK)).toBe(FALLBACK);
+  });
+});
+
+describe("who a comment is shown as written by", () => {
+  it("tags only comments the server marks as the host's", () => {
+    expect(commentAuthor({ guest_name: "Host", by_host: true })).toEqual({ name: "", hasHostTag: true });
+    expect(commentAuthor({ guest_name: "Sam", by_host: true })).toEqual({ name: "Sam", hasHostTag: true });
+    expect(commentAuthor({ guest_name: " HOST ", by_host: false })).toEqual({ name: " HOST ", hasHostTag: false });
+    expect(commentAuthor({ guest_name: "Host" })).toEqual({ name: "Host", hasHostTag: false });
   });
 });

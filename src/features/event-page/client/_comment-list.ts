@@ -15,6 +15,13 @@ export function postFailureMessage(status: number | null, serverText: string, fa
   return isRefused && hasWords ? serverText.trim() : fallback;
 }
 
+// Only the server's by_host marks the host, so a guest who types "Host" as their name still reads as a guest. The host's own "Host" name would only repeat the tag.
+export function commentAuthor(comment: { guest_name: string; by_host?: boolean }): { name: string; hasHostTag: boolean } {
+  const hasHostTag = comment.by_host === true;
+  const isOnlyHost = hasHostTag && comment.guest_name.trim().toLowerCase() === "host";
+  return { name: isOnlyHost ? "" : comment.guest_name, hasHostTag };
+}
+
 export function withoutComment<T extends { id: number | string }>(comments: T[], id: T["id"]): T[] {
   return comments.filter((comment) => comment.id !== id);
 }

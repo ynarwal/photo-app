@@ -102,17 +102,17 @@ export async function saveCover(env: Env, eventId: number, photoId: string): Pro
 }
 
 export async function loadComments(env: Env, photo: ViewablePhoto): Promise<Record<string, unknown>[]> {
-  const rows = await env.DB.prepare("SELECT id, guest_name, body, created_at FROM comments WHERE photo_id = ? ORDER BY id").bind(photo.id).all();
-  return rows.results;
+  const rows = await env.DB.prepare("SELECT id, guest_name, body, created_at, by_host FROM comments WHERE photo_id = ? ORDER BY id").bind(photo.id).all();
+  return rows.results.map((row) => ({ ...row, by_host: row.by_host === 1 }));
 }
 
 // Far above what a guest at the party writes, so only a stuck phone or a script meets it.
 export const COMMENTS_PER_HOUR = 100;
 
-// The author's guest id is null for the host, who is never limited. Null back means the guest is over the hourly limit and nothing was saved.
+// The author's guest id is null for the host, who is never limited and whose comments are marked as the host's. Null back means the guest is over the hourly limit and nothing was saved.
 export async function saveComment(env: Env, photo: ViewablePhoto, author: { name: string; guestId: string | null }, body: string, createdAt: number): Promise<number | null> {
   const row = await env.DB.prepare(
-    `INSERT INTO comments (photo_id, guest_name, body, created_at, guest_id) SELECT ?1, ?2, ?3, ?4, ?5
+    `INSERT INTO comments (photo_id, guest_name, body, created_at, guest_id, by_host) SELECT ?1, ?2, ?3, ?4, ?5, ?5 IS NULL
       WHERE ?5 IS NULL OR (SELECT COUNT(*) FROM comments JOIN photos ON photos.id = comments.photo_id
         WHERE comments.guest_id = ?5 AND photos.event_id = ?6 AND comments.created_at > ?7) < ?8
       RETURNING id`,

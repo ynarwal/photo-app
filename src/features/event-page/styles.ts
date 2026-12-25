@@ -232,7 +232,7 @@ button.star[aria-pressed="true"] svg { fill: currentColor; }
 #comments .comment { display: grid; grid-template-columns: 32px 1fr auto; column-gap: var(--space-sm); align-items: start; padding: var(--space-sm) 0; }
 #comments .avatar { grid-row: 1 / span 2; display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%; background: var(--line-dark); border: 1px solid var(--hairline); color: var(--fg); font: 600 13px/1 var(--font); }
 #comments p { grid-column: 2; grid-row: 1 / span 2; margin: 0; font: 400 15px/1.6 var(--font); }
-#comments .by { display: block; font: 600 14px/1.4 var(--font); }
+#comments .by { display: block; font: 600 14px/1.4 var(--font); } #comments .host-tag { display: inline-flex; align-items: center; height: 22px; margin-left: 6px; padding: 0 7px; border-radius: var(--radius-button); background: var(--gold); color: var(--on-gold); font: 500 12px/1 var(--mono); vertical-align: middle; } #comments .tag-only .host-tag { margin-left: 0; }
 #comments time { grid-column: 3; grid-row: 1; color: var(--faint); font: 500 12px/20px var(--mono); }
 #comments button { grid-column: 2 / span 2; justify-self: start; width: auto; min-height: 44px; margin: 0 0 0 -10px; padding: 0 10px; font-size: 12px; background: transparent; color: var(--muted-dark); border-color: transparent; box-shadow: none; }
 @media (hover: hover) { #comments button:hover { background: var(--surface-2); color: var(--fg); } }
