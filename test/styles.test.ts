@@ -150,7 +150,7 @@ it("serves each feature's rules in the same stylesheet, after the shared rules",
   expect(featureCss).toContain("#viewer .who-box {");
   expect(featureCss).toContain("#expiry-sheet a.button {");
   expect(featureCss).toContain(".warn {");
-  expect(featureCss).toContain("body.host a.row .tags small {");
+  expect(featureCss).toContain(".row-wrap .tags small {");
   expect(featureCss).toContain(".settings-group .setting-row:active {");
   expect(featureCss).toContain("dialog.sheet legend.visually-hidden {");
   expect(featureCss).toContain(".held-photo span {");

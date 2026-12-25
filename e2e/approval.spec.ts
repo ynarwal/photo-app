@@ -105,7 +105,7 @@ test("the host's event list shows how many photos are waiting", async ({ browser
   await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
   const host = await context.newPage();
   await host.goto("/host");
-  await expect(host.locator("a.row", { hasText: `Waiting party ${RUN}` }).locator("small.waiting")).toHaveText("1 waiting");
+  await expect(host.locator(".row-wrap", { hasText: `Waiting party ${RUN}` }).locator("small.waiting")).toHaveText("1 waiting");
 });
 
 test("a free event shows approval, password, invite-only and reveal as part of a paid plan", async ({ browser }) => {

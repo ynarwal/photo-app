@@ -33,17 +33,13 @@ test("short labels and numbers stay on one line on the narrowest phones", async 
   expect(await linesOf(count), "a guest's photo count").toBe(1);
 });
 
-test("an event's card leaves its name room beside the settings icon on the narrowest phones", async ({ browser }) => {
+test("an event's card gives its name the full width above the settings icon on the narrowest phones", async ({ browser }) => {
   const { host } = await hostEvent(browser, { name: "Narrow", photos: 1, viewport: NARROWEST });
   await host.goto("/host");
-  const nameBox = await host.locator(".row-wrap .text strong").evaluate((el) => {
-    const { paddingRight } = getComputedStyle(el);
-    const { x, width } = el.getBoundingClientRect();
-    return { x, width: width - parseFloat(paddingRight) };
-  });
+  const name = (await host.locator(".row-wrap .text strong").boundingBox())!;
   const manage = (await host.getByRole("link", { name: "Manage Narrow" }).boundingBox())!;
-  expect(nameBox.width).toBeGreaterThanOrEqual(140);
-  expect(nameBox.x + nameBox.width).toBeLessThanOrEqual(manage.x);
+  expect(name.width).toBeGreaterThanOrEqual(240);
+  expect(name.y + name.height).toBeLessThanOrEqual(manage.y);
   for (const side of [manage.width, manage.height]) expect(side).toBeGreaterThanOrEqual(44);
 });
 

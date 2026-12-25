@@ -22,7 +22,7 @@ function EventRow({ event, coverCopy }: { event: EventCard; coverCopy: CoverCopy
   const hostPath = `/host/events/${event.id}`;
   const cardPath = isExpired ? hostPath : `/e/${event.share_token}`;
   return (
-    <div class={canUpgrade ? "row-wrap can-upgrade" : "row-wrap"}>
+    <div class="row-wrap">
       <a class="row" href={cardPath}>
         {event.cover_id ? (
           <img class="cover" src={`/e/${event.share_token}/photos/${event.cover_id}/${coverCopy}`} alt="" loading="lazy" />
@@ -34,48 +34,51 @@ function EventRow({ event, coverCopy }: { event: EventCard; coverCopy: CoverCopy
         <span class="text">
           <strong>{event.name}</strong>
           <small>
-            <span>{formatEventDate(event.event_date)}</span>
-            <span class="dot"> · </span>
-            <span>{photoCount(event.photo_count)}</span>
+            <span>{formatEventDate(event.event_date)}</span> <span>{photoCount(event.photo_count)}</span>
           </small>
-          <span class="tags">
-            {plan ? <small class="plan">{plan}</small> : null}
-            {event.waiting_count > 0 ? <small class="waiting">{event.waiting_count} waiting</small> : null}
-            {isExpired ? <small class="stamp">Expired</small> : null}
-            {left.soon && !isExpired ? <small class="soon">{left.text}</small> : null}
-          </span>
         </span>
       </a>
-      {canUpgrade ? (
-        <a class="upgrade" href={`${hostPath}/upgrade`} aria-label={`Upgrade ${event.name}`}>
-          Upgrade
+      <div class="foot">
+        <div class="tags">
+          {plan ? <small class="plan">{plan}</small> : null}
+          {event.waiting_count > 0 ? <small class="waiting">{event.waiting_count} waiting</small> : null}
+          {isExpired ? <small class="stamp">Expired</small> : null}
+          {left.soon && !isExpired ? <small class="soon">{left.text}</small> : null}
+        </div>
+        {canUpgrade ? (
+          <a class="upgrade" href={`${hostPath}/upgrade`} aria-label={`Upgrade ${event.name}`}>
+            Upgrade
+          </a>
+        ) : null}
+        <a class="manage" href={hostPath} aria-label={`Manage ${event.name}`}>
+          {raw(SETTINGS_ICON)}
         </a>
-      ) : null}
-      <a class="manage" href={hostPath} aria-label={`Manage ${event.name}`}>
-        {raw(SETTINGS_ICON)}
-      </a>
+      </div>
     </div>
   );
 }
 
 export const HOST_HOME_STYLESHEET_CSS = `
-a.row { display: flex; flex-direction: column; align-items: stretch; width: 100%; height: 100%; background: var(--raised); border-radius: var(--radius-control); overflow: hidden; box-shadow: var(--shadow-1); color: var(--fg); text-decoration: none; }
-a.row .cover { flex: none; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; background: var(--surface-2); display: flex; align-items: center; justify-content: center; font: 200 90px/1 var(--font-display); color: var(--faint); }
-a.row .text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; min-height: 68px; padding: 12px 60px 12px 12px; }
-a.row strong { color: var(--fg); font: 600 17px/1.25 var(--font); letter-spacing: -0.01em; text-wrap: pretty; overflow-wrap: anywhere; }
-a.row small { color: var(--faint); font: 400 13px/1.45 var(--font); font-variant-numeric: tabular-nums; }
-a.row:has(.stamp) strong { color: var(--faint); }
 body.host .events { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: 16px; }
-body.host a.row .tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
-body.host a.row .tags:empty { display: none; }
-body.host a.row .tags small { display: inline-flex; align-items: center; height: 22px; padding: 0 7px; border-radius: var(--radius-button); background: var(--surface-2); color: var(--muted); font: 500 12px/1 var(--mono); white-space: nowrap; }
-body.host a.row .tags .soon { background: var(--gold); color: var(--on-gold); }
-@media (hover: hover) { a.row:hover { background: color-mix(in srgb, var(--fg) 3%, var(--raised)); } }
-a.row:active { background: var(--line); }
+.row-wrap { position: relative; display: flex; flex-direction: column; background: var(--raised); border-radius: var(--radius-control); box-shadow: var(--shadow-1); }
+a.row { flex: 1; display: flex; flex-direction: column; align-items: stretch; color: var(--fg); text-decoration: none; }
+a.row::after { content: ""; position: absolute; inset: 0; border-radius: var(--radius-control); }
+a.row .cover { flex: none; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--radius-control) var(--radius-control) 0 0; background: var(--surface-2); display: flex; align-items: center; justify-content: center; font: 200 90px/1 var(--font-display); color: var(--faint); }
+a.row .text { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px 12px; }
+a.row strong { color: var(--fg); font: 600 19px/1.25 var(--font); letter-spacing: -0.01em; text-wrap: pretty; overflow-wrap: anywhere; text-decoration: underline; text-decoration-color: var(--hairline-strong); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+a.row small { order: -1; display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: 8px; color: var(--faint); font: 400 13px/1.45 var(--font); font-variant-numeric: tabular-nums; }
+.row-wrap:has(.stamp) strong { color: var(--faint); }
+.row-wrap .foot { display: flex; align-items: center; gap: 8px; min-height: 52px; margin: 0 16px; border-top: 1px solid var(--hairline); }
+.row-wrap .tags { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 4px; padding: 8px 0; }
+.row-wrap .tags small { display: inline-flex; align-items: center; height: 22px; padding: 0 7px; border-radius: var(--radius-button); background: var(--surface-2); color: var(--muted); font: 500 12px/1 var(--mono); white-space: nowrap; }
+.row-wrap .tags .soon { background: var(--gold); color: var(--on-gold); }
+@media (hover: hover) { a.row:hover::after { background: color-mix(in srgb, var(--fg) 3%, transparent); } a.row:hover strong { text-decoration-color: currentColor; } }
+a.row:active::after { background: color-mix(in srgb, var(--fg) 10%, transparent); }
 `;
 
 const HOST_HOME_CSS = `
-a.row:focus-visible, a.manage:focus-visible, a.upgrade:focus-visible, a.new-event:focus-visible, .empty-state a.start:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+a.row:focus-visible { outline: none; }
+a.row:focus-visible::after, a.manage:focus-visible, a.upgrade:focus-visible, a.new-event:focus-visible, .empty-state a.start:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
 body.host a.new-event { grid-row: 2; grid-column: 3; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; margin-top: var(--space-md); padding: 0 18px; border-radius: var(--radius-button); background: var(--accent); color: var(--accent-fg); font: 600 15px/1.2 var(--font); text-decoration: none; }
 body.host a.new-event:active { background: color-mix(in srgb, var(--accent) 88%, var(--bg)); }
 @media (hover: hover) { body.host a.new-event:hover { background: color-mix(in srgb, var(--accent) 88%, var(--bg)); } }
@@ -94,28 +97,20 @@ a.prepaid { display: flex; width: fit-content; align-items: center; min-height: 
 .appbar form.account { display: flex; align-items: center; gap: var(--space-sm); grid-column: 3; justify-self: end; }
 #new-sheet .new-sheet-hint { margin: 0 0 var(--space-md); color: var(--muted); font: 400 13px/1.5 var(--font); }
 .event-group { margin: 0 0 var(--space-xl); }
-body.host .row-wrap { --cover-height: 56.25cqi; position: relative; container-type: inline-size; }
-body.host a.manage, body.host a.upgrade { position: absolute; top: calc(var(--cover-height) + 12px); display: flex; align-items: center; justify-content: center; box-sizing: border-box; height: 44px; border-radius: var(--radius-button); text-decoration: none; }
-body.host a.manage { right: 8px; width: 44px; color: var(--muted); }
+body.host .foot a { position: relative; z-index: 1; flex: none; display: flex; align-items: center; justify-content: center; height: 44px; border-radius: var(--radius-button); }
+body.host a.upgrade { padding: 0 8px; color: var(--fg); font: 600 14px/1 var(--font); text-decoration: underline; text-decoration-color: var(--hairline-strong); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+body.host a.manage { width: 44px; margin-right: -11px; color: var(--muted); }
 a.manage svg { width: 22px; height: 22px; }
-body.host a.upgrade { right: 56px; padding: 0 14px; border: 1px solid var(--hairline); background: var(--raised); box-shadow: var(--shadow-key); color: var(--fg); font: 600 15px/1 var(--font); }
-body.host .can-upgrade a.row .text { padding-right: 156px; }
-@media (hover: hover) { body.host a.manage:hover { background: var(--surface-2); } body.host a.upgrade:hover { background: color-mix(in srgb, var(--fg) 3%, var(--raised)); } }
-body.host a:is(.manage, .upgrade):active { background: color-mix(in srgb, var(--fg) 10%, var(--raised)); box-shadow: none; }
-@container (max-width: 320px) {
-  body.host .row-wrap a.row .text { padding: 10px; }
-  body.host .can-upgrade a.row .text { padding-bottom: 64px; }
-  body.host a.row :is(strong, .text > small) { padding-right: 40px; }
-  body.host a.manage { top: calc(var(--cover-height) + 4px); right: 2px; }
-  body.host a.upgrade { inset: auto 10px 10px; }
-}
+@media (hover: hover) { body.host .foot a:hover { background: var(--surface-2); } }
+body.host .foot a:active { background: color-mix(in srgb, var(--fg) 10%, var(--raised)); }
 @media (max-width: 599px) {
-  body.host .past .events { grid-template-columns: 1fr 1fr; gap: 12px; }
-  body.host .past .row-wrap { --cover-height: 75cqi; }
+  body.host .past .events { grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: 12px; }
   body.host .past a.row .cover { aspect-ratio: 4 / 3; font-size: 72px; }
+  body.host .past a.row .text { padding: 10px 10px 8px; }
   body.host .past a.row strong { font-size: 15px; }
-  body.host .past a.row small span { display: block; }
-  body.host .past a.row .dot { display: none; }
+  body.host .past .foot { gap: 2px; margin: 0 10px; }
+  body.host .past .tags small { padding: 0 5px; font-size: 11px; }
+  body.host .past a.upgrade { display: none; }
 }
 @media (min-width: 900px) {
   body.host { --pad: max(var(--space-md), calc((100% - 75rem) / 2)); }

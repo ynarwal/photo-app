@@ -64,13 +64,13 @@ describe("host event list", () => {
   it("draws each event as a Studio card with plain badges and primary new event buttons", async () => {
     const html = await page(await hostCookie("studio@example.com"));
     const css = await stylesheetFor(html);
-    expect(css).toMatch(/a\.row \{[^}]*background: var\(--raised\); border-radius: var\(--radius-control\);[^}]*box-shadow: var\(--shadow-1\);/);
+    expect(css).toMatch(/\.row-wrap \{[^}]*background: var\(--raised\); border-radius: var\(--radius-control\); box-shadow: var\(--shadow-1\); \}/);
     expect(css).toMatch(/a\.row \.cover \{[^}]*width: 100%; aspect-ratio: 16 \/ 9;/);
-    expect(css).toContain("a.row strong { color: var(--fg); font: 600 17px/1.25 var(--font);");
-    expect(css).toContain("a.row small { color: var(--faint); font: 400 13px/1.45 var(--font); font-variant-numeric: tabular-nums; }");
-    expect(css).toContain("a.row:has(.stamp) strong { color: var(--faint); }");
-    expect(css).toMatch(/body\.host a\.row \.tags small \{[^}]*height: 22px;[^}]*background: var\(--surface-2\); color: var\(--muted\); font: 500 12px\/1 var\(--mono\);/);
-    expect(html).toMatch(/body\.host a\.manage, body\.host a\.upgrade \{[^}]*height: 44px;/);
+    expect(css).toMatch(/a\.row strong \{ color: var\(--fg\); font: 600 19px\/1\.25 var\(--font\);[^}]*text-decoration: underline;/);
+    expect(css).toMatch(/a\.row small \{[^}]*color: var\(--faint\); font: 400 13px\/1\.45 var\(--font\); font-variant-numeric: tabular-nums; \}/);
+    expect(css).toContain(".row-wrap:has(.stamp) strong { color: var(--faint); }");
+    expect(css).toMatch(/\.row-wrap \.tags small \{[^}]*height: 22px;[^}]*background: var\(--surface-2\); color: var\(--muted\); font: 500 12px\/1 var\(--mono\);/);
+    expect(html).toMatch(/body\.host \.foot a \{[^}]*height: 44px;/);
     expect(html).toMatch(/body\.host a\.new-event \{[^}]*min-height: 44px;[^}]*background: var\(--accent\); color: var\(--accent-fg\);/);
     expect(html).toMatch(/\.empty-state a\.start \{[^}]*min-height: 52px;[^}]*border-radius: var\(--radius-button\); background: var\(--accent\); color: var\(--accent-fg\); font: 600 17px\/1\.2 var\(--font\);/);
     expect(html).toContain(".who { margin: 0 0 var(--space-lg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--faint); font: 400 13px/1.5 var(--font); }");
@@ -88,7 +88,7 @@ describe("host event list", () => {
     const html = await page(cookie);
     expect(rowFor(html, "Closing")).toContain('<small class="soon">4 days left</small>');
     expect(rowFor(html, "Open")).not.toMatch(/80|days/);
-    expect(await stylesheetFor(html)).toMatch(/body\.host a\.row \.tags \.soon \{ background: var\(--gold\); color: var\(--on-gold\); \}/);
+    expect(await stylesheetFor(html)).toMatch(/\.row-wrap \.tags \.soon \{ background: var\(--gold\); color: var\(--on-gold\); \}/);
   });
 
   it("makes Create event a large primary button on the new event page", async () => {
@@ -135,7 +135,7 @@ describe("host event list", () => {
     await addEvent(email, "Party", date, `a${daysAway}`.padEnd(32, "0"));
 
     const line = /<small>(.*?)<\/small>/.exec(rowFor(await page(cookie), "Party"))?.[1];
-    expect(line?.replace(/<[^>]*>/g, "")).toBe(`${formatEventDate(date)} · 0 photos`);
+    expect(line?.replace(/<[^>]*>/g, "")).toBe(`${formatEventDate(date)} 0 photos`);
   });
 
   it("shows a sharp cover on a wide upcoming card and a thumbnail on a small past one", async () => {
