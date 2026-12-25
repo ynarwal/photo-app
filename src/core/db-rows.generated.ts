@@ -85,6 +85,8 @@ export type EventsRow = {
   photo_map: number;
   site_id: number | null;
   photo_limit_emailed_plan: string | null;
+  warning_failed_at: number | null;
+  warning_failures: number;
 };
 
 export type FaceOptinsRow = {
