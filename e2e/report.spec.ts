@@ -65,6 +65,7 @@ test("a guest reports a photo and the host deletes it", async ({ browser }) => {
 
   await host.goto(hostPage);
   await expect(host.getByRole("heading", { name: "Reported by guests (1)" })).toBeVisible();
+  await expect(host.locator("#reported-photos .report-count")).toHaveText("Reported by 1 guest");
   await host.getByRole("button", { name: "Delete photo by Cleo" }).click();
   const confirm = host.locator("#review-delete-sheet");
   await expect(confirm).toBeVisible();
@@ -72,6 +73,38 @@ test("a guest reports a photo and the host deletes it", async ({ browser }) => {
   await confirm.getByRole("button", { name: "Delete photo", exact: true }).click();
   await expect(host.getByRole("heading", { name: /Reported by guests/ })).toHaveCount(0);
   expect((await dan.request.get(`${path}/photos/${photoId}/thumb`)).status()).toBe(404);
+});
+
+test("the host sees how many guests reported a photo and can keep it", async ({ browser }) => {
+  const host = await signedInHost(browser, `report-count-${RUN}@example.com`);
+  await host.goto("/host/new");
+  await host.getByLabel("Event name").fill(`Report count ${RUN}`);
+  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByRole("button", { name: "Create event" }).click();
+  const hostPage = host.url();
+  const path = new URL(await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!)).pathname;
+
+  const cleo = await (await browser.newContext()).newPage();
+  await cleo.goto(path);
+  await joinAs(cleo, "Cleo");
+  await cleo.locator("#pick").setInputFiles([{ name: "a.png", mimeType: "image/png", buffer: distinct(PNG) }]);
+  await expect(cleo.locator("#grid figure")).toHaveCount(1);
+
+  for (const name of ["Dan", "Eve"]) {
+    const guest = await (await browser.newContext()).newPage();
+    await guest.goto(path);
+    await joinAs(guest, name);
+    await guest.locator("#grid button.open").click();
+    await guest.getByRole("button", { name: "Report to host" }).click();
+    await guest.getByRole("dialog", { name: "Report this photo?" }).getByRole("button", { name: "Report", exact: true }).click();
+    await expect(guest.getByRole("button", { name: "Reported" })).toBeDisabled();
+  }
+
+  await host.goto(hostPage);
+  await expect(host.getByRole("heading", { name: "Reported by guests (1)" })).toBeVisible();
+  await expect(host.locator("#reported-photos .report-count")).toHaveText("Reported by 2 guests");
+  await host.getByRole("button", { name: "Keep photo by Cleo" }).click();
+  await expect(host.getByRole("heading", { name: /Reported by guests/ })).toHaveCount(0);
 });
 
 test("a guest without a name reports a video once they have given one, and the host sees it", async ({ browser }) => {
