@@ -31,7 +31,7 @@ function slowMessage(batch: Batch): string {
 function retryWords(counts: Counts): string {
   const { failed, waitingOnLimit, isEventFull } = counts;
   if (isEventFull) return `This event is full, so ${failed} ${filesIn(counts, failed)} ${failed === 1 ? "wasn’t" : "weren’t"} added. Once the host makes room, tap to send ${failed === 1 ? "it" : "them"}`;
-  if (waitingOnLimit) return failed + " waiting for the hourly limit, will retry in a while. Tap to retry now";
+  if (waitingOnLimit) return `${failed} ${filesIn(counts, failed)} waiting. You’ve added the most allowed in an hour, so ${failed === 1 ? "it’ll be sent by itself" : "they’ll be sent by themselves"} later.`;
   return failed + " didn’t upload, tap to retry";
 }
 
