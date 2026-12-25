@@ -101,12 +101,8 @@ export async function saveCover(env: Env, eventId: number, photoId: string): Pro
   return changed.meta.changes !== 0;
 }
 
-export type ListedComment = Pick<CommentsRow, "id" | "guest_name" | "body" | "created_at"> & { by_host: boolean };
-
-export async function loadComments(env: Env, photo: ViewablePhoto): Promise<ListedComment[]> {
-  const rows = await env.DB.prepare("SELECT id, guest_name, body, created_at, by_host FROM comments WHERE photo_id = ? ORDER BY id")
-    .bind(photo.id)
-    .all<Pick<CommentsRow, "id" | "guest_name" | "body" | "created_at" | "by_host">>();
+export async function loadComments(env: Env, photo: ViewablePhoto): Promise<Record<string, unknown>[]> {
+  const rows = await env.DB.prepare("SELECT id, guest_name, body, created_at, by_host FROM comments WHERE photo_id = ? ORDER BY id").bind(photo.id).all();
   return rows.results.map((row) => ({ ...row, by_host: row.by_host === 1 }));
 }
 

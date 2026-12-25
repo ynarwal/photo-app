@@ -106,7 +106,7 @@ export function setUpComments({ host, photoUrl, current, viewer, wide }: Comment
     const author = commentAuthor(c);
     by.textContent = author.name;
     if (author.hasHostTag) {
-      row.classList.add("by-host");
+      by.classList.toggle("tag-only", author.name === "");
       const tag = document.createElement("span");
       tag.className = "host-tag";
       tag.textContent = "Host";
