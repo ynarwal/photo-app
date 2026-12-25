@@ -4,7 +4,7 @@ import { reloadWhenKept } from "../../../client/dom/kept-page";
 import "../../../client/dom/reveal";
 import { actionFrom, leavesPage, pageAt, pageForOldHash, reloadsAfterSave, saveBeforeReload, SAVED_MESSAGES } from "./_host-page";
 import { hostPagePath, SAVED_COOKIE } from "../../../core/host-pages";
-import { showError as showErrorToast, showToast } from "../../../client/dom/toast";
+import { showError as showErrorToast, showNotice, showToast } from "../../../client/dom/toast";
 import { setUpCoverPicker } from "./dom/cover-picker";
 import { askBeforeDiscarding, hasDrafts, keepDrafts, keepDraftsForBack } from "./dom/drafts";
 import { setUpReviewList } from "./dom/review-list";
@@ -101,7 +101,8 @@ async function saveInPlace(form: HTMLFormElement, submitter: HTMLButtonElement |
   if (sent.isSaved) refresh(sent.page);
   if (place instanceof HTMLElement) redrawn(place)?.focus({ preventScroll: true });
   if (!sent.isSaved) return showNotSaved(form, sent);
-  showToast("Saved");
+  if (sent.said) showNotice(sent.said);
+  else showToast("Saved");
 }
 
 // The reloaded page says what was saved, so a refusal is the only answer shown here.

@@ -97,6 +97,29 @@ test("the share card and slideshow sheet say who gets in as soon as a save on th
   await expect(host.getByText("This event is invite-only, so that link opens only for invited guests.")).toBeVisible();
 });
 
+test("a host pastes a list of addresses, and each guest gets their own row", async ({ browser }) => {
+  const email = `invite-paste-${RUN}@example.com`;
+  const host = await signedInHost(browser, email);
+  const token = randomBytes(16).toString("hex");
+  sql(`INSERT INTO events (host_email, name, event_date, share_token, created_at, expires_at, plan, invite_only) VALUES ('${email}', 'Pasted party ${RUN}', '2027-01-15', '${token}', ${Date.now()}, ${Date.now() + 86_400_000}, 'guests_25', 1)`);
+  const id = JSON.parse(sql(`SELECT id FROM events WHERE share_token = '${token}'`))[0].results[0].id;
+  await host.goto(`/host/events/${id}/settings`);
+  await host.getByRole("button", { name: /^Who can join/ }).click();
+  const whoCanJoin = host.getByRole("dialog", { name: "Who can join" });
+
+  const guests = ["ann", "bo", "cy"].map((name) => `${name}-${RUN}@example.com`);
+  await whoCanJoin.getByLabel("Invite a guest").fill([...guests, "not an address"].join("\n"));
+  await whoCanJoin.getByRole("button", { name: "Send invitation" }).click();
+  await expect(host.locator("#toast")).toContainText("Invited 3 guests. Skipped, not email addresses: not, an, address.");
+  for (const guest of guests) {
+    await expect(whoCanJoin.getByText(guest, { exact: true })).toBeVisible();
+    await expect(whoCanJoin.getByRole("button", { name: `Resend the invitation to ${guest}` })).toBeVisible();
+    await expect(whoCanJoin.getByRole("button", { name: `Remove ${guest}` })).toBeVisible();
+  }
+  const tokens = JSON.parse(sql(`SELECT COUNT(DISTINCT token) AS n FROM invites WHERE event_id = ${id}`))[0].results[0].n;
+  expect(tokens).toBe(3);
+});
+
 test("a host is told when the guest list is full, and can send an invitation again", async ({ browser }) => {
   test.setTimeout(90_000);
   const email = `invite-limits-${RUN}@example.com`;

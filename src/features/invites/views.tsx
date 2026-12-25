@@ -5,6 +5,8 @@ import { guestIcon, themeStyle } from "../../core/layout";
 import type { SiteTheme } from "../../core/theme";
 
 export const INVITES_CSS = `
+.invite-add textarea { min-height: 52px; margin-top: 8px; padding: 14px 16px; font-weight: 400; resize: vertical; }
+.invite-add .note { margin: var(--space-sm) 0 0; }
 .invited { list-style: none; margin: var(--space-md) 0 0; padding: 0; }
 .invited li { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 6px 0; border-top: 1px solid var(--hairline); }
 .invited span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
@@ -36,8 +38,12 @@ export function InviteSection({ event, invited }: { event: OwnedEvent; invited: 
     <>
       <form method="post" action={`/host/events/${event.id}/invites`} class="invite-add">
         <label>
-          Invite a guest <input type="email" name="email" autocapitalize="off" required autocomplete="off" />
+          Invite a guest{" "}
+          <textarea name="email" rows={2} autocapitalize="off" autocomplete="off" spellcheck={false} required aria-describedby="invite-hint"></textarea>
         </label>
+        <p class="note" id="invite-hint">
+          Type one email address, or paste a list from a spreadsheet or your contacts.
+        </p>
         <button type="submit">
           Send invitation
         </button>

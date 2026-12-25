@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import { EVENT_BASE_PATH, HOST_EVENT_BASE_PATH, type AppEnv } from "../../core/feature";
 import { ownedEventGate, type OwnedEvent } from "../../core/host-session";
 import { inviteLinkGate } from "../../core/access";
-import { EMAIL_PATTERN, emailBody, emailCompany, sendEmail } from "../../core/email";
+import { emailBody, emailCompany, sendEmail, sendEmails, type EmailMessage } from "../../core/email";
 import type { SiteTheme } from "../../core/theme";
 import { badRequest, notFound } from "../../core/html";
 import { originFor } from "../../core/site";
@@ -11,10 +11,10 @@ import { INVITE_COOKIE, hasPaidFeatures, paidPlanOnly } from "../../core/event";
 import { claimInviteEmail, claimLinkRequest, findInviteToken, findInvitedEventToken, findLiveInviteOnlyEvent, inviteGuest, removeGuest, saveInviteOnly } from "./queries";
 import { GUEST_LIMITS } from "../plans";
 import { emailPage } from "./views";
-import { backToHostPage } from "../../core/host-pages";
+import { backToHostPage, backToHostPageSaying } from "../../core/host-pages";
+import { PASTE_MAX, listed, parseGuestList, pasteMessage, type PasteResult } from "./guest-list";
 
 const INVITE_COOKIE_TTL_S = 90 * 24 * 60 * 60;
-const INVITE_EMAIL_MAX = 254;
 // For events made before pricing, which have no guest limit.
 const INVITES_MAX = 500;
 
@@ -37,9 +37,13 @@ function redirect(location: string, headers: Record<string, string> = {}): Respo
   return new Response(null, { status: 303, headers: { location, ...headers } });
 }
 
-async function emailField(request: Request): Promise<string> {
+async function emailText(request: Request): Promise<string> {
   const form = await request.formData().catch(() => null);
-  return String(form?.get("email") ?? "").trim().toLowerCase();
+  return String(form?.get("email") ?? "");
+}
+
+async function emailField(request: Request): Promise<string> {
+  return (await emailText(request)).trim().toLowerCase();
 }
 
 async function setInviteOnly(request: Request, env: Env, event: OwnedEvent): Promise<Response> {
@@ -51,11 +55,17 @@ async function setInviteOnly(request: Request, env: Env, event: OwnedEvent): Pro
   return backToHostPage(request, event.id);
 }
 
-function sendInviteEmail(env: Env, event: { name: string; site_origin: string | null; site_theme: SiteTheme | null }, guestEmail: string, inviteToken: string): Promise<boolean> {
+type InvitingEvent = { name: string; site_origin: string | null; site_theme: SiteTheme | null };
+
+function sendInviteEmail(env: Env, event: InvitingEvent, guestEmail: string, inviteToken: string): Promise<boolean> {
+  return sendEmail(env, "invite", inviteEmail(event, guestEmail, inviteToken));
+}
+
+function inviteEmail(event: InvitingEvent, guestEmail: string, inviteToken: string): EmailMessage {
   const eventName = event.name;
   const link = `${originFor(event)}/i/${inviteToken}`;
   const intro = `You’re invited to the photo event "${eventName}". Open your personal link to view and add photos.`;
-  return sendEmail(env, "invite", {
+  return {
     to: guestEmail,
     subject: `You’re invited to ${eventName}`,
     ...emailBody({
@@ -65,15 +75,49 @@ function sendInviteEmail(env: Env, event: { name: string; site_origin: string | 
       paragraphs: [intro, `You got this because the host of “${eventName}” added your email to the guest list.`, "This link is only for you. Please don’t share it."],
       button: { label: "Open the event", url: link },
     }),
-  });
+  };
 }
 
+function guestCap(event: OwnedEvent): number {
+  return GUEST_LIMITS[event.plan] ?? INVITES_MAX;
+}
+
+// The field takes one address or a pasted list. One entry is answered as it always was.
 async function addInvite(request: Request, env: Env, event: OwnedEvent): Promise<Response> {
   if (!hasPaidFeatures(event.plan)) return paidPlanOnly();
-  const guestEmail = await emailField(request);
-  const isValidEmail = guestEmail.length <= INVITE_EMAIL_MAX && EMAIL_PATTERN.test(guestEmail);
-  if (!isValidEmail) return badRequest("Enter a valid email address.");
-  const cap = GUEST_LIMITS[event.plan] ?? INVITES_MAX;
+  const { addresses, skipped } = parseGuestList(await emailText(request));
+  const isOneEntry = addresses.length + skipped.length <= 1;
+  if (isOneEntry) return addOneInvite(request, env, event, addresses[0] ?? null);
+  if (addresses.length === 0) return badRequest(`None of these is an email address: ${listed(skipped)}.`);
+  if (addresses.length > PASTE_MAX) return badRequest(`Paste up to ${PASTE_MAX} addresses at a time.`);
+  const result = await inviteMany(env, event, addresses);
+  return backToHostPageSaying(request, event.id, pasteMessage({ ...result, skipped }));
+}
+
+async function inviteMany(env: Env, event: OwnedEvent, addresses: string[]): Promise<Omit<PasteResult, "skipped">> {
+  const cap = guestCap(event);
+  const result: Omit<PasteResult, "skipped"> = { invited: 0, alreadyInvited: [], listFull: [], notEmailed: [] };
+  const toEmail: { address: string; token: string }[] = [];
+  for (const address of addresses) {
+    const invite = await inviteGuest(env, event.id, address, event.host_email, cap);
+    if (!invite) result.listFull.push(address);
+    else if (!invite.isNew) result.alreadyInvited.push(address);
+    else {
+      result.invited += 1;
+      if (invite.mayEmail) toEmail.push({ address, token: invite.token });
+      else result.notEmailed.push(address);
+    }
+  }
+  if (toEmail.length === 0) return result;
+  const emails = toEmail.map(({ address, token }) => inviteEmail(event, address, token));
+  const isSent = await sendEmails(env, "invite", emails).catch(() => false);
+  if (!isSent) result.notEmailed.push(...toEmail.map(({ address }) => address));
+  return result;
+}
+
+async function addOneInvite(request: Request, env: Env, event: OwnedEvent, guestEmail: string | null): Promise<Response> {
+  if (guestEmail === null) return badRequest("Enter a valid email address.");
+  const cap = guestCap(event);
   const invite = await inviteGuest(env, event.id, guestEmail, event.host_email, cap);
   if (!invite) return badRequest(`This event can have ${cap} invited guests. Remove one to invite someone else.`, 409);
   if (!invite.isNew) return backToHostPage(request, event.id);

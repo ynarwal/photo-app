@@ -33,3 +33,13 @@ export function backToHostPage(request: Request, eventId: number, save?: Reloadi
   if (saysOnNextPage) headers.set("set-cookie", `${SAVED_COOKIE}=${save}; Path=${hostPagePath(eventId, "share")}; Max-Age=60; Secure; SameSite=Lax`);
   return new Response(null, { status: 303, headers });
 }
+
+// A save with more to say than "Saved" puts its words in the address it lands on, for the page's script to show.
+export const SAID_PARAM = "said";
+
+export function backToHostPageSaying(request: Request, eventId: number, words: string): Response {
+  const response = backToHostPage(request, eventId);
+  const location = `${response.headers.get("location")}?${new URLSearchParams({ [SAID_PARAM]: words })}`;
+  response.headers.set("location", location);
+  return response;
+}
