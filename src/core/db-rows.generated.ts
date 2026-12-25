@@ -159,6 +159,7 @@ export type GuestbookRow = {
   audio_type: string | null;
   duration_s: number | null;
   created_at: number;
+  guest_id: string | null;
 };
 
 export type HostBrandsRow = {

@@ -141,7 +141,7 @@ beforeAll(async () => {
     { name: "guest deletes a photo", method: "POST", path: `${e}/photos/${DOOMED_PHOTO}/delete`, cookie: GUEST, status: 204, waits: 2 },
     { name: "guest opens the guestbook", path: `${e}/guestbook`, cookie: GUEST, status: 200, waits: 1 },
     { name: "guest writes in the guestbook", method: "POST", path: `${e}/guestbook`, cookie: GUEST, json: { body: "Congratulations", id: NOTE }, status: 201, waits: 2 },
-    { name: "guest records a voice note", method: "POST", path: `${e}/guestbook/voice?duration=3`, cookie: GUEST, body: new Uint8Array([0x1a, 0x45, 0xdf, 0xa3]), headers: { "content-type": "audio/webm" }, status: 201, waits: 3 },
+    { name: "guest records a voice note", method: "POST", path: `${e}/guestbook/voice?duration=3`, cookie: GUEST, body: new Uint8Array([0x1a, 0x45, 0xdf, 0xa3]), headers: { "content-type": "audio/webm" }, status: 201, waits: 4 },
     { name: "guest plays a voice note", path: `${e}/guestbook/${VOICE}/audio`, cookie: GUEST, status: 200, waits: 2 },
     { name: "guest opens the slideshow", path: `${e}/slideshow`, cookie: GUEST, headers: page, status: 200, waits: 1 },
     { name: "slideshow checks for photos", path: `${e}/slideshow/photos`, cookie: GUEST, status: 200, waits: 1 },

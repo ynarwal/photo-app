@@ -240,8 +240,8 @@ beforeAll(async () => {
     .bind(aId, "Ceremony", Date.now())
     .first<{ id: number }>();
   aAlbum = album!.id;
-  await env.DB.prepare("INSERT INTO guestbook (id, event_id, guest_name, audio_type, duration_s, created_at) VALUES (?, ?, ?, ?, ?, ?)")
-    .bind(A_MESSAGE, aId, "Ann", "audio/webm", 5, Date.now())
+  await env.DB.prepare("INSERT INTO guestbook (id, event_id, guest_name, audio_type, duration_s, created_at, guest_id) VALUES (?, ?, ?, ?, ?, ?, ?)")
+    .bind(A_MESSAGE, aId, "Ann", "audio/webm", 5, Date.now(), "guest-ann")
     .run();
   await env.PHOTOS.put(`events/${aId}/guestbook/${A_MESSAGE}`, "voice-bytes");
   const challenge = await env.DB.prepare("INSERT INTO albums (event_id, name, created_at, challenge_position) VALUES (?, ?, ?, 1) RETURNING id")
