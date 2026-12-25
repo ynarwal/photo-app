@@ -50,7 +50,7 @@ it("keeps the host list band title whole and moves the email out of the band", a
   const band = html.match(/<header class="appbar">([\s\S]*?)<\/header>/)![1]!;
   expect(band).toContain("<h1>Your events</h1>");
   expect(band).not.toContain(EMAIL);
-  expect(band.replace(homeLink(), "").replace(/<button[\s\S]*?<\/button>/g, "").replace(/<[^>]*>/g, "").trim()).toBe("Your events");
+  expect(band.replace(homeLink(), "").replace(/<button[\s\S]*?<\/button>/g, "").replace(/<[^>]*>/g, "").trim()).toBe("Your eventsNew event");
   expect(html).toContain(`<p class="who" title="Signed in as ${EMAIL}">${EMAIL}</p>`);
   expect(html).toContain(LONG_NAME);
   expectWholeWords(html, ".appbar h1");

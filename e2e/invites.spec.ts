@@ -78,7 +78,7 @@ test("the share card and slideshow sheet say who gets in as soon as a save on th
   const token = randomBytes(16).toString("hex");
   sql(`INSERT INTO events (host_email, name, event_date, share_token, created_at, expires_at, plan) VALUES ('${email}', 'Notes party ${RUN}', '2027-01-15', '${token}', ${Date.now()}, ${Date.now() + 86_400_000}, 'guests_25')`);
   await host.goto("/host");
-  await host.getByRole("link", { name: `Notes party ${RUN}` }).first().click();
+  await host.getByRole("link", { name: `Manage Notes party ${RUN}` }).click();
   const invitedOnly = host.getByText("Only guests you’ve invited can get in");
   await expect(host.locator("#share")).toBeVisible();
   await expect(invitedOnly).toHaveCount(0);

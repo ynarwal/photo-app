@@ -4,7 +4,7 @@ import { routes } from "./routes";
 import { EXPIRY_CSS, expirySheet } from "./views";
 import { raw } from "../../core/html";
 
-export { daysLeft, expiryDate, expirySheet, keptDaysLeft, formatExpiry } from "./views";
+export { daysLeft, expiryDate, expirySheet, formatExpiry } from "./views";
 export { downloadLink, keepForDate, nightlyFinishedAt, recordNightlyFinished } from "./queries";
 export { runDigests, runExpiry, runHostSummaries, runRecaps };
 

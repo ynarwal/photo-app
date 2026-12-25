@@ -39,7 +39,7 @@ test("host page has no sideways scroll and tapping an event row opens the event"
 
   await host.goto("/host");
   expect(await host.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  await host.locator("a.row", { hasText: name }).click();
+  await host.getByRole("link", { name: `Manage ${name}` }).click();
   await expect(host).toHaveURL(/\/host\/events\/\d+$/);
   await host.getByRole("link", { name: "Open event" }).click();
   await expect(host).toHaveURL(/\/e\/[0-9a-f]+$/);

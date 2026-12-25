@@ -29,7 +29,7 @@ test("host creates an event from a sheet and sees it under the band, expired eve
   const host = await context.newPage();
   await host.goto("/host");
   await expect(host.locator(".appbar")).toHaveCSS("background-color", MATERIAL);
-  await expect(host.locator("a.row", { hasText: `Old ${RUN}` }).locator(".stamp")).toHaveText("Expired");
+  await expect(host.locator(".row-wrap", { hasText: `Old ${RUN}` }).locator(".stamp")).toHaveText("Expired");
 
   await host.getByRole("link", { name: "New event" }).click();
   const sheet = host.locator("#new-sheet");
@@ -42,7 +42,7 @@ test("host creates an event from a sheet and sees it under the band, expired eve
   await expect(host.locator(".appbar")).toHaveCSS("background-color", MATERIAL);
 
   await host.goto("/host");
-  await expect(host.locator("a.row", { hasText: `Sheet party ${RUN}` }).locator(".left")).toContainText("more days");
+  await expect(host.locator(".row-wrap", { hasText: `Sheet party ${RUN}` }).locator(".plan")).toHaveText("Free");
   expect(await host.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await context.close();
 });
@@ -82,7 +82,7 @@ test("on desktop the list has a labelled New event button, the email sits in the
   await host.goto("/host");
   await expect(host.locator(".who")).toHaveText(email);
   await expect(host.locator(".appbar .who")).toHaveCount(0);
-  await expect(host.locator("a.fab")).toBeHidden();
+  await expect(host.getByRole("link", { name: "New event" })).toHaveCount(0);
   await host.getByRole("link", { name: "Create an event" }).click();
   const sheet = host.locator("#new-sheet");
   await expect(sheet).toBeVisible();
