@@ -58,7 +58,7 @@ test("slideshow shows photos, picks up new uploads and never shows another event
 
   await ana.clock.install();
   await ana.goto("/host");
-  await ana.locator("a.row", { hasText: `Show A ${RUN}` }).click();
+  await ana.getByRole("link", { name: `Manage Show A ${RUN}` }).click();
   await ana.getByRole("button", { name: "Slideshow", exact: true }).click();
   await ana.getByRole("link", { name: "Start slideshow" }).click();
   await expect(ana).toHaveURL(`${anaPath}/slideshow`);

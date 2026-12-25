@@ -270,7 +270,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/host-home/queries.ts`: the D1 insert for a new event, and the companies the host is a member of.
 - `src/features/host-home/views.tsx`: the host's home page listing upcoming and past events and any unused prepaid events and gifts, with its styles.
 - `src/features/host-home/new-event.tsx`: the new event page and sheet, the event name limit, and the choice between a company the host belongs to and a personal event.
-- `src/features/host-home/client/host-home.ts`: the host's home page: the new event sheet and copying event links.
+- `src/features/host-home/client/host-home.ts`: the host's home page: the new event sheet and the note after an event is deleted.
 - `src/features/host-home/client/new-event.ts`: the new event page, filling in today's date.
 - `src/features/invites/index.ts`: the invites feature: its routes, its styles for the site's stylesheet, and its invite list in the host event page's "Who can join" sheet.
 - `src/features/invites/routes.ts`: invite-only events: switching it on, adding and removing invited guests, each guest's own invite link at `/i/:token`, and emailing it again on request.

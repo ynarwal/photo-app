@@ -97,9 +97,9 @@ describe("host events", () => {
     const cookie = await signIn("theme@example.com");
     await create(cookie, { name: "row party", date: "2026-06-01" });
     const page = await list(cookie);
-    expect(page).toMatch(/<a class="row" href="\/host\/events\/\d+"><span class="cover letter" aria-hidden="true">R<\/span>/);
+    expect(page).toMatch(/<a class="row" href="\/e\/[0-9a-f]{32}"><span class="cover letter" aria-hidden="true">R<\/span>/);
     expect(page).toContain("<strong>row party</strong>");
-    expect(page).toContain("· 0 photos</small>");
+    expect(page).toContain("<span>0 photos</span></small>");
     expect(page).not.toContain("<img");
     expect(page).not.toContain("Revoke link");
     expect(page).toContain('<dialog id="new-sheet" class="sheet"');
@@ -107,7 +107,7 @@ describe("host events", () => {
     expect(page).toContain("You’ll get a link and a QR code to share.");
     expect(page).toContain('<a class="new-event" href="/host/new">New event</a>');
     expect(page).not.toContain('<p class="signed-in">');
-    expect(page).toContain('<small class="left">Kept 90 more days</small>');
+    expect(page).toContain('<small class="plan">Free</small>');
   });
 
   it("stamps an expired event with a label instead of days left", async () => {
@@ -134,7 +134,7 @@ describe("host events", () => {
     expect(page).toContain(`<img class="cover" src="/e/${event!.share_token}/photos/${newer}/thumb"`);
     expect(page).not.toContain("border-left");
     expect(page).not.toContain(older);
-    expect(page).toContain("· 2 photos</small>");
+    expect(page).toContain("<span>2 photos</span></small>");
     expect(page).not.toContain('class="cover" aria-hidden');
   });
 
@@ -142,7 +142,7 @@ describe("host events", () => {
     const cookie = await signIn("single@example.com");
     await create(cookie, { name: "Single", date: "2026-06-01" });
     await addPhoto("Single", "33333333-3333-3333-3333-333333333333", 1);
-    expect(await list(cookie)).toContain("· 1 photo</small>");
+    expect(await list(cookie)).toContain("<span>1 photo</span></small>");
   });
 
   it("never shows another host’s cover photo", async () => {
@@ -167,7 +167,7 @@ describe("host events", () => {
     const cookie = await signIn("button@example.com");
     await create(cookie, { name: "Has events", date: "2026-06-01" });
     const page = await list(cookie);
-    expect(page).toContain('<a class="fab" href="/host/new"');
+    expect(page).toContain('<a class="new-event" href="/host/new"');
     expect(page).not.toContain("No events yet");
     expect(page).not.toContain("Watch photos arrive.");
   });

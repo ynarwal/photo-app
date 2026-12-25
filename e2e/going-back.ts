@@ -33,7 +33,7 @@ export async function hostGoesBackAfterLinkChanged(browser: Browser) {
   await host.goBack();
   await expectOnlyLink(host, token);
   await host.goBack();
-  await expect(host.locator(".copy-row")).toHaveAttribute("data-link", new RegExp(`/e/${token}$`));
+  await expect(host.locator("a.row")).toHaveAttribute("href", `/e/${token}`);
 }
 
 async function addPhotos(page: Page, count: number) {

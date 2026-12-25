@@ -36,7 +36,7 @@ async function openSettings(page: Page): Promise<string[]> {
   await page.context().addCookies([{ name: "session", value: token, url: BASE_URL }]);
   const sent = await standInForPush(page);
   await page.goto("/host");
-  await page.getByRole("link", { name: /Push party/ }).first().click();
+  await page.getByRole("link", { name: "Manage Push party" }).click();
   await page.waitForURL(/\/host\/events\/\d+$/);
   await goToHostPage(page, "Settings");
   return sent;

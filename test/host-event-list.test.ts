@@ -1,6 +1,7 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
+import { formatEventDate } from "../src/index";
 
 const ORIGIN = "https://example.com";
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -63,22 +64,21 @@ describe("host event list", () => {
   it("draws each event as a Studio card with plain badges and primary new event buttons", async () => {
     const html = await page(await hostCookie("studio@example.com"));
     const css = await stylesheetFor(html);
-    expect(css).toContain("a.row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 12px; background: var(--raised); border-radius: var(--radius-control); box-shadow: var(--shadow-1);");
-    expect(css).toContain("a.row .cover { flex: none; width: 48px; height: 48px; border-radius: var(--radius-button);");
-    expect(css).toContain("a.row strong { color: var(--fg); font: 600 15px/1.3 var(--font);");
-    expect(css).toContain("a.row small { color: var(--faint); font: 400 13px/1.45 var(--font); font-variant-numeric: tabular-nums; text-wrap: pretty; }");
-    expect(css).toContain("a.row:has(.stamp) strong { color: var(--faint); }");
-    for (const badge of [".stamp", ".waiting"]) {
-      expect(css).toContain(`body.host a.row ${badge} { align-self: flex-start; display: inline-flex; align-items: center; height: 22px; margin-top: 4px; padding: 0 7px; border-radius: var(--radius-button); background: var(--surface-2); color: var(--muted); font: 500 12px/1 var(--mono); letter-spacing: normal; text-transform: none; }`);
-    }
-    expect(html).toMatch(/body\.host a\.fab \{[^}]*width: 56px; height: 56px; border-radius: 50%;[^}]*background: var\(--accent\); color: var\(--accent-fg\); box-shadow: var\(--shadow-2\);/);
+    expect(css).toMatch(/\.row-wrap \{[^}]*background: var\(--raised\); border-radius: var\(--radius-control\); box-shadow: var\(--shadow-1\); \}/);
+    expect(css).toMatch(/a\.row \.cover \{[^}]*width: 100%; aspect-ratio: 16 \/ 9;/);
+    expect(css).toMatch(/a\.row strong \{ color: var\(--fg\); font: 600 19px\/1\.25 var\(--font\);[^}]*text-decoration: underline;/);
+    expect(css).toMatch(/a\.row small \{[^}]*color: var\(--faint\); font: 400 13px\/1\.45 var\(--font\); font-variant-numeric: tabular-nums; \}/);
+    expect(css).toContain(".row-wrap:has(.stamp) strong { color: var(--faint); }");
+    expect(css).toMatch(/\.row-wrap \.tags small \{[^}]*height: 22px;[^}]*background: var\(--surface-2\); color: var\(--muted\); font: 500 12px\/1 var\(--mono\);/);
+    expect(html).toMatch(/body\.host \.foot a \{[^}]*height: 44px;/);
+    expect(css).toMatch(/\.row-wrap \.foot \{[^}]*border-top: 1px solid color-mix\(in srgb, var\(--hairline\) 50%, transparent\);/);
     expect(html).toMatch(/body\.host a\.new-event \{[^}]*min-height: 44px;[^}]*background: var\(--accent\); color: var\(--accent-fg\);/);
     expect(html).toMatch(/\.empty-state a\.start \{[^}]*min-height: 52px;[^}]*border-radius: var\(--radius-button\); background: var\(--accent\); color: var\(--accent-fg\); font: 600 17px\/1\.2 var\(--font\);/);
     expect(html).toContain(".who { margin: 0 0 var(--space-lg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--faint); font: 400 13px/1.5 var(--font); }");
     expect(html).not.toContain("--wrapper-cobalt); color: var(--print-white)");
   });
 
-  it("marks an event that is about to expire with a gold days-left tag", async () => {
+  it("marks only an event that is about to expire, with a gold days-left tag", async () => {
     const cookie = await hostCookie("soon@example.com");
     const add = (name: string, days: number) =>
       env.DB.prepare("INSERT INTO events (host_email, name, event_date, share_token, created_at, expires_at) VALUES ('soon@example.com', ?, '2026-01-01', ?, ?, ?)")
@@ -87,9 +87,11 @@ describe("host event list", () => {
     await add("Closing", 4);
     await add("Open", 80);
     const html = await page(cookie);
-    expect(rowFor(html, "Closing")).toContain('<small class="left soon">Kept 4 more days</small>');
-    expect(rowFor(html, "Open")).toContain('<small class="left">Kept 80 more days</small>');
-    expect(await stylesheetFor(html)).toMatch(/body\.host a\.row \.soon \{[^}]*background: var\(--gold\); color: var\(--on-gold\); font: 500 12px\/1 var\(--mono\); \}/);
+    expect(rowFor(html, "Closing")).toContain('<small class="soon">4 days left</small>');
+    const openWords = rowFor(html, "Open").replace(/^[^>]*>|<[^>]*>/g, " ");
+    expect(openWords).toContain("Thu 1 Jan");
+    expect(openWords).not.toMatch(/80|days/);
+    expect(await stylesheetFor(html)).toMatch(/\.row-wrap \.tags \.soon \{ background: var\(--gold\); color: var\(--on-gold\); \}/);
   });
 
   it("makes Create event a large primary button on the new event page", async () => {
@@ -118,24 +120,53 @@ describe("host event list", () => {
     expect(empty).toContain(">E<");
   });
 
-  it("puts the white letter on a tile that stays dark in both modes", async () => {
+  it("keeps the letter of an event without photos easy to read in both modes", async () => {
     const css = await stylesheetFor(await page(await hostCookie("letters@example.com")));
-    const value = (name: string, source: string) => new RegExp(`--${name}: (#[0-9a-f]{6});`).exec(source)?.[1];
-    const dark = css.split("\n").find((line) => line.startsWith(":root { color-scheme: dark;")) ?? "";
-    expect(css).toContain("color: var(--print-white); }");
-    expect(css).toContain("a.row .cover.letter { background: var(--ink); }");
-    expect(css).toContain("@media (prefers-color-scheme: dark) { a.row .cover.letter { background: var(--surface-3); } }");
-    const letter = value("print-white", css) ?? "";
-    for (const tile of [value("ink", css) ?? "", value("surface-3", dark) ?? ""]) expect(contrast(letter, tile), tile).toBeGreaterThanOrEqual(7);
+    const palettes = css.split("\n").filter((line) => /^(@media \(prefers-color-scheme: light\) \{ )?:root \{ color-scheme:/.test(line));
+    expect(palettes).toHaveLength(2);
+    expect(css).toMatch(/a\.row \.cover \{[^}]*background: var\(--surface-2\);[^}]*color: var\(--faint\); \}/);
+    for (const palette of palettes) {
+      const [tile = "", letter = ""] = ["surface-2", "faint"].map((name) => new RegExp(`--${name}: (#[0-9a-f]{6});`).exec(palette)?.[1]);
+      expect(Math.max(contrast(letter, tile), contrast(tile, letter)), palette.slice(0, 60)).toBeGreaterThanOrEqual(4.5);
+    }
   });
 
-  it("says that the button on each event copies its link", async () => {
-    const cookie = await hostCookie("copies@example.com");
-    await addEvent("copies@example.com", "Party", "2026-01-01", "12".repeat(16));
+  it.each([0, 1, 12])("shows only the date and photo count for an event %i days away", async (daysAway) => {
+    const email = `away-${daysAway}@example.com`;
+    const cookie = await hostCookie(email);
+    const date = new Date(Date.now() + daysAway * DAY_MS).toISOString().slice(0, 10);
+    await addEvent(email, "Party", date, `a${daysAway}`.padEnd(32, "0"));
+
+    const line = /<small>(.*?)<\/small>/.exec(rowFor(await page(cookie), "Party"))?.[1];
+    expect(line?.replace(/<[^>]*>/g, "")).toBe(`${formatEventDate(date)} 0 photos`);
+  });
+
+  it("shows a sharp cover on a wide upcoming card and a thumbnail on a small past one", async () => {
+    const email = "sizes@example.com";
+    const cookie = await hostCookie(email);
+    await addPhoto(await addEvent(email, "Next", "2099-01-01", "12".repeat(16)), "66666666-6666-6666-6666-666666666666", 1000);
+    await addPhoto(await addEvent(email, "Last", "2026-01-01", "13".repeat(16)), "77777777-7777-7777-7777-777777777777", 1000);
+
+    const html = await page(cookie);
+    expect(rowFor(html, "Next")).toContain("/photos/66666666-6666-6666-6666-666666666666/display");
+    expect(rowFor(html, "Last")).toContain("/photos/77777777-7777-7777-7777-777777777777/thumb");
+  });
+
+  it.each([
+    { plan: "before_pricing", pill: null, canUpgrade: false },
+    { plan: "free", pill: "Free", canUpgrade: true },
+    { plan: "guests_100", pill: "100-guest plan", canUpgrade: true },
+    { plan: "guests_500", pill: "500-guest plan", canUpgrade: false },
+  ])("shows the $plan plan, and an Upgrade button only while a bigger one exists", async ({ plan, pill, canUpgrade }) => {
+    const email = `${plan}@example.com`;
+    const cookie = await hostCookie(email);
+    const id = await addEvent(email, "Party", "2099-01-01", crypto.randomUUID().replaceAll("-", ""));
+    await env.DB.prepare("UPDATE events SET plan = ? WHERE id = ?").bind(plan, id).run();
 
     const row = rowFor(await page(cookie), "Party");
-    const button = /<button [^>]*class="copy-row"[^>]*aria-label="Copy link for Party"[^>]*>([\s\S]*?)<\/button>/.exec(row);
-    expect(button?.[1]?.replace(/<[^>]*>/g, "").trim()).toBe("Copy link");
+    expect(/<small class="plan">([^<]*)<\/small>/.exec(row)?.[1] ?? null).toBe(pill);
+    expect(row.includes(`<a class="upgrade" href="/host/events/${id}/upgrade" aria-label="Upgrade Party">Upgrade</a>`)).toBe(canUpgrade);
+    expect(row.includes('class="upgrade"')).toBe(canUpgrade);
   });
 
   it("never uses another host's photos as a thumbnail", async () => {
@@ -149,15 +180,19 @@ describe("host event list", () => {
     expect(html).not.toContain("d".repeat(32));
   });
 
-  it("gives live events a copy-link button and expired events none", async () => {
+  it("opens a live event's gallery from its card, and an expired event's host page", async () => {
     const email = "copy@example.com";
     const cookie = await hostCookie(email);
-    await addEvent(email, "Live", "2099-01-01", "f".repeat(32));
+    const liveId = await addEvent(email, "Live", "2099-01-01", "f".repeat(32));
     const expiredId = await addEvent(email, "Gone", "2099-01-02", "9".repeat(32));
     await env.DB.prepare("UPDATE events SET expires_at = ? WHERE id = ?").bind(Date.now() - 1000, expiredId).run();
 
     const html = await page(cookie);
-    expect(html).toContain(`class="copy-row" data-link="http://localhost:8787/e/${"f".repeat(32)}"`);
+    expect(html).toContain(`<a class="row" href="/e/${"f".repeat(32)}">`);
+    expect(html).toContain(`<a class="row" href="/host/events/${expiredId}">`);
+    expect(html).toContain(`<a class="manage" href="/host/events/${liveId}" aria-label="Manage Live"><svg `);
+    expect(html).toContain(`<a class="manage" href="/host/events/${expiredId}" aria-label="Manage Gone">`);
+    expect(rowFor(html, "Gone")).not.toMatch(/class="(plan|upgrade)"/);
     expect(html).not.toContain("9".repeat(32));
   });
 

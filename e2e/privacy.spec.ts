@@ -112,7 +112,7 @@ test("a host's events list shows only covers from their own events", async ({ br
 
   await ana.goto("/host");
   const anaRow = ana.locator("a.row", { hasText: `Cover A ${RUN}` });
-  await expect(anaRow.locator("img.cover")).toHaveAttribute("src", new RegExp(`^${anaPath}/photos/[0-9a-f-]{36}/thumb$`));
+  await expect(anaRow.locator("img.cover")).toHaveAttribute("src", new RegExp(`^${anaPath}/photos/[0-9a-f-]{36}/display$`));
   await expect(anaRow).toContainText("1 photo");
 
   await ben.goto("/host");

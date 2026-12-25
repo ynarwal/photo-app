@@ -14,6 +14,12 @@ export const GUEST_LIMITS: Record<Plan, number | null> = {
   guests_500: 500,
 };
 
+// Null for events made before pricing, which have no plan.
+export function planName(plan: Plan): string | null {
+  if (plan === "before_pricing") return null;
+  return plan === "free" ? "Free" : `${GUEST_LIMITS[plan]}-guest plan`;
+}
+
 // Photos an event can hold. Null means no limit.
 export const PHOTO_LIMITS: Record<Exclude<Plan, "before_pricing">, number> & { before_pricing: null } = {
   before_pricing: null,

@@ -307,7 +307,7 @@ test.describe("with motion allowed", () => {
     });
     const host = await context.newPage();
     await host.goto("/host");
-    await host.getByRole("link", { name: `Fade ${RUN}` }).first().click();
+    await host.getByRole("link", { name: `Manage Fade ${RUN}` }).click();
     await host.waitForURL(/\/host\/events\/\d+$/);
     await expect(host.locator("html")).toHaveAttribute("data-fade", "ran");
 
