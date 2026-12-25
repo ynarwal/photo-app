@@ -32,7 +32,7 @@ import { setUpSave } from "./dom/viewer-save";
 import { DISPLAY_RETRIES, needsFullSize, photosToFetch, pressedFetch, retryAfterFailure, slideFetch, type PhotoFetch } from "./_viewer-loading";
 import { setUpZoom } from "./dom/viewer-zoom";
 
-type ViewerHost = Omit<Toasts, "dismiss"> & {
+type ViewerHost = Omit<Toasts, "dismiss" | "showNotice"> & {
   isHost: boolean;
   token: string;
   guest(): string;
@@ -152,6 +152,8 @@ function show(button: HTMLElement | null, step: -1 | 0 | 1 = 0) {
   announceSoon(announcement({ name, clipMs: kind === "video" ? Number(button.dataset.clip) : null, place, total: totalShown }));
   showKind(kind);
   byId("delete").hidden = !host.isHost && figure.dataset.mine !== "1";
+  const isMineWaiting = figure.dataset.mine === "1" && figure.dataset.pending === "1";
+  byId("waiting-note").hidden = !isMineWaiting;
   showReport(button);
   showSave(button);
   const before = neighbour(figure, "previousElementSibling");
@@ -379,8 +381,6 @@ const { showReport } = setUpReport({ host, photoUrl, current: () => current });
 setUpCover({ host, photoUrl, current: () => current });
 setUpAlbumPick({ host, photoUrl, current: () => current });
 setUpMore(() => current);
-
-// ---- Delete
 
 const { closeDeleteSheet } = setUpDelete({
   host,

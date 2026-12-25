@@ -98,6 +98,35 @@ describe("how long a message stays", () => {
     expect(timesShown).toBe(2);
   });
 
+  it("keeps a notice, which passes like any message, until it is hidden", () => {
+    const kinds: string[] = [];
+    const toasts = createToasts({
+      turn: () => (onScreen === null ? null : timesShown),
+      show(message, kind) {
+        onScreen = message;
+        timesShown++;
+        kinds.push(kind);
+      },
+      hide() {
+        onScreen = null;
+      },
+    });
+    toasts.showNotice("Sent. The host approves each photo before anyone else sees it.");
+    vi.advanceTimersByTime(60 * 60_000);
+    expect(onScreen).toBe("Sent. The host approves each photo before anyone else sees it.");
+    expect(kinds).toEqual(["passing"]);
+    toasts.hideToast("Sent. The host approves each photo before anyone else sees it.");
+    expect(onScreen).toBeNull();
+  });
+
+  it("forgets an earlier message's timer when a notice replaces it", () => {
+    const toasts = start();
+    toasts.showToast("Saved");
+    toasts.showNotice("Waiting");
+    vi.advanceTimersByTime(TOAST_MS);
+    expect(onScreen).toBe("Waiting");
+  });
+
   it("keeps a message for as long as its caller asks", () => {
     start().showToast("Opening the photo…", 60_000);
     vi.advanceTimersByTime(59_999);

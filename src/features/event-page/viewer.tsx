@@ -102,6 +102,9 @@ export function Viewer({ isHost, reactions }: { isHost: boolean; reactions: Reac
                 {reactions.likes ? <button type="button" id="liked-by" aria-label="Liked by" hidden></button> : null}
               </span>
               <span id="position"></span>
+              <span id="waiting-note" hidden>
+                The host hasn’t approved this yet. Only you can see it for now.
+              </span>
             </div>
             <div class="actions">
               {reactions.comments ? (

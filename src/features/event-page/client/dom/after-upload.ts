@@ -1,6 +1,6 @@
 import { byId, closest, find } from "../../../../client/dom/find";
 import { whileBusy } from "../../../../client/dom/busy";
-import { showToast } from "../../../../client/dom/toast";
+import { showNotice, showToast } from "../../../../client/dom/toast";
 import { digestProblem, firstUploadHint, shouldOfferHomeScreen } from "../_after-upload";
 import { readStored, writeStored } from "../../../../client/_stored";
 
@@ -65,7 +65,9 @@ export function setUpFirstUploadCelebration({ TOKEN, gridFigures, unloaded }: Fi
     const mine = ready.filter((f) => f.dataset.mine === "1");
     const waitingForHost = mine.some((f) => f.dataset.pending === "1");
     const total = ready.length + unloaded();
-    showToast(firstUploadHint({ mineCount: mine.length, total, waitingForHost }));
+    const hint = firstUploadHint({ mineCount: mine.length, total, waitingForHost });
+    if (waitingForHost) showNotice(hint);
+    else showToast(hint);
   }
   return celebrateFirstUpload;
 }
