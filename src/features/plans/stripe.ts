@@ -84,7 +84,7 @@ export type GiftPurchase = { kind: "gift"; sessionId: string; paymentIntent: str
 export type Purchase = ({ kind: "event" } & Payment) | PackPurchase | UnreadPack | GiftPurchase;
 
 type Metadata = { kind?: unknown; host_email?: unknown; events?: unknown; event_id?: unknown; plan?: unknown; recipient_email?: unknown; from_name?: unknown; note?: unknown };
-type StripeObject = { id?: unknown; amount_total?: unknown; currency?: unknown; payment_status?: unknown; payment_intent?: unknown; refunded?: unknown; metadata?: Metadata };
+type StripeObject = { id?: unknown; amount_total?: unknown; currency?: unknown; payment_status?: unknown; payment_intent?: unknown; refunded?: unknown; status?: unknown; metadata?: Metadata };
 type StripeEvent = { type?: unknown; data?: { object?: StripeObject } };
 
 function parseEvent(body: string): StripeEvent | null {
@@ -100,11 +100,13 @@ function paymentIntentOf(object: StripeObject): string | null {
 }
 
 // Stripe sends charge.refunded for each refund, and sets refunded once the whole charge has been given back.
+// A dispute the host's bank decides for them takes the whole payment back too, so it counts as a full refund.
 export function parseFullRefund(body: string): { paymentIntent: string } | null {
   const parsed = parseEvent(body);
-  const charge = parsed?.data?.object;
-  const isFullRefund = parsed?.type === "charge.refunded" && charge?.refunded === true;
-  const paymentIntent = isFullRefund ? paymentIntentOf(charge) : null;
+  const object = parsed?.data?.object;
+  const isFullRefund = parsed?.type === "charge.refunded" && object?.refunded === true;
+  const isLostDispute = parsed?.type === "charge.dispute.closed" && object?.status === "lost";
+  const paymentIntent = object && (isFullRefund || isLostDispute) ? paymentIntentOf(object) : null;
   return paymentIntent ? { paymentIntent } : null;
 }
 

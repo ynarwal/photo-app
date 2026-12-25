@@ -46,17 +46,18 @@ npx wrangler secret put RESEND_API_KEY
 
 `STRIPE_SECRET_KEY` is the live secret key from the Stripe dashboard. `RESEND_API_KEY` is the Resend key for the domain `EMAIL_FROM` is on.
 
-`STRIPE_WEBHOOK_SECRET` is the signing secret of a webhook endpoint you add in Stripe. Point it at `https://<your domain>/stripe/webhook` and turn on these three events:
+`STRIPE_WEBHOOK_SECRET` is the signing secret of a webhook endpoint you add in Stripe. Point it at `https://<your domain>/stripe/webhook` and turn on these four events:
 
 - `checkout.session.completed`
 - `checkout.session.async_payment_succeeded`
 - `charge.refunded`
+- `charge.dispute.closed`
 
-Without the first two, a host pays and the event never upgrades. Without the third, a refund you make in the Stripe dashboard leaves the event on its paid plan and a refunded pack keeps its credits.
+Without the first two, a host pays and the event never upgrades. Without the third, a refund you make in the Stripe dashboard leaves the event on its paid plan and a refunded pack keeps its credits. Without the fourth, a dispute the host wins with their bank does the same.
 
 `/health` reports `payments_configured` and `email_configured` as true or false, never the values. After each deploy, CI reads them and the run goes red if either is false. That deploy is not rolled back, because the version before has the same secret missing.
 
-Refunds are made in the Stripe dashboard. A full refund of an event's payment moves the event back to the plan it had before that payment. Its photos, settings and expiry date stay as they are. A partial refund changes nothing. A payment that bought nothing (a second payment for the same size, or one for a deleted event) is refunded by the webhook itself, and an upgrade paid at the full price gets back what it paid over the difference. Disputes are not handled: a chargeback changes nothing in the app.
+Refunds are made in the Stripe dashboard. A full refund of an event's payment moves the event back to the plan it had before that payment. Its photos, settings and expiry date stay as they are. A partial refund changes nothing. A payment that bought nothing (a second payment for the same size, or one for a deleted event) is refunded by the webhook itself, and an upgrade paid at the full price gets back what it paid over the difference. A dispute the host wins with their bank (Stripe says the dispute was lost) counts as a full refund of that payment. A dispute that is opened, or that we win, changes nothing.
 
 ## Feature flags and R2 secrets on the live site
 
