@@ -63,19 +63,39 @@ export type LimitEmailClaim =
   | { kind: "past"; eventId: number }
   | { kind: "tier"; eventId: number; plan: Plan };
 
-// Undoes a claim whose email failed to send, so the next guest's contribution claims and tries it again.
+// Undoes a claim whose email failed to send, and marks the event so the five-minute job claims and tries it again
+// even when no other guest arrives.
 export async function releaseLimitEmail(env: Env, claim: LimitEmailClaim): Promise<void> {
+  const now = Date.now();
   if (claim.kind === "tier") {
-    await env.DB.prepare("UPDATE events SET tier_limit_emailed_plan = NULL WHERE id = ?1 AND tier_limit_emailed_plan = ?2")
-      .bind(claim.eventId, claim.plan)
+    await env.DB.prepare("UPDATE events SET tier_limit_emailed_plan = NULL, limit_email_failed_at = ?3 WHERE id = ?1 AND tier_limit_emailed_plan = ?2")
+      .bind(claim.eventId, claim.plan, now)
       .run();
     return;
   }
   if (claim.kind === "near") {
-    await env.DB.prepare("UPDATE events SET near_limit_emailed_at = NULL WHERE id = ?1").bind(claim.eventId).run();
+    await env.DB.prepare("UPDATE events SET near_limit_emailed_at = NULL, limit_email_failed_at = ?2 WHERE id = ?1").bind(claim.eventId, now).run();
     return;
   }
-  await env.DB.prepare("UPDATE events SET past_limit_emailed_at = NULL WHERE id = ?1").bind(claim.eventId).run();
+  await env.DB.prepare("UPDATE events SET past_limit_emailed_at = NULL, limit_email_failed_at = ?2 WHERE id = ?1").bind(claim.eventId, now).run();
+}
+
+const RETRY_BATCH = 50;
+
+// Takes the events whose limit email failed, clearing each mark only if no newer failure has replaced it since it was read.
+export async function takeFailedLimitEmails(env: Env): Promise<number[]> {
+  const { results } = await env.DB.prepare(
+    "SELECT id, limit_email_failed_at FROM events WHERE limit_email_failed_at IS NOT NULL ORDER BY limit_email_failed_at LIMIT ?1",
+  )
+    .bind(RETRY_BATCH)
+    .all<{ id: number; limit_email_failed_at: number }>();
+  if (results.length === 0) return [];
+  const cleared = await env.DB.batch<{ id: number }>(
+    results.map((row) =>
+      env.DB.prepare("UPDATE events SET limit_email_failed_at = NULL WHERE id = ?1 AND limit_email_failed_at = ?2 RETURNING id").bind(row.id, row.limit_email_failed_at),
+    ),
+  );
+  return cleared.flatMap((result) => result.results.map((row) => row.id));
 }
 
 // planBefore is the event's plan when Stripe first sent this payment, or null when the event was already gone.

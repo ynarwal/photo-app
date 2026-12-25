@@ -5,7 +5,7 @@ import { sendHostEmail } from "../../core/host-email";
 import { withSiteTheme } from "../../core/queries";
 import type { Plan } from "../../core/event";
 import { formatCount, SHARE_ORIGIN } from "../../core/html";
-import { claimLimitEmails, countAndRankGuest, releaseLimitEmail, type LimitEmailClaim, type LimitEvent, type TierLimitEvent } from "./queries";
+import { claimLimitEmails, countAndRankGuest, releaseLimitEmail, takeFailedLimitEmails, type LimitEmailClaim, type LimitEvent, type TierLimitEvent } from "./queries";
 import { claimPhotoLimitEmail, releasePhotoLimitEmail } from "./photo-limit/queries";
 import { FREE_LIMIT, GUEST_LIMITS, NEAR_FREE_LIMIT, nearPhotoLimit, PHOTO_LIMITS, upgradeOffers } from "./tiers";
 
@@ -84,7 +84,7 @@ function pastTierEmail(event: TierLimitEvent): HostEmail {
 
 // Emails the host of a free event once when it reaches 8 guests and once when it passes 10, and the host of a paid event
 // once each time it passes its tier's limit. Call after counting a guest. A failed send never fails the guest's upload;
-// its claim is released so the next guest's contribution tries again.
+// its claim is released so the next guest's contribution, or retryFailedLimitEmails, tries again.
 export async function emailHostAtLimits(env: Env, eventId: number): Promise<void> {
   const { near, past, pastTier } = await claimLimitEmails(env, eventId);
   const emails: { email: HostEmail; claim: LimitEmailClaim }[] = [
@@ -96,6 +96,12 @@ export async function emailHostAtLimits(env: Env, eventId: number): Promise<void
     const isSent = await sendLimitEmail(env, email);
     if (!isSent) await releaseLimitEmail(env, claim);
   }
+}
+
+// Tries again the limit emails that failed to send, so the host hears even when no other guest arrives.
+// The claims still decide what goes, so an email that got through since is never sent twice.
+export async function retryFailedLimitEmails(env: Env): Promise<void> {
+  for (const eventId of await takeFailedLimitEmails(env)) await emailHostAtLimits(env, eventId);
 }
 
 async function sendLimitEmail(env: Env, { eventId, subject, content }: HostEmail): Promise<boolean> {
