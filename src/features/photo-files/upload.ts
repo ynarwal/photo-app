@@ -122,7 +122,7 @@ export async function uploadPhoto(request: Request, env: Env, ctx: Pick<Executio
   const refusal = refuseOtherEventsAlbum(checks, event) ?? refuseFullEvent(checks, event);
   if (refusal) return refusal;
 
-  const upload: Upload = { id: crypto.randomUUID(), contentType: original.type, originalBytes: original.size, contentHash, width, height, takenAt, coordinates, durationMs: null, readThumb: async () => thumb };
+  const upload: Upload = { id: crypto.randomUUID(), contentType: original.type, originalBytes: original.size, contentHash, width, height, takenAt, coordinates, durationMs: null, readCopies: async () => [thumb, display ?? original] };
   const guest = countSender(env, event, sender);
   return recordPhoto(env, ctx, event, sender, guest, upload, checks, (photo) => storeNewPhoto(env, photo, { original, thumb, display }, roomFor(event)));
 }
@@ -133,7 +133,10 @@ export async function filesLookLikeImages(files: (Blob | null)[]): Promise<boole
   return (await Promise.all(checks)).every(Boolean);
 }
 
-export type Upload = Pick<NewPhoto, "id" | "contentType" | "originalBytes" | "contentHash" | "width" | "height" | "takenAt" | "coordinates" | "durationMs"> & { readThumb: () => Promise<Blob> };
+export type Upload = Pick<NewPhoto, "id" | "contentType" | "originalBytes" | "contentHash" | "width" | "height" | "takenAt" | "coordinates" | "durationMs"> & {
+  // What the AI check looks at: the thumbnail and what opens full size, or a clip's still.
+  readCopies: () => Promise<Blob[]>;
+};
 
 type CountedGuest = { id: string; counted: Promise<Awaited<ReturnType<typeof countUploader>> | null> };
 
@@ -157,7 +160,7 @@ export async function recordPhoto(
   checks: UploadChecks,
   store: (photo: NewPhoto) => Promise<PhotoCopy | "full" | null>,
 ): Promise<Response> {
-  const { readThumb, ...details } = upload;
+  const { readCopies, ...details } = upload;
   // The host may have removed the album since the guest opened the page. The photo still counts, without an album.
   const albumId = checks.album?.id ?? null;
 
@@ -166,7 +169,7 @@ export async function recordPhoto(
   // Only a guest's first photo can trip the limit, so the email goes out even when storing that photo fails.
   ctx.waitUntil(guest.counted.then((counted) => (counted?.canTripLimitEmail ? emailHostAtLimits(env, event.id) : undefined)).catch(logLimitEmailFailure));
   const needsAiCheck = event.flag_photos === 1 && !isHost && !pending && !checks.copy;
-  const aiCheck = needsAiCheck ? readThumb().then((thumb) => checkPhoto(env, event.id, thumb)) : Promise.resolve(null);
+  const aiCheck = needsAiCheck ? readCopies().then((copies) => checkPhoto(env, event.id, copies)) : Promise.resolve(null);
   const stored =
     checks.copy ??
     (await store({

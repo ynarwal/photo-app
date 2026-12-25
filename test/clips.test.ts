@@ -219,6 +219,7 @@ describe("video clips", () => {
     const response = await call("POST", `/clips/${id}`, cookie, JSON.stringify({ original, clip: [] }), {}, { ...env, AI: ai });
     expect(response.status).toBe(201);
     expect(JSON.stringify(seen)).toContain(btoa(String.fromCharCode(255, 216, 255, 1)));
+    expect(seen).toMatchObject([{ images: [{ content_type: "image/jpeg" }] }]);
   });
 
   it("counts a clip as ten photos towards the guest's hourly limit", async () => {

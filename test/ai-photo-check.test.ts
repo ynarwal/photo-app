@@ -52,10 +52,11 @@ async function makeEvent({ plan = "guests_50", flagPhotos = 1, approval = 0 } = 
   return { id: row!.id, token };
 }
 
-async function upload(aiEnv: Env, token: string, cookie = "guest_name=Ann", size = 100 + ++uploadCount) {
+async function upload(aiEnv: Env, token: string, cookie = "guest_name=Ann", size = 100 + ++uploadCount, display: Uint8Array<ArrayBuffer> | null = null) {
   const body = new FormData();
   body.append("original", new File([imageOfSize("image/jpeg", size)], "a.jpg", { type: "image/jpeg" }));
   body.append("thumb", new File([imageBytes("image/jpeg", [1, 2, 3])], "t.jpg", { type: "image/jpeg" }));
+  if (display) body.append("display", new File([display], "d.jpg", { type: "image/jpeg" }));
   const ctx = createExecutionContext();
   const response = await app.fetch(new Request(`${ORIGIN}/e/${token}/photos`, { method: "POST", body, headers: { cookie: `${cookie}; ${await signedGuestCookie(token, crypto.randomUUID())}` } }), aiEnv, ctx);
   await waitOnExecutionContext(ctx);
@@ -77,13 +78,26 @@ afterEach(() => {
 describe("checking a photo", () => {
   const thumb = new Blob([new Uint8Array([255, 216, 255])], { type: "image/jpeg" });
 
-  it("sends only the thumbnail, with four yes/no questions", async () => {
+  it("sends a single copy, with four yes/no questions", async () => {
     const { aiEnv, model } = withScores(CLEAN);
-    expect(await checkPhoto(aiEnv, 1, thumb)).toBeNull();
+    expect(await checkPhoto(aiEnv, 1, [thumb])).toBeNull();
     const [name, input] = model.mock.calls[0]! as [string, Record<string, unknown>];
     expect(name).toBe("@cf/cloudflare/clef-2");
     expect(input).toMatchObject({ model: "clef-2", state: expect.any(String), images: [{ content_type: "image/jpeg", base64: "/9j/" }] });
     expect(input.questions).toMatchObject({ nudity: { type: "noul" }, suggestive: { type: "noul" }, violence: { type: "noul" }, hate: { type: "noul" } });
+  });
+
+  it("sends every copy in one call, each with its own type, and says they should match", async () => {
+    const { aiEnv, model } = withScores(CLEAN);
+    const png = new Blob([new Uint8Array([137, 80, 78])], { type: "image/png" });
+    expect(await checkPhoto(aiEnv, 1, [thumb, png])).toBeNull();
+    expect(model).toHaveBeenCalledTimes(1);
+    const [, input] = model.mock.calls[0]! as [string, { state: string; images: unknown[] }];
+    expect(input.images).toEqual([
+      { content_type: "image/jpeg", base64: "/9j/" },
+      { content_type: "image/png", base64: "iVBO" },
+    ]);
+    expect(input.state).toContain("full size");
   });
 
   it.each([
@@ -95,7 +109,7 @@ describe("checking a photo", () => {
     ["hate", { ...CLEAN, nudity: 0.8, violence: 0.1, hate: 0.95 }],
     [null, { nudity: 0.69, suggestive: 0.69, violence: 0.69, hate: 0.69 }],
   ])("answers %s for the likeliest problem over the threshold, with suggestive last", async (flag, scores) => {
-    expect(await checkPhoto(withScores(scores).aiEnv, 1, thumb)).toBe(flag);
+    expect(await checkPhoto(withScores(scores).aiEnv, 1, [thumb])).toBe(flag);
   });
 
   it.each([
@@ -106,15 +120,15 @@ describe("checking a photo", () => {
     ["a number that is no probability", { answers: { nudity: { noul: 7 }, suggestive: { noul: 0.1 }, violence: { noul: 0.1 }, hate: { noul: 0.1 } } }],
   ])("says the photo is unchecked when the model returns %s", async (_, output) => {
     vi.spyOn(console, "error").mockImplementation(() => {});
-    expect(await checkPhoto(withModel(async () => output).aiEnv, 1, thumb)).toBe("unchecked");
+    expect(await checkPhoto(withModel(async () => output).aiEnv, 1, [thumb])).toBe("unchecked");
   });
 
   it("says the photo is unchecked, and logs the event, when the model fails or takes too long", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     const failing = withModel(() => Promise.reject(new Error("out of capacity")));
-    expect(await checkPhoto(failing.aiEnv, 41, thumb)).toBe("unchecked");
+    expect(await checkPhoto(failing.aiEnv, 41, [thumb])).toBe("unchecked");
     const stuck = withModel(() => new Promise(() => {}));
-    expect(await checkPhoto(stuck.aiEnv, 42, thumb, 20)).toBe("unchecked");
+    expect(await checkPhoto(stuck.aiEnv, 42, [thumb], 20)).toBe("unchecked");
     expect(log.mock.calls).toEqual([["photo check failed for event 41: out of capacity"], ["photo check failed for event 42: timed out after 20 ms"]]);
   });
 });
@@ -128,6 +142,59 @@ describe("uploading to an event with the AI check on", () => {
     expect(await stored(photo.id)).toEqual({ approved: 1, flag: null });
     expect((await get(`/e/${token}/photos/${photo.id}/thumb`, STRANGER)).status).toBe(200);
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  const FINE_THUMB_BASE64 = btoa(String.fromCharCode(...imageBytes("image/jpeg", [1, 2, 3])));
+  const NUDE_DISPLAY = imageBytes("image/jpeg", [6, 6, 6]);
+  const CLEAN_DISPLAY = imageBytes("image/jpeg", [7, 7, 7]);
+  // Flags any upload with a copy other than the fine thumbnail and the clean display copy.
+  // The zip's file names are plain bytes in it.
+  const zipNames = async (token: string) => new TextDecoder("latin1").decode(await (await get(`/e/${token}/photos.zip`, STRANGER)).arrayBuffer());
+  const judgingEachCopy = () =>
+    withModel(async (...args) => {
+      const { images } = args[1] as { images: { base64: string }[] };
+      const known = [FINE_THUMB_BASE64, btoa(String.fromCharCode(...CLEAN_DISPLAY))];
+      return answer(images.every(({ base64 }) => known.includes(base64)) ? CLEAN : { ...CLEAN, nudity: 0.9 });
+    });
+
+  it("hides a photo whose thumbnail looks fine but whose full-size copy is flagged, until the host approves it", async () => {
+    mockEmail();
+    const { id, token } = await makeEvent();
+    const { aiEnv, model } = judgingEachCopy();
+    const photo = await upload(aiEnv, token, "guest_name=Ann", 100 + ++uploadCount, NUDE_DISPLAY);
+    expect(model).toHaveBeenCalledTimes(1);
+    expect(photo.pending).toBe(true);
+    expect(await stored(photo.id)).toEqual({ approved: 0, flag: "nudity" });
+    for (const kind of ["thumb", "display", "original"]) expect((await get(`/e/${token}/photos/${photo.id}/${kind}`, STRANGER)).status, kind).toBe(404);
+    expect(await (await get(`/e/${token}`, STRANGER)).text()).not.toContain(photo.id);
+    expect(await zipNames(token)).not.toContain(photo.id.slice(0, 8));
+
+    expect((await post(`/host/events/${id}/review/${photo.id}/approve`)).status).toBe(303);
+    for (const kind of ["thumb", "display", "original"]) expect((await get(`/e/${token}/photos/${photo.id}/${kind}`, STRANGER)).status, kind).toBe(200);
+    expect(await zipNames(token)).toContain(photo.id.slice(0, 8));
+  });
+
+  it("shows a photo straight away when its thumbnail and full-size copy both look fine", async () => {
+    const fetchMock = mockEmail();
+    const { token } = await makeEvent();
+    const { aiEnv, model } = judgingEachCopy();
+    const photo = await upload(aiEnv, token, "guest_name=Ann", 100 + ++uploadCount, CLEAN_DISPLAY);
+    expect(model).toHaveBeenCalledTimes(1);
+    expect(photo.pending).toBe(false);
+    expect(await stored(photo.id)).toEqual({ approved: 1, flag: null });
+    expect((await get(`/e/${token}/photos/${photo.id}/display`, STRANGER)).status).toBe(200);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("checks the original when no screen-sized copy came, because that is what opens full size", async () => {
+    mockEmail();
+    const { token } = await makeEvent();
+    const { aiEnv, model } = judgingEachCopy();
+    const photo = await upload(aiEnv, token);
+    const [, input] = model.mock.calls[0]! as [string, { images: { base64: string }[] }];
+    expect(input.images).toHaveLength(2);
+    expect(input.images[0]!.base64).toBe(FINE_THUMB_BASE64);
+    expect(photo.pending).toBe(true);
   });
 
   it("hides a flagged photo from other guests and tells the uploader only that it is waiting", async () => {

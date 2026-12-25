@@ -230,10 +230,14 @@ export async function freeRoom(env: Env, eventId: number, guestId: string, ids: 
   await env.DB.prepare("UPDATE pending_uploads SET room_freed_at = ? WHERE event_id = ? AND guest_id = ? AND id IN (SELECT value FROM json_each(?))").bind(Date.now(), eventId, guestId, JSON.stringify(ids)).run();
 }
 
-export async function readThumb(env: Env, eventId: number, id: string): Promise<Blob> {
-  const thumb = await env.PHOTOS.get(photoKeys(eventId, id).thumb);
-  if (!thumb) throw new Error("the uploaded thumbnail is gone");
-  return thumb.blob();
+export async function readCopies(env: Env, eventId: number, id: string, kinds: ("thumb" | "display")[]): Promise<Blob[]> {
+  const keys = photoKeys(eventId, id);
+  const read = async (kind: "thumb" | "display") => {
+    const copy = await env.PHOTOS.get(keys[kind]);
+    if (!copy) throw new Error(kind === "thumb" ? "the uploaded thumbnail is gone" : "the uploaded screen-sized copy is gone");
+    return copy.blob();
+  };
+  return Promise.all(kinds.map(read));
 }
 
 // Files a photo added again from an album or a challenge, unless it is already in an album.
