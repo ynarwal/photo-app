@@ -88,6 +88,7 @@ export type EventsRow = {
   photo_limit_emailed_plan: string | null;
   warning_failed_at: number | null;
   warning_failures: number;
+  limit_email_failed_at: number | null;
 };
 
 export type FaceOptinsRow = {

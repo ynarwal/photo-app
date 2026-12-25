@@ -96,6 +96,8 @@ test("a gift whose payment page can't open goes back to a form with the giver's 
   await page.getByLabel("Their email").fill("someone@example.com");
   await page.getByLabel("Your name").fill("Aunt Jo");
   await page.getByLabel("A note for them (optional)").fill("Have the best day");
+  // The form's script loads after the page, and only it keeps the draft on submit.
+  await expect(page.locator(".giving .tag")).toHaveText("From Aunt Jo");
   // Stands in for the server's page when Stripe doesn't answer.
   const cantOpen = '<!doctype html><h1>We couldn’t open the payment page</h1><a href="/gift">Back to the gift</a>';
   await page.route("**/gift", (route) => (route.request().method() === "POST" ? route.fulfill({ status: 502, contentType: "text/html; charset=utf-8", body: cantOpen }) : route.continue()));

@@ -412,6 +412,72 @@ describe("event plans", () => {
     expect(sentTo(email)).toHaveLength(2);
   });
 
+  it("sends a failed past-limit email from the five-minute job when no other guest arrives, exactly once", async () => {
+    const email = "plans-past-job@example.com";
+    const { id, token } = await createEvent(email);
+    await env.DB.batch(
+      Array.from({ length: 10 }, (_, i) =>
+        env.DB.prepare("INSERT INTO event_guests (event_id, guest_id, counted_at) VALUES (?, ?, ?)").bind(id, `job-${i}`, Date.now()),
+      ),
+    );
+    await env.DB.prepare("UPDATE events SET near_limit_emailed_at = ? WHERE id = ?").bind(Date.now(), id).run();
+    sent.mockRejectedValueOnce(new Error("offline"));
+    expect((await upload(token, await guest(token, "Eleventh"))).status).toBe(201);
+    expect(sent).toHaveBeenCalledTimes(1);
+
+    await plans.everyFiveMinutes!(env);
+    expect(sentTo(email).map((mail) => mail.subject)).toEqual(["Photos held for you: Plan party", "Photos held for you: Plan party"]);
+    const row = await env.DB.prepare("SELECT past_limit_emailed_at, limit_email_failed_at FROM events WHERE id = ?")
+      .bind(id)
+      .first<{ past_limit_emailed_at: number | null; limit_email_failed_at: number | null }>();
+    expect(row!.past_limit_emailed_at).not.toBeNull();
+    expect(row!.limit_email_failed_at).toBeNull();
+
+    await plans.everyFiveMinutes!(env);
+    expect((await upload(token, await guest(token, "Twelfth"))).status).toBe(201);
+    expect(sentTo(email)).toHaveLength(2);
+  });
+
+  it("keeps trying a failed near-limit email from the five-minute job until it is sent", async () => {
+    const email = "plans-near-job@example.com";
+    const { id, token } = await createEvent(email);
+    await env.DB.batch(Array.from({ length: 7 }, (_, i) => env.DB.prepare("INSERT INTO event_guests (event_id, guest_id, counted_at) VALUES (?, ?, ?)").bind(id, `near-job-${i}`, Date.now())));
+    sent.mockResolvedValueOnce(new Response("down", { status: 500 }));
+    expect((await upload(token, await guest(token, "Eighth"))).status).toBe(201);
+    sent.mockResolvedValueOnce(new Response("down", { status: 500 }));
+    await plans.everyFiveMinutes!(env);
+    await plans.everyFiveMinutes!(env);
+    await plans.everyFiveMinutes!(env);
+    expect(sentTo(email).map((mail) => mail.subject)).toEqual(Array.from({ length: 3 }, () => "Close to the free limit: Plan party"));
+  });
+
+  it("sends a failed paid tier email from the five-minute job once", async () => {
+    const email = "plans-tier-job@example.com";
+    const { id, token } = await createEvent(email);
+    await env.DB.prepare("UPDATE events SET plan = 'guests_25' WHERE id = ?").bind(id).run();
+    await env.DB.batch(
+      Array.from({ length: 25 }, (_, i) =>
+        env.DB.prepare("INSERT INTO event_guests (event_id, guest_id, counted_at) VALUES (?, ?, ?)").bind(id, `tier-job-${i}`, Date.now()),
+      ),
+    );
+    sent.mockRejectedValueOnce(new Error("offline"));
+    expect((await upload(token, await guest(token, "Tier26"))).status).toBe(201);
+    await plans.everyFiveMinutes!(env);
+    await plans.everyFiveMinutes!(env);
+    expect(sentTo(email).filter((mail) => mail.text.includes("Your plan includes 25 guests."))).toHaveLength(2);
+  });
+
+  it("sends nothing from the five-minute job once a limit email got through", async () => {
+    const email = "plans-job-sent@example.com";
+    const { id, token } = await createEvent(email);
+    await env.DB.batch(Array.from({ length: 10 }, (_, i) => env.DB.prepare("INSERT INTO event_guests (event_id, guest_id, counted_at) VALUES (?, ?, ?)").bind(id, `sent-job-${i}`, Date.now())));
+    expect((await upload(token, await guest(token, "Eleventh"))).status).toBe(201);
+    const before = sentTo(email).length;
+    expect(before).toBe(2);
+    await plans.everyFiveMinutes!(env);
+    expect(sentTo(email)).toHaveLength(before);
+  });
+
   it("forgets counted guests when the event expires", async () => {
     const { id, token } = await createEvent("plans-expiry@example.com");
     expect((await upload(token, await guest(token,"Ivy"))).status).toBe(201);

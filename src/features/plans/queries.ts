@@ -58,26 +58,6 @@ export async function claimLimitEmails(env: Env, eventId: number): Promise<{ nea
   return { near: near?.results ?? [], past: past?.results ?? [], pastTier: pastTier?.results ?? [] };
 }
 
-export type LimitEmailClaim =
-  | { kind: "near"; eventId: number }
-  | { kind: "past"; eventId: number }
-  | { kind: "tier"; eventId: number; plan: Plan };
-
-// Undoes a claim whose email failed to send, so the next guest's contribution claims and tries it again.
-export async function releaseLimitEmail(env: Env, claim: LimitEmailClaim): Promise<void> {
-  if (claim.kind === "tier") {
-    await env.DB.prepare("UPDATE events SET tier_limit_emailed_plan = NULL WHERE id = ?1 AND tier_limit_emailed_plan = ?2")
-      .bind(claim.eventId, claim.plan)
-      .run();
-    return;
-  }
-  if (claim.kind === "near") {
-    await env.DB.prepare("UPDATE events SET near_limit_emailed_at = NULL WHERE id = ?1").bind(claim.eventId).run();
-    return;
-  }
-  await env.DB.prepare("UPDATE events SET past_limit_emailed_at = NULL WHERE id = ?1").bind(claim.eventId).run();
-}
-
 // planBefore is the event's plan when Stripe first sent this payment, or null when the event was already gone.
 // isNew is false when Stripe sent this session before. isApplied is null once the event and its payment row are deleted.
 // isReturned is true once the money the payment was owed back has been refunded.
