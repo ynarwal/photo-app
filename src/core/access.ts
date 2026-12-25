@@ -20,7 +20,7 @@ import { companyPreview, guestHead, guestIcon, guestTitle, themeStyle } from "./
 
 const PASSWORD_COOKIE = "event_access";
 const PASSWORD_COOKIE_TTL_S = 30 * 24 * 60 * 60;
-const ATTEMPT_LIMIT = 10;
+const ATTEMPT_LIMITS = { perAddress: 10, perEvent: 100 };
 const EVENT_ROUTE_PATTERN = /^\/e\/([0-9a-f]{32})(\/.*)?$/;
 
 // The pages people open straight from a link, by what follows the event's address. A visitor who isn't let in yet
@@ -68,7 +68,7 @@ async function submitPassword(request: Request, env: Env, ctx: Pick<ExecutionCon
     return open ? new Response(null, { status: 303, headers: { location: `/e/${token}${page}` } }) : notFound();
   }
   const ip = request.headers.get("cf-connecting-ip") ?? "unknown";
-  const attemptId = await claimPasswordAttempt(env, event.id, ip, Date.now() - ATTEMPT_WINDOW_MS, ATTEMPT_LIMIT);
+  const attemptId = await claimPasswordAttempt(env, event.id, ip, Date.now() - ATTEMPT_WINDOW_MS, ATTEMPT_LIMITS);
   if (attemptId === null) return passwordPrompt(event, page, "Too many wrong passwords. Try again in a few minutes.", 429);
   const password = String(form?.get("password") ?? "").slice(0, PASSWORD_MAX);
   const attempt = new TextEncoder().encode(await hashPassword(password, event.password_salt));
