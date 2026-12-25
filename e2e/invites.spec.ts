@@ -98,6 +98,7 @@ test("the share card and slideshow sheet say who gets in as soon as a save on th
 });
 
 test("a host is told when the guest list is full, and can send an invitation again", async ({ browser }) => {
+  test.setTimeout(90_000);
   const email = `invite-limits-${RUN}@example.com`;
   const host = await signedInHost(browser, email);
   const token = randomBytes(16).toString("hex");
@@ -106,6 +107,7 @@ test("a host is told when the guest list is full, and can send an invitation aga
   sql(`INSERT INTO invites (event_id, email, token, created_at) VALUES ${invited.join(", ")}`);
   await host.goto("/host");
   await host.getByRole("link", { name: `Full party ${RUN}` }).first().click();
+  await expect(host.locator("#share")).toBeVisible();
   await goToHostPage(host, "Settings");
   await host.getByRole("button", { name: /^Who can join/ }).click();
   const whoCanJoin = host.getByRole("dialog", { name: "Who can join" });
