@@ -381,3 +381,16 @@ describe("finishing someone else's upload", () => {
     expect(await countRows("photos")).toBe(0);
   });
 });
+
+describe("a host starting a direct upload with no guest id", () => {
+  it("is given a signed one for the event", async () => {
+    const session = crypto.randomUUID();
+    const hash = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(session))), (b) => b.toString(16).padStart(2, "0")).join("");
+    await env.DB.prepare("INSERT INTO sessions (token_hash, email, expires_at) VALUES (?, ?, ?)").bind(hash, "direct@example.com", Date.now() + 3600_000).run();
+    const response = await call("POST", "/photos/direct", `session=${session}`, details(FILES));
+    expect(response.status).toBe(201);
+    const cookie = response.headers.getSetCookie().find((set) => set.startsWith(`guest_id_${token}=`))?.split(";")[0] ?? "";
+    const id = cookie.split("=")[1]?.split(".")[0] ?? "";
+    expect(cookie).toBe(await signedGuestCookie(token, id));
+  });
+});
