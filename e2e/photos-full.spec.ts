@@ -1,8 +1,13 @@
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test, type Browser } from "./test";
-import { BASE_URL, runSql } from "./worker";
+import { joinAs } from "./join";
+import { BASE_URL, distinct, runSql } from "./worker";
 
 const RUN = randomBytes(3).toString("hex");
+const PNG = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+  "base64",
+);
 const VIEWPORT = { width: 360, height: 740 };
 const FREE_PHOTO_LIMIT = 2_000;
 const BIGGEST_PHOTO_LIMIT = 50_000;
@@ -72,7 +77,38 @@ test("a full event on the biggest plan says to delete photos, with no upgrade bu
   await context.close();
 });
 
-test("an event made before pricing never says it is full", async ({ browser }) => {
+test("a guest whose photos fill the event stops sending the rest after the first refusal and sees one message", async ({ page }) => {
+  const id = makeEvent(`full-guest-${RUN}@example.com`, "free", FREE_PHOTO_LIMIT - 1);
+  const shareToken = runSql(`SELECT share_token FROM events WHERE id = ${id}`).match(/"share_token":\s*"([0-9a-f]+)"/)![1]!;
+  const picked = 12;
+  const sentAt: number[] = [];
+  let firstRefusalAt = Infinity;
+  const isUpload = (url: string, method: string) => method === "POST" && /\/photos(\/direct)?$/.test(new URL(url).pathname);
+  page.on("request", (request) => {
+    if (isUpload(request.url(), request.method())) sentAt.push(Date.now());
+  });
+  page.on("response", (response) => {
+    const isRefusal = isUpload(response.url(), response.request().method()) && response.status() === 403;
+    if (isRefusal) firstRefusalAt = Math.min(firstRefusalAt, Date.now());
+  });
+
+  await page.goto(`/e/${shareToken}`);
+  await joinAs(page, "Cleo");
+  await page.locator("#pick").setInputFiles(Array.from({ length: picked }, (_, i) => ({ name: `p${i}.png`, mimeType: "image/png", buffer: distinct(PNG) })));
+
+  const status = page.locator("#status");
+  await expect(status).toContainText("This event is full, so 11 photos weren’t added.");
+  await expect(page.locator('.uploading[data-state="failed"]')).toHaveCount(picked - 1);
+  await expect(page.locator("#status button")).toHaveCount(1);
+  expect(sentAt.filter((at) => at > firstRefusalAt).length).toBeLessThanOrEqual(1);
+  expect(sentAt.length).toBeLessThan(picked);
+  expect(runSql(`SELECT COUNT(*) AS n FROM photos WHERE event_id = ${id}`)).toMatch(/"n":\s*2000\b/);
+
+  await page.locator('.uploading[data-state="failed"] button.local').first().click();
+  await expect(page.locator("#unsent-reason")).toContainText("This event is full, with 2,000 photos.");
+});
+
+test("an event made before pricing never says it is full",async ({ browser }) => {
   const email = `full-legacy-${RUN}@example.com`;
   const id = makeEvent(email, "before_pricing", FREE_PHOTO_LIMIT);
   const context = await signedInHost(browser, email);

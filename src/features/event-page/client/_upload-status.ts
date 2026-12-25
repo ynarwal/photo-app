@@ -1,7 +1,7 @@
 // The upload progress line and its screen reader announcements.
 // The page elements come in through Elements so this can be tested without a browser.
 
-export type Counts = { total: number; finished: number; failed: number; blocked: number; waitingOnLimit: boolean; slow?: boolean; waitingForSignal?: number; videos?: number; preparing?: number };
+export type Counts = { total: number; finished: number; failed: number; blocked: number; waitingOnLimit: boolean; isEventFull?: boolean; slow?: boolean; waitingForSignal?: number; videos?: number; preparing?: number };
 type Line = { hidden: boolean | string; textContent: string | null };
 export type Elements = {
   status: Line & { replaceChildren(button: unknown): void };
@@ -26,6 +26,13 @@ function filesIn({ total, videos = 0 }: Batch, count: number): string {
 
 function slowMessage(batch: Batch): string {
   return `Slow connection. Your ${filesIn(batch, 2)} will keep trying.`;
+}
+
+function retryWords(counts: Counts): string {
+  const { failed, waitingOnLimit, isEventFull } = counts;
+  if (isEventFull) return `This event is full, so ${failed} ${filesIn(counts, failed)} ${failed === 1 ? "wasn’t" : "weren’t"} added. Once the host makes room, tap to send ${failed === 1 ? "it" : "them"}`;
+  if (waitingOnLimit) return failed + " waiting for the hourly limit, will retry in a while. Tap to retry now";
+  return failed + " didn’t upload, tap to retry";
 }
 
 // How far the progress line along the bottom bar's top edge reaches, from 0 to 1.
@@ -55,7 +62,7 @@ export function createUploadStatus({ status, announcer, makeRetryButton, retryAl
   }
 
   return function show(counts: Counts): void {
-    const { total, finished, failed, blocked, waitingOnLimit, slow, waitingForSignal = 0, preparing = 0 } = counts;
+    const { total, finished, failed, blocked, slow, waitingForSignal = 0, preparing = 0 } = counts;
     clearTimeout(hideTimer);
     bar?.style.setProperty("--sent", String(sentShare(counts)));
     status.hidden = total === 0;
@@ -98,7 +105,7 @@ export function createUploadStatus({ status, announcer, makeRetryButton, retryAl
     }
     const button = makeRetryButton();
     button.type = "button";
-    button.textContent = waitingOnLimit ? failed + " waiting for the hourly limit, will retry in a while. Tap to retry now" : failed + " didn’t upload, tap to retry";
+    button.textContent = retryWords(counts);
     button.addEventListener("click", retryAll);
     status.replaceChildren(button);
     announce(button.textContent);

@@ -419,6 +419,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/event-page/client/heic.ts`: decodes HEIC photos in browsers that can't, loaded only when one is picked.
 - `src/features/event-page/client/_heic-loader.ts`: downloads the HEIC converter, and downloads it again after a failure.
 - `src/features/event-page/client/_signal.ts`: which photos wait for signal, and which start again when it returns.
+- `src/features/event-page/client/_queue-stop.ts`: which waiting photos stop after a full-event or hourly-limit refusal, instead of being sent.
 - `src/features/event-page/client/_keep-storage.ts`: asks the browser once not to clear the photos waiting on the phone.
 - `src/features/event-page/client/_battery.ts`: whether to warn that the battery is too low for a big upload.
 - `src/features/event-page/client/_exif.ts`: reading when and where a photo was taken from its EXIF data.

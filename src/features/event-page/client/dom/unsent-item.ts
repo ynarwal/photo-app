@@ -24,6 +24,7 @@ export type Item = Readiness & {
   final?: boolean;
   refused?: boolean;
   limited?: boolean;
+  full?: boolean;
   isReported?: boolean;
   needsName?: boolean;
 };
