@@ -55,3 +55,10 @@ export function showThumb(item: Item): void {
   item.thumbUrl = URL.createObjectURL(thumb);
   item.img.src = item.thumbUrl;
 }
+
+// The grid keeps showing a sent file's picture until the server's thumbnail loads, so the address passes to it. Empty when there is none to show.
+export function handOverThumb(item: Item): string {
+  const url = item.tile.classList.contains("no-preview") ? "" : item.thumbUrl;
+  if (url) item.thumbUrl = "";
+  return url;
+}

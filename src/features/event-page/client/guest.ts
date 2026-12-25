@@ -36,7 +36,7 @@ import { setUpPhotoPicker } from "./dom/photo-picker";
 import { watchForReveal } from "./dom/reveal-fill";
 import { setUpScrollRestore } from "./dom/scroll-restore";
 import { setUpSelectMode } from "./dom/select-mode";
-import { watchThumbnails } from "./dom/thumbnails";
+import { keepPhoneCopy, watchThumbnails } from "./dom/thumbnails";
 import { fetchTiles, fetchTileUntilShown, labelTiles, setLikeLabel } from "./dom/tiles";
 import { renderDayHeadings } from "./dom/day-headings";
 import { openZipsOutsideApp } from "./dom/home-screen-zip";
@@ -538,13 +538,14 @@ function fitArrivedTile(figure: HTMLElement): void {
   figure.classList.add("arrived");
 }
 // The upload's local preview stays in the grid until the real tile arrives, however long the signal is gone.
-async function addUploadedPhoto(id: string, tile: HTMLElement): Promise<void> {
+async function addUploadedPhoto(id: string, tile: HTMLElement, preview: string): Promise<void> {
   const figure = await fetchTileUntilShown(id, isShown);
   if (!figure || isShown(id)) {
     tile.remove();
-    return;
+    return URL.revokeObjectURL(preview);
   }
   fitArrivedTile(figure);
+  keepPhoneCopy(figure, preview);
   tile.replaceWith(figure);
   renderDays();
   readyCount++;
@@ -722,8 +723,8 @@ const offerDigest = setUpDigest(TOKEN, showToast);
 // Uploads
 let shownUploads: Promise<unknown> = Promise.resolve();
 document.addEventListener("photo-uploaded", (e) => {
-  const { id, tile, album, stillSending } = (e as CustomEvent<{ id: string; tile: HTMLElement; album: string; stillSending: number }>).detail;
-  shownUploads = Promise.allSettled([shownUploads, addUploadedPhoto(id, tile)]);
+  const { id, tile, preview, album, stillSending } = (e as CustomEvent<{ id: string; tile: HTMLElement; preview: string; album: string; stillSending: number }>).detail;
+  shownUploads = Promise.allSettled([shownUploads, addUploadedPhoto(id, tile, preview)]);
   if (stillSending === 0) void shownUploads.then(celebrateFirstUpload);
   ownCount++;
   showOwnCount();

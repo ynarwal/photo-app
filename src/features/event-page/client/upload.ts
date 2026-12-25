@@ -1,6 +1,5 @@
 // The guest page's upload queue: picks, resizing, retries and the IndexedDB stores of unsent photos and videos.
-// It talks to the inline page script through the "photo-uploaded" and "unsent-removed" events on document,
-// and reads the target album from the input, or else from document.body.dataset.uploadAlbum.
+// It talks to the inline page script through the "photo-uploaded" and "unsent-removed" events on document, and reads the target album from the input, or else from document.body.dataset.uploadAlbum.
 import { byId } from "../../../client/dom/find";
 import { createPreparer } from "./dom/preparer";
 import { cantOpenMessage, refusalMessage } from "./_refusal";
@@ -19,7 +18,7 @@ import { createUploadSlots } from "./_upload-slots";
 import { startsAgain, waitingForSignal } from "./_signal";
 import { heldBack } from "./_queue-stop";
 import { connectionDropped, findKnown, permanent, sendPhoto, uploadRoute, type Saved, type UploadError } from "./dom/send-photo";
-import { createItem, showProgress, showState, showThumb, type Item, type Picked } from "./dom/unsent-item";
+import { createItem, handOverThumb, showProgress, showState, showThumb, type Item, type Picked } from "./dom/unsent-item";
 import { createUnsentSheet } from "./dom/unsent-sheet";
 import { reportFailure } from "./dom/report-failure";
 
@@ -242,8 +241,9 @@ function finishUnsent(item: Item, saved: Saved): void {
   finished++;
   setState(item, "sent");
   showProgress(item, 100);
+  const preview = handOverThumb(item);
   dropUnsent(item);
-  document.dispatchEvent(new CustomEvent("photo-uploaded", { detail: { id: saved.id, tile: item.tile, album: saved.album === item.album ? item.album : "", stillSending: total - finished - failed - blocked } }));
+  document.dispatchEvent(new CustomEvent("photo-uploaded", { detail: { id: saved.id, tile: item.tile, preview, album: saved.album === item.album ? item.album : "", stillSending: total - finished - failed - blocked } }));
   showStatus();
 }
 

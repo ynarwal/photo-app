@@ -1,17 +1,43 @@
 import { byId } from "../../../../client/dom/find";
+import { afterThumbFailed } from "../_thumb-retry";
+
+const LATER_MS = 20_000;
+
+// The picture the phone showed while uploading stays behind a guest's own new tile until the server's thumbnail loads.
+export function keepPhoneCopy(figure: HTMLElement, preview: string): void {
+  const button = figure.querySelector<HTMLElement>("button.open");
+  const hasThumb = button?.querySelector("img.thumb") != null;
+  if (!button || !hasThumb || !preview) {
+    if (preview) URL.revokeObjectURL(preview);
+    return;
+  }
+  button.dataset.phoneCopy = preview;
+  button.style.background = `center / cover no-repeat url("${preview}")`;
+}
+
+function phoneCopyOf(img: HTMLImageElement): HTMLElement | null {
+  return img.closest<HTMLElement>("button[data-phone-copy]");
+}
+
+function dropPhoneCopy(button: HTMLElement): void {
+  URL.revokeObjectURL(button.dataset.phoneCopy ?? "");
+  delete button.dataset.phoneCopy;
+  button.style.background = "";
+}
 
 // Fade in only thumbnails that took a while to arrive; cached ones show at once.
 function thumbLoaded(img: HTMLImageElement): void {
   const entry = performance.getEntriesByName(img.currentSrc)[0];
   if (entry && entry.duration > 50) img.classList.add("fade");
   img.classList.add("loaded");
+  const button = phoneCopyOf(img);
+  if (button) dropPhoneCopy(button);
 }
 
-// A failed thumbnail retries after 3 seconds, then once more when back online; it counts as loaded after that.
 function thumbFailed(img: HTMLImageElement): void {
   const tries = Number(img.dataset.r || 0);
-  const isGivingUp = tries > 1 || (tries > 0 && navigator.onLine);
-  if (isGivingUp) {
+  const step = afterThumbFailed({ tries, isOnline: navigator.onLine, hasPhoneCopy: phoneCopyOf(img) !== null });
+  if (step === "give-up") {
     img.classList.add("loaded");
     return;
   }
@@ -19,8 +45,8 @@ function thumbFailed(img: HTMLImageElement): void {
     img.dataset.r = String(tries + 1);
     img.src = `${img.getAttribute("src")!.split("?")[0]}?r=${tries + 1}`;
   };
-  if (tries > 0) addEventListener("online", retry, { once: true });
-  else setTimeout(retry, 3000);
+  if (step === "retry-when-online") addEventListener("online", retry, { once: true });
+  else setTimeout(retry, step === "retry-soon" ? 3000 : LATER_MS);
 }
 
 // Load and error don't bubble, so listen while they travel down to the thumbnail.
