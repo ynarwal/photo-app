@@ -429,6 +429,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/event-page/client/_within-time.ts`: gives up on work that takes too long, so one photo can't hold up the rest.
 - `src/features/event-page/client/_unsent.ts`: reading back a saved unsent photo or video, dropping stored copies from an older version.
 - `src/features/event-page/client/_picked-files.ts`: leaves out picked files that are already waiting to be sent.
+- `src/features/event-page/client/_thumb-retry.ts`: what to do after a grid thumbnail fails: retry soon, later or once back online, or give up; a guest's own upload never gives up.
 - `src/features/event-page/client/_tile-state.ts`: what an unsent file's tile shows: getting ready, uploading, trying again, failed, or sent and waiting for its real tile.
 - `src/features/event-page/client/_share-selection.ts`: keeps the files fetched for sharing several photos when the browser wants a new tap, and what the Share button says then.
 - `src/features/event-page/client/_server-words.ts`: the server's own words about what went wrong, or none when it answered with a web page.
@@ -502,7 +503,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/event-page/client/_home-screen-zip.ts`: whether a tapped link or sent form is a photos zip, and which photos it asks for.
 - `src/features/event-page/client/dom/home-screen-zip.ts`: opens photo zips outside an iPhone's Home Screen app, which would get stuck on them.
 - `src/features/event-page/client/dom/select-mode.ts`: selecting several photos to download or delete.
-- `src/features/event-page/client/dom/thumbnails.ts`: fading in and retrying grid thumbnails, and loading them ahead of a scroll.
+- `src/features/event-page/client/dom/thumbnails.ts`: fading in and retrying grid thumbnails, keeping the phone's copy on a guest's new upload until its thumbnail loads, and loading them ahead of a scroll.
 - `src/features/event-page/client/dom/tiles.ts`: labelling grid tiles and fetching new ones from the server.
 - `src/features/expiry/index.ts`: the expiry feature: event lifetimes and the nightly jobs, its routes for extending and deleting, the digest sign-up and unsubscribing, its styles for the site's stylesheet, and the days-left text, expiry sheet and zip link other features reuse.
 - `src/features/expiry/routes.ts`: extending or deleting an event, signing up for the new-photos digest and unsubscribing from it, on a page in the company's theme on its address.
