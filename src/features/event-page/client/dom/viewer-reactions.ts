@@ -2,6 +2,7 @@ import { byId, closest, find } from "../../../../client/dom/find";
 import { onTapOutside } from "../../../../client/dom/tap-outside";
 import { readStored, writeStored } from "../../../../client/_stored";
 import { kindOf } from "../_media-words";
+import { postFailureMessage } from "../_comment-list";
 
 type ReactionsHost = {
   host: Window["viewerHost"];
@@ -87,6 +88,8 @@ export function setUpReactions({ host, photoUrl, current }: ReactionsHost) {
 
   const LIKE_FORMAT = new Intl.NumberFormat("en");
   const likesInFlight = new Set<string>();
+  // The last like failure shown, either our words or the server's, so the next like that works can clear it.
+  let likeError = "";
   async function toggleLike(figure: HTMLElement) {
     if (!host.guest()) {
       host.askName("What’s your name?", () => toggleLike(figure));
@@ -110,15 +113,20 @@ export function setUpReactions({ host, photoUrl, current }: ReactionsHost) {
     likesInFlight.add(id);
     button.setAttribute("data-saving", "");
     if (isCurrent(figure)) syncLike();
+    let error = failure;
     try {
       const res = await fetch(`${photoUrl(id)}/like`, { method: wasLiked ? "DELETE" : "POST" });
-      if (!res.ok) throw new Error(`like answered ${res.status}`);
+      if (!res.ok) {
+        error = postFailureMessage(res.status, await res.text().catch(() => ""), failure);
+        throw new Error(`like answered ${res.status}`);
+      }
       const data = (await res.json()) as { liked: boolean; count: number };
       showLike(data.liked, LIKE_FORMAT.format(data.count));
-      host.hideToast(failure);
+      host.hideToast(likeError);
     } catch {
       showLike(wasLiked, oldCount);
-      host.showError(failure);
+      likeError = error;
+      host.showError(likeError);
     } finally {
       likesInFlight.delete(id);
       button.removeAttribute("data-saving");

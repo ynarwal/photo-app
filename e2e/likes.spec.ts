@@ -107,6 +107,52 @@ test("a like shows before the server answers, ignores repeat taps and reverts on
   await expect(page.locator("#toast")).toHaveText("Couldn’t remove your like from the photo.");
 });
 
+test("a guest past the hourly like limit is told so and the heart goes back, while another guest's like still counts", async ({ browser, page }) => {
+  const token = randomBytes(32).toString("hex");
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  runSql(`INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', 'like-limit-${RUN}@example.com', ${Date.now() + 3600_000})`);
+  const context = await browser.newContext();
+  await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
+  const host = await context.newPage();
+  await host.goto("/host/new");
+  await host.getByLabel("Event name").fill(`Like limit ${RUN}`);
+  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByRole("button", { name: "Create event" }).click();
+  const path = new URL(await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!)).pathname;
+  const shareToken = path.replace("/e/", "");
+
+  await page.goto(path);
+  await joinAs(page, "Cleo");
+  await page.locator("#pick").setInputFiles([{ name: "a.png", mimeType: "image/png", buffer: PNG }]);
+  await expect(page.locator("button.open")).toHaveCount(1);
+  await page.locator("button.open").click();
+  const like = page.locator("#like-full");
+  await like.click();
+  await expect(like).toHaveAttribute("aria-pressed", "true");
+  await expect(like).not.toHaveAttribute("data-saving");
+
+  const cookie = (await page.context().cookies()).find((c) => c.name === `guest_id_${shareToken}`);
+  const guestId = cookie!.value.split(".")[0];
+  runSql(`WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 499)
+    INSERT INTO like_attempts (event_id, guest_id, attempted_at)
+    SELECT events.id, '${guestId}', ${Date.now()} FROM events, n WHERE events.share_token = '${shareToken}'`);
+
+  await like.click();
+  await expect(page.locator("#toast")).toHaveText("You’ve liked a lot of photos in the last hour. Please wait a little and try again.");
+  await expect(like).not.toHaveAttribute("data-saving");
+  await expect(like).toHaveAttribute("aria-pressed", "true");
+  await expect(like.locator(".n")).toHaveText("1");
+
+  const other = await (await browser.newContext()).newPage();
+  await other.goto(path);
+  await joinAs(other, "Dev");
+  await other.locator("button.open").click();
+  await other.locator("#like-full").click();
+  await expect(other.locator("#like-full")).not.toHaveAttribute("data-saving");
+  await expect(other.locator("#like-full")).toHaveAttribute("aria-pressed", "true");
+  await expect(other.locator("#like-full .n")).toHaveText("2");
+});
+
 test("the number beside the heart likes the photo too, and Liked by lists who liked it, newest first", async ({ browser, page }) => {
   const token = randomBytes(32).toString("hex");
   const tokenHash = createHash("sha256").update(token).digest("hex");
