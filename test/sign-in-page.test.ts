@@ -61,6 +61,13 @@ describe("the wall of photos beside the sign-in form", () => {
     expect((await exports.default.fetch(`${ORIGIN}${photos[0]}`)).headers.get("content-type")).toContain("image/svg+xml");
   });
 
+  it("sets the help line and the send-again form apart under the code form", () => {
+    expect(SIGN_IN_CSS).toContain(".signin .sent-help { margin: 24px 0 0; color: var(--muted); font: 400 15px/1.5 var(--font); text-wrap: pretty; }");
+    expect(SIGN_IN_CSS).toContain(".signin .sent-note { margin: 12px 0 0; color: var(--fg); font: 600 15px/1.5 var(--font); }");
+    expect(SIGN_IN_CSS).toContain(".signin .sent-help ~ form { display: grid; gap: 8px; margin: 12px 0 0; }");
+    expect(SIGN_IN_CSS).toContain(".signin .sent-help ~ form button { margin: 0; }");
+  });
+
   it("dims photos only once a script can bring them back", () => {
     const dimming = SIGN_IN_CSS.match(/^.*:not\(\.developed\).*$/gm)!;
     expect(dimming).toHaveLength(2);

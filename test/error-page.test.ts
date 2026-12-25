@@ -28,6 +28,7 @@ describe("unhandled errors", () => {
     expect(page).toContain("Try again in a moment");
     expect(page).toContain('If it keeps happening, tell us at <a href="mailto:hello@example.test">hello@example.test</a>.');
     expect(page).toContain("Reload</button>");
+    expect(page).toContain(".not-found p a { color: var(--fg); }");
     expect(page).toContain('<header class="band"><a class="wordmark" href="/">everyone<span class="wm-dot">.</span>camera</a></header>');
     expect(page).not.toContain("database is down");
     expect(response.headers.get("content-security-policy")).toContain("script-src-attr 'unsafe-hashes' 'sha256-");

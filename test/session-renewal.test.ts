@@ -1,6 +1,7 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
+import worker from "../src/index";
 import { hashToken, isSessionDueForRenewal } from "../src/core/host-session";
 
 const ORIGIN = "https://example.com";
@@ -86,4 +87,26 @@ it("signs out for good, without sending the session cookie back", async () => {
 it("sets no cookie for a visitor with no session", async () => {
   const response = await exports.default.fetch(`${ORIGIN}/login`);
   expect(response.headers.get("set-cookie")).toBeNull();
+});
+
+it("still answers the host when the session can't be extended, and logs why", async () => {
+  const expiresAt = await sessionEndingIn("renew-broken", 3);
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  const db = {
+    prepare: (sql: string) => {
+      if (sql.startsWith("UPDATE sessions SET expires_at")) throw new Error("database is busy");
+      return env.DB.prepare(sql);
+    },
+    batch: (statements: D1PreparedStatement[]) => env.DB.batch(statements),
+  };
+  const brokenEnv = { ...env, DB: db } as unknown as Env;
+  const ctx = { waitUntil() {}, passThroughOnException() {} } as unknown as ExecutionContext;
+
+  const response = await worker.fetch(new Request(`${ORIGIN}/host`, { headers: { cookie: "session=renew-broken" } }), brokenEnv, ctx);
+
+  expect(response.status).toBe(200);
+  expect(response.headers.get("set-cookie")).toBeNull();
+  expect(await expiryOf("renew-broken")).toBe(expiresAt);
+  expect(log).toHaveBeenCalledWith("Couldn't extend the host's session", expect.objectContaining({ message: "database is busy" }));
+  log.mockRestore();
 });
