@@ -32,7 +32,7 @@ import { setUpSave } from "./dom/viewer-save";
 import { DISPLAY_RETRIES, needsFullSize, photosToFetch, pressedFetch, retryAfterFailure, slideFetch, type PhotoFetch } from "./_viewer-loading";
 import { setUpZoom } from "./dom/viewer-zoom";
 
-type ViewerHost = Omit<Toasts, "dismiss"> & {
+type ViewerHost = Omit<Toasts, "dismiss" | "showNotice"> & {
   isHost: boolean;
   token: string;
   guest(): string;
@@ -381,8 +381,6 @@ const { showReport } = setUpReport({ host, photoUrl, current: () => current });
 setUpCover({ host, photoUrl, current: () => current });
 setUpAlbumPick({ host, photoUrl, current: () => current });
 setUpMore(() => current);
-
-// ---- Delete
 
 const { closeDeleteSheet } = setUpDelete({
   host,
