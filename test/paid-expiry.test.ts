@@ -65,7 +65,7 @@ describe("paid event expiry", () => {
     const page = await (await exports.default.fetch(`${ORIGIN}/host/events/${id}`, { headers: { cookie } })).text();
     expect(page).toMatch(/36[45] days left/);
     const list = await (await exports.default.fetch(`${ORIGIN}/host`, { headers: { cookie } })).text();
-    expect(list).toMatch(/Kept 36[45] more days/);
+    expect(list).toMatch(/<small class="plan">\d+-guest plan<\/small>/);
   });
 
   it("keeps the longer expiry when a paid event moves up a tier", async () => {

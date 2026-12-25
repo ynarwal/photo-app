@@ -81,7 +81,7 @@ test("the host of a paid event turns the AI photo check on, and it stays on", as
   await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
   const host = await context.newPage();
   await host.goto("/host");
-  await host.locator("a.row", { hasText: `AI check party ${RUN}` }).click();
+  await host.getByRole("link", { name: `Manage AI check party ${RUN}` }).click();
   const row = host.getByRole("button", { name: /^Flag inappropriate photos/ });
   await goToHostPage(host, "Settings");
   await expect(row).toContainText("Off");

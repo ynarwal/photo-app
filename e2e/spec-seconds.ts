@@ -82,7 +82,7 @@ export const SPEC_SECONDS: Record<string, number> = {
   "e2e/history-settle.spec.ts": 3.5,
   "e2e/host-agent.spec.ts": 2.4,
   "e2e/host-band.spec.ts": 1.6,
-  "e2e/host-copy-link.spec.ts": 0.6,
+  "e2e/host-event-cards.spec.ts": 3.5,
   "e2e/host-cover.spec.ts": 2.7,
   "e2e/host-order.spec.ts": 0.9,
   "e2e/host-page-layout.spec.ts": 9.1,

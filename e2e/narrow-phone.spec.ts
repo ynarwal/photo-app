@@ -33,20 +33,18 @@ test("short labels and numbers stay on one line on the narrowest phones", async 
   expect(await linesOf(count), "a guest's photo count").toBe(1);
 });
 
-test("an event's row leaves its words room beside Copy link on the narrowest phones", async ({ browser }) => {
+test("an event's card leaves its name room beside the settings icon on the narrowest phones", async ({ browser }) => {
   const { host } = await hostEvent(browser, { name: "Narrow", photos: 1, viewport: NARROWEST });
   await host.goto("/host");
-  const copy = host.getByRole("button", { name: "Copy link for Narrow" });
-  await expect(copy.locator("svg")).toBeVisible();
-  const words = (await host.locator(".row-wrap .text strong").boundingBox())!;
-  const button = (await copy.boundingBox())!;
-  expect(words.width).toBeGreaterThanOrEqual(140);
-  expect(words.x + words.width).toBeLessThanOrEqual(button.x);
-  const tapArea = await copy.evaluate((el) => {
-    const { width, height } = getComputedStyle(el, "::after");
-    return [parseFloat(width), parseFloat(height)];
+  const nameBox = await host.locator(".row-wrap .text strong").evaluate((el) => {
+    const { paddingRight } = getComputedStyle(el);
+    const { x, width } = el.getBoundingClientRect();
+    return { x, width: width - parseFloat(paddingRight) };
   });
-  for (const side of tapArea) expect(side).toBeGreaterThanOrEqual(44);
+  const manage = (await host.getByRole("link", { name: "Manage Narrow" }).boundingBox())!;
+  expect(nameBox.width).toBeGreaterThanOrEqual(140);
+  expect(nameBox.x + nameBox.width).toBeLessThanOrEqual(manage.x);
+  for (const side of [manage.width, manage.height]) expect(side).toBeGreaterThanOrEqual(44);
 });
 
 test("the kinds of feedback keep apart on the narrowest phones", async ({ page }) => {

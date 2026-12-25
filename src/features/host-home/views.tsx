@@ -1,80 +1,85 @@
 import type { Child } from "hono/jsx";
-import { HOST_MANIFEST_PATH, formatEventDate, installHead, photoCount, raw, untilEvent } from "../../core/html";
-import { originFor } from "../../core/site";
+import { HOST_MANIFEST_PATH, formatEventDate, installHead, photoCount, raw } from "../../core/html";
 import { clientScriptUrl } from "../../core/client-scripts";
 import { Layout, renderPage } from "../../core/layout";
-import type { EventRow } from "../../core/event";
-import { keptDaysLeft } from "../expiry";
-import { GIFT_LINES_CSS, GiftLines, type UnusedGift } from "../plans";
+import type { EventRow, Plan } from "../../core/event";
+import { daysLeft } from "../expiry";
+import { GIFT_LINES_CSS, GiftLines, planName, upgradeOffers, type UnusedGift } from "../plans";
 import { Toast } from "../../core/toast";
-import { CAMERA_ICON, COPY_ICON } from "../../icons";
+import { CAMERA_ICON, SETTINGS_ICON } from "../../icons";
 import { AppBar, HOST_THEME_COLOUR, HostMain } from "../../core/host-layout";
 import { NewEventSheet, type Company } from "./new-event";
 
-export type EventCard = EventRow & { photo_count: number; waiting_count: number; cover_id: string | null; created_at: number };
+export type EventCard = EventRow & { plan: Plan; photo_count: number; waiting_count: number; cover_id: string | null; created_at: number };
 
-function EventRow({ event }: { event: EventCard }) {
-  const photos = photoCount(event.photo_count);
+type CoverCopy = "display" | "thumb";
+
+function EventRow({ event, coverCopy }: { event: EventCard; coverCopy: CoverCopy }) {
   const isExpired = event.expires_at <= Date.now();
-  const until = untilEvent(event.event_date);
-  const left = keptDaysLeft(event.expires_at);
-  const link = `${originFor(event)}/e/${event.share_token}`;
+  const left = daysLeft(event.expires_at);
+  const plan = isExpired ? null : planName(event.plan);
+  const canUpgrade = !isExpired && upgradeOffers(event.plan).length > 0;
+  const hostPath = `/host/events/${event.id}`;
+  const cardPath = isExpired ? hostPath : `/e/${event.share_token}`;
   return (
-    <div class={isExpired ? "row-wrap" : "row-wrap has-copy"}>
-    <a class="row" href={`/host/events/${event.id}`}>
-      {event.cover_id ? (
-        <img class="cover" src={`/e/${event.share_token}/photos/${event.cover_id}/thumb`} alt="" loading="lazy" />
-      ) : (
-        <span class="cover letter" aria-hidden="true">
-          {Array.from(event.name)[0]?.toUpperCase() ?? ""}
+    <div class={canUpgrade ? "row-wrap can-upgrade" : "row-wrap"}>
+      <a class="row" href={cardPath}>
+        {event.cover_id ? (
+          <img class="cover" src={`/e/${event.share_token}/photos/${event.cover_id}/${coverCopy}`} alt="" loading="lazy" />
+        ) : (
+          <span class="cover letter" aria-hidden="true">
+            {Array.from(event.name)[0]?.toUpperCase() ?? ""}
+          </span>
+        )}
+        <span class="text">
+          <strong>{event.name}</strong>
+          <small>
+            <span>{formatEventDate(event.event_date)}</span>
+            <span class="dot"> · </span>
+            <span>{photoCount(event.photo_count)}</span>
+          </small>
+          <span class="tags">
+            {plan ? <small class="plan">{plan}</small> : null}
+            {event.waiting_count > 0 ? <small class="waiting">{event.waiting_count} waiting</small> : null}
+            {isExpired ? <small class="stamp">Expired</small> : null}
+            {left.soon && !isExpired ? <small class="soon">{left.text}</small> : null}
+          </span>
         </span>
-      )}
-      <span class="text">
-        <strong>{event.name}</strong>
-        <small>
-          {formatEventDate(event.event_date)} · {until ? `${until} · ` : ""}
-          {photos}
-        </small>
-        {event.waiting_count > 0 ? <small class="waiting">{event.waiting_count} waiting</small> : null}
-        {isExpired ? <small class="stamp">Expired</small> : <small class={left.soon ? "left soon" : "left"}>{left.text}</small>}
-      </span>
-      <svg class="chev" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-        <path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-      </svg>
-    </a>
-      {isExpired ? null : (
-        <button type="button" class="copy-row" data-link={link} aria-label={`Copy link for ${event.name}`}>
-          {raw(COPY_ICON)}
-          <span>Copy link</span>
-        </button>
-      )}
+      </a>
+      {canUpgrade ? (
+        <a class="upgrade" href={`${hostPath}/upgrade`} aria-label={`Upgrade ${event.name}`}>
+          Upgrade
+        </a>
+      ) : null}
+      <a class="manage" href={hostPath} aria-label={`Manage ${event.name}`}>
+        {raw(SETTINGS_ICON)}
+      </a>
     </div>
   );
 }
 
 export const HOST_HOME_STYLESHEET_CSS = `
-a.row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 12px; background: var(--raised); border-radius: var(--radius-control); box-shadow: var(--shadow-1); color: var(--fg); text-decoration: none; }
-a.row .cover { flex: none; width: 48px; height: 48px; border-radius: var(--radius-button); object-fit: cover; background: var(--surface-2); display: flex; align-items: center; justify-content: center; font: 600 20px/1 var(--font); color: var(--print-white); }
-a.row .cover.letter { background: var(--ink); }
-@media (prefers-color-scheme: dark) { a.row .cover.letter { background: var(--surface-3); } }
-a.row .text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-a.row strong { color: var(--fg); font: 600 15px/1.3 var(--font); text-wrap: pretty; }
-a.row small { color: var(--faint); font: 400 13px/1.45 var(--font); font-variant-numeric: tabular-nums; text-wrap: pretty; }
-a.row .chev { flex: none; color: var(--faint); }
+a.row { display: flex; flex-direction: column; align-items: stretch; width: 100%; height: 100%; background: var(--raised); border-radius: var(--radius-control); overflow: hidden; box-shadow: var(--shadow-1); color: var(--fg); text-decoration: none; }
+a.row .cover { flex: none; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; background: var(--surface-2); display: flex; align-items: center; justify-content: center; font: 200 90px/1 var(--font-display); color: var(--faint); }
+a.row .text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; min-height: 68px; padding: 12px 60px 12px 12px; }
+a.row strong { color: var(--fg); font: 600 17px/1.25 var(--font); letter-spacing: -0.01em; text-wrap: pretty; overflow-wrap: anywhere; }
+a.row small { color: var(--faint); font: 400 13px/1.45 var(--font); font-variant-numeric: tabular-nums; }
 a.row:has(.stamp) strong { color: var(--faint); }
-body.host .events { display: flex; flex-direction: column; gap: 8px; }
-body.host a.row .stamp { align-self: flex-start; display: inline-flex; align-items: center; height: 22px; margin-top: 4px; padding: 0 7px; border-radius: var(--radius-button); background: var(--surface-2); color: var(--muted); font: 500 12px/1 var(--mono); letter-spacing: normal; text-transform: none; }
-body.host a.row .waiting { align-self: flex-start; display: inline-flex; align-items: center; height: 22px; margin-top: 4px; padding: 0 7px; border-radius: var(--radius-button); background: var(--surface-2); color: var(--muted); font: 500 12px/1 var(--mono); letter-spacing: normal; text-transform: none; }
-body.host a.row .soon { align-self: flex-start; display: inline-flex; align-items: center; height: 22px; margin-top: 4px; padding: 0 7px; border-radius: var(--radius-button); background: var(--gold); color: var(--on-gold); font: 500 12px/1 var(--mono); }
+body.host .events { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: 16px; }
+body.host a.row .tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+body.host a.row .tags:empty { display: none; }
+body.host a.row .tags small { display: inline-flex; align-items: center; height: 22px; padding: 0 7px; border-radius: var(--radius-button); background: var(--surface-2); color: var(--muted); font: 500 12px/1 var(--mono); white-space: nowrap; }
+body.host a.row .tags .soon { background: var(--gold); color: var(--on-gold); }
 @media (hover: hover) { a.row:hover { background: color-mix(in srgb, var(--fg) 3%, var(--raised)); } }
 a.row:active { background: var(--line); }
 `;
 
 const HOST_HOME_CSS = `
-body.host a.fab { position: fixed; right: calc(16px + env(safe-area-inset-right)); bottom: calc(16px + env(safe-area-inset-bottom)); width: 56px; height: 56px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--accent); color: var(--accent-fg); box-shadow: var(--shadow-2); z-index: 2; }
-a.fab svg { width: 24px; height: 24px; }
-a.row:focus-visible, a.fab:focus-visible, a.new-event:focus-visible, .empty-state a.start:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
-a.new-event { display: none; }
+a.row:focus-visible, a.manage:focus-visible, a.upgrade:focus-visible, a.new-event:focus-visible, .empty-state a.start:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+body.host a.new-event { grid-row: 2; grid-column: 3; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; margin-top: var(--space-md); padding: 0 18px; border-radius: var(--radius-button); background: var(--accent); color: var(--accent-fg); font: 600 15px/1.2 var(--font); text-decoration: none; }
+body.host a.new-event:active { background: color-mix(in srgb, var(--accent) 88%, var(--bg)); }
+@media (hover: hover) { body.host a.new-event:hover { background: color-mix(in srgb, var(--accent) 88%, var(--bg)); } }
+body.host .appbar:has(a.new-event) h1 { grid-column: 1 / 3; }
 .empty-state { margin: 48px 0 var(--space-xl); text-align: left; }
 .empty-state svg { display: block; width: 28px; height: 28px; margin: 0 0 var(--space-md); color: var(--faint); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .empty-state h2 { margin: 0 0 var(--space-sm); color: var(--fg); font: 600 20px/1.25 var(--font); text-wrap: balance; }
@@ -86,48 +91,48 @@ body.host .appbar:has(+ main > .who) { margin-bottom: 0; }
 @media (hover: hover) { .feedback-link:hover { color: var(--fg); } }
 .who { margin: 0 0 var(--space-lg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--faint); font: 400 13px/1.5 var(--font); }
 a.prepaid { display: flex; width: fit-content; align-items: center; min-height: 44px; margin: calc(-1 * var(--space-md)) 0 var(--space-sm); color: var(--fg); font: 600 14px/1.3 var(--font); text-decoration: underline; text-decoration-color: var(--hairline-strong); text-decoration-thickness: 1px; text-underline-offset: 3px; }
-.appbar form.account { display: flex; align-items: center; gap: var(--space-sm); grid-column: 3; }
+.appbar form.account { display: flex; align-items: center; gap: var(--space-sm); grid-column: 3; justify-self: end; }
 #new-sheet .new-sheet-hint { margin: 0 0 var(--space-md); color: var(--muted); font: 400 13px/1.5 var(--font); }
 .event-group { margin: 0 0 var(--space-xl); }
-body.host .row-wrap { position: relative; }
-body.host .has-copy a.row .text { padding-right: 92px; }
-body.host .copy-row { position: absolute; right: 40px; top: 50%; translate: 0 -50%; width: 84px; min-height: 36px; margin: 0; padding: 0; border: 1px solid var(--hairline); border-radius: var(--radius-button); background: var(--raised); box-shadow: var(--shadow-key); color: var(--fg); font: 600 14px/1.2 var(--font); }
-body.host .copy-row::after { content: ""; position: absolute; inset: -5px -1px; }
-body.host .copy-row svg { display: none; width: 20px; height: 20px; margin: 0 auto; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-body.host .copy-row:active { background: color-mix(in srgb, var(--fg) 10%, var(--raised)); box-shadow: none; }
-@media (max-width: 399px) {
-  body.host .has-copy a.row .chev { display: none; }
-  body.host .copy-row { right: 12px; }
+body.host .row-wrap { --cover-height: 56.25cqi; position: relative; container-type: inline-size; }
+body.host a.manage, body.host a.upgrade { position: absolute; top: calc(var(--cover-height) + 12px); display: flex; align-items: center; justify-content: center; box-sizing: border-box; height: 44px; border-radius: var(--radius-button); text-decoration: none; }
+body.host a.manage { right: 8px; width: 44px; color: var(--muted); }
+a.manage svg { width: 22px; height: 22px; }
+body.host a.upgrade { right: 56px; padding: 0 14px; border: 1px solid var(--hairline); background: var(--raised); box-shadow: var(--shadow-key); color: var(--fg); font: 600 15px/1 var(--font); }
+body.host .can-upgrade a.row .text { padding-right: 156px; }
+@media (hover: hover) { body.host a.manage:hover { background: var(--surface-2); } body.host a.upgrade:hover { background: color-mix(in srgb, var(--fg) 3%, var(--raised)); } }
+body.host a:is(.manage, .upgrade):active { background: color-mix(in srgb, var(--fg) 10%, var(--raised)); box-shadow: none; }
+@container (max-width: 320px) {
+  body.host .row-wrap a.row .text { padding: 10px; }
+  body.host .can-upgrade a.row .text { padding-bottom: 64px; }
+  body.host a.row :is(strong, .text > small) { padding-right: 40px; }
+  body.host a.manage { top: calc(var(--cover-height) + 4px); right: 2px; }
+  body.host a.upgrade { inset: auto 10px 10px; }
 }
-@media (max-width: 359px) {
-  body.host .has-copy a.row .text { padding-right: 52px; }
-  body.host .copy-row { width: 44px; }
-  body.host .copy-row svg { display: block; }
-  body.host .copy-row span { display: none; }
+@media (max-width: 599px) {
+  body.host .past .events { grid-template-columns: 1fr 1fr; gap: 12px; }
+  body.host .past .row-wrap { --cover-height: 75cqi; }
+  body.host .past a.row .cover { aspect-ratio: 4 / 3; font-size: 72px; }
+  body.host .past a.row strong { font-size: 15px; }
+  body.host .past a.row small span { display: block; }
+  body.host .past a.row .dot { display: none; }
 }
 @media (min-width: 900px) {
   body.host { --pad: max(var(--space-md), calc((100% - 75rem) / 2)); }
-  body.host .events { display: grid; grid-template-columns: repeat(auto-fill, minmax(22rem, 1fr)); gap: var(--space-lg) var(--space-md); }
-  body.host a.row { flex-direction: column; align-items: stretch; gap: 0; height: 100%; padding: 0; overflow: hidden; }
-  body.host .row-wrap { height: 100%; }
-  body.host a.row .cover { width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: 0; font: 300 54px/1 var(--font-display); }
-  body.host a.row .text { padding: var(--space-md); }
-  body.host a.row .chev { display: none; }
-  body.host .has-copy a.row .text { padding-right: 112px; }
-  body.host .copy-row { right: var(--space-md); top: auto; bottom: var(--space-md); translate: none; }
-  body.host a.fab { display: none; }
-  body.host a.new-event { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; margin-bottom: var(--space-lg); border-radius: var(--radius-button); background: var(--accent); color: var(--accent-fg); font: 600 15px/1.2 var(--font); text-decoration: none; }
+  body.host .events { grid-template-columns: repeat(auto-fill, minmax(22rem, 1fr)); gap: var(--space-lg) var(--space-md); }
 }
 `;
 
-function EventGroup({ title, events }: { title: string; events: EventCard[] }) {
+type EventGroupProps = { title: string; className: "upcoming" | "past"; coverCopy: CoverCopy; events: EventCard[] };
+
+function EventGroup({ title, className, coverCopy, events }: EventGroupProps) {
   if (events.length === 0) return null;
   return (
-    <section class="event-group" aria-label={title}>
+    <section class={`event-group ${className}`} aria-label={title}>
       <h2 class="section-label">{title}</h2>
       <div class="events">
         {events.map((event) => (
-          <EventRow event={event} />
+          <EventRow event={event} coverCopy={coverCopy} />
         ))}
       </div>
     </section>
@@ -151,16 +156,23 @@ export function hostHomePage(props: HostHomeProps): Promise<Response> {
 
 function HostHomePage({ email, events, assistants, prepaidLeft, gifts, sites }: HostHomeProps) {
   const { upcoming, past } = groupEvents(events, new Date().toISOString().slice(0, 10));
-  const account = (
-    <form method="post" action="/logout" class="account">
-      <button type="submit" class="secondary">
-        Sign out
-      </button>
-    </form>
+  const barActions = (
+    <>
+      <form method="post" action="/logout" class="account">
+        <button type="submit" class="secondary">
+          Sign out
+        </button>
+      </form>
+      {events.length ? (
+        <a class="new-event" href="/host/new">
+          New event
+        </a>
+      ) : null}
+    </>
   );
   return (
     <Layout title="Host" head={raw(installHead(HOST_MANIFEST_PATH, HOST_THEME_COLOUR))} css={HOST_HOME_CSS + GIFT_LINES_CSS} bodyClass="host">
-      <AppBar title="Your events" right={account} />
+      <AppBar title="Your events" right={barActions} />
       <HostMain>
         <p class="who" title={`Signed in as ${email}`}>
           {email}
@@ -174,11 +186,8 @@ function HostHomePage({ email, events, assistants, prepaidLeft, gifts, sites }: 
         {assistants}
         {events.length ? (
           <>
-            <a class="new-event" href="/host/new">
-              New event
-            </a>
-            <EventGroup title="Upcoming" events={upcoming} />
-            <EventGroup title="Past" events={past} />
+            <EventGroup title="Upcoming" className="upcoming" coverCopy="display" events={upcoming} />
+            <EventGroup title="Past" className="past" coverCopy="thumb" events={past} />
           </>
         ) : (
           <section class="empty-state" aria-labelledby="empty-title">
@@ -198,13 +207,6 @@ function HostHomePage({ email, events, assistants, prepaidLeft, gifts, sites }: 
           Tell us what you’d change
         </a>
       </HostMain>
-      {events.length ? (
-        <a class="fab" href="/host/new" aria-label="New event">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" />
-          </svg>
-        </a>
-      ) : null}
       <NewEventSheet sites={sites} />
       <Toast />
       <script type="module" src={clientScriptUrl("host-home")} />

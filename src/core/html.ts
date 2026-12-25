@@ -225,19 +225,6 @@ export function formatEventDate(isoDate: string, now = Date.now()): string {
   return format.format(date).replace(",", "");
 }
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-
-// "today", "tomorrow" or "in 12 days"; null once the event day has passed.
-export function untilEvent(isoDate: string, now = Date.now()): string | null {
-  const eventDay = Date.parse(`${isoDate}T00:00:00Z`);
-  const today = Math.floor(now / DAY_MS) * DAY_MS;
-  const days = Math.round((eventDay - today) / DAY_MS);
-  if (days < 0) return null;
-  if (days === 0) return "today";
-  if (days === 1) return "tomorrow";
-  return `in ${days} days`;
-}
-
 export const HOST_MANIFEST_PATH = "/manifest.webmanifest";
 
 type ManifestFields = { name: string; shortName: string; startUrl: string; scope: string; themeColour?: string; backgroundColour?: string; companyIcon?: string | null };

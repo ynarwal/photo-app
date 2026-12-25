@@ -67,7 +67,7 @@ describe("screens with a notch", () => {
     expect(SHARED_CSS).toContain("@media (max-width: 599px) { dialog.sheet { max-height: calc(100vh - 40px - env(safe-area-inset-top)); max-height: calc(var(--visible-height, 100dvh) - 40px - env(safe-area-inset-top)); } }");
     expect(BAR_CSS).toContain("right: calc(env(safe-area-inset-right) + max(var(--space-lg),");
     expect(BAR_CSS).toMatch(/#selectbar \{[^}]*calc\(env\(safe-area-inset-left\) \+ max/);
-    expect(await (await open("/host", true)).text()).toContain("position: fixed; right: calc(16px + env(safe-area-inset-right)); bottom: calc(16px + env(safe-area-inset-bottom));");
+    expect(await (await open("/host", true)).text()).not.toMatch(/a\.new-event \{[^}]*position: fixed/);
   });
 
   it("leaves room for the notch once, not twice, when the host's bar sits above the header", () => {

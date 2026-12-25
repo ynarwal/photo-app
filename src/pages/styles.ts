@@ -218,7 +218,7 @@ body.event #add:focus-visible { outline: 2px solid var(--fg); outline-offset: 2p
 @keyframes toast-fade { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { #toast { animation: toast-fade var(--dur-slow) ease-out; } }
 body.host { --pad: max(var(--space-md), calc((100% - var(--column)) / 2 + var(--space-md))); max-width: none; padding: 0 0 calc(96px + env(safe-area-inset-bottom)); }
-body.host > :not(.appbar, .skip-link, dialog, .fab, script) { margin-inline: var(--pad); }
+body.host > :not(.appbar, .skip-link, dialog, script) { margin-inline: var(--pad); }
 main:focus { outline: none; }
 .skip-link { position: absolute; left: -9999px; top: 0; }
 .skip-link:focus-visible { left: var(--space-sm); top: calc(var(--space-sm) + env(safe-area-inset-top)); z-index: 100; display: inline-flex; align-items: center; min-height: 44px; padding: 0 var(--space-md); background: var(--bg); color: var(--fg); border-radius: var(--radius-button); outline: 2px solid var(--fg); font: 600 14px/1.2 var(--font); text-decoration: none; }
