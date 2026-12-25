@@ -57,8 +57,10 @@ export function setUpReport({ host, photoUrl, current }: ReportHost): { showRepo
     const shown = current();
     if (shown) showReport(shown);
     if (reporting === tile) sheet.close();
-    // The Report button is off now, so it can't have focus back.
-    const hasLostPlace = document.activeElement === document.body || document.activeElement === opener;
+    // The Report button is off now, so it can't have focus back. A quick answer leaves focus on the closed sheet's button.
+    const focused = document.activeElement;
+    const isInClosedSheet = !sheet.open && sheet.contains(focused);
+    const hasLostPlace = focused === document.body || focused === opener || isInClosedSheet;
     if (hasLostPlace) byId("close").focus();
     host.showToast("Reported. The host will take a look.");
   };

@@ -55,6 +55,27 @@ test("reporting a photo leaves focus on the viewer's Close button", async ({ bro
   await expect(page.locator("#close")).toBeFocused();
 });
 
+test("a report answered at once still leaves focus on the viewer's Close button", async ({ browser }) => {
+  const { path } = await hostEvent(browser, { name: "Quick report", photos: 2 });
+  const page = await guestPage(browser);
+  // Answer before the browser draws again, so the sheet's button never loses focus to being disabled.
+  await page.addInitScript(() => {
+    const realFetch = window.fetch;
+    window.fetch = (input, init) => {
+      const isReport = String(input).endsWith("/report");
+      return isReport ? Promise.resolve(new Response(null, { status: 204 })) : realFetch(input, init);
+    };
+  });
+  await page.goto(path);
+  await page.locator("button.open").first().click();
+  await page.getByRole("button", { name: "Report to host" }).focus();
+  await page.keyboard.press("Enter");
+  await page.getByRole("dialog", { name: "Report this photo?" }).getByRole("button", { name: "Report", exact: true }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#toast")).toHaveText("Reported. The host will take a look.");
+  await expect(page.locator("#close")).toBeFocused();
+});
+
 test("a slow report leaves focus where the guest has moved on to", async ({ browser }) => {
   const { path } = await hostEvent(browser, { name: "Slow report", photos: 2 });
   const page = await guestPage(browser);
