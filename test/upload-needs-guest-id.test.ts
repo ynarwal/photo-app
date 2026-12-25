@@ -1,6 +1,7 @@
 import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:test";
 import { beforeEach, describe, expect, it } from "vitest";
 import worker from "../src/index";
+import { signedGuestCookie } from "./guest-cookie";
 
 const ORIGIN = "https://example.com";
 const ANN_ID = "aaaaaaaa-1111-1111-1111-111111111111";
@@ -67,7 +68,7 @@ describe("a sender the event page never gave a guest id", () => {
   });
 
   it("gets in as one guest once it carries the id the page gave it", async () => {
-    const ann = `guest_name=Ann; guest_id_${token}=${ANN_ID}`;
+    const ann = `guest_name=Ann; ${await signedGuestCookie(token, ANN_ID)}`;
     expect((await call("/photos", ann, photo([1]))).status).toBe(201);
     expect((await call("/photos", ann, photo([2]))).status).toBe(201);
     expect((await call("/photos/direct", ann, directDetails(), DIRECT_ON)).status).toBe(201);

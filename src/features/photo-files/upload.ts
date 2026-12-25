@@ -1,4 +1,5 @@
-import { guestId, guestIdSetCookie } from "../../core/event";
+import { guestId } from "../../core/event";
+import { guestIdSetCookie, signedGuestId } from "../../core/guest-id";
 import type { OpenEvent } from "../../core/queries";
 import { eventHost, actingName } from "../../core/host-session";
 import { badRequest } from "../../core/html";
@@ -43,8 +44,9 @@ export async function parseSender(request: Request, env: Env, event: OpenEvent):
   if (event.just_me === 1 && !isHost) return badRequest("Only the host can add photos to this event.", 403);
   const name = await actingName(request, env, event);
   if (!name) return badRequest("Enter your name first.", 403);
-  const existingGuestId = guestId(request, event.share_token);
-  // The event page gives every guest an id, so a sender without one never opened it.
+  // The host never counts as a guest, so their id needn't be signed.
+  const existingGuestId = isHost ? guestId(request, event.share_token) : await signedGuestId(request, env, event);
+  // The event page gives every guest a signed id, so a sender without one never opened it, or made their id up.
   if (!isHost && !existingGuestId) return badRequest(NO_GUEST_ID_MESSAGE, 403);
   return { isHost, name, existingGuestId };
 }
@@ -147,7 +149,6 @@ export async function recordPhoto(
   checks: UploadChecks,
   store: (photo: NewPhoto) => Promise<PhotoCopy | "full" | null>,
 ): Promise<Response> {
-  const token = event.share_token;
   const { readThumb, ...details } = upload;
   // The host may have removed the album since the guest opened the page. The photo still counts, without an album.
   const albumId = checks.album?.id ?? null;
@@ -186,7 +187,7 @@ export async function recordPhoto(
   const isPending = stored ? stored.approved === 0 : pending || flag !== null;
   const contentType = stored?.content_type ?? upload.contentType;
   const created = Response.json({ id, pending: isPending, saveName: downloadName(event.name, id, contentType), ...inAlbum(filedIn) }, { status: 201 });
-  if (!existingGuestId) created.headers.append("set-cookie", guestIdSetCookie(token, gid));
+  if (!existingGuestId) created.headers.append("set-cookie", await guestIdSetCookie(env, event, gid));
   return created;
 }
 
@@ -196,7 +197,6 @@ function inAlbum(albumId: number | null): { album?: string } {
 
 // Lets the page skip sending a file the event already has: the guest becomes an uploader of the stored copy.
 export async function claimKnownPhoto(request: Request, env: Env, event: OpenEvent, emit: Emit): Promise<Response> {
-  const token = event.share_token;
   const sender = await parseSender(request, env, event);
   if (sender instanceof Response) return sender;
   const { isHost, existingGuestId } = sender;
@@ -216,7 +216,7 @@ export async function claimKnownPhoto(request: Request, env: Env, event: OpenEve
   if (isShown) await releaseHeld(env, copy.id, event.id);
   if (!isHost) emit("guestContributed", { eventId: event.id });
   const found = Response.json({ known: true, id: copy.id, pending: copy.approved === 0, saveName: downloadName(event.name, copy.id, copy.content_type), ...inAlbum(filedIn) });
-  if (!existingGuestId) found.headers.append("set-cookie", guestIdSetCookie(token, gid));
+  if (!existingGuestId) found.headers.append("set-cookie", await guestIdSetCookie(env, event, gid));
   return found;
 }
 

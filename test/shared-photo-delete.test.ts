@@ -1,6 +1,7 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { describe, expect, it, vi } from "vitest";
+import { signedGuestCookie } from "./guest-cookie";
 
 const ORIGIN = "https://example.com";
 const FILE = [1, 2, 3];
@@ -19,9 +20,9 @@ async function makeEvent(revealMode: "now" | "never"): Promise<string> {
   return token;
 }
 
-function guest(token: string, name: string): Guest {
+async function guest(token: string, name: string): Promise<Guest> {
   const id = crypto.randomUUID();
-  return { id, cookie: `guest_name=${name}; guest_id_${token}=${id}` };
+  return { id, cookie: `guest_name=${name}; ${await signedGuestCookie(token, id)}` };
 }
 
 async function upload(token: string, { cookie }: Guest, bytes: number[]): Promise<string> {
@@ -41,7 +42,7 @@ const claims = (id: string) => env.DB.prepare("SELECT COUNT(*) AS n FROM photo_u
 describe("a photo two guests added, deleted by the one who added it first", () => {
   it("stays as the other guest's photo, under their name", async () => {
     const token = await makeEvent("now");
-    const [ann, bob] = [guest(token, "Ann"), guest(token, "Bob")];
+    const [ann, bob] = [await guest(token, "Ann"), await guest(token, "Bob")];
     const shared = await upload(token, ann, FILE);
     expect(await upload(token, bob, FILE)).toBe(shared);
     await upload(token, bob, [7, 7]);
@@ -55,7 +56,7 @@ describe("a photo two guests added, deleted by the one who added it first", () =
 
   it("doesn't keep the name of the guest who deleted it", async () => {
     const token = await makeEvent("now");
-    const [ann, bob] = [guest(token, "Ann"), guest(token, "Bob")];
+    const [ann, bob] = [await guest(token, "Ann"), await guest(token, "Bob")];
     const shared = await upload(token, ann, FILE);
     await upload(token, bob, FILE);
     expect(await remove(token, ann, shared)).toBe(204);
@@ -65,7 +66,7 @@ describe("a photo two guests added, deleted by the one who added it first", () =
   it("survives the first guest's delete arriving twice at once", async () => {
     const token = await makeEvent("now");
     for (let round = 1; round <= 5; round++) {
-      const [ann, bob] = [guest(token, "Ann"), guest(token, "Bob")];
+      const [ann, bob] = [await guest(token, "Ann"), await guest(token, "Bob")];
       const shared = await upload(token, ann, [round]);
       await upload(token, bob, [round]);
       await Promise.all([remove(token, ann, shared), remove(token, ann, shared)]);
@@ -77,7 +78,7 @@ describe("a photo two guests added, deleted by the one who added it first", () =
     const FREE_GUESTS = 10;
     const token = await makeEvent("now");
     await env.DB.prepare("UPDATE events SET plan = 'free' WHERE share_token = ?").bind(token).run();
-    const guests = Array.from({ length: FREE_GUESTS + 1 }, (_, i) => guest(token, `G${i + 1}`));
+    const guests = await Promise.all(Array.from({ length: FREE_GUESTS + 1 }, (_, i) => guest(token, `G${i + 1}`)));
     for (const [i, each] of guests.entries()) await upload(token, each, [50, i]);
     const [first, second, late] = [guests[0]!, guests[1]!, guests[FREE_GUESTS]!];
     const shared = await upload(token, first, FILE);
@@ -93,7 +94,7 @@ describe("a photo two guests added, deleted by the one who added it first", () =
 
   it("is out of the first guest's reach before the reveal", async () => {
     const token = await makeEvent("never");
-    const [ann, bob] = [guest(token, "Ann"), guest(token, "Bob")];
+    const [ann, bob] = [await guest(token, "Ann"), await guest(token, "Bob")];
     const shared = await upload(token, ann, FILE);
     await upload(token, bob, FILE);
 
@@ -104,7 +105,7 @@ describe("a photo two guests added, deleted by the one who added it first", () =
 
   it("passes to each guest in turn and is deleted with its files by the last", async () => {
     const token = await makeEvent("now");
-    const guests = ["Ann", "Bob", "Cat"].map((name) => guest(token, name));
+    const guests = await Promise.all(["Ann", "Bob", "Cat"].map((name) => guest(token, name)));
     const ids = [];
     for (const each of guests) ids.push(await upload(token, each, FILE));
     const shared = ids[0]!;
@@ -122,7 +123,7 @@ describe("a photo two guests added, deleted by the one who added it first", () =
 
   it("is deleted for everyone when the host deletes it", async () => {
     const token = await makeEvent("now");
-    const [ann, bob] = [guest(token, "Ann"), guest(token, "Bob")];
+    const [ann, bob] = [await guest(token, "Ann"), await guest(token, "Bob")];
     const shared = await upload(token, ann, FILE);
     await upload(token, bob, FILE);
     const session = crypto.randomUUID();

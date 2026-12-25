@@ -2,7 +2,8 @@ import { Hono } from "hono";
 import type { AppEnv } from "../../core/feature";
 import { eventGate } from "../../core/access";
 import { takePreloadedPhoto, type OpenEvent } from "../../core/queries";
-import { guestId, guestIdSetCookie, type EventRow } from "../../core/event";
+import { guestId, type EventRow } from "../../core/event";
+import { guestIdSetCookie } from "../../core/guest-id";
 import { eventHost, actingName, type EventHost } from "../../core/host-session";
 import { badRequest, notFound } from "../../core/html";
 import { SELECTION_MAX, viewablePhoto } from "../photo-files";
@@ -100,7 +101,7 @@ async function likePhoto(request: Request, env: Env, event: OpenEvent, photoId: 
   const id = existing ?? crypto.randomUUID();
   const count = await saveLike(env, photo, { id, name }, liked);
   const response = Response.json({ liked, count });
-  if (!existing) response.headers.append("set-cookie", guestIdSetCookie(event.share_token, id));
+  if (!existing) response.headers.append("set-cookie", await guestIdSetCookie(env, event, id));
   return response;
 }
 

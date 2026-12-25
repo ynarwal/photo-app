@@ -1,6 +1,7 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
+import { signedGuestCookie } from "./guest-cookie";
 import { commentInitials, keyboardOffset, photoAlt } from "../src/core/comment-format";
 
 const ORIGIN = "https://example.com";
@@ -40,7 +41,7 @@ describe("comments API time", () => {
     const body = new FormData();
     body.append("original", new File([new Uint8Array(7)], "a.jpg", { type: "image/jpeg" }));
     body.append("thumb", new File([new Uint8Array(3)], "a.jpg", { type: "image/jpeg" }));
-    const up = await exports.default.fetch(`${ORIGIN}/e/${token}/photos`, { method: "POST", body, headers: { cookie: `guest_name=Ann; guest_id_${token}=${crypto.randomUUID()}` } });
+    const up = await exports.default.fetch(`${ORIGIN}/e/${token}/photos`, { method: "POST", body, headers: { cookie: `guest_name=Ann; ${await signedGuestCookie(token, crypto.randomUUID())}` } });
     const { id } = (await up.json()) as { id: string };
     const url = `${ORIGIN}/e/${token}/photos/${id}/comments`;
     const before = Date.now();

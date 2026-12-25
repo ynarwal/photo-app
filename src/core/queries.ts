@@ -1,6 +1,7 @@
 import { EVENT_COLUMNS, EVENT_SITE_ORIGIN, EVENT_SITE_THEME, INVITE_COOKIE, getCookie, guestId, type EventRow, type Plan } from "./event";
 import type { EventsRow, SessionsRow } from "./db-rows.generated";
 import { dropEarlyFile, startEarlyFile } from "./early-files/queries";
+import { rememberGuestIdSecret } from "./guest-id";
 import { rememberEvent, seenEvent, type EarlyStart } from "./early-reads";
 import { parseThemeJson, type SiteTheme, type Theme } from "./theme";
 
@@ -48,6 +49,7 @@ type VisitRow = OpenEventRow & {
   password_salt: string | null;
   password_version: number;
   photo: string | null;
+  guest_id_secret: string | null;
 };
 
 const NOBODY: Visitor = { hostname: "", gid: null, inviteToken: null, photoId: null };
@@ -61,13 +63,15 @@ async function loadVisit(env: Env, token: string, { hostname, gid, inviteToken, 
        (SELECT site_id FROM site_hostnames WHERE hostname = ?2) AS request_site_id, invite_only AS is_invite_only, password_hash, password_salt, password_version,
        invite_only = 1 AND EXISTS (SELECT 1 FROM invites WHERE event_id = events.id AND token = ?3) AS is_invited,
        (SELECT json_object('approved', approved, 'held', held, 'guest_id', guest_id, 'content_type', content_type, 'awaiting_original', awaiting_original,
-          'is_co_uploader', ${isCoUploader}) FROM photos WHERE photos.id = ?5 AND photos.event_id = events.id) AS photo
+          'is_co_uploader', ${isCoUploader}) FROM photos WHERE photos.id = ?5 AND photos.event_id = events.id) AS photo,
+       (SELECT secret FROM signing_keys WHERE name = 'guest_id') AS guest_id_secret
      FROM events WHERE share_token = ?1`,
   )
     .bind(token, hostname, inviteToken, gid, photoId)
     .first<VisitRow>();
   if (!row) return { token, placement: null, live: null, locked: null, inviteOnly: null, photo: null, photoId, wasTaken: false };
-  const { request_site_id, is_invite_only, is_invited, password_hash, password_salt, password_version, photo, ...columns } = row;
+  const { request_site_id, is_invite_only, is_invited, password_hash, password_salt, password_version, photo, guest_id_secret, ...columns } = row;
+  if (guest_id_secret) rememberGuestIdSecret(guest_id_secret);
   const event = withSiteTheme(columns);
   const isLive = event.expires_at > Date.now();
   return {

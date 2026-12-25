@@ -2,6 +2,7 @@ import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { app, runExpiry } from "../src/index";
 import { plans } from "../src/features/plans";
+import { signedGuestCookie } from "./guest-cookie";
 
 // Waits for the work the Worker hands to waitUntil, such as the limit emails, before returning the response.
 async function fetchAndWait(url: string, init: RequestInit, workerEnv: Env = env): Promise<Response> {
@@ -51,8 +52,8 @@ async function createEvent(email: string) {
   return { id: row!.id, token: row!.share_token, host };
 }
 
-function guest(token: string, name: string) {
-  return `guest_name=${name}; guest_id_${token}=${crypto.randomUUID()}`;
+async function guest(token: string, name: string) {
+  return `guest_name=${name}; ${await signedGuestCookie(token, crypto.randomUUID())}`;
 }
 
 function upload(token: string, cookie: string, bytes = new Uint8Array(10 + ++count), workerEnv: Env = env) {
@@ -85,11 +86,11 @@ describe("event plans", () => {
 
   it("counts each guest who adds photos once, and not guests who only look or the host", async () => {
     const { id, token, host } = await createEvent("plans-count@example.com");
-    const ann = guest(token, "Ann");
+    const ann = await guest(token, "Ann");
     expect((await upload(token, ann)).status).toBe(201);
     expect((await upload(token, ann)).status).toBe(201);
-    expect((await upload(token, guest(token, "Bob"))).status).toBe(201);
-    expect((await fetchAndWait(`${ORIGIN}/e/${token}`, { headers: { cookie: guest(token, "Cat") } })).status).toBe(200);
+    expect((await upload(token, await guest(token, "Bob"))).status).toBe(201);
+    expect((await fetchAndWait(`${ORIGIN}/e/${token}`, { headers: { cookie: await guest(token, "Cat") } })).status).toBe(200);
     expect((await upload(token, host)).status).toBe(201);
     expect(await planText(id, host)).toBe("Free · 2 of 10 guests");
     await env.DB.prepare("UPDATE events SET plan = 'guests_25' WHERE id = ?").bind(id).run();
@@ -113,7 +114,7 @@ describe("event plans", () => {
     const sha = await hash(String.fromCharCode(...bytes));
     const claimed = await fetchAndWait(`${ORIGIN}/e/${token}/photos/known`, {
       method: "POST",
-      headers: { cookie: guest(token, "Eve"), "content-type": "application/json" },
+      headers: { cookie: await guest(token, "Eve"),"content-type": "application/json" },
       body: JSON.stringify({ hash: sha }),
     });
     expect(((await claimed.json()) as { known: boolean }).known).toBe(true);
@@ -123,12 +124,12 @@ describe("event plans", () => {
   it("counts a guest who only leaves a guestbook note or a voice message", async () => {
     const { id, token, host } = await createEvent("plans-guestbook@example.com");
     await env.DB.prepare("UPDATE events SET plan = 'guests_25' WHERE id = ?").bind(id).run();
-    const note = await postNote(token, "guest_name=Fay");
+    const note = await postNote(token, await guest(token, "Fay"));
     expect(note.status).toBe(201);
-    expect(note.headers.get("set-cookie")).toContain(`guest_id_${token}=`);
+    expect(note.headers.get("set-cookie") ?? "").not.toContain(`guest_id_${token}=`);
     const voice = await fetchAndWait(`${ORIGIN}/e/${token}/guestbook/voice?duration=5`, {
       method: "POST",
-      headers: { cookie: guest(token, "Gus"), "content-type": "audio/webm" },
+      headers: { cookie: await guest(token, "Gus"),"content-type": "audio/webm" },
       body: WEBM,
     });
     expect(voice.status).toBe(201);
@@ -145,15 +146,15 @@ describe("event plans", () => {
       .bind(email, token, Date.now(), Date.now() + 86400_000)
       .first<{ id: number; plan: string }>();
     expect(row!.plan).toBe("before_pricing");
-    expect((await upload(token, guest(token, "Hal"))).status).toBe(201);
+    expect((await upload(token, await guest(token, "Hal"))).status).toBe(201);
     expect(await planText(row!.id, host)).toBe("Made before pricing · 1 guest");
   });
 
   it("holds photos from guests past a free event's 10 guests for the host", async () => {
     const { id, token, host } = await createEvent("plans-held@example.com");
-    const firstTen = Array.from({ length: 10 }, (_, i) => guest(token, `First${i}`));
+    const firstTen = await Promise.all(Array.from({ length: 10 }, (_, i) => guest(token, `First${i}`)));
     for (const cookie of firstTen) expect((await upload(token, cookie)).status).toBe(201);
-    const late = guest(token, "Late");
+    const late = await guest(token, "Late");
     const lateUpload = await upload(token, late);
     expect(lateUpload.status).toBe(201);
     const heldId = ((await lateUpload.json()) as { id: string }).id;
@@ -189,7 +190,7 @@ describe("event plans", () => {
     )
       .bind(token, Date.now(), Date.now() + 86400_000)
       .run();
-    const guests = Array.from({ length: 11 }, (_, i) => guest(token, `Old${i}`));
+    const guests = await Promise.all(Array.from({ length: 11 }, (_, i) => guest(token, `Old${i}`)));
     const ids: string[] = [];
     for (const cookie of guests) ids.push(((await (await upload(token, cookie)).json()) as { id: string }).id);
     const page = await (await fetchAndWait(`${ORIGIN}/e/${token}`, { headers: { cookie: guests[0]! } })).text();
@@ -199,7 +200,7 @@ describe("event plans", () => {
   it("emails the host once when a free event reaches 8 guests and once when it passes 10", async () => {
     const email = "plans-emails@example.com";
     const { id, token } = await createEvent(email);
-    const guests = Array.from({ length: 12 }, (_, i) => guest(token, `Mail${i}`));
+    const guests = await Promise.all(Array.from({ length: 12 }, (_, i) => guest(token, `Mail${i}`)));
     for (const cookie of guests.slice(0, 7)) expect((await upload(token, cookie)).status).toBe(201);
     expect(sentTo(email)).toHaveLength(0);
 
@@ -246,11 +247,11 @@ describe("event plans", () => {
         ),
       );
     await addGuests(0, 24);
-    expect((await upload(token, guest(token, "Tier25"))).status).toBe(201);
+    expect((await upload(token, await guest(token,"Tier25"))).status).toBe(201);
     expect((await upload(token, host)).status).toBe(201);
     expect(sentTo(email)).toHaveLength(0);
 
-    expect((await postNote(token, guest(token, "Tier26"))).status).toBe(201);
+    expect((await postNote(token, await guest(token,"Tier26"))).status).toBe(201);
     expect(sentTo(email)).toHaveLength(1);
     const mail = sentTo(email)[0]!;
     expect(mail.subject).toBe("Photos held for you: Plan party");
@@ -260,15 +261,15 @@ describe("event plans", () => {
     expect(mail.text).toContain("You pay only the difference");
     expect(mail.html).toContain(`href="http://localhost:8787/host/events/${id}/upgrade"`);
 
-    expect((await upload(token, guest(token, "Tier27"))).status).toBe(201);
+    expect((await upload(token, await guest(token,"Tier27"))).status).toBe(201);
     expect(sentTo(email)).toHaveLength(1);
 
     await env.DB.prepare("UPDATE events SET plan = 'guests_50' WHERE id = ?").bind(id).run();
     await addGuests(27, 50);
-    expect((await upload(token, guest(token, "Tier51"))).status).toBe(201);
+    expect((await upload(token, await guest(token,"Tier51"))).status).toBe(201);
     expect(sentTo(email)).toHaveLength(2);
     expect(sentTo(email)[1]!.text).toContain("Your plan includes 50 guests.");
-    expect((await upload(token, guest(token, "Tier52"))).status).toBe(201);
+    expect((await upload(token, await guest(token,"Tier52"))).status).toBe(201);
     expect(sentTo(email)).toHaveLength(2);
   });
 
@@ -281,7 +282,8 @@ describe("event plans", () => {
         env.DB.prepare("INSERT INTO event_guests (event_id, guest_id, counted_at) VALUES (?, ?, ?)").bind(id, `race-${i}`, Date.now()),
       ),
     );
-    const results = await Promise.all([upload(token, guest(token, "RaceA")), upload(token, guest(token, "RaceB"))]);
+    const [raceA, raceB] = [await guest(token, "RaceA"), await guest(token, "RaceB")];
+    const results = await Promise.all([upload(token, raceA), upload(token, raceB)]);
     for (const result of results) expect(result.status).toBe(201);
     expect(sentTo(email)).toHaveLength(1);
   });
@@ -310,7 +312,7 @@ describe("event plans", () => {
     );
     const claimed = await fetchAndWait(`${ORIGIN}/e/${token}/photos/known`, {
       method: "POST",
-      headers: { cookie: guest(token, "Kit"), "content-type": "application/json" },
+      headers: { cookie: await guest(token, "Kit"),"content-type": "application/json" },
       body: JSON.stringify({ hash: await hash(String.fromCharCode(...bytes)) }),
     });
     expect(((await claimed.json()) as { known: boolean }).known).toBe(true);
@@ -325,14 +327,14 @@ describe("event plans", () => {
     )
       .bind(email, token, Date.now(), Date.now() + 86400_000)
       .run();
-    for (let i = 0; i < 12; i++) expect((await upload(token, guest(token, `OldMail${i}`))).status).toBe(201);
+    for (let i = 0; i < 12; i++) expect((await upload(token, await guest(token,`OldMail${i}`))).status).toBe(201);
     expect(sentTo(email)).toHaveLength(0);
   });
 
   it("keeps the guest's upload when the limit email fails to send", async () => {
     sent.mockRejectedValue(new Error("offline"));
     const { token } = await createEvent("plans-email-fails@example.com");
-    for (let i = 0; i < 8; i++) expect((await upload(token, guest(token, `Fail${i}`))).status).toBe(201);
+    for (let i = 0; i < 8; i++) expect((await upload(token, await guest(token,`Fail${i}`))).status).toBe(201);
   });
 
   it("keeps the guest's upload when claiming the limit email throws", async () => {
@@ -349,7 +351,7 @@ describe("event plans", () => {
         return typeof value === "function" ? value.bind(target) : value;
       },
     });
-    expect((await upload(token, guest(token, "Throws"), undefined, { ...env, DB: claimsFail })).status).toBe(201);
+    expect((await upload(token, await guest(token,"Throws"), undefined, { ...env, DB: claimsFail })).status).toBe(201);
     const photos = await env.DB.prepare("SELECT COUNT(*) AS n FROM photos WHERE event_id = ?").bind(id).first<{ n: number }>();
     expect(photos!.n).toBe(1);
     expect(log).toHaveBeenCalledWith("limit emails failed: claim failed");
@@ -360,9 +362,9 @@ describe("event plans", () => {
     const { id, token } = await createEvent(email);
     await env.DB.batch(Array.from({ length: 7 }, (_, i) => env.DB.prepare("INSERT INTO event_guests (event_id, guest_id, counted_at) VALUES (?, ?, ?)").bind(id, `near-${i}`, Date.now())));
     sent.mockResolvedValueOnce(new Response("down", { status: 500 }));
-    await upload(token, guest(token, "Eighth"));
-    await upload(token, guest(token, "Ninth"));
-    await upload(token, guest(token, "Tenth"));
+    await upload(token, await guest(token,"Eighth"));
+    await upload(token, await guest(token,"Ninth"));
+    await upload(token, await guest(token,"Tenth"));
     expect(sentTo(email).map((mail) => mail.subject)).toEqual(["Close to the free limit: Plan party", "Close to the free limit: Plan party"]);
   });
 
@@ -376,16 +378,16 @@ describe("event plans", () => {
     );
     await env.DB.prepare("UPDATE events SET near_limit_emailed_at = ? WHERE id = ?").bind(Date.now(), id).run();
     sent.mockResolvedValueOnce(new Response("down", { status: 500 }));
-    expect((await upload(token, guest(token, "Eleventh"))).status).toBe(201);
+    expect((await upload(token, await guest(token,"Eleventh"))).status).toBe(201);
     const claimed = await env.DB.prepare("SELECT past_limit_emailed_at FROM events WHERE id = ?").bind(id).first<{ past_limit_emailed_at: number | null }>();
     expect(claimed!.past_limit_emailed_at).toBeNull();
 
-    expect((await upload(token, guest(token, "Twelfth"))).status).toBe(201);
+    expect((await upload(token, await guest(token,"Twelfth"))).status).toBe(201);
     expect(sentTo(email).map((mail) => mail.subject)).toEqual([
       "Photos held for you: Plan party",
       "Photos held for you: Plan party",
     ]);
-    expect((await upload(token, guest(token, "Thirteenth"))).status).toBe(201);
+    expect((await upload(token, await guest(token,"Thirteenth"))).status).toBe(201);
     expect(sentTo(email)).toHaveLength(2);
   });
 
@@ -399,19 +401,19 @@ describe("event plans", () => {
       ),
     );
     sent.mockRejectedValueOnce(new Error("offline"));
-    expect((await upload(token, guest(token, "Tier26"))).status).toBe(201);
+    expect((await upload(token, await guest(token,"Tier26"))).status).toBe(201);
     const claimed = await env.DB.prepare("SELECT tier_limit_emailed_plan FROM events WHERE id = ?").bind(id).first<{ tier_limit_emailed_plan: string | null }>();
     expect(claimed!.tier_limit_emailed_plan).toBeNull();
 
-    expect((await upload(token, guest(token, "Tier27"))).status).toBe(201);
+    expect((await upload(token, await guest(token,"Tier27"))).status).toBe(201);
     expect(sentTo(email).filter((mail) => mail.text.includes("Your plan includes 25 guests."))).toHaveLength(2);
-    expect((await upload(token, guest(token, "Tier28"))).status).toBe(201);
+    expect((await upload(token, await guest(token,"Tier28"))).status).toBe(201);
     expect(sentTo(email)).toHaveLength(2);
   });
 
   it("forgets counted guests when the event expires", async () => {
     const { id, token } = await createEvent("plans-expiry@example.com");
-    expect((await upload(token, guest(token, "Ivy"))).status).toBe(201);
+    expect((await upload(token, await guest(token,"Ivy"))).status).toBe(201);
     await env.DB.prepare("UPDATE events SET expires_at = ? WHERE id = ?").bind(Date.now() - 1000, id).run();
     await runExpiry(env);
     const left = await env.DB.prepare("SELECT COUNT(*) AS n FROM event_guests WHERE event_id = ?").bind(id).first<{ n: number }>();

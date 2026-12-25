@@ -2,7 +2,8 @@ import { Hono } from "hono";
 import type { AppEnv, Emit } from "../../core/feature";
 import { eventGate, paidOnly } from "../../core/access";
 import type { OpenEvent } from "../../core/queries";
-import { guestId, guestIdSetCookie, type EventRow } from "../../core/event";
+import type { EventRow } from "../../core/event";
+import { signedGuestId } from "../../core/guest-id";
 import { eventHost, actingName } from "../../core/host-session";
 import { badRequest, notFound } from "../../core/html";
 import { attachmentHeader, slug } from "../../core/photos";
@@ -29,24 +30,25 @@ async function listMessages(env: Env, event: OpenEvent): Promise<Response> {
   return Response.json({ messages: await messages.load(env, event.id) }, { headers: { "cache-control": "private, no-store" } });
 }
 
-// guestId is null for the host, who never counts as a guest; setCookie is set when the guest had no id yet.
-type Author = { event: OpenEvent; name: string; guestId: string | null; setCookie: string | null };
+// guestId is null for the host, who never counts as a guest.
+type Author = { event: OpenEvent; name: string; guestId: string | null };
+
+const NO_GUEST_ID_MESSAGE = "Reload the page to send your note.";
 
 async function findAuthor(request: Request, env: Env, event: OpenEvent): Promise<Author | Response> {
   if (event.just_me === 1) return noGuestbook();
   const name = await actingName(request, env, event);
   if (!name) return badRequest("Enter your name first.", 403);
-  if (await eventHost(request, env, event)) return { event, name, guestId: null, setCookie: null };
-  const existing = guestId(request, event.share_token);
-  const id = existing ?? crypto.randomUUID();
-  return { event, name, guestId: id, setCookie: existing ? null : guestIdSetCookie(event.share_token, id) };
+  if (await eventHost(request, env, event)) return { event, name, guestId: null };
+  // The event page gives every guest a signed id, so a note without one would count a guest nobody let in.
+  const id = await signedGuestId(request, env, event);
+  if (!id) return badRequest(NO_GUEST_ID_MESSAGE, 403);
+  return { event, name, guestId: id };
 }
 
 async function created(emit: Emit, author: Author, message: Message): Promise<Response> {
   if (author.guestId) emit("guestContributed", { eventId: author.event.id });
-  const response = Response.json(message, { status: 201 });
-  if (author.setCookie) response.headers.append("set-cookie", author.setCookie);
-  return response;
+  return Response.json(message, { status: 201 });
 }
 
 async function postNote(request: Request, env: Env, event: OpenEvent, emit: Emit): Promise<Response> {

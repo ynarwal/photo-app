@@ -1,5 +1,5 @@
 import { env } from "cloudflare:test";
-import { guestIdSetCookie } from "../src/core/event";
+import { guestIdCookie } from "../src/core/event";
 import { hashToken } from "../src/core/host-session";
 
 export const PHOTOS = 1000;
@@ -28,6 +28,6 @@ export async function largeEvent(settings = "plan = 'guests_100'"): Promise<Larg
     env.DB.prepare("INSERT INTO comments (photo_id, guest_name, body, created_at) SELECT id, 'Ann', 'Lovely', 1 FROM photos WHERE event_id = ?").bind(id),
     env.DB.prepare(`${numbers(GUESTS)} INSERT INTO event_guests (event_id, guest_id, counted_at) SELECT ?, ${GUEST}, 1 FROM n`).bind(id),
   ]);
-  const guestCookie = `guest_name=Zoe; ${guestIdSetCookie(token, "00000003-0000-4000-8000-000000000000").split(";")[0]}`;
+  const guestCookie = `guest_name=Zoe; ${guestIdCookie(token)}=00000003-0000-4000-8000-000000000000`;
   return { id, token, hostCookie: `session=${session}`, guestCookie };
 }

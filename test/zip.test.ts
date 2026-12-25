@@ -1,6 +1,7 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
+import { signedGuestCookie } from "./guest-cookie";
 import { zipLength, zipStream, type ZipEntry } from "../src/core/zip";
 
 const ORIGIN = "https://example.com";
@@ -17,7 +18,7 @@ async function upload(token: string, name: string, bytes: Uint8Array) {
   const body = new FormData();
   body.append("original", new File([bytes], "a.jpg", { type: "image/jpeg" }));
   body.append("thumb", new File([new Uint8Array(3).fill(1)], "t.jpg", { type: "image/jpeg" }));
-  await exports.default.fetch(`${ORIGIN}/e/${token}/photos`, { method: "POST", body, headers: { cookie: `guest_name=${name}; guest_id_${token}=${crypto.randomUUID()}` } });
+  await exports.default.fetch(`${ORIGIN}/e/${token}/photos`, { method: "POST", body, headers: { cookie: `guest_name=${name}; ${await signedGuestCookie(token, crypto.randomUUID())}` } });
 }
 
 function readZip(buf: Uint8Array): { name: string; data: Uint8Array; crc: number; dosDate: number }[] {

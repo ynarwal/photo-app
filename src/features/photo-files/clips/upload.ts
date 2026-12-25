@@ -1,4 +1,4 @@
-import { guestIdSetCookie } from "../../../core/event";
+import { guestIdSetCookie } from "../../../core/guest-id";
 import type { OpenEvent } from "../../../core/queries";
 import { badRequest, notFound } from "../../../core/html";
 import { CLIP_ROOM, downloadName } from "../../../core/photos";
@@ -98,7 +98,7 @@ export async function startClip(request: Request, env: Env, event: OpenEvent, re
   const hasRoom = await addPendingClip(env, clip, details.still, roomFor(event));
   if (!hasRoom) return refuseNoRoom(event, Infinity) ?? badRequest("This event is full.", 403);
   const started = Response.json({ id, partBytes: PART_BYTES }, { status: 201, headers: { "cache-control": "private, no-store" } });
-  if (!sender.existingGuestId) started.headers.append("set-cookie", guestIdSetCookie(event.share_token, gid));
+  if (!sender.existingGuestId) started.headers.append("set-cookie", await guestIdSetCookie(env, event, gid));
   return started;
 }
 

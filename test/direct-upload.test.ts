@@ -2,6 +2,7 @@ import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import worker from "../src/index";
 import { photoFiles } from "../src/features/photo-files";
+import { signedGuestCookie } from "./guest-cookie";
 
 const ORIGIN = "https://example.com";
 const BUCKET_URL = "https://account.r2.example/bucket";
@@ -21,10 +22,13 @@ const FILES: Files = { original: new Uint8Array([1, 2, 3, 4]), thumb: new Uint8A
 let token = "";
 let eventId = 0;
 
-const guest = (name: string, id: string) => `guest_name=${name}; guest_id_${token}=${id}`;
+let signedIds: Record<string, string> = {};
+
+const guest = (name: string, id: string) => `guest_name=${name}; ${signedIds[id]}`;
 
 async function addEvent(settings: Record<string, number | string> = {}) {
   token = crypto.randomUUID().replaceAll("-", "");
+  signedIds = { [ANN_ID]: await signedGuestCookie(token, ANN_ID), [BOB_ID]: await signedGuestCookie(token, BOB_ID) };
   const columns = { host_email: "direct@example.com", name: "Party", event_date: "2026-06-01", share_token: token, created_at: Date.now(), ...settings };
   const row = await env.DB.prepare(`INSERT INTO events (${Object.keys(columns).join(", ")}) VALUES (${Object.keys(columns).map(() => "?").join(", ")}) RETURNING id`)
     .bind(...Object.values(columns))

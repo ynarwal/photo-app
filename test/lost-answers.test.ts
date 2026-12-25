@@ -1,6 +1,7 @@
 import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:test";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import worker from "../src/index";
+import { signedGuestCookie } from "./guest-cookie";
 
 const ORIGIN = "https://example.com";
 const FILES = ["display", "original", "thumb"];
@@ -51,8 +52,9 @@ async function upload(withEnv: Env): Promise<number> {
   form.append("original", new File([new Uint8Array([1, 2, 3])], "a.png", { type: "image/png" }));
   form.append("thumb", new File([new Uint8Array([4])], "thumb.jpg", { type: "image/jpeg" }));
   form.append("display", new File([new Uint8Array([5])], "display.jpg", { type: "image/jpeg" }));
+  const guestCookie = await signedGuestCookie(token, crypto.randomUUID());
   const ctx = createExecutionContext();
-  const response = await worker.fetch(new Request(`${ORIGIN}/e/${token}/photos`, { method: "POST", headers: { cookie: `guest_name=Ann; guest_id_${token}=${crypto.randomUUID()}` }, body: form }), withEnv, ctx);
+  const response = await worker.fetch(new Request(`${ORIGIN}/e/${token}/photos`, { method: "POST", headers: { cookie: `guest_name=Ann; ${guestCookie}` }, body: form }), withEnv, ctx);
   await waitOnExecutionContext(ctx);
   return response.status;
 }

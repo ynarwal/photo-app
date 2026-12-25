@@ -2,6 +2,7 @@ import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { runHostSummaries } from "../src/index";
+import { signedGuestCookie } from "./guest-cookie";
 
 const DAY = 24 * 60 * 60 * 1000;
 const ORIGIN = "https://example.com";
@@ -35,7 +36,7 @@ async function hostCookie(token: string): Promise<string> {
   return `session=${session}; guest_name=Host; guest_id_${token}=${crypto.randomUUID()}`;
 }
 
-const guestCookie = (token: string, name: string) => `guest_name=${name}; guest_id_${token}=${crypto.randomUUID()}`;
+const guestCookie = async (token: string, name: string) => `guest_name=${name}; ${await signedGuestCookie(token, crypto.randomUUID())}`;
 
 let size = 10;
 async function addPhoto(token: string, cookie: string): Promise<void> {
@@ -47,7 +48,7 @@ async function addPhoto(token: string, cookie: string): Promise<void> {
 
 it("leaves the host out of the guests in the morning-after email", async () => {
   const token = await makeEvent();
-  for (const cookie of [await hostCookie(token), guestCookie(token, "Ann"), guestCookie(token, "Bob")]) await addPhoto(token, cookie);
+  for (const cookie of [await hostCookie(token), await guestCookie(token, "Ann"), await guestCookie(token, "Bob")]) await addPhoto(token, cookie);
   mails = [];
   await runHostSummaries(env, MORNING_AFTER);
   expect(mails).toHaveLength(1);

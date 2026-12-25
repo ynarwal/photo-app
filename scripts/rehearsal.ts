@@ -64,24 +64,28 @@ export async function runRehearsal(config: RehearsalConfig, fetchFn: Fetch = fet
     grid: { viewers, thumbs: 0, failed: 0, p50Ms: 0, p95Ms: 0 },
   };
 
-  async function timed(request: Request, expectedStatus: number): Promise<void> {
+  async function timed(request: Request, expectedStatus: number): Promise<Response | null> {
     const started = Date.now();
-    let ok = false;
+    let response: Response | null = null;
     try {
-      ok = (await fetchFn(request)).status === expectedStatus;
+      response = await fetchFn(request);
     } catch {
-      ok = false;
+      response = null;
     }
     report.total += 1;
-    if (!ok) report.failed += 1;
+    if (response?.status !== expectedStatus) report.failed += 1;
     if (Date.now() - started > slowMs) report.slow += 1;
+    return response;
   }
 
   async function guest(index: number): Promise<void> {
-    const cookie = `guest_name=${encodeURIComponent(`Rehearsal guest ${index + 1}`)}; guest_id_${match![1]}=${crypto.randomUUID()}`;
+    const name = `guest_name=${encodeURIComponent(`Rehearsal guest ${index + 1}`)}`;
     const gap = photosPerGuest > 0 ? durationMs / photosPerGuest : 0;
     await sleep(Math.random() * gap);
-    await timed(new Request(eventUrl, { headers: { cookie } }), 200);
+    const page = await timed(new Request(eventUrl, { headers: { cookie: name } }), 200);
+    // Uploads need the guest id the page signed, as a phone would keep it.
+    const guestId = page?.headers.getSetCookie().find((set) => set.startsWith(`guest_id_${match![1]}=`))?.split(";")[0];
+    const cookie = guestId ? `${name}; ${guestId}` : name;
     for (let n = 0; n < photosPerGuest; n++) {
       const form = new FormData();
       form.set("original", new File([TINY_JPEG], "rehearsal.jpg", { type: "image/jpeg" }));

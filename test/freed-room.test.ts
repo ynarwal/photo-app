@@ -1,6 +1,7 @@
 import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:test";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import worker from "../src/index";
+import { signedGuestCookie } from "./guest-cookie";
 
 const ANN = "aaaaaaaa-1111-1111-1111-111111111111";
 const DIRECT: Env = { ...env, FEATURE_FLAG_PRESIGNED_URLS: "on", R2_BUCKET_URL: "https://account.r2.example/bucket", R2_ACCESS_KEY_ID: "key-id", R2_SECRET_ACCESS_KEY: "secret" };
@@ -28,7 +29,7 @@ async function fillEvent(photos: number): Promise<void> {
 
 async function call(method: string, path: string, body: BodyInit | null, withEnv: Env = env): Promise<Response> {
   const ctx = createExecutionContext();
-  const headers = { cookie: `guest_name=Ann; guest_id_${token}=${ANN}`, ...(body instanceof Uint8Array ? { "content-length": String(body.length) } : {}) };
+  const headers = { cookie: `guest_name=Ann; ${await signedGuestCookie(token, ANN)}`, ...(body instanceof Uint8Array ? { "content-length": String(body.length) } : {}) };
   const response = await worker.fetch(new Request<unknown, IncomingRequestCfProperties>(`https://example.com/e/${token}${path}`, { method, headers, body }), withEnv, ctx);
   await waitOnExecutionContext(ctx);
   return response;

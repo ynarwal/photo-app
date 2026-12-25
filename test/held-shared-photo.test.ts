@@ -1,6 +1,7 @@
 import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:test";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { app } from "../src/index";
+import { signedGuestCookie } from "./guest-cookie";
 
 const ORIGIN = "https://example.com";
 const HOST_EMAIL = "held-shared@example.com";
@@ -39,8 +40,8 @@ async function claim(token: string, cookie: string, bytes: Uint8Array<ArrayBuffe
   return found.id;
 }
 
-function guest(token: string, name: string): string {
-  return `guest_name=${name}; guest_id_${token}=${crypto.randomUUID()}`;
+async function guest(token: string, name: string): Promise<string> {
+  return `guest_name=${name}; ${await signedGuestCookie(token, crypto.randomUUID())}`;
 }
 
 async function eventWithGuests(guestCount: number) {
@@ -48,7 +49,7 @@ async function eventWithGuests(guestCount: number) {
   const row = await env.DB.prepare("INSERT INTO events (host_email, name, event_date, share_token, created_at, plan) VALUES (?, 'Party', '2026-08-01', ?, ?, 'free') RETURNING id")
     .bind(HOST_EMAIL, token, Date.now())
     .first<{ id: number }>();
-  const guests = Array.from({ length: guestCount }, (_, i) => guest(token, `G${i + 1}`));
+  const guests = await Promise.all(Array.from({ length: guestCount }, (_, i) => guest(token, `G${i + 1}`)));
   for (const cookie of guests) await send(token, cookie, newFile());
   return { eventId: row!.id, token, guests };
 }
@@ -82,7 +83,7 @@ describe.each([
   it("is shown to everyone once a guest inside the limit adds it", async () => {
     const { token, guests } = await eventWithGuests(FREE_GUESTS);
     const file = newFile();
-    const id = await send(token, guest(token, "Eleventh"), file);
+    const id = await send(token, await guest(token, "Eleventh"), file);
     expect(await sees(token, guests[1]!, id)).toBe(false);
     expect(await again(token, guests[0]!, file)).toBe(id);
     expect(await sees(token, guests[1]!, id)).toBe(true);
@@ -91,7 +92,7 @@ describe.each([
   it("stays hidden when the AI check flagged it, whoever adds it next", async () => {
     const { token, guests } = await eventWithGuests(FREE_GUESTS);
     const file = newFile();
-    const id = await send(token, guest(token, "Eleventh"), file);
+    const id = await send(token, await guest(token, "Eleventh"), file);
     await env.DB.prepare("UPDATE photos SET approved = 0, flag = 'nudity' WHERE id = ?").bind(id).run();
     expect(await again(token, guests[0]!, file)).toBe(id);
     expect(await sees(token, guests[1]!, id)).toBe(false);
@@ -100,7 +101,7 @@ describe.each([
   it("is shown to everyone once the host adds it", async () => {
     const { token, guests } = await eventWithGuests(FREE_GUESTS);
     const file = newFile();
-    const id = await send(token, guest(token, "Eleventh"), file);
+    const id = await send(token, await guest(token, "Eleventh"), file);
     expect(await again(token, await signInHost(), file)).toBe(id);
     expect(await sees(token, guests[1]!, id)).toBe(true);
   });
@@ -108,7 +109,7 @@ describe.each([
   it("stays held when another guest past the limit adds it", async () => {
     const { token, guests } = await eventWithGuests(FREE_GUESTS);
     const file = newFile();
-    const [eleventh, twelfth] = [guest(token, "Eleventh"), guest(token, "Twelfth")];
+    const [eleventh, twelfth] = [await guest(token, "Eleventh"), await guest(token, "Twelfth")];
     const id = await send(token, eleventh, file);
     await again(token, twelfth, file);
     await again(token, eleventh, file);
@@ -121,7 +122,7 @@ describe("paying for an event", () => {
   it("shows a photo when any guest who added it fits the new tier, and keeps the rest held", async () => {
     const { eventId, token, guests } = await eventWithGuests(25);
     const [shared, own] = [newFile(), newFile()];
-    const twentySixth = guest(token, "TwentySixth");
+    const twentySixth = await guest(token, "TwentySixth");
     const sharedId = await send(token, twentySixth, shared);
     const ownId = await send(token, twentySixth, own);
     await send(token, guests[24]!, shared);
@@ -145,7 +146,7 @@ describe("paying for an event", () => {
       },
     });
     const slowEnv: Env = Object.create(env, { PHOTOS: { value: slowBucket } });
-    const id = await send(token, guest(token, "Eleventh"), newFile(), slowEnv);
+    const id = await send(token, await guest(token, "Eleventh"), newFile(), slowEnv);
     expect(await sees(token, guests[0]!, id)).toBe(true);
   });
 });

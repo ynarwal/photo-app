@@ -1,6 +1,7 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
+import { signedGuestCookie } from "./guest-cookie";
 
 const ORIGIN = "https://example.com";
 const ANN_ID = "aaaaaaaa-1111-1111-1111-111111111111";
@@ -25,7 +26,7 @@ async function setup(token: string, settings: string) {
   )
     .bind("dup@example.com", "Party", "2026-06-01", token, Date.now(), settings === "approval_required" ? 1 : "never")
     .first<{ id: number }>();
-  return { eventId: row!.id, ann: `guest_name=Ann; guest_id_${token}=${ANN_ID}`, bob: `guest_name=Bob; guest_id_${token}=${BOB_ID}` };
+  return { eventId: row!.id, ann: `guest_name=Ann; ${await signedGuestCookie(token, ANN_ID)}`, bob: `guest_name=Bob; ${await signedGuestCookie(token, BOB_ID)}` };
 }
 
 async function expectBobOnlySeesSharedPhoto(token: string, bob: string, shared: string, annOnly: string) {

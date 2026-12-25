@@ -1,6 +1,7 @@
 import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:test";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import worker from "../src/index";
+import { signedGuestCookie } from "./guest-cookie";
 
 const ANN = "aaaaaaaa-1111-1111-1111-111111111111";
 const DIRECT: Env = { ...env, FEATURE_FLAG_PRESIGNED_URLS: "on", R2_BUCKET_URL: "https://account.r2.example/bucket", R2_ACCESS_KEY_ID: "key-id", R2_SECRET_ACCESS_KEY: "secret" };
@@ -19,7 +20,7 @@ afterEach(() => vi.restoreAllMocks());
 
 async function post(path: string, body: FormData | null = null, withEnv = DIRECT) {
   const ctx = createExecutionContext();
-  const init = { method: "POST", headers: { cookie: `guest_name=Ann; guest_id_${token}=${ANN}` }, body };
+  const init = { method: "POST", headers: { cookie: `guest_name=Ann; ${await signedGuestCookie(token, ANN)}` }, body };
   const response = await worker.fetch(new Request(`https://example.com/e/${token}${path}`, init), withEnv, ctx);
   await waitOnExecutionContext(ctx);
   return response;

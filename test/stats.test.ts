@@ -2,6 +2,7 @@ import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { eventStats } from "../src/features/stats";
+import { signedGuestCookie } from "./guest-cookie";
 
 const ORIGIN = "https://example.com";
 const TOKEN = "e5".repeat(16);
@@ -92,7 +93,7 @@ describe("typical time to first upload", () => {
   let uploadCount = 0;
 
   async function guestUpload(gid: string, name: string) {
-    const cookie = `guest_name=${name}; guest_id_${TOKEN2}=${gid}`;
+    const cookie = `guest_name=${name}; ${await signedGuestCookie(TOKEN2, gid)}`;
     await exports.default.fetch(`${ORIGIN}/e/${TOKEN2}`, { headers: { cookie } });
     const body = new FormData();
     body.append("original", new File([new Uint8Array(10 + ++uploadCount)], "a.jpg", { type: "image/jpeg" }));

@@ -3,6 +3,7 @@ import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { readLocation, readPhotoDetails, readTakenAt } from "../src/features/event-page/client/_exif";
 import { parseCoordinates, takenAtMillis } from "../src/features/photo-files/upload";
+import { signedGuestCookie } from "./guest-cookie";
 
 const ORIGIN = "https://example.com";
 const TOKEN = "e".repeat(32);
@@ -70,7 +71,7 @@ it("stores taken_at from an upload", async () => {
     body.append("original", new File([crypto.randomUUID()], "a.jpg", { type: "image/jpeg" }));
     body.append("thumb", new File(["t"], "t.jpg", { type: "image/jpeg" }));
     if (takenAt !== null) body.append("taken_at", takenAt);
-    const res = await exports.default.fetch(`${ORIGIN}/e/${TOKEN}/photos`, { method: "POST", body, headers: { cookie: `guest_name=Zoe; guest_id_${TOKEN}=${crypto.randomUUID()}` } });
+    const res = await exports.default.fetch(`${ORIGIN}/e/${TOKEN}/photos`, { method: "POST", body, headers: { cookie: `guest_name=Zoe; ${await signedGuestCookie(TOKEN, crypto.randomUUID())}` } });
     const { id } = (await res.json()) as { id: string };
     return (await env.DB.prepare("SELECT taken_at FROM photos WHERE id = ?").bind(id).first<{ taken_at: number | null }>())!.taken_at;
   };

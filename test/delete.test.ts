@@ -2,6 +2,7 @@ import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:
 import { exports } from "cloudflare:workers";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import worker from "../src/index";
+import { signedGuestCookie } from "./guest-cookie";
 
 const ORIGIN = "https://example.com";
 const DELETE_MARKUP = '<button type="button" id="delete"';
@@ -33,7 +34,7 @@ async function setup(token: string, host: string) {
   const res = await exports.default.fetch(`${ORIGIN}/e/${token}/photos`, {
     method: "POST",
     body,
-    headers: { cookie: `guest_name=Ann; guest_id_${token}=${crypto.randomUUID()}` },
+    headers: { cookie: `guest_name=Ann; ${await signedGuestCookie(token, crypto.randomUUID())}` },
   });
   return ((await res.json()) as { id: string }).id;
 }
@@ -90,27 +91,27 @@ describe("guest deletes their own photo", () => {
     const res = await exports.default.fetch(`${ORIGIN}/e/${token}/photos`, { method: "POST", body, headers: { cookie } });
     return ((await res.json()) as { id: string }).id;
   };
-  const guestA = (token: string) => `guest_name=Ann; guest_id_${token}=11111111-1111-1111-1111-111111111111`;
-  const guestB = (token: string) => `guest_name=Bob; guest_id_${token}=22222222-2222-2222-2222-222222222222`;
+  const guestA = async (token: string) => `guest_name=Ann; ${await signedGuestCookie(token, "11111111-1111-1111-1111-111111111111")}`;
+  const guestB = async (token: string) => `guest_name=Bob; ${await signedGuestCookie(token, "22222222-2222-2222-2222-222222222222")}`;
 
   it("lets the uploader delete, and gives 403 for someone else's photo", async () => {
     const token = "d".repeat(32);
     await setup(token, "owner4@example.com");
-    const mine = await upload(token, guestA(token));
-    const theirs = await upload(token, guestB(token));
-    expect((await del(token, theirs, guestA(token))).status).toBe(403);
+    const mine = await upload(token, await guestA(token));
+    const theirs = await upload(token, await guestB(token));
+    expect((await del(token, theirs, await guestA(token))).status).toBe(403);
     expect(await env.DB.prepare("SELECT id FROM photos WHERE id = ?").bind(theirs).first()).not.toBeNull();
-    expect((await del(token, mine, guestA(token))).status).toBe(204);
+    expect((await del(token, mine, await guestA(token))).status).toBe(204);
     expect(await env.DB.prepare("SELECT id FROM photos WHERE id = ?").bind(mine).first()).toBeNull();
   });
 
   it("filters the grid to Mine and sets the id cookie on first visit", async () => {
     const token = "e".repeat(32);
     await setup(token, "owner5@example.com");
-    const mine = await upload(token, guestA(token));
-    const theirs = await upload(token, guestB(token));
-    const page = (qs: string) =>
-      exports.default.fetch(`${ORIGIN}/e/${token}${qs}`, { headers: { cookie: guestA(token) } }).then((r) => r.text());
+    const mine = await upload(token, await guestA(token));
+    const theirs = await upload(token, await guestB(token));
+    const page = async (qs: string) =>
+      exports.default.fetch(`${ORIGIN}/e/${token}${qs}`, { headers: { cookie: await guestA(token) } }).then((r) => r.text());
     const all = await page("");
     expect(all).toContain(`data-id="${mine}"`);
     expect(all).toContain(`data-id="${theirs}"`);
@@ -130,8 +131,8 @@ describe("deleting several selected photos at once", () => {
     const res = await exports.default.fetch(`${ORIGIN}/e/${token}/photos`, { method: "POST", body, headers: { cookie } });
     return ((await res.json()) as { id: string }).id;
   };
-  const guestA = (token: string) => `guest_name=Ann; guest_id_${token}=11111111-1111-1111-1111-111111111111`;
-  const guestB = (token: string) => `guest_name=Bob; guest_id_${token}=22222222-2222-2222-2222-222222222222`;
+  const guestA = async (token: string) => `guest_name=Ann; ${await signedGuestCookie(token, "11111111-1111-1111-1111-111111111111")}`;
+  const guestB = async (token: string) => `guest_name=Bob; ${await signedGuestCookie(token, "22222222-2222-2222-2222-222222222222")}`;
   const bulk = (token: string, ids: string[], cookie: string) =>
     exports.default.fetch(`${ORIGIN}/e/${token}/photos/delete`, {
       method: "POST",
@@ -145,7 +146,7 @@ describe("deleting several selected photos at once", () => {
   it("lets the host remove every selected photo", async () => {
     const token = "f".repeat(32);
     await setup(token, "bulk-owner@example.com");
-    const ids = [await upload(token, guestA(token)), await upload(token, guestB(token))];
+    const ids = [await upload(token, await guestA(token)), await upload(token, await guestB(token))];
     const owner = await signIn("bulk-owner@example.com", "tok-bulk-owner");
     expect((await deletedIds(await bulk(token, ids, owner))).sort()).toEqual([...ids].sort());
     expect(await remaining(ids)).toBe(0);
@@ -154,9 +155,9 @@ describe("deleting several selected photos at once", () => {
   it("lets a guest remove only their own photos from the selection", async () => {
     const token = "9".repeat(32);
     await setup(token, "bulk-owner2@example.com");
-    const mine = await upload(token, guestA(token));
-    const theirs = await upload(token, guestB(token));
-    expect(await deletedIds(await bulk(token, [mine, theirs], guestA(token)))).toEqual([mine]);
+    const mine = await upload(token, await guestA(token));
+    const theirs = await upload(token, await guestB(token));
+    expect(await deletedIds(await bulk(token, [mine, theirs], await guestA(token)))).toEqual([mine]);
     expect(await remaining([mine])).toBe(0);
     expect(await remaining([theirs])).toBe(1);
   });
@@ -166,7 +167,7 @@ describe("deleting several selected photos at once", () => {
     const otherToken = "7".repeat(32);
     await setup(token, "bulk-owner3@example.com");
     await setup(otherToken, "bulk-owner4@example.com");
-    const elsewhere = await upload(otherToken, guestA(otherToken));
+    const elsewhere = await upload(otherToken, await guestA(otherToken));
     const owner = await signIn("bulk-owner3@example.com", "tok-bulk-owner3");
     expect(await deletedIds(await bulk(token, [elsewhere], owner))).toEqual([]);
     expect(await deletedIds(await bulk(token, [elsewhere], "guest_name=Cy"))).toEqual([]);
@@ -186,7 +187,7 @@ describe("deleting every photo by one guest", () => {
     const body = new FormData();
     body.append("original", jpeg(7 + ++uploadCount));
     body.append("thumb", jpeg(3));
-    const res = await exports.default.fetch(`${ORIGIN}/e/${token}/photos`, { method: "POST", body, headers: { cookie: `guest_name=${name}; guest_id_${token}=${crypto.randomUUID()}` } });
+    const res = await exports.default.fetch(`${ORIGIN}/e/${token}/photos`, { method: "POST", body, headers: { cookie: `guest_name=${name}; ${await signedGuestCookie(token, crypto.randomUUID())}` } });
     return ((await res.json()) as { id: string }).id;
   };
   const deleteBy = (token: string, name: string, cookie: string) =>

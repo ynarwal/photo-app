@@ -89,17 +89,22 @@ export function keepGuestName(request: Request, response: Response): Response {
   return response;
 }
 
-function guestIdCookie(token: string): string {
+export function guestIdCookie(token: string): string {
   return `guest_id_${token}`;
 }
 
-export function guestId(request: Request, token: string): string | null {
-  const raw = getCookie(request, guestIdCookie(token));
-  return raw && GUEST_ID_PATTERN.test(raw) ? raw : null;
+export type GuestIdCookie = { id: string; signature: string | null };
+
+// The cookie is "id.signature", or a bare id given out before ids were signed. See src/core/guest-id.ts.
+export function readGuestIdCookie(request: Request, token: string): GuestIdCookie | null {
+  const [id, signature, ...rest] = (getCookie(request, guestIdCookie(token)) ?? "").split(".");
+  const isWellFormed = id !== undefined && GUEST_ID_PATTERN.test(id) && rest.length === 0;
+  return isWellFormed ? { id, signature: signature ?? null } : null;
 }
 
-export function guestIdSetCookie(token: string, id: string): string {
-  return `${guestIdCookie(token)}=${id}; Path=/e/${token}; Max-Age=${GUEST_COOKIE_TTL_S}; HttpOnly; Secure; SameSite=Lax`;
+// Who the visitor says they are, unchecked. Enough to show a guest their own photos; anything that counts a guest uses signedGuestId.
+export function guestId(request: Request, token: string): string | null {
+  return readGuestIdCookie(request, token)?.id ?? null;
 }
 
 function eventGuestIdCookie(eventId: number): string {

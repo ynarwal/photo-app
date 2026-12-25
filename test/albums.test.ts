@@ -1,6 +1,7 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
+import { signedGuestCookie } from "./guest-cookie";
 
 const ORIGIN = "https://example.com";
 const HOST = "host@example.com";
@@ -32,12 +33,12 @@ const send = (token: string, path: string, body: unknown, cookie?: string) =>
     body: JSON.stringify(body),
   });
 
-function upload(token: string, album?: string) {
+async function upload(token: string, album?: string) {
   const body = new FormData();
   body.append("original", jpeg(7 + ++uploadCount));
   body.append("thumb", jpeg(3));
   if (album !== undefined) body.append("album", album);
-  return exports.default.fetch(`${ORIGIN}/e/${token}/photos`, { method: "POST", body, headers: { cookie: `guest_name=Ann; guest_id_${token}=${crypto.randomUUID()}` } });
+  return exports.default.fetch(`${ORIGIN}/e/${token}/photos`, { method: "POST", body, headers: { cookie: `guest_name=Ann; ${await signedGuestCookie(token, crypto.randomUUID())}` } });
 }
 
 describe("albums", () => {

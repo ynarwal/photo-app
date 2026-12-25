@@ -1,6 +1,7 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
+import { signedGuestCookie } from "./guest-cookie";
 
 const ORIGIN = "https://example.com";
 const FILE = new Uint8Array([4, 2, 4, 2]);
@@ -13,7 +14,7 @@ async function makeEvent() {
   const row = await env.DB.prepare("INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('h@example.com', 'Party', '2026-06-01', ?, ?) RETURNING id")
     .bind(token, Date.now())
     .first<{ id: number }>();
-  return { token, eventId: row!.id, cookie: `guest_name=Ann; guest_id_${token}=${crypto.randomUUID()}` };
+  return { token, eventId: row!.id, cookie: `guest_name=Ann; ${await signedGuestCookie(token, crypto.randomUUID())}` };
 }
 
 async function makeAlbum(eventId: number, name: string): Promise<number> {

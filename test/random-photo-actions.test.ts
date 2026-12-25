@@ -5,6 +5,7 @@ import {
   addPhoto, deleteAsGuest, expectedSurfaces, findFile, findPhoto, newModel, removeAlbum, removePhoto, upgrade,
   type Model, type Reveal, type Surfaces, type Viewer,
 } from "./photo-model";
+import { signedGuestCookie } from "./guest-cookie";
 
 const FIRST_SEED = 1;
 const RUNS = 12;
@@ -72,16 +73,16 @@ async function makeWorld(seed: number, random: Random): Promise<World> {
     env.DB.prepare("INSERT INTO sessions (token_hash, email, expires_at) VALUES (?, ?, ?)").bind(await sha256(new TextEncoder().encode(session)), email, Date.now() + HOUR),
     ...earlierGuests.map((id) => env.DB.prepare("INSERT INTO event_guests (event_id, guest_id, counted_at) VALUES (?, ?, ?)").bind(eventId, id, Date.now())),
   ]);
-  const guest = (name: string): Guest => {
+  const guest = async (name: string): Promise<Guest> => {
     const id = crypto.randomUUID();
-    return { name, id, cookie: `guest_name=${name}; guest_event_${eventId}=${id}; guest_id_${token}=${id}` };
+    return { name, id, cookie: `guest_name=${name}; guest_event_${eventId}=${id}; ${await signedGuestCookie(token, id)}` };
   };
   return {
     eventId,
     token,
     hostCookie: `session=${session}`,
-    contributors: ["Ann", "Bob", "Cat"].map(guest),
-    onlyLooks: guest("Dee"),
+    contributors: await Promise.all(["Ann", "Bob", "Cat"].map(guest)),
+    onlyLooks: await guest("Dee"),
     model: newModel(earlierGuests, TIER.guests),
     isUpgraded: false,
   };

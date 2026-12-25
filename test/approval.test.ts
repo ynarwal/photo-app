@@ -1,6 +1,7 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
+import { signedGuestCookie } from "./guest-cookie";
 
 const ORIGIN = "https://example.com";
 const TOKEN = "d4".repeat(16);
@@ -15,7 +16,7 @@ async function hash(token: string) {
 const HOST = "session=s-approval";
 const GUEST = "guest_name=Ann";
 const STRANGER = "guest_name=Bob";
-const OWNER = `guest_name=Ann; guest_id_${TOKEN}=11111111-1111-1111-1111-111111111111`;
+const OWNER = `guest_name=Ann; ${await signedGuestCookie(TOKEN, "11111111-1111-1111-1111-111111111111")}`;
 
 async function call(method: string, path: string, cookie: string, body: BodyInit | null = null) {
   return exports.default.fetch(`${ORIGIN}${path}`, { method, headers: { cookie }, body, redirect: "manual" });
@@ -25,7 +26,7 @@ async function upload(cookie: string) {
   const body = new FormData();
   body.append("original", jpeg(7 + ++uploadCount));
   body.append("thumb", jpeg(3));
-  const res = await call("POST", `/e/${TOKEN}/photos`, `${cookie}; guest_id_${TOKEN}=${crypto.randomUUID()}`, body);
+  const res = await call("POST", `/e/${TOKEN}/photos`, `${cookie}; ${await signedGuestCookie(TOKEN, crypto.randomUUID())}`, body);
   return (await res.json()) as { id: string; pending: boolean };
 }
 

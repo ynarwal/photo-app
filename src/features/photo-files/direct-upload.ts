@@ -1,4 +1,4 @@
-import { guestIdSetCookie } from "../../core/event";
+import { guestIdSetCookie } from "../../core/guest-id";
 import type { OpenEvent } from "../../core/queries";
 import { badRequest, notFound } from "../../core/html";
 import { savesLocations } from "../photo-map";
@@ -81,7 +81,7 @@ export async function startDirectUpload(request: Request, env: Env, event: OpenE
     writeLink(storage, keys.display, "image/jpeg", sizes.display),
   ]);
   const started = Response.json({ id, original, thumb, display }, { status: 201, headers: { "cache-control": "private, no-store" } });
-  if (!sender.existingGuestId) started.headers.append("set-cookie", guestIdSetCookie(event.share_token, gid));
+  if (!sender.existingGuestId) started.headers.append("set-cookie", await guestIdSetCookie(env, event, gid));
   return started;
 }
 

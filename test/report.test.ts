@@ -1,6 +1,7 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
+import { signedGuestCookie } from "./guest-cookie";
 
 const ORIGIN = "https://example.com";
 const HOST = "host@example.com";
@@ -21,7 +22,7 @@ async function setup(token: string) {
   const body = new FormData();
   body.append("original", jpeg(7));
   body.append("thumb", jpeg(3));
-  const ownerCookie = `guest_name=Ann; guest_id_${token}=${crypto.randomUUID()}`;
+  const ownerCookie = `guest_name=Ann; ${await signedGuestCookie(token, crypto.randomUUID())}`;
   const res = await exports.default.fetch(`${ORIGIN}/e/${token}/photos`, { method: "POST", body, headers: { cookie: ownerCookie } });
   const id = ((await res.json()) as { id: string }).id;
   return { eventId: event!.id, id, ownerCookie };

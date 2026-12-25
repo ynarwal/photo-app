@@ -1,6 +1,7 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
+import { signedGuestCookie } from "./guest-cookie";
 
 const ORIGIN = "https://example.com";
 
@@ -13,11 +14,11 @@ async function addEvent(token: string) {
   return row!.id;
 }
 
-function upload(token: string, original: number[], guest = "Zoe") {
+async function upload(token: string, original: number[], guest = "Zoe") {
   const body = new FormData();
   body.append("original", new File([new Uint8Array(original)], "a.jpg", { type: "image/jpeg" }));
   body.append("thumb", new File([new Uint8Array(5)], "t.jpg", { type: "image/jpeg" }));
-  return exports.default.fetch(`${ORIGIN}/e/${token}/photos`, { method: "POST", body, headers: { cookie: `guest_name=${guest}; guest_id_${token}=${crypto.randomUUID()}` } });
+  return exports.default.fetch(`${ORIGIN}/e/${token}/photos`, { method: "POST", body, headers: { cookie: `guest_name=${guest}; ${await signedGuestCookie(token, crypto.randomUUID())}` } });
 }
 
 async function sha(bytes: number[]) {
@@ -25,11 +26,11 @@ async function sha(bytes: number[]) {
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-function claim(token: string, hash: string, cookie = `guest_name=Max; guest_id_${token}=${crypto.randomUUID()}`) {
+async function claim(token: string, hash: string, cookie?: string) {
   return exports.default.fetch(`${ORIGIN}/e/${token}/photos/known`, {
     method: "POST",
     body: JSON.stringify({ hash }),
-    headers: { cookie, "content-type": "application/json" },
+    headers: { cookie: cookie ?? `guest_name=Max; ${await signedGuestCookie(token, crypto.randomUUID())}`, "content-type": "application/json" },
   });
 }
 
@@ -39,7 +40,7 @@ describe("claiming a photo the event already has", () => {
     const eventId = await addEvent(token);
     const first = (await (await upload(token, [3, 1, 4], "Zoe")).json()) as { id: string };
     const maxId = "b1b1b1b1-0000-0000-0000-000000000001";
-    const res = await claim(token, await sha([3, 1, 4]), `guest_name=Max; guest_id_${token}=${maxId}`);
+    const res = await claim(token, await sha([3, 1, 4]), `guest_name=Max; ${await signedGuestCookie(token, maxId)}`);
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ known: true, id: first.id, pending: false, saveName: `party-${first.id.slice(0, 8)}.jpg` });
     const rows = await env.DB.prepare("SELECT guest_id FROM photo_uploaders WHERE photo_id = ?").bind(first.id).all();
@@ -96,10 +97,10 @@ it("counts a first-time guest under the id the event page gave them, and says wh
   const page = await exports.default.fetch(`${ORIGIN}/e/${token}`, { headers: { cookie: "guest_name=Max" } });
   const guestId = new RegExp(`guest_id_${token}=([0-9a-f-]{36})`).exec(page.headers.get("set-cookie") ?? "")?.[1];
   expect(guestId).toBeDefined();
-  const res = await claim(token, await sha([1, 6, 1]), `guest_name=Max; guest_id_${token}=${guestId}`);
+  const res = await claim(token, await sha([1, 6, 1]), `guest_name=Max; ${await signedGuestCookie(token, guestId!)}`);
   expect(await res.json()).toMatchObject({ known: true, pending: true });
   expect(res.headers.getSetCookie().map((cookie) => cookie.split(";")[0])).toEqual(["guest_name=Max"]);
   expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM event_guests WHERE event_id = ? AND guest_id = ?").bind(eventId, guestId!).first("n")).toBe(1);
-  const again = await claim(token, await sha([1, 6, 1]), `guest_name=Max; guest_id_${token}=${guestId}`);
+  const again = await claim(token, await sha([1, 6, 1]), `guest_name=Max; ${await signedGuestCookie(token, guestId!)}`);
   expect(again.headers.getSetCookie().map((cookie) => cookie.split(";")[0])).toEqual(["guest_name=Max"]);
 });

@@ -2,6 +2,7 @@ import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PAID_TIERS, PHOTO_LIMITS } from "../src/features/plans/tiers";
+import { signedGuestCookie } from "./guest-cookie";
 
 const ORIGIN = "https://example.com";
 const CHECKOUT_URL = "https://checkout.stripe.com/c/pay/cs_test_123";
@@ -251,8 +252,8 @@ async function sendWebhook(body: string, signature?: string | null) {
   return exports.default.fetch(`${ORIGIN}/stripe/webhook`, { method: "POST", headers, body });
 }
 
-function guest(token: string, name: string) {
-  return `guest_name=${name}; guest_id_${token}=${crypto.randomUUID()}`;
+async function guest(token: string, name: string) {
+  return `guest_name=${name}; ${await signedGuestCookie(token, crypto.randomUUID())}`;
 }
 
 let bytesCount = 0;
@@ -273,9 +274,9 @@ describe("the Stripe webhook", () => {
   it("upgrades the event when Stripe confirms the payment, and shows held photos to everyone", async () => {
     const { id, token, host } = await createFreeEvent("webhook-paid@example.com");
     stubStripe();
-    const firstTen = Array.from({ length: 10 }, (_, i) => guest(token, `First${i}`));
+    const firstTen = await Promise.all(Array.from({ length: 10 }, (_, i) => guest(token, `First${i}`)));
     for (const cookie of firstTen) await uploadPhoto(token, cookie);
-    const heldId = await uploadPhoto(token, guest(token, "Late"));
+    const heldId = await uploadPhoto(token, await guest(token, "Late"));
     expect(await heldOf(heldId)).toBe(1);
     const grid = async () => (await exports.default.fetch(`${ORIGIN}/e/${token}`, { headers: { cookie: firstTen[0]! } })).text();
     expect(await grid()).not.toContain(heldId);
@@ -294,8 +295,8 @@ describe("the Stripe webhook", () => {
   it("rejects a webhook with a missing, wrong or stale signature, and changes nothing", async () => {
     const { id, token } = await createFreeEvent("webhook-unsigned@example.com");
     stubStripe();
-    for (let i = 0; i < 10; i++) await uploadPhoto(token, guest(token, `G${i}`));
-    const heldId = await uploadPhoto(token, guest(token, "Late"));
+    for (let i = 0; i < 10; i++) await uploadPhoto(token, await guest(token, `G${i}`));
+    const heldId = await uploadPhoto(token, await guest(token, "Late"));
     const body = paidWebhook(id, "guests_25");
     const stale = Math.floor(Date.now() / 1000) - 3600;
     for (const signature of [null, "", "v1=abc", "t=123", await stripeSignature(body, "whsec_other"), await stripeSignature(body, WEBHOOK_SECRET, stale), await stripeSignature(`${body} `)]) {
