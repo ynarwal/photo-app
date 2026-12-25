@@ -10,7 +10,7 @@ import { hasPaidFeatures } from "../../core/event";
 import { CoverSheet } from "./cover-sheet";
 import { EDIT_EVENT_CSS } from "./edit-styles";
 import { eventSettings } from "./settings-list";
-import { DeleteEventSheet, DetailsSheet, ExtendSheet, JoinSheet, RevokeSheet, WelcomeSheet } from "./settings-sheets";
+import { DeleteEventSheet, DetailsSheet, ExtendSheet, JoinSheet, RevokeSheet, WelcomeSheet, type StoredFiles } from "./settings-sheets";
 
 const MORE_GROUPS = [
   { group: "join", title: "Who gets in" },
@@ -124,9 +124,9 @@ function opensSheet(setting: Setting | null | undefined): boolean {
   return setting != null && !(setting.edit.in === "more" && setting.edit.switches);
 }
 
-export type EditEventProps = { event: OwnedEvent; hasPhotos: boolean; url: URL; country: string | undefined; parts: HostEventPageParts[]; spots: HostEventPageSpots[] };
+export type EditEventProps = { event: OwnedEvent; hasPhotos: boolean; stored: StoredFiles; url: URL; country: string | undefined; parts: HostEventPageParts[]; spots: HostEventPageSpots[] };
 
-export function EditEvent({ event, hasPhotos, url, country, parts, spots }: EditEventProps) {
+export function EditEvent({ event, hasPhotos, stored, url, country, parts, spots }: EditEventProps) {
   const { look, settings, danger } = eventSettings(event, parts, spots);
   const all = [...settings, ...look, ...danger];
   const css = EDIT_EVENT_CSS + parts.map((part) => part.css ?? "").join("");
@@ -177,7 +177,7 @@ export function EditEvent({ event, hasPhotos, url, country, parts, spots }: Edit
       {parts.map((part) => (opensSheet(part.settingBeforeJustMe?.(event)) ? part.sheetBeforeJustMe?.(event) : null))}
       <ExtendSheet event={event} />
       <RevokeSheet event={event} />
-      <DeleteEventSheet event={event} />
+      <DeleteEventSheet event={event} stored={stored} />
       {parts.map((part) => part.sheet?.(event, url, country, spots))}
       <script type="module" src={clientScriptUrl("reveal")} />
     </div>

@@ -13,6 +13,7 @@ import { clearError, onlyTextField, showError } from "./dom/edit-sheets";
 import { redrawn } from "./dom/keep-place";
 import { holdForm, sendForm, type SentForm } from "./dom/send-form";
 import { setUpSettingForms } from "./dom/setting-forms";
+import { askForEventName } from "./dom/delete-confirm";
 import { TRY_AGAIN } from "./_save-answer";
 
 const coverSheet = byId("cover-sheet", HTMLDialogElement);
@@ -188,6 +189,7 @@ document.getElementById("checklist")?.addEventListener("submit", (e) => {
 setUpSettingForms(settingsSheets);
 
 askBeforeDiscarding(settingsSheets);
+askForEventName(settingsSheets);
 keepDraftsForBack(settingsSheets);
 reloadWhenKept({ token: coverSheet.dataset.shareToken ?? "", isAny: () => hasDrafts(settingsSheets) });
 

@@ -15,6 +15,7 @@ import { redrawn } from "./dom/keep-place";
 import { showSavedPage } from "./dom/saved-page";
 import { giveUpAfter, holdForm, type HeldForm, type SentForm } from "./dom/send-form";
 import { setUpSettingForms } from "./dom/setting-forms";
+import { askForEventName } from "./dom/delete-confirm";
 
 const openButton = byId("edit-open", HTMLButtonElement);
 const EVENT_PAGE = `/e/${openButton.dataset.token}`;
@@ -64,6 +65,7 @@ function makeContainer(served: ParentNode): HTMLElement {
   setUpSettingForms(made);
   made.addEventListener("submit", onSubmit);
   askBeforeDiscarding(made);
+  askForEventName(made);
   // After the page's own handler, which gives focus to the hidden + button.
   made.addEventListener("close", (e) => { if (e.target instanceof HTMLDialogElement) setTimeout(focusOpener, 0, e.target.id); }, { capture: true });
   return made;

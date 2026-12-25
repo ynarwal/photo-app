@@ -11,6 +11,13 @@ export function hostPagePath(eventId: number | string, page: SavedFrom): string 
   return page === "share" ? `/host/events/${eventId}` : `/host/events/${eventId}/${page}`;
 }
 
+// The host types the event's name before deleting it, and the server checks it too.
+export const CONFIRM_NAME_FIELD = "confirm_name";
+
+export function isNameTyped(typed: string, name: string): boolean {
+  return typed.trim().toLowerCase() === name.trim().toLowerCase();
+}
+
 // These saves load the page again, which then says what was saved.
 export const RELOADING_SAVES = ["details", "extend", "revoke"] as const;
 export type ReloadingSave = (typeof RELOADING_SAVES)[number];

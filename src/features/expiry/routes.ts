@@ -9,14 +9,14 @@ import { badRequest, notFound, safeHtml } from "../../core/html";
 import { renderAuthPage } from "../../core/layout";
 import { companyFor } from "../../core/site";
 import { addSubscriber, deleteEvent, extendLifetime, removeSubscriber } from "./queries";
-import { backToHostPage } from "../../core/host-pages";
+import { backToHostPage, CONFIRM_NAME_FIELD, isNameTyped } from "../../core/host-pages";
 
 const DIGEST_MAX_SUBSCRIBERS = 200;
 
 export const routes = new Hono<AppEnv>();
 
 routes.post(`${HOST_EVENT_BASE_PATH}/extend`, ownedEventGate(), (c) => extendEvent(c.req.raw, c.env, c.var.event));
-routes.post(`${HOST_EVENT_BASE_PATH}/delete`, ownedEventGate(), (c) => deleteOwnedEvent(c.env, c.var.event));
+routes.post(`${HOST_EVENT_BASE_PATH}/delete`, ownedEventGate(), async (c) => deleteOwnedEvent(c.env, c.var.event, typedName(await c.req.parseBody().catch(() => ({})))));
 routes.post(`${EVENT_BASE_PATH}/digest`, eventGate(), (c) => subscribeDigest(c.req.raw, c.env, c.var.event));
 routes.on(["GET", "POST"], "/unsubscribe/:token{[0-9a-f]{32}}", (c) => {
   // Hono also routes HEAD and percent-decoded paths here; they have always got 404.
@@ -32,7 +32,13 @@ async function extendEvent(request: Request, env: Env, event: OwnedEvent): Promi
   return backToHostPage(request, event.id, "extend");
 }
 
-async function deleteOwnedEvent(env: Env, event: OwnedEvent): Promise<Response> {
+function typedName(body: Record<string, unknown>): string {
+  const typed = body[CONFIRM_NAME_FIELD];
+  return typeof typed === "string" ? typed : "";
+}
+
+async function deleteOwnedEvent(env: Env, event: OwnedEvent, typed: string): Promise<Response> {
+  if (!isNameTyped(typed, event.name)) return badRequest("Type the event’s name to delete it.");
   await deleteEvent(env, event.id);
   return new Response(null, { status: 303, headers: { location: "/host", "set-cookie": "event_deleted=1; Path=/host; Max-Age=60; Secure; SameSite=Lax" } });
 }

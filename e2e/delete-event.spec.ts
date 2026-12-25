@@ -30,7 +30,21 @@ test("a host deletes an event after confirming, and its link stops working", asy
   expect((await host.request.get(guestPath)).status()).toBe(200);
 
   await host.getByRole("button", { name: "Delete event" }).click();
-  await sheet.getByRole("button", { name: "Delete event and photos" }).click();
+  await expect(sheet).toContainText("No photos have been added yet.");
+  const confirm = sheet.getByRole("button", { name: "Delete event and photos" });
+  const typed = sheet.getByLabel(`Type ${name} to delete it`);
+  await expect(confirm).toBeDisabled();
+  await typed.fill("Delete party");
+  await expect(confirm).toBeDisabled();
+  await typed.fill(`  ${name.toUpperCase()} `);
+  await expect(confirm).toBeEnabled();
+  await sheet.getByRole("button", { name: "Cancel" }).click();
+  await expect(sheet).toBeHidden();
+  await host.getByRole("button", { name: "Delete event" }).click();
+  await expect(typed).toHaveValue("");
+  await expect(confirm).toBeDisabled();
+  await typed.fill(name);
+  await confirm.click();
   await expect(host).toHaveURL(/\/host$/);
   await expect(host.locator("#toast")).toHaveText("Event deleted.");
   await expect(host.getByText(name)).toHaveCount(0);
@@ -38,6 +52,17 @@ test("a host deletes an event after confirming, and its link stops working", asy
   await host.reload();
   await expect(host.locator("#toast")).toBeHidden();
   await context.close();
+});
+
+test("the question before deleting says how many photos and videos go", async ({ browser }) => {
+  const { host, id } = await hostEvent(browser, { name: "Counted", photos: 3 });
+  runSql(`INSERT INTO photos (id, event_id, guest_name, content_type, created_at) VALUES ('clip-${RUN}', ${id}, 'Cleo', 'video/mp4', ${Date.now()})`);
+  await host.goto(`/host/events/${id}/settings`);
+  await host.getByRole("button", { name: "Delete event" }).click();
+  const sheet = host.locator("#delete-event-sheet");
+  await expect(sheet.locator("#delete-event-count")).toHaveText("3 photos and 1 video will be deleted for good.");
+  await expect(sheet).toHaveAccessibleDescription(/^3 photos and 1 video will be deleted for good\./);
+  await expect(sheet.getByRole("button", { name: "Delete event and photos" })).toBeDisabled();
 });
 
 test("the two warnings before deleting a paid event are set apart", async ({ browser }) => {

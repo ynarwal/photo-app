@@ -3,6 +3,11 @@ import { SheetHeader } from "../../core/layout";
 import type { OwnedEvent } from "../../core/host-session";
 import type { HostEventPageParts, HostEventPageSpots } from "../../core/feature";
 import { hasPaidFeatures } from "../../core/event";
+import { formatCount, photoCount } from "../../core/html";
+import { CONFIRM_NAME_FIELD } from "../../core/host-pages";
+
+// Everything deleting the event takes with it, held and unapproved photos too.
+export type StoredFiles = { photos: number; videos: number };
 import { DetailsForm, ExtendForm, PasswordForm, SwitchForm, WelcomeForm, type CoverRow } from "./settings-forms";
 
 function SettingSheet({ id, title, describedBy, children }: { id: string; title: string; describedBy?: string; children: Child }) {
@@ -16,13 +21,29 @@ function SettingSheet({ id, title, describedBy, children }: { id: string; title:
   );
 }
 
-export function DeleteEventSheet({ event }: { event: OwnedEvent }) {
+function lostFiles({ photos, videos }: StoredFiles): string {
+  const videoCount = `${formatCount(videos)} ${videos === 1 ? "video" : "videos"}`;
+  return videos === 0 ? photoCount(photos) : `${photoCount(photos)} and ${videoCount}`;
+}
+
+export function DeleteEventSheet({ event, stored }: { event: OwnedEvent; stored: StoredFiles }) {
   const hasPaid = event.plan !== "free" && event.plan !== "before_pricing";
+  const isEmpty = stored.photos + stored.videos === 0;
+  const described = ["delete-event-count", "delete-event-hint", hasPaid ? "delete-event-refund" : ""].filter((id) => id !== "").join(" ");
   return (
-    <dialog id="delete-event-sheet" class="sheet" aria-labelledby="delete-event-title" aria-describedby={hasPaid ? "delete-event-hint delete-event-refund" : "delete-event-hint"}>
+    <dialog id="delete-event-sheet" class="sheet" aria-labelledby="delete-event-title" aria-describedby={described}>
       <SheetHeader>
         <h2 id="delete-event-title">Delete this event?</h2>
       </SheetHeader>
+      <p id="delete-event-count" class="delete-count">
+        {isEmpty ? (
+          "No photos have been added yet."
+        ) : (
+          <>
+            <strong>{lostFiles(stored)}</strong> will be deleted for good.
+          </>
+        )}
+      </p>
       <p id="delete-event-hint" class="hint">
         Every photo is deleted for good and the link stops working. This can’t be undone, so download the photos you want to keep first.
       </p>
@@ -32,7 +53,11 @@ export function DeleteEventSheet({ event }: { event: OwnedEvent }) {
         </p>
       ) : null}
       <form method="post" action={`/host/events/${event.id}/delete`} class="delete-event">
-        <button type="submit" id="delete-event-confirm" class="danger">
+        <label>
+          Type <bdi>{event.name}</bdi> to delete it
+          <input type="text" name={CONFIRM_NAME_FIELD} data-event-name={event.name} autocomplete="off" autocapitalize="off" spellcheck={false} required />
+        </label>
+        <button type="submit" id="delete-event-confirm" class="danger" disabled>
           Delete event and photos
         </button>
       </form>
@@ -109,7 +134,9 @@ export function RevokeSheet({ event }: { event: OwnedEvent }) {
   );
 }
 
-export function SettingsSheets({ event, hasPhotos, parts, spots }: { event: OwnedEvent; hasPhotos: boolean; parts: HostEventPageParts[]; spots: HostEventPageSpots[] }) {
+type SettingsSheetsProps = { event: OwnedEvent; hasPhotos: boolean; stored: StoredFiles; parts: HostEventPageParts[]; spots: HostEventPageSpots[] };
+
+export function SettingsSheets({ event, hasPhotos, stored, parts, spots }: SettingsSheetsProps) {
   const isEveryoneAdding = event.just_me !== 1;
   const hasHostControls = hasPaidFeatures(event.plan);
   return (
@@ -166,7 +193,7 @@ export function SettingsSheets({ event, hasPhotos, parts, spots }: { event: Owne
       </SettingSheet>
       <ExtendSheet event={event} />
       <RevokeSheet event={event} />
-      <DeleteEventSheet event={event} />
+      <DeleteEventSheet event={event} stored={stored} />
     </div>
   );
 }

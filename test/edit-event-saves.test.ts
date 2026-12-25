@@ -27,6 +27,10 @@ describe("what counts as unsaved", () => {
   it("is never a hidden field, which nobody typed in", () => {
     expect(isDraft(field("cover", "b", "a", "hidden"), [])).toBe(false);
   });
+
+  it("is never the event's name typed to delete it, so Cancel doesn't ask to discard it", () => {
+    expect(isDraft(field("confirm_name", "Party", "", "text", "/host/events/7/delete"), [])).toBe(false);
+  });
 });
 
 describe("a save that got no answer", () => {
