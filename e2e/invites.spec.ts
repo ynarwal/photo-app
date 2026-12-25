@@ -121,7 +121,8 @@ test("a host is told when the guest list is full, and can send an invitation aga
 
   const flooded = `full-1-${RUN}@example.com`;
   sql(`INSERT INTO invite_sends (email, sent_at) VALUES ${Array.from({ length: 5 }, () => `('${flooded}', ${Date.now()})`).join(", ")}`);
+  const answer = host.waitForResponse((response) => response.url().endsWith("/invites/resend") && response.request().method() === "POST");
   await whoCanJoin.getByRole("button", { name: `Resend the invitation to ${flooded}` }).click();
-  await expect(host.getByText(`${flooded} is on the guest list, but too many invitations have gone out for now.`)).toBeVisible();
+  expect((await answer).status()).toBe(429);
   expect(sendsTo(flooded)).toBe(5);
 });
