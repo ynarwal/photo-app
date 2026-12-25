@@ -243,6 +243,8 @@ button.star[aria-pressed="true"] svg { fill: currentColor; }
 #viewer #liked-by[hidden] { display: none; }
 #viewer #liked-by::after { content: ""; position: absolute; inset: -14px -8px; }
 #viewer #position { display: none; color: var(--muted); font: 500 12px/16px var(--mono); font-variant-numeric: tabular-nums; }
+#viewer #waiting-note { color: var(--fg); font: 500 13px/18px var(--font); }
+#viewer #waiting-note[hidden] { display: none; }
 #viewer .pill .label { display: none; font: 600 14px/1 var(--font); }
 #viewer .pill .n { order: 1; font: 500 13px/1 var(--mono); font-variant-numeric: tabular-nums; }
 @media ${COMPUTER_SCREEN} {

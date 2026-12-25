@@ -9,6 +9,8 @@ export type Toasts = {
   showToast(message: string, ms?: number): void;
   // Stays until it is dismissed, hidden by its own words or replaced.
   showError(message: string): void;
+  // Passes like any message, but has no timer: it stays until it is dismissed, hidden or replaced.
+  showNotice(message: string): void;
   hideToast(message: string): void;
   // Closes the message on screen, whichever script showed it, and says whether there was one.
   dismiss(): boolean;
@@ -34,6 +36,7 @@ export function createToasts({ turn, show, hide }: ToastView): Toasts {
       timer = setTimeout(hideMine, ms);
     },
     showError: (message) => showAs("failure", message),
+    showNotice: (message) => showAs("passing", message),
     hideToast(message) {
       if (mine?.message === message) hideMine();
     },

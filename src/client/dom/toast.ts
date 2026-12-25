@@ -74,3 +74,16 @@ document.addEventListener("keydown", (e) => {
 for (const type of ["pointerdown", "touchstart"]) toast.addEventListener(type, (e) => e.stopPropagation(), { passive: true });
 
 export const { showToast, showError, hideToast } = toasts;
+
+const CARRYING_ON = ["pointerdown", "keydown", "wheel"];
+
+// Stays until the person dismisses it or carries on using the page.
+export function showNotice(message: string): void {
+  toasts.showNotice(message);
+  const hideOnUse = (e: Event) => {
+    if (e.target instanceof Node && toast.contains(e.target)) return;
+    for (const type of CARRYING_ON) document.removeEventListener(type, hideOnUse, { capture: true });
+    toasts.hideToast(message);
+  };
+  for (const type of CARRYING_ON) document.addEventListener(type, hideOnUse, { capture: true, passive: true });
+}
