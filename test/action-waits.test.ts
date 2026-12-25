@@ -1,6 +1,7 @@
 import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:test";
 import { beforeAll, expect, it, vi } from "vitest";
 import worker from "../src/index";
+import { signedGuestCookie } from "./guest-cookie";
 import { Waits, heldEnv } from "./waits";
 
 const ORIGIN = SITE_ORIGIN;
@@ -21,8 +22,8 @@ const LOCKED_PHOTO = "aaaaaaaa-0000-0000-0000-000000000009";
 const VOICE = "bbbbbbbb-0000-0000-0000-000000000001";
 const NOTE = "bbbbbbbb-0000-0000-0000-000000000002";
 const GUEST_ID = "33333333-3333-3333-3333-333333333333";
-const GUEST = `guest_name=Zoe; guest_id_${OPEN}=${GUEST_ID}`;
-const OTHER_GUEST = `guest_name=Bob; guest_id_${OPEN}=44444444-4444-4444-4444-444444444444`;
+const GUEST = `guest_name=Zoe; ${await signedGuestCookie(OPEN, GUEST_ID)}`;
+const OTHER_GUEST = `guest_name=Bob; ${await signedGuestCookie(OPEN, "44444444-4444-4444-4444-444444444444")}`;
 const HOST_EMAIL = "host@example.com";
 const HOST = "session=host-session";
 const HOST_AS_GUEST = `${HOST}; ${GUEST}`;

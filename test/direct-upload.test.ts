@@ -2,6 +2,7 @@ import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import worker from "../src/index";
 import { photoFiles } from "../src/features/photo-files";
+import { signedGuestCookie } from "./guest-cookie";
 
 const ORIGIN = "https://example.com";
 const BUCKET_URL = "https://account.r2.example/bucket";
@@ -21,10 +22,13 @@ const FILES: Files = { original: new Uint8Array([1, 2, 3, 4]), thumb: new Uint8A
 let token = "";
 let eventId = 0;
 
-const guest = (name: string, id: string) => `guest_name=${name}; guest_id_${token}=${id}`;
+let signedIds: Record<string, string> = {};
+
+const guest = (name: string, id: string) => `guest_name=${name}; ${signedIds[id]}`;
 
 async function addEvent(settings: Record<string, number | string> = {}) {
   token = crypto.randomUUID().replaceAll("-", "");
+  signedIds = { [ANN_ID]: await signedGuestCookie(token, ANN_ID), [BOB_ID]: await signedGuestCookie(token, BOB_ID) };
   const columns = { host_email: "direct@example.com", name: "Party", event_date: "2026-06-01", share_token: token, created_at: Date.now(), ...settings };
   const row = await env.DB.prepare(`INSERT INTO events (${Object.keys(columns).join(", ")}) VALUES (${Object.keys(columns).map(() => "?").join(", ")}) RETURNING id`)
     .bind(...Object.values(columns))
@@ -375,5 +379,18 @@ describe("finishing someone else's upload", () => {
     await env.DB.prepare("UPDATE pending_uploads SET created_at = ? WHERE id = ?").bind(Date.now() - 61 * 60_000, started.id).run();
     expect((await call("POST", `/photos/direct/${started.id}`, guest("Ann", ANN_ID))).status).toBe(404);
     expect(await countRows("photos")).toBe(0);
+  });
+});
+
+describe("a host starting a direct upload with no guest id", () => {
+  it("is given a signed one for the event", async () => {
+    const session = crypto.randomUUID();
+    const hash = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(session))), (b) => b.toString(16).padStart(2, "0")).join("");
+    await env.DB.prepare("INSERT INTO sessions (token_hash, email, expires_at) VALUES (?, ?, ?)").bind(hash, "direct@example.com", Date.now() + 3600_000).run();
+    const response = await call("POST", "/photos/direct", `session=${session}`, details(FILES));
+    expect(response.status).toBe(201);
+    const cookie = response.headers.getSetCookie().find((set) => set.startsWith(`guest_id_${token}=`))?.split(";")[0] ?? "";
+    const id = cookie.split("=")[1]?.split(".")[0] ?? "";
+    expect(cookie).toBe(await signedGuestCookie(token, id));
   });
 });

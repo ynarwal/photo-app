@@ -1,6 +1,7 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
+import { signedGuestCookie } from "./guest-cookie";
 
 const ORIGIN = "https://example.com";
 let TOKEN = "";
@@ -30,11 +31,11 @@ async function fillHistory(eventId: number, guest: string, createdAt: number) {
 }
 
 let uploadCount = 0;
-function upload(token: string, guest: string, extraCookie = "") {
+async function upload(token: string, guest: string, extraCookie = "") {
   const body = new FormData();
   body.append("original", new File([new Uint8Array(10 + ++uploadCount)], "a.jpg", { type: "image/jpeg" }));
   body.append("thumb", new File([new Uint8Array(5)], "t.jpg", { type: "image/jpeg" }));
-  const cookie = `guest_name=Zoe; guest_id_${token}=${guest}${extraCookie}`;
+  const cookie = `guest_name=Zoe; ${await signedGuestCookie(token, guest)}${extraCookie}`;
   return exports.default.fetch(`${ORIGIN}/e/${token}/photos`, { method: "POST", body, headers: { cookie } });
 }
 

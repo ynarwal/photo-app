@@ -6,7 +6,8 @@ import { earlyRead, type EarlyStart, type SeenEvent } from "../../core/early-rea
 import { findEvent, type OpenEvent } from "../../core/queries";
 import { guestHead, guestIcon, guestTitle, renderPage, streamPage, type StyleDelivery } from "../../core/layout";
 import { stylesheet } from "../../pages/stylesheet";
-import { getCookie, GUEST_NAME_MAX, eventGuestId, eventGuestIdSetCookie, guestId, guestIdSetCookie, guestName, guestNameSetCookie, hasPaidFeatures, keepGuestName, reactionsOf } from "../../core/event";
+import { getCookie, GUEST_NAME_MAX, eventGuestId, eventGuestIdSetCookie, guestId, guestName, guestNameSetCookie, hasPaidFeatures, keepGuestName, reactionsOf } from "../../core/event";
+import { guestIdSetCookie, signedGuestId } from "../../core/guest-id";
 import { SESSION_COOKIE, eventHost, actingName } from "../../core/host-session";
 import { componentHtml, formatEventDate, keepOutOfCache, manifestResponse, notFound } from "../../core/html";
 import { joinScreen } from "../../core/join-screen";
@@ -177,12 +178,20 @@ async function showEvent(request: Request, env: Env, event: OpenEvent, parts: Ev
   const isOpenedInBrowser = request.headers.get("sec-fetch-dest") === "document";
   const isFirstVisit = isOpenedInBrowser && getCookie(request, STYLES_COOKIE) !== stylesheet().hash;
   if (!isEventHost) afterReply(recordOpen(env, event.id, gid).catch((err: unknown) => console.error("could not record that a guest opened the page", err)));
+  // A guest whose id isn't signed, such as one given out before ids were, gets it signed here and stays the same guest.
+  const newGuestIdCookie = isPreview ? Promise.resolve(null) : reissuedGuestIdCookie(request, env, event, gid);
   const page = await eventPage(env, { event, parts, isHost, isPreview, revealed, viewer, view: { ...view, tab: null } }, isFirstVisit ? "inline" : "linked");
   if (isFirstVisit) page.headers.append("set-cookie", `${STYLES_COOKIE}=${stylesheet().hash}; Path=/e; Max-Age=${STYLES_COOKIE_TTL_S}; HttpOnly; Secure; SameSite=Lax`);
-  if (!linkGuestId && !isPreview) page.headers.append("set-cookie", guestIdSetCookie(token, gid));
+  const guestIdCookie = await newGuestIdCookie;
+  if (guestIdCookie) page.headers.append("set-cookie", guestIdCookie);
   if (!knownGuestId && !isPreview) page.headers.append("set-cookie", eventGuestIdSetCookie(event.id, gid));
   if (isEventHost) keepOutOfCache(page);
   return isPreview ? page : keepGuestName(request, page);
+}
+
+async function reissuedGuestIdCookie(request: Request, env: Env, event: OpenEvent, gid: string): Promise<string | null> {
+  if ((await signedGuestId(request, env, event)) === gid) return null;
+  return guestIdSetCookie(env, event, gid);
 }
 
 function parseView(params: URLSearchParams, event: SeenEvent): GridView {

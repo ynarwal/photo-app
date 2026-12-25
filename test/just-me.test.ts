@@ -1,6 +1,7 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
+import { signedGuestCookie } from "./guest-cookie";
 
 const ORIGIN = "https://example.com";
 const TOKEN = "e5".repeat(16);
@@ -22,7 +23,7 @@ async function upload(cookie: string) {
   const body = new FormData();
   body.append("original", jpeg(7));
   body.append("thumb", jpeg(3));
-  return call("POST", `/e/${TOKEN}/photos`, `${cookie}; guest_id_${TOKEN}=${crypto.randomUUID()}`, body);
+  return call("POST", `/e/${TOKEN}/photos`, `${cookie}; ${await signedGuestCookie(TOKEN, crypto.randomUUID())}`, body);
 }
 
 async function setup() {

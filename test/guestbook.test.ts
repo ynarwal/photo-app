@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { app, runExpiry } from "../src/index";
 import { findEvent } from "../src/core/queries";
 import { guestbook } from "../src/features/guestbook";
+import { signedGuestCookie } from "./guest-cookie";
 
 const ORIGIN = "https://example.com";
 const HOST = "gb-host@example.com";
@@ -39,18 +40,24 @@ async function guestbookSection(token: string, isHost: boolean) {
   return String(guestbook.eventPage?.section?.(event!, isHost) ?? "");
 }
 
-function postNote(token: string, body: unknown, cookie = "guest_name=Ann") {
+// Guests carry the signed id the event page gives them; the host signs in with a session instead.
+async function withGuestId(token: string, cookie: string) {
+  if (cookie.startsWith("session=")) return cookie;
+  return [cookie, await signedGuestCookie(token, crypto.randomUUID())].filter(Boolean).join("; ");
+}
+
+async function postNote(token: string, body: unknown, cookie = "guest_name=Ann") {
   return exports.default.fetch(`${ORIGIN}/e/${token}/guestbook`, {
     method: "POST",
-    headers: { cookie, "content-type": "application/json" },
+    headers: { cookie: await withGuestId(token, cookie), "content-type": "application/json" },
     body: JSON.stringify({ body }),
   });
 }
 
-function postVoice(token: string, bytes: Uint8Array, type: string, duration = "12", cookie = "guest_name=Ann") {
+async function postVoice(token: string, bytes: Uint8Array, type: string, duration = "12", cookie = "guest_name=Ann") {
   return exports.default.fetch(`${ORIGIN}/e/${token}/guestbook/voice?duration=${duration}`, {
     method: "POST",
-    headers: { cookie, "content-type": type },
+    headers: { cookie: await withGuestId(token, cookie), "content-type": type },
     body: bytes,
   });
 }
@@ -98,7 +105,7 @@ describe("guestbook notes", () => {
     });
     const request = new Request(`${ORIGIN}/e/${token}/guestbook`, {
       method: "POST",
-      headers: { cookie: "guest_name=Ann", "content-type": "application/json" },
+      headers: { cookie: await withGuestId(token, "guest_name=Ann"), "content-type": "application/json" },
       body: JSON.stringify({ body: "Still here" }),
     });
     const ctx = createExecutionContext();
@@ -306,7 +313,7 @@ describe("a voice message whose save lost its answer", () => {
         return typeof value === "function" ? value.bind(target) : value;
       },
     });
-    const request = new Request(`${ORIGIN}/e/${token}/guestbook/voice?duration=12`, { method: "POST", headers: { cookie: "guest_name=Ann", "content-type": "audio/webm" }, body: WEBM });
+    const request = new Request(`${ORIGIN}/e/${token}/guestbook/voice?duration=12`, { method: "POST", headers: { cookie: await withGuestId(token, "guest_name=Ann"), "content-type": "audio/webm" }, body: WEBM });
     const ctx = createExecutionContext();
     const response = await app.fetch(request, { ...env, DB: db }, ctx);
     await waitOnExecutionContext(ctx);
@@ -376,7 +383,7 @@ describe("playing a voice message", () => {
         else controller.close();
       },
     });
-    const res = await exports.default.fetch(`${ORIGIN}/e/${token}/guestbook/voice?duration=12`, { method: "POST", headers: { cookie: "guest_name=Ann", "content-type": "audio/webm" }, body });
+    const res = await exports.default.fetch(`${ORIGIN}/e/${token}/guestbook/voice?duration=12`, { method: "POST", headers: { cookie: await withGuestId(token, "guest_name=Ann"), "content-type": "audio/webm" }, body });
     expect(res.status).toBe(413);
     expect(await list(token)).toEqual([]);
   });

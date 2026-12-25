@@ -1,11 +1,13 @@
 import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:test";
 import { app } from "../src/index";
 import { expect, it } from "vitest";
+import { signedGuestCookie } from "./guest-cookie";
 
 const FIRST_PHOTO_ROUND_TRIPS = 5;
 const SECOND_PHOTO_ROUND_TRIPS = 4;
 const TOKEN = "e".repeat(32);
 const GUEST = "33333333-3333-3333-3333-333333333333";
+const GUEST_COOKIE = await signedGuestCookie(TOKEN, GUEST);
 
 function countRoundTrips(db: D1Database, counter: { trips: number }): D1Database {
   const countedMethods = ["first", "all", "run", "raw"];
@@ -43,7 +45,7 @@ async function uploadCountingTrips(): Promise<number> {
   const body = new FormData();
   body.append("original", new File([new Uint8Array(10 + ++byteCount)], "a.jpg", { type: "image/jpeg" }));
   body.append("thumb", new File([new Uint8Array(5)], "t.jpg", { type: "image/jpeg" }));
-  const cookie = `guest_name=Zoe; guest_id_${TOKEN}=${GUEST}`;
+  const cookie = `guest_name=Zoe; ${GUEST_COOKIE}`;
   const request = new Request(`https://example.com/e/${TOKEN}/photos`, { method: "POST", body, headers: { cookie } });
   const counter = { trips: 0 };
   const countingEnv = { ...env, DB: countRoundTrips(env.DB, counter) } as Env;

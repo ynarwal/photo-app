@@ -1,6 +1,7 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
+import { signedGuestCookie } from "./guest-cookie";
 
 const ORIGIN = "https://example.com";
 const WEBM = new Uint8Array([0x1a, 0x45, 0xdf, 0xa3, 1, 2, 3, 4]);
@@ -47,27 +48,29 @@ async function createOldEvent(email: string) {
 
 const get = (path: string, cookie = "guest_name=Ann") => exports.default.fetch(`${ORIGIN}${path}`, { headers: { cookie } });
 
-function postNote(token: string, cookie = "guest_name=Ann") {
+const annCookie = async (token: string) => `guest_name=Ann; ${await signedGuestCookie(token, crypto.randomUUID())}`;
+
+async function postNote(token: string, cookie?: string) {
   return exports.default.fetch(`${ORIGIN}/e/${token}/guestbook`, {
     method: "POST",
-    headers: { cookie, "content-type": "application/json" },
+    headers: { cookie: cookie ?? (await annCookie(token)), "content-type": "application/json" },
     body: JSON.stringify({ body: "Congratulations!" }),
   });
 }
 
-function postVoice(token: string) {
+async function postVoice(token: string) {
   return exports.default.fetch(`${ORIGIN}/e/${token}/guestbook/voice?duration=5`, {
     method: "POST",
-    headers: { cookie: "guest_name=Ann", "content-type": "audio/webm" },
+    headers: { cookie: await annCookie(token), "content-type": "audio/webm" },
     body: WEBM,
   });
 }
 
-function upload(token: string) {
+async function upload(token: string) {
   const body = new FormData();
   body.append("original", new File([new Uint8Array(10 + ++count)], "a.jpg", { type: "image/jpeg" }));
   body.append("thumb", new File([new Uint8Array(5)], "t.jpg", { type: "image/jpeg" }));
-  return exports.default.fetch(`${ORIGIN}/e/${token}/photos`, { method: "POST", body, headers: { cookie: `guest_name=Ann; guest_id_${token}=${crypto.randomUUID()}` } });
+  return exports.default.fetch(`${ORIGIN}/e/${token}/photos`, { method: "POST", body, headers: { cookie: `guest_name=Ann; ${await signedGuestCookie(token, crypto.randomUUID())}` } });
 }
 
 const postJson = (path: string, body: unknown, cookie = "guest_name=Bob") =>

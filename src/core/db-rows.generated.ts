@@ -320,6 +320,11 @@ export type SessionsRow = {
   expires_at: number;
 };
 
+export type SigningKeysRow = {
+  name: string;
+  secret: string;
+};
+
 export type SiteHostnamesRow = {
   hostname: string;
   site_id: number;

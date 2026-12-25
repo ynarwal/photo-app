@@ -2,6 +2,7 @@ import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { runDigests, runRecaps } from "../src/index";
+import { signedGuestCookie } from "./guest-cookie";
 
 const ORIGIN = "https://example.com";
 const HOUR = 60 * 60 * 1000;
@@ -31,8 +32,8 @@ async function setup(token: string) {
     .bind(email, "Surprise party", "2026-06-01", token, Date.now())
     .first<{ id: number }>();
   const host = `session=${session}`;
-  const ann = `guest_name=Ann; guest_id_${token}=${ANN_ID}`;
-  const bob = `guest_name=Bob; guest_id_${token}=${BOB_ID}`;
+  const ann = `guest_name=Ann; ${await signedGuestCookie(token, ANN_ID)}`;
+  const bob = `guest_name=Bob; ${await signedGuestCookie(token, BOB_ID)}`;
   const upload = async (cookie: string) => {
     const body = new FormData();
     body.append("original", new File([cookie], "a.jpg", { type: "image/jpeg" }));

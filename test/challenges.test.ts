@@ -1,6 +1,7 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
+import { signedGuestCookie } from "./guest-cookie";
 
 const ORIGIN = "https://example.com";
 const HOST = "challenges@example.com";
@@ -43,12 +44,12 @@ async function challenges(eventId: number) {
   return rows.results;
 }
 
-function upload(token: string, album: string, guestId = GUEST_ID) {
+async function upload(token: string, album: string, guestId = GUEST_ID) {
   const body = new FormData();
   body.append("original", jpeg(7));
   body.append("thumb", jpeg(3));
   body.append("album", album);
-  return exports.default.fetch(`${ORIGIN}/e/${token}/photos`, { method: "POST", body, headers: { cookie: `guest_name=Ann; guest_id_${token}=${guestId}` } });
+  return exports.default.fetch(`${ORIGIN}/e/${token}/photos`, { method: "POST", body, headers: { cookie: `guest_name=Ann; ${await signedGuestCookie(token, guestId)}` } });
 }
 
 const guestPage = async (token: string, guestId = GUEST_ID) =>

@@ -1,6 +1,7 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
+import { signedGuestCookie } from "./guest-cookie";
 import coverPicker from "../src/features/host-event-page/client/dom/cover-picker.ts?raw";
 
 const ORIGIN = "https://example.com";
@@ -23,7 +24,7 @@ describe("host thumbnails", () => {
     const body = new FormData();
     body.append("original", jpeg(7));
     body.append("thumb", jpeg(3));
-    await exports.default.fetch(`${ORIGIN}/e/${TOKEN}/photos`, { method: "POST", body, headers: { cookie: `guest_name=Ann; guest_id_${TOKEN}=${crypto.randomUUID()}` } });
+    await exports.default.fetch(`${ORIGIN}/e/${TOKEN}/photos`, { method: "POST", body, headers: { cookie: `guest_name=Ann; ${await signedGuestCookie(TOKEN, crypto.randomUUID())}` } });
 
     const res = await exports.default.fetch(`${ORIGIN}/host/events/${row!.id}`, { headers: { cookie: "session=s-lazy" } });
     const html = await res.text();

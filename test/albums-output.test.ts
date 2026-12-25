@@ -1,7 +1,7 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { beforeAll, describe, expect, it } from "vitest";
-import { guestIdSetCookie } from "../src/core/event";
+import { guestIdCookie } from "../src/core/event";
 import { hashToken } from "../src/core/host-session";
 
 const HOST = "albums-output@example.com";
@@ -44,7 +44,7 @@ async function open(token: string, cookie: string): Promise<{ html: string; card
   return { html, cards };
 }
 
-const guest = (token: string, id: string) => `guest_name=Someone; ${guestIdSetCookie(token, id).split(";")[0]}`;
+const guest = (token: string, id: string) => `guest_name=Someone; ${guestIdCookie(token)}=${id}`;
 const HOST_COOKIE = "session=albums-output";
 
 beforeAll(async () => {

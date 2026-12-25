@@ -1,6 +1,7 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { expect, it } from "vitest";
+import { signedGuestCookie } from "./guest-cookie";
 import { prepare } from "../src/features/event-page/client/_prepare";
 
 const ORIGIN = "https://example.com";
@@ -14,7 +15,7 @@ async function uploadWithSize(fields: Record<string, string>): Promise<{ width: 
   body.append("original", new File([crypto.randomUUID()], "a.jpg", { type: "image/jpeg" }));
   body.append("thumb", new File(["t"], "t.jpg", { type: "image/jpeg" }));
   for (const [key, value] of Object.entries(fields)) body.append(key, value);
-  const res = await exports.default.fetch(`${ORIGIN}/e/${TOKEN}/photos`, { method: "POST", body, headers: { cookie: `guest_name=Zoe; guest_id_${TOKEN}=${crypto.randomUUID()}` } });
+  const res = await exports.default.fetch(`${ORIGIN}/e/${TOKEN}/photos`, { method: "POST", body, headers: { cookie: `guest_name=Zoe; ${await signedGuestCookie(TOKEN, crypto.randomUUID())}` } });
   expect(res.status).toBe(201);
   const { id } = (await res.json()) as { id: string };
   return (await env.DB.prepare("SELECT width, height FROM photos WHERE id = ?").bind(id).first())!;

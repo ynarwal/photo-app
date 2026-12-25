@@ -3,6 +3,7 @@ import { exports } from "cloudflare:workers";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import app from "../src/index";
 import { checkPhoto } from "../src/features/ai-check";
+import { signedGuestCookie } from "./guest-cookie";
 
 const ORIGIN = "https://example.com";
 const HOST_EMAIL = "flags@example.com";
@@ -55,7 +56,7 @@ async function upload(aiEnv: Env, token: string, cookie = "guest_name=Ann", size
   body.append("original", new File([new Uint8Array(size)], "a.jpg", { type: "image/jpeg" }));
   body.append("thumb", new File([new Uint8Array([1, 2, 3])], "t.jpg", { type: "image/jpeg" }));
   const ctx = createExecutionContext();
-  const response = await app.fetch(new Request(`${ORIGIN}/e/${token}/photos`, { method: "POST", body, headers: { cookie: `${cookie}; guest_id_${token}=${crypto.randomUUID()}` } }), aiEnv, ctx);
+  const response = await app.fetch(new Request(`${ORIGIN}/e/${token}/photos`, { method: "POST", body, headers: { cookie: `${cookie}; ${await signedGuestCookie(token, crypto.randomUUID())}` } }), aiEnv, ctx);
   await waitOnExecutionContext(ctx);
   expect(response!.status).toBe(201);
   return (await response!.json()) as { id: string; pending: boolean };

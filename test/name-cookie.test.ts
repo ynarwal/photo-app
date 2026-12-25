@@ -2,6 +2,7 @@ import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { beforeAll, describe, expect, it } from "vitest";
 import { GUEST_NAME_MAX } from "../src/core/event";
+import { signedGuestCookie } from "./guest-cookie";
 
 const TOKEN = "ce".repeat(16);
 const YEAR_S = 365 * 24 * 60 * 60;
@@ -24,8 +25,8 @@ describe("the guest's name", () => {
   });
 
   it("is kept as soon as they add a photo, even on their first visit", async () => {
-    const askWhetherKnown = (cookie: string) =>
-      exports.default.fetch(`https://example.com/e/${TOKEN}/photos/known`, { method: "POST", headers: { cookie: `${cookie}; guest_id_${TOKEN}=${crypto.randomUUID()}`, "content-type": "application/json" }, body: JSON.stringify({ hash: "ab".repeat(32), album: "" }) });
+    const askWhetherKnown = async (cookie: string) =>
+      exports.default.fetch(`https://example.com/e/${TOKEN}/photos/known`, { method: "POST", headers: { cookie: `${cookie}; ${await signedGuestCookie(TOKEN, crypto.randomUUID())}`, "content-type": "application/json" }, body: JSON.stringify({ hash: "ab".repeat(32), album: "" }) });
     const nameIn = (response: Response) => response.headers.getSetCookie().filter((set) => set.startsWith("guest_name="));
     const kept = [`guest_name=Ana; Path=/; Max-Age=${YEAR_S}; Secure; SameSite=Lax`];
     expect(nameIn(await askWhetherKnown("guest_name=Ana"))).toEqual(kept);

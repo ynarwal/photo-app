@@ -2,6 +2,7 @@ import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { app } from "../src/index";
 import { hashToken } from "../src/core/host-session";
+import { signedGuestCookie } from "./guest-cookie";
 
 // Each limit, asked for more than it allows by requests sent at the same time.
 const ORIGIN = "https://example.com";
@@ -96,20 +97,20 @@ describe("event password guesses sent together", () => {
 describe("photos sent together for the last room in an event", () => {
   const LIMIT = 2_000;
   const FULL = "This event is full, with 2,000 photos. The host can upgrade it or delete photos to make room.";
-  const cookie = (token: string) => ({ cookie: `guest_name=Zoe; guest_id_${token}=${GUEST_ID}` });
+  const cookie = async (token: string) => ({ cookie: `guest_name=Zoe; ${await signedGuestCookie(token, GUEST_ID)}` });
   const countRows = (table: string, eventId: number) => env.DB.prepare(`SELECT COUNT(*) AS n FROM ${table} WHERE event_id = ?`).bind(eventId).first<number>("n");
 
-  function upload(token: string, bytes: Uint8Array<ArrayBuffer>) {
+  async function upload(token: string, bytes: Uint8Array<ArrayBuffer>) {
     const body = new FormData();
     body.append("original", new File([bytes], "a.jpg", { type: "image/jpeg" }));
     body.append("thumb", new File([new Uint8Array(5)], "t.jpg", { type: "image/jpeg" }));
-    return post(`/e/${token}/photos`, body, cookie(token));
+    return post(`/e/${token}/photos`, body, await cookie(token));
   }
 
-  function startDirect(token: string) {
+  async function startDirect(token: string) {
     const body = new FormData();
     for (const [name, value] of Object.entries({ type: "image/png", original_bytes: "4", thumb_bytes: "1", display_bytes: "2" })) body.append(name, value);
-    return post(`/e/${token}/photos/direct`, body, cookie(token), DIRECT_ENV);
+    return post(`/e/${token}/photos/direct`, body, await cookie(token), DIRECT_ENV);
   }
 
   it("takes one, and keeps no files of the photos it turns away", async () => {

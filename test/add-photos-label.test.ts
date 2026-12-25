@@ -1,6 +1,7 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { expect, it } from "vitest";
+import { signedGuestCookie } from "./guest-cookie";
 
 const ORIGIN = "https://example.com";
 const ANN = "11111111-1111-4111-8111-111111111111";
@@ -12,8 +13,8 @@ async function addEvent(token: string, justMe = 0): Promise<void> {
     .run();
 }
 
-function cookieOf(token: string, name: string, guestId: string): string {
-  return `guest_name=${name}; guest_id_${token}=${guestId}`;
+async function cookieOf(token: string, name: string, guestId: string): Promise<string> {
+  return `guest_name=${name}; ${await signedGuestCookie(token, guestId)}`;
 }
 
 async function addButton(path: string, cookie = ""): Promise<string> {
@@ -27,10 +28,10 @@ it("keeps the words Add photos with the + for every guest, before and after thei
   const body = new FormData();
   body.append("original", new File([new Uint8Array([1, 0, 0, 0, 0, 0, 0])], "a.jpg", { type: "image/jpeg" }));
   body.append("thumb", new File([new Uint8Array(3)], "a.jpg", { type: "image/jpeg" }));
-  const uploaded = await exports.default.fetch(`${ORIGIN}/e/${token}/photos`, { method: "POST", body, headers: { cookie: cookieOf(token, "Ann", ANN) } });
+  const uploaded = await exports.default.fetch(`${ORIGIN}/e/${token}/photos`, { method: "POST", body, headers: { cookie: await cookieOf(token, "Ann", ANN) } });
   expect(uploaded.ok).toBe(true);
 
-  for (const cookie of ["", cookieOf(token, "Ann", ANN), cookieOf(token, "Bob", BOB)]) {
+  for (const cookie of ["", await cookieOf(token, "Ann", ANN), await cookieOf(token, "Bob", BOB)]) {
     const button = await addButton(`/e/${token}`, cookie);
     expect(button).toContain('<span class="add-label">Add photos</span>');
     expect(button).toMatch(/^<button type="button" id="add" aria-label="Add photos( or videos)?">/);

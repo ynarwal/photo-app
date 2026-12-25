@@ -1,6 +1,7 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
+import { signedGuestCookie } from "./guest-cookie";
 
 const ORIGIN = "https://example.com";
 const DAY = 24 * 60 * 60 * 1000;
@@ -25,12 +26,12 @@ async function makeEvent(email: string, token: string, date = "2026-06-01", crea
 
 const jpeg = (size: number) => new File([new Uint8Array(size)], "a.jpg", { type: "image/jpeg" });
 
-function upload(token: string, cookie: string, album = "") {
+async function upload(token: string, cookie: string, album = "") {
   const body = new FormData();
   body.append("original", jpeg(50 + ++uploadCount));
   body.append("thumb", jpeg(3));
   body.append("album", album);
-  return exports.default.fetch(`${ORIGIN}/e/${token}/photos`, { method: "POST", body, headers: { cookie: `${cookie}; guest_id_${token}=${crypto.randomUUID()}` } });
+  return exports.default.fetch(`${ORIGIN}/e/${token}/photos`, { method: "POST", body, headers: { cookie: `${cookie}; ${await signedGuestCookie(token, crypto.randomUUID())}` } });
 }
 
 function post(path: string, cookie: string, fields: Record<string, string> = {}) {

@@ -2,6 +2,7 @@ import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:
 import { describe, expect, it } from "vitest";
 import worker from "../src/index";
 import { PHOTOS_FOR_A_BOOK } from "../src/features/photo-book/compose";
+import { signedGuestCookie } from "./guest-cookie";
 
 const ORIGIN = "https://example.com";
 const HOST_EMAIL = "map@example.com";
@@ -46,7 +47,7 @@ async function upload(token: string, fields: Record<string, string> = SYDNEY, co
   body.append("original", new File([crypto.randomUUID()], "a.jpg", { type: "image/jpeg" }));
   body.append("thumb", new File(["t"], "t.jpg", { type: "image/jpeg" }));
   for (const [name, value] of Object.entries(fields)) body.append(name, value);
-  const response = await call(`/e/${token}/photos`, { method: "POST", body, headers: { cookie: `${cookie}; guest_id_${token}=${crypto.randomUUID()}` } }, withEnv);
+  const response = await call(`/e/${token}/photos`, { method: "POST", body, headers: { cookie: `${cookie}; ${await signedGuestCookie(token, crypto.randomUUID())}` } }, withEnv);
   expect(response.status).toBe(201);
   const text = await response.text();
   expect(text).not.toContain("33.8568");

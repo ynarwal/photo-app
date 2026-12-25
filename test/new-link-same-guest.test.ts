@@ -1,6 +1,7 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
+import { signedGuestCookie } from "./guest-cookie";
 
 const ORIGIN = "https://example.com";
 const NAME = "guest_name=Ann";
@@ -19,7 +20,7 @@ async function open(token: string, cookies: string[], query = "") {
   return { set, cookies: set.map((cookie) => cookie.split(";")[0]!) };
 }
 
-const idIn = (cookies: string[], name: string) => cookies.find((cookie) => cookie.startsWith(`${name}=`))?.split("=")[1];
+const idIn = (cookies: string[], name: string) => cookies.find((cookie) => cookie.startsWith(`${name}=`))?.split("=")[1]?.split(".")[0];
 
 async function upload(token: string, cookies: string[], marker: number): Promise<string> {
   const image = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, marker, 0xff, 0xd9]);
@@ -54,7 +55,7 @@ describe("a guest who opens the host's new link", () => {
     const eventId = await makeEvent(token);
     const id = crypto.randomUUID();
     const { cookies } = await open(token, [`guest_id_${token}=${id}`]);
-    expect(cookies).toEqual([`guest_event_${eventId}=${id}`, NAME]);
+    expect(cookies).toEqual([await signedGuestCookie(token, id), `guest_event_${eventId}=${id}`, NAME]);
   });
 
   it("is never taken for a guest of another event", async () => {

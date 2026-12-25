@@ -6,6 +6,7 @@ import { clearPendingUploads } from "../src/features/photo-files/pending/queries
 import { photoKeys, recordPendingUpload, type NewPhoto } from "../src/features/photo-files/queries";
 import { FOUND_MAX } from "../src/features/photo-files/routes";
 import { sha256Hex } from "../src/features/photo-files/upload";
+import { signedGuestCookie } from "./guest-cookie";
 
 const ORIGIN = "https://example.com";
 const HOST_EMAIL = "gaps@example.com";
@@ -29,11 +30,13 @@ const FILE_KINDS = ["original", "thumb", "display"] as const;
 let token = "";
 let eventId = 0;
 
-const guest = () => `guest_name=Ann; guest_id_${token}=${ANN}`;
+let annIdCookie = "";
+const guest = () => `guest_name=Ann; ${annIdCookie}`;
 const jpeg = (bytes: Uint8Array<ArrayBuffer>) => new File([bytes], "a.jpg", { type: "image/jpeg" });
 
 async function addEvent(settings: Record<string, number | string> = {}) {
   token = crypto.randomUUID().replaceAll("-", "");
+  annIdCookie = await signedGuestCookie(token, ANN);
   const columns = { host_email: HOST_EMAIL, name: "Party", event_date: "2026-06-01", share_token: token, created_at: Date.now(), plan: "guests_25", ...settings };
   const names = Object.keys(columns);
   const row = await env.DB.prepare(`INSERT INTO events (${names.join(", ")}) VALUES (${names.map(() => "?").join(", ")}) RETURNING id`).bind(...Object.values(columns)).first<{ id: number }>();

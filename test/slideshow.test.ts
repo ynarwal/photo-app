@@ -2,6 +2,7 @@ import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import qrcode from "qrcode-generator";
 import { describe, expect, it } from "vitest";
+import { signedGuestCookie } from "./guest-cookie";
 
 const ORIGIN = "https://example.com";
 
@@ -16,7 +17,7 @@ async function upload(token: string) {
   const body = new FormData();
   body.append("original", new File([new Uint8Array([++uploadCount])], "a.jpg", { type: "image/jpeg" }));
   body.append("thumb", new File([new Uint8Array([1])], "t.jpg", { type: "image/jpeg" }));
-  await exports.default.fetch(`${ORIGIN}/e/${token}/photos`, { method: "POST", body, headers: { cookie: `guest_name=Cleo; guest_id_${token}=${crypto.randomUUID()}` } });
+  await exports.default.fetch(`${ORIGIN}/e/${token}/photos`, { method: "POST", body, headers: { cookie: `guest_name=Cleo; ${await signedGuestCookie(token, crypto.randomUUID())}` } });
 }
 
 async function photoIds(token: string): Promise<string[]> {
@@ -72,8 +73,8 @@ describe("slideshow photos after a given photo before the reveal", () => {
     const token = "d5".repeat(16);
     await addEvent(token, "Surprise");
     await env.DB.prepare("UPDATE events SET reveal_mode = 'at', reveal_at = ? WHERE share_token = ?").bind(Date.now() + 3600_000, token).run();
-    const annCookie = `guest_name=Ann; guest_id_${token}=aaaaaaaa-1111-1111-1111-111111111111`;
-    const bobCookie = `guest_name=Bob; guest_id_${token}=bbbbbbbb-2222-2222-2222-222222222222`;
+    const annCookie = `guest_name=Ann; ${await signedGuestCookie(token, "aaaaaaaa-1111-1111-1111-111111111111")}`;
+    const bobCookie = `guest_name=Bob; ${await signedGuestCookie(token, "bbbbbbbb-2222-2222-2222-222222222222")}`;
     const send = async (cookie: string, byte: number) => {
       const body = new FormData();
       body.append("original", new File([new Uint8Array([byte])], "a.jpg", { type: "image/jpeg" }));
@@ -148,7 +149,7 @@ describe("slideshow", () => {
     body.append("original", new File([new Uint8Array([++uploadCount])], "a.jpg", { type: "image/jpeg" }));
     body.append("thumb", new File([new Uint8Array([1])], "t.jpg", { type: "image/jpeg" }));
     body.append("album", String(album!.id));
-    await exports.default.fetch(`${ORIGIN}/e/${token}/photos`, { method: "POST", body, headers: { cookie: `guest_name=Cleo; guest_id_${token}=${crypto.randomUUID()}` } });
+    await exports.default.fetch(`${ORIGIN}/e/${token}/photos`, { method: "POST", body, headers: { cookie: `guest_name=Cleo; ${await signedGuestCookie(token, crypto.randomUUID())}` } });
     const response = await exports.default.fetch(`${ORIGIN}/e/${token}/slideshow/photos`);
     const photos = ((await response.json()) as { photos: { album: string }[] }).photos;
     expect(photos.map((p) => p.album)).toEqual([String(album!.id)]);

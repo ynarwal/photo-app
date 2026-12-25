@@ -1,6 +1,7 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { signedGuestCookie } from "./guest-cookie";
 
 const ORIGIN = "https://example.com";
 let TOKEN = "";
@@ -23,11 +24,12 @@ function queries() {
 describe("event settings come with the event row", () => {
   it("uploads without a separate settings query", async () => {
     await makeEvent(", approval_required");
+    const guestId = await signedGuestCookie(TOKEN, crypto.randomUUID());
     const sqls = queries();
     const body = new FormData();
     body.append("original", new File([new Uint8Array([1, 2, 3])], "a.jpg", { type: "image/jpeg" }));
     body.append("thumb", new File([new Uint8Array([1])], "t.jpg", { type: "image/jpeg" }));
-    const res = await exports.default.fetch(`${ORIGIN}/e/${TOKEN}/photos`, { method: "POST", headers: { cookie: `guest_name=Ann; guest_id_${TOKEN}=${crypto.randomUUID()}` }, body });
+    const res = await exports.default.fetch(`${ORIGIN}/e/${TOKEN}/photos`, { method: "POST", headers: { cookie: `guest_name=Ann; ${guestId}` }, body });
 
     expect(res.status).toBe(201);
     expect(((await res.json()) as { pending: boolean }).pending).toBe(true);
@@ -38,7 +40,7 @@ describe("event settings come with the event row", () => {
     await makeEvent(", just_me");
     const body = new FormData();
     body.append("original", new File([new Uint8Array([1])], "a.jpg", { type: "image/jpeg" }));
-    const res = await exports.default.fetch(`${ORIGIN}/e/${TOKEN}/photos`, { method: "POST", headers: { cookie: `guest_name=Ann; guest_id_${TOKEN}=${crypto.randomUUID()}` }, body });
+    const res = await exports.default.fetch(`${ORIGIN}/e/${TOKEN}/photos`, { method: "POST", headers: { cookie: `guest_name=Ann; ${await signedGuestCookie(TOKEN, crypto.randomUUID())}` }, body });
     expect(res.status).toBe(403);
   });
 

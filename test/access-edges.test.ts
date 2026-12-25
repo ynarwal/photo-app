@@ -2,6 +2,7 @@ import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { findEvent, isPreloadedOpen, preloadOpenEvent, takePreloadedPhoto } from "../src/core/queries";
+import { signedGuestCookie } from "./guest-cookie";
 
 const ORIGIN = "https://example.com";
 const MISSING_PHOTO = "33333333-3333-3333-3333-333333333333";
@@ -88,8 +89,8 @@ describe("event access edges", () => {
     const setCookie = (cookie: string) =>
       exports.default.fetch(`${ORIGIN}/e/${t}`, { headers: { cookie } }).then((res) => res.headers.get("set-cookie") ?? "");
     const fresh = await setCookie(`guest_id_${t}=not-a-guest-id`);
-    expect(fresh).toMatch(new RegExp(`guest_id_${t}=[0-9a-f-]{36};`));
-    expect(await setCookie(`guest_id_${t}=${crypto.randomUUID()}`)).not.toContain(`guest_id_${t}=`);
+    expect(fresh).toMatch(new RegExp(`guest_id_${t}=[0-9a-f-]{36}\\.[0-9a-f]{64};`));
+    expect(await setCookie(await signedGuestCookie(t, crypto.randomUUID()))).not.toContain(`guest_id_${t}=`);
   });
 
   it("serves a password-protected event's manifest without the password", async () => {

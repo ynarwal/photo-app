@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import worker from "../src/index";
 import { photoFiles } from "../src/features/photo-files";
 import { addPendingClip } from "../src/features/photo-files/clips/queries";
+import { signedGuestCookie } from "./guest-cookie";
 
 const PART_BYTES = 8 * 1024 * 1024;
 const ANN = "aaaaaaaa-1111-1111-1111-111111111111";
@@ -11,7 +12,8 @@ const HOUR_MS = 60 * 60 * 1000;
 
 let token = "";
 let eventId = 0;
-const guest = (name: string, id: string) => `guest_name=${name}; guest_id_${token}=${id}`;
+let signedIds: Record<string, string> = {};
+const guest = (name: string, id: string) => `guest_name=${name}; ${signedIds[id]}`;
 const jpeg = (name: string) => new File([new Uint8Array([255, 216, 1])], name, { type: "image/jpeg" });
 
 function bytes(length: number, seed = 1): Uint8Array<ArrayBuffer> {
@@ -24,6 +26,7 @@ async function addEvent(settings: Record<string, number | string> = {}) {
   const names = Object.keys(columns);
   const row = await env.DB.prepare(`INSERT INTO events (${names.join(", ")}) VALUES (${names.map(() => "?").join(", ")}) RETURNING id`).bind(...Object.values(columns)).first<{ id: number }>();
   eventId = row!.id;
+  signedIds = { [ANN]: await signedGuestCookie(token, ANN), [BOB]: await signedGuestCookie(token, BOB) };
 }
 
 async function call(method: string, path: string, cookie: string, body: BodyInit | null = null, headers: Record<string, string> = {}, withEnv: Env = env) {
@@ -246,5 +249,18 @@ describe("video clips", () => {
     expect((await env.PHOTOS.list({ prefix: `events/${eventId}/${id}/` })).objects).toEqual([]);
     const upload = env.PHOTOS.resumeMultipartUpload(`events/${eventId}/${id}/original`, uploadId!);
     await expect(upload.complete([{ partNumber: 1, etag: etag! }])).rejects.toThrow();
+  });
+});
+
+describe("a host starting a clip with no guest id", () => {
+  it("is given a signed one for the event", async () => {
+    const session = crypto.randomUUID();
+    const hash = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(session))), (b) => b.toString(16).padStart(2, "0")).join("");
+    await env.DB.prepare("INSERT INTO sessions (token_hash, email, expires_at) VALUES (?, ?, ?)").bind(hash, "clips@example.com", Date.now() + 3600_000).run();
+    const response = await call("POST", "/clips", `session=${session}`, details(100, 0));
+    expect(response.status).toBe(201);
+    const cookie = response.headers.getSetCookie().find((set) => set.startsWith(`guest_id_${token}=`))?.split(";")[0] ?? "";
+    const id = cookie.split("=")[1]?.split(".")[0] ?? "";
+    expect(cookie).toBe(await signedGuestCookie(token, id));
   });
 });

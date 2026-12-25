@@ -2,6 +2,7 @@ import { textWithCss } from "./stylesheet";
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
+import { signedGuestCookie } from "./guest-cookie";
 
 const ORIGIN = "https://example.com";
 let uploadCount = 0;
@@ -22,7 +23,7 @@ async function upload(token: string, name: string) {
   const response = await exports.default.fetch(`${ORIGIN}/e/${token}/photos`, {
     method: "POST",
     body,
-    headers: { cookie: `guest_name=${name}; guest_id_${token}=${crypto.randomUUID()}` },
+    headers: { cookie: `guest_name=${name}; ${await signedGuestCookie(token, crypto.randomUUID())}` },
   });
   return ((await response.json()) as { id: string }).id;
 }

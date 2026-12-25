@@ -3,6 +3,7 @@ import { exports } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { app } from "../src/index";
 import { questions } from "../src/pages/landing-copy";
+import { signedGuestCookie } from "./guest-cookie";
 
 const ORIGIN = "https://example.com";
 const HOST_EMAIL = "photo-limit@example.com";
@@ -22,6 +23,7 @@ afterEach(() => vi.restoreAllMocks());
 
 async function addEvent(plan: string, photos: number) {
   token = crypto.randomUUID().replaceAll("-", "");
+  zoeIdCookie = await signedGuestCookie(token, GUEST_ID);
   const row = await env.DB.prepare("INSERT INTO events (host_email, name, event_date, share_token, created_at, plan) VALUES (?, 'Party', '2026-06-01', ?, ?, ?) RETURNING id")
     .bind(HOST_EMAIL, token, Date.now(), plan)
     .first<{ id: number }>();
@@ -47,7 +49,8 @@ async function send(path: string, body: FormData | null, cookie: string, workerE
   return response;
 }
 
-const guestCookie = () => `guest_name=Zoe; guest_id_${token}=${GUEST_ID}`;
+let zoeIdCookie = "";
+const guestCookie = () => `guest_name=Zoe; ${zoeIdCookie}`;
 
 function upload(bytes = new Uint8Array(++size), cookie = guestCookie()) {
   const body = new FormData();
