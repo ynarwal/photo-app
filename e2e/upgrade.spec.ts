@@ -149,7 +149,7 @@ for (const plan of ["guests_100", "guests_250"]) {
 test("the plan card's row of guest marks fits a small phone and a wide screen, on every plan", async ({ browser }) => {
   const { host, id } = await hostEvent(browser, { name: "Marks", viewport: { width: 320, height: 640 } });
   runSql(`WITH RECURSIVE seq(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM seq WHERE n < 400) INSERT INTO event_guests (event_id, guest_id, counted_at) SELECT ${id}, 'guest-' || n, n FROM seq`);
-  for (const [plan, marks] of [["free", 10], ["guests_25", 25], ["guests_250", 50], ["guests_500", 50]] as const) {
+  for (const [plan, marks] of [["free", 10], ["guests_25", 25], ["guests_50", 50]] as const) {
     runSql(`UPDATE events SET plan = '${plan}' WHERE id = ${id}`);
     for (const width of [320, 1280]) {
       await host.setViewportSize({ width, height: 640 });
@@ -165,5 +165,20 @@ test("the plan card's row of guest marks fits a small phone and a wide screen, o
       expect(await host.evaluate(() => document.documentElement.scrollWidth <= innerWidth), label).toBe(true);
     }
   }
-  await expect(host.locator(".upgrade-card").getByRole("button")).toHaveCount(0);
+  await expect(host.locator(".upgrade-card").getByRole("button", { name: /^Add more guests/ })).toBeVisible();
+});
+
+test("the biggest plan, which holds nobody's photos, shows no guest limit or marks past 400 guests", async ({ browser }) => {
+  const { host, id } = await hostEvent(browser, { name: "No limit" });
+  runSql(`WITH RECURSIVE seq(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM seq WHERE n < 501) INSERT INTO event_guests (event_id, guest_id, counted_at) SELECT ${id}, 'guest-' || n, n FROM seq`);
+  for (const plan of ["guests_250", "guests_500"]) {
+    runSql(`UPDATE events SET plan = '${plan}' WHERE id = ${id}`);
+    await host.goto(`/host/events/${id}`);
+    const card = host.locator(".upgrade-card");
+    await expect(card.locator(".count")).toHaveText("501 guests");
+    await expect(card.locator(".ticks i")).toHaveCount(0);
+    await expect(card).toContainText("this is the biggest plan");
+    await expect(card).not.toContainText("held");
+    await expect(card.getByRole("button")).toHaveCount(0);
+  }
 });

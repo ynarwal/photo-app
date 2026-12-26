@@ -14,6 +14,9 @@ export const GUEST_LIMITS: Record<Plan, number | null> = {
   guests_500: 500,
 };
 
+// Guests past this many have their photos held for the host. The biggest size holds nobody's, as there is no bigger size to move up to.
+export const HELD_PAST: Record<Plan, number | null> = { ...GUEST_LIMITS, guests_100: null, guests_250: null, guests_500: null };
+
 // The biggest size is sold as over this many guests. Its own limit is on no price list.
 const BIG_STARTS_OVER = 50;
 
@@ -184,18 +187,11 @@ export function checkoutReturn(plan: Plan, params: URLSearchParams): CheckoutRet
   return isUpgraded ? { kind: "upgraded", guests: current.guests } : { kind: "confirming" };
 }
 
-// The limit to show beside the guest count. The biggest size has none to show until an event gets close to it.
-export function shownGuestLimit(plan: Plan, counted: number): number | null {
-  const limit = GUEST_LIMITS[plan];
-  const isFarFromBigLimit = limit !== null && limit > BIG_STARTS_OVER && counted < limit * NEAR_LIMIT_SHARE;
-  return isFarFromBigLimit ? null : limit;
-}
-
-// "Free · 3 of 10 guests", or "Paid · 120 guests" with no limit to show.
+// "Free · 3 of 10 guests", or "Paid · 120 guests" on the biggest size, which has no limit to show.
 export function planLine(plan: Plan, counted: number, plainCount: string): string {
   if (plan === "before_pricing") return `Made before pricing · ${plainCount}`;
   const label = plan === "free" ? "Free" : "Paid";
-  const limit = shownGuestLimit(plan, counted);
+  const limit = HELD_PAST[plan];
   if (limit !== null) return `${label} · ${formatCount(counted)} of ${formatCount(limit)} guests`;
   return `${label} · ${formatCount(counted)} ${counted === 1 ? "guest" : "guests"}`;
 }
@@ -213,7 +209,7 @@ export function guestTicks(counted: number, limit: number): boolean[] {
 
 // A full event's next guests wait for an upgrade, and a host back from Checkout looks for their payment.
 export function planComesFirst(plan: Plan, counted: number, checkout: CheckoutReturn | null): boolean {
-  const limit = GUEST_LIMITS[plan];
+  const limit = HELD_PAST[plan];
   const isFull = limit !== null && counted >= limit;
   return isFull || checkout !== null;
 }

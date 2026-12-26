@@ -274,6 +274,44 @@ describe("event plans", () => {
     expect(sentTo(email)).toHaveLength(2);
   });
 
+  it.each(["guests_100", "guests_250", "guests_500"])("shows everyone the photos of guests past 500 on the biggest size, sold as %s, and emails nobody", async (plan) => {
+    const email = `plans-biggest-${plan}@example.com`;
+    const { id, token } = await createEvent(email);
+    await env.DB.prepare("UPDATE events SET plan = ? WHERE id = ?").bind(plan, id).run();
+    await env.DB.batch(
+      Array.from({ length: 500 }, (_, i) => env.DB.prepare("INSERT INTO event_guests (event_id, guest_id, counted_at) VALUES (?, ?, ?)").bind(id, `big-${i}`, Date.now())),
+    );
+    const late = await upload(token, await guest(token, "Late"));
+    expect(late.status).toBe(201);
+    const lateId = ((await late.json()) as { id: string }).id;
+    expect((await postNote(token, await guest(token, "Later"))).status).toBe(201);
+
+    const page = await (await fetchAndWait(`${ORIGIN}/e/${token}`, { headers: { cookie: await guest(token, "Other") } })).text();
+    expect(page).toContain(lateId);
+    const row = await env.DB.prepare("SELECT held FROM photos WHERE id = ?").bind(lateId).first<{ held: number }>();
+    expect(row!.held).toBe(0);
+    expect(sentTo(email)).toHaveLength(0);
+  });
+
+  it("shows the photos held on the biggest size from before it stopped holding them, in the nightly job", async () => {
+    const big = await createEvent("plans-biggest-nightly@example.com");
+    const small = await createEvent("plans-small-nightly@example.com");
+    await env.DB.prepare("UPDATE events SET plan = 'guests_250' WHERE id = ?").bind(big.id).run();
+    await env.DB.prepare("UPDATE events SET plan = 'guests_50' WHERE id = ?").bind(small.id).run();
+    const heldPhoto = async (eventId: number) => {
+      const photoId = crypto.randomUUID();
+      await env.DB.prepare("INSERT INTO photos (id, event_id, guest_name, content_type, created_at, guest_id, held) VALUES (?, ?, 'G', 'image/jpeg', ?, 'late', 1)")
+        .bind(photoId, eventId, Date.now())
+        .run();
+      return photoId;
+    };
+    const [onBig, onSmall] = [await heldPhoto(big.id), await heldPhoto(small.id)];
+    await plans.scheduled!(env);
+    const rowOf = (photoId: string) => env.DB.prepare("SELECT held, shared_at FROM photos WHERE id = ?").bind(photoId).first<{ held: number; shared_at: number | null }>();
+    expect(await rowOf(onBig)).toMatchObject({ held: 0, shared_at: expect.any(Number) });
+    expect(await rowOf(onSmall)).toMatchObject({ held: 1, shared_at: null });
+  });
+
   it("sends the paid tier email only once when two guests pass the limit together", async () => {
     const email = "plans-tier-race@example.com";
     const { id, token } = await createEvent(email);

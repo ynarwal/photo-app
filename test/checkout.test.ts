@@ -381,6 +381,18 @@ describe("the Stripe webhook", () => {
     expect((await sendWebhook(paidWebhook(id, "guests_50"))).status).toBe(204);
     expect(await heldOf(twentySixth)).toBe(0);
   });
+
+  it("shows the photos of guests past 500 once the event moves up to the biggest size", async () => {
+    const { id } = await createFreeEvent("webhook-biggest@example.com");
+    const guests = Array.from({ length: 501 }, (_, i) => `biggest-${i}`);
+    await env.DB.batch(guests.map((gid, i) => env.DB.prepare("INSERT INTO event_guests (event_id, guest_id, counted_at) VALUES (?, ?, ?)").bind(id, gid, Date.now() + i)));
+    const photoId = crypto.randomUUID();
+    await env.DB.prepare("INSERT INTO photos (id, event_id, guest_name, content_type, created_at, guest_id, held) VALUES (?, ?, 'G', 'image/jpeg', ?, ?, 1)")
+      .bind(photoId, id, Date.now(), guests[500]!)
+      .run();
+    expect((await sendWebhook(paidWebhook(id, "guests_500"))).status).toBe(204);
+    expect(await heldOf(photoId)).toBe(0);
+  });
 });
 
 async function setPlan(id: number, plan: string) {

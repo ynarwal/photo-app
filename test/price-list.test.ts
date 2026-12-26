@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Plan } from "../src/core/event";
 import { PACK_COUNTS, packCost, parsePack, percentOff } from "../src/features/plans/packs";
-import { currentTier, GUEST_LIMITS, guestRange, MOST_PHOTOS, namedPhotos, PAID_TIERS, PHOTO_LIMITS, planName, priceList, shownGuestLimit, soldTier, upgradeOffers, type Currency } from "../src/features/plans/tiers";
+import { currentTier, GUEST_LIMITS, guestRange, HELD_PAST, MOST_PHOTOS, namedPhotos, PAID_TIERS, PHOTO_LIMITS, planName, priceList, soldTier, upgradeOffers, type Currency } from "../src/features/plans/tiers";
 
 const LEGACY_PLANS: Plan[] = ["guests_100", "guests_250"];
 
@@ -77,13 +77,13 @@ describe("a plan no longer sold", () => {
   });
 });
 
-describe("the limit of the biggest size", () => {
-  it("is shown only once an event has 400 guests", () => {
-    expect([0, 51, 399, 400, 501].map((counted) => shownGuestLimit("guests_500", counted))).toEqual([null, null, null, 500, 500]);
-    expect(shownGuestLimit("guests_250", 251)).toBeNull();
+describe("the guests past whom photos are held", () => {
+  it("are none on the biggest size, however it was bought, since there is no bigger size to move up to", () => {
+    expect((["guests_100", "guests_250", "guests_500"] as Plan[]).map((plan) => HELD_PAST[plan])).toEqual([null, null, null]);
+    expect(HELD_PAST.before_pricing).toBeNull();
   });
 
-  it("is always shown on the smaller sizes", () => {
-    expect((["free", "guests_25", "guests_50"] as Plan[]).map((plan) => shownGuestLimit(plan, 0))).toEqual([10, 25, 50]);
+  it("are those past the limit on the smaller sizes", () => {
+    expect((["free", "guests_25", "guests_50"] as Plan[]).map((plan) => HELD_PAST[plan])).toEqual([10, 25, 50]);
   });
 });
