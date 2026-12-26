@@ -104,26 +104,30 @@ test("the hosts of a 25-guest and a 50-guest event see only bigger tiers, priced
   await context.close();
 });
 
-test("a host pays for over 50 guests, and the event page shows it as paid", async ({ browser }) => {
-  const { host, id } = await hostEvent(browser, { name: "Big party", settings: "plan = 'free'" });
-  await host.goto(`/host/events/${id}`);
-  await host.getByRole("button", { name: /^Upgrade/ }).click();
-  let posted: string | null = null;
-  // Stands in for Stripe, which confirms the payment and sends the host back to this address.
-  await host.route(`**/host/events/${id}/upgrade`, async (route) => {
-    posted = route.request().postData();
-    const session = { id: `cs_big_${RUN}`, amount_total: 2299, currency: "usd", payment_status: "paid", payment_intent: `pi_big_${RUN}`, metadata: { event_id: String(id), plan: "guests_500" } };
-    expect(await sendStripeEvent({ type: "checkout.session.completed", data: { object: session } })).toBe(204);
-    await route.fulfill({ status: 303, headers: { location: `/host/events/${id}?checkout=done&tier=guests_500` } });
-  });
-  await host.locator("#upgrade-sheet").getByRole("button", { name: /^Over 50 guests/ }).click();
+test.describe("without the service worker, which would send the payment past the stand-in for Stripe", () => {
+  test.use({ serviceWorkers: "block" });
 
-  await expect(host.locator("#payment-done")).toHaveText("Thanks, your payment went through. Your event now has room for over 50 guests.");
-  expect(Object.fromEntries(new URLSearchParams(posted ?? ""))).toEqual({ currency: "usd", tier: "guests_500" });
-  await expect(host.getByRole("heading", { name: "Paid plan" })).toBeVisible();
-  await expect(host.getByText("Paid · 0 guests", { exact: true })).toBeVisible();
-  await expect(host.locator(".upgrade-card").getByRole("button")).toHaveCount(0);
-  await expect(host.locator("#upgrade-sheet")).toHaveCount(0);
+  test("a host pays for over 50 guests, and the event page shows it as paid", async ({ browser }) => {
+    const { host, id } = await hostEvent(browser, { name: "Big party", settings: "plan = 'free'" });
+    await host.goto(`/host/events/${id}`);
+    await host.getByRole("button", { name: /^Upgrade/ }).click();
+    let posted: string | null = null;
+    // Stands in for Stripe, which confirms the payment and sends the host back to this address.
+    await host.route(`**/host/events/${id}/upgrade`, async (route) => {
+      posted = route.request().postData();
+      const session = { id: `cs_big_${RUN}`, amount_total: 2299, currency: "usd", payment_status: "paid", payment_intent: `pi_big_${RUN}`, metadata: { event_id: String(id), plan: "guests_500" } };
+      expect(await sendStripeEvent({ type: "checkout.session.completed", data: { object: session } })).toBe(204);
+      await route.fulfill({ status: 303, headers: { location: `/host/events/${id}?checkout=done&tier=guests_500` } });
+    });
+    await host.locator("#upgrade-sheet").getByRole("button", { name: /^Over 50 guests/ }).click();
+
+    await expect(host.locator("#payment-done")).toHaveText("Thanks, your payment went through. Your event now has room for over 50 guests.");
+    expect(Object.fromEntries(new URLSearchParams(posted ?? ""))).toEqual({ currency: "usd", tier: "guests_500" });
+    await expect(host.getByRole("heading", { name: "Paid plan" })).toBeVisible();
+    await expect(host.getByText("Paid · 0 guests", { exact: true })).toBeVisible();
+    await expect(host.locator(".upgrade-card").getByRole("button")).toHaveCount(0);
+    await expect(host.locator("#upgrade-sheet")).toHaveCount(0);
+  });
 });
 
 for (const plan of ["guests_100", "guests_250"]) {
