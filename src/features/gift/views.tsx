@@ -1,5 +1,5 @@
 import { clientScriptUrl } from "../../core/client-scripts";
-import { ALUMNI_FONT_PRELOAD, SHARE_ORIGIN, escapeHtml, previewTags, raw, safeHtml } from "../../core/html";
+import { ALUMNI_FONT_PRELOAD, SHARE_ORIGIN, capitalised, escapeHtml, previewTags, raw, safeHtml } from "../../core/html";
 import { Layout, renderPage } from "../../core/layout";
 import { siteFooter } from "../../pages/landing";
 import { landingSample, samplePhotosIn } from "../../pages/landing-demo";
@@ -7,7 +7,7 @@ import { NearbyScripts } from "../../pages/nearby-scripts";
 import { present } from "../../pages/present";
 import { siteBar } from "../../pages/site-menu";
 import { demoPath } from "../demo";
-import { GIFT_EMAIL_MAX, GIFT_NAME_MAX, GIFT_NOTE_MAX, PAID_TIERS, price, START_PACK, type Currency, type GiftField, type GiftValues } from "../plans";
+import { GIFT_EMAIL_MAX, GIFT_NAME_MAX, GIFT_NOTE_MAX, guestCount, guestRange, PAID_TIERS, price, START_PACK, type Currency, type GiftField, type GiftValues } from "../plans";
 import { letterIntro, NO_NAME, tidyName } from "./gift-words";
 import { GIFT_CSS } from "./styles";
 
@@ -59,7 +59,7 @@ function GiftSent() {
 
 // The size chosen shows its own words, so the letter is right without a script.
 function letterTitle(name: string): string {
-  const guests = PAID_TIERS.map((tier) => `<span class="guests-of of-${tier.plan}">for up to ${tier.guests} guests</span>`).join("");
+  const guests = PAID_TIERS.map((tier) => `<span class="guests-of of-${tier.plan}">for ${guestRange(tier.guests)}</span>`).join("");
   return `<span class="letter-who">${escapeHtml(letterIntro(name))}</span> ${guests}`;
 }
 
@@ -92,8 +92,8 @@ function GiftForm({ values, refusal, currency }: { values: GiftValues; refusal: 
           <div class="choices">
             {PAID_TIERS.map((tier) => (
               <label>
-                <input type="radio" name="tier" value={tier.plan} checked={values.tier === tier.plan} required aria-label={`Up to ${tier.guests} guests, ${price(tier.prices[currency], currency)}`} data-guests={tier.guests} />
-                {tier.guests}
+                <input type="radio" name="tier" value={tier.plan} checked={values.tier === tier.plan} required aria-label={`${capitalised(guestRange(tier.guests))}, ${price(tier.prices[currency], currency)}`} data-guests={guestRange(tier.guests)} />
+                {guestCount(tier.guests)}
               </label>
             ))}
           </div>

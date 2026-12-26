@@ -210,7 +210,7 @@ describe("the routes that saved a colour and logo", () => {
     const { id } = await makeBrandedEvent("plan = 'free', wrapper = 'cobalt', logo = NULL", email);
     const used = await post(`/host/events/${id}/use-prepaid`, new URLSearchParams({ tier: "guests_250" }), host);
     expect(used.status).toBe(303);
-    expect(await env.DB.prepare("SELECT plan, wrapper, logo FROM events WHERE id = ?").bind(id).first()).toEqual({ plan: "guests_250", wrapper: "cobalt", logo: null });
+    expect(await env.DB.prepare("SELECT plan, wrapper, logo FROM events WHERE id = ?").bind(id).first()).toEqual({ plan: "guests_500", wrapper: "cobalt", logo: null });
     expect(await env.DB.prepare("SELECT logo, wrapper FROM host_brands WHERE email = ?").bind(email).first()).toEqual({ logo: packLogo, wrapper: "rose" });
     expect(await env.PHOTOS.head(`brands/${packLogo}`)).not.toBeNull();
   });

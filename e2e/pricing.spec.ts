@@ -1,23 +1,22 @@
 import { expect, test, type Page } from "./test";
 
-type Size = { guests: number; price: string; photos: string; kept: string };
+type Size = { card: string; range: string; price: string; room: string; kept: string };
 
-const FREE: Size = { guests: 10, price: "Free", photos: "2,000", kept: "90 days" };
-const UP_TO_25: Size = { guests: 25, price: "$2.49", photos: "2,500", kept: "a year" };
-const UP_TO_50: Size = { guests: 50, price: "$7.49", photos: "5,000", kept: "a year" };
-const UP_TO_100: Size = { guests: 100, price: "$17.49", photos: "10,000", kept: "a year" };
-const UP_TO_250: Size = { guests: 250, price: "$44.99", photos: "25,000", kept: "a year" };
-const UP_TO_500: Size = { guests: 500, price: "$69.99", photos: "50,000", kept: "a year" };
-const SIZES = [FREE, UP_TO_25, UP_TO_50, UP_TO_100, UP_TO_250, UP_TO_500];
+const FREE: Size = { card: "10 guests", range: "Up to 10 guests", price: "Free", room: "Room for 2,000 photos", kept: "90 days" };
+const UP_TO_25: Size = { card: "25 guests", range: "Up to 25 guests", price: "$2.49", room: "Room for 2,500 photos", kept: "a year" };
+const UP_TO_50: Size = { card: "50 guests", range: "Up to 50 guests", price: "$7.49", room: "Room for 5,000 photos", kept: "a year" };
+const OVER_50: Size = { card: "Over 50 guests", range: "Over 50 guests", price: "$22.99", room: "The most room for photos", kept: "a year" };
+const SIZES = [FREE, UP_TO_25, UP_TO_50, OVER_50];
 const PX_PER_SIZE = 180;
 
 const PHONE = { width: 375, height: 740 };
 const COMPUTER = { width: 1280, height: 900 };
 
-function radio(page: Page, { guests, price }: Size) {
-  return page.getByRole("radio", { name: `${guests} guests ${price}`, exact: true });
+function radio(page: Page, { card, price }: Size) {
+  return page.getByRole("radio", { name: `${card} ${price}`, exact: true });
 }
 
+const facts = ({ range, room, kept }: Size) => `${range} add photos, and just looking is free. ${room}, kept for ${kept}.`;
 const photos = (page: Page) => page.locator(".photo-sheet canvas");
 
 async function openPricing(page: Page): Promise<void> {
@@ -29,10 +28,15 @@ async function openPricing(page: Page): Promise<void> {
 async function expectChosen(page: Page, size: Size): Promise<void> {
   const once = size.price === "Free" ? "" : " once";
   await expect(radio(page, size)).toBeChecked();
-  await expect(page.locator(".size[data-near]")).toHaveText(`${size.guests} guests ${size.price}`);
+  await expect(page.locator(".size[data-near]")).toHaveText(`${size.card} ${size.price}`);
   await expect(page.locator(".read:visible .size-price")).toHaveText(`${size.price}${once}`);
-  await expect(page.locator(".read:visible .size-facts")).toHaveText(`Up to ${size.guests} guests add photos, and just looking is free. Room for ${size.photos} photos, kept for ${size.kept}.`);
+  await expect(page.locator(".read:visible .size-facts")).toHaveText(facts(size));
   await expect(page.locator(".read:visible")).toHaveCSS("opacity", "1");
+}
+
+// How far the row of cards scrolls from one size to the next on a phone.
+function cardStep(page: Page): Promise<number> {
+  return page.locator(".size-row").evaluate((row, steps) => (row.scrollWidth - row.clientWidth) / steps, SIZES.length - 1);
 }
 
 async function pointAtPhotos(page: Page): Promise<{ x: number; y: number }> {
@@ -83,7 +87,7 @@ test.describe("with movement", () => {
     test("a swipe across the photos changes the size, with the page staying put", async ({ page }) => {
       await openPricing(page);
       const before = await page.evaluate(() => scrollY);
-      await swipe(page, -120, 0);
+      await swipe(page, -(await cardStep(page)), 0);
       await expectChosen(page, UP_TO_25);
       expect(await page.evaluate(() => scrollY)).toBe(before);
     });
@@ -103,8 +107,8 @@ test.describe("with movement", () => {
       });
       await radio(page, FREE).focus();
       for (let press = 1; press < SIZES.length; press++) await page.keyboard.press("ArrowRight");
-      await expectChosen(page, UP_TO_500);
-      const message = "$69.99 once. Up to 500 guests add photos, and just looking is free. Room for 50,000 photos, kept for a year.";
+      await expectChosen(page, OVER_50);
+      const message = `$22.99 once. ${facts(OVER_50)}`;
       await expect(status).toHaveText(message);
       expect(await heard.jsonValue()).toEqual([message]);
     });
@@ -119,7 +123,7 @@ test.describe("with movement", () => {
       await page.mouse.up();
       await expectChosen(page, UP_TO_50);
       await page.keyboard.press("ArrowRight");
-      await expectChosen(page, UP_TO_100);
+      await expectChosen(page, OVER_50);
     });
 
     test("letting go between two sizes lands on the nearest one", async ({ page }) => {
@@ -166,7 +170,7 @@ test.describe("with movement", () => {
       const second = (await page.locator(".size").nth(1).boundingBox())!;
       const y = second.y + second.height / 2;
       const from = second.x + second.width / 2;
-      const step = await page.locator(".size-row").evaluate((row) => (row.scrollWidth - row.clientWidth) / 5);
+      const step = await cardStep(page);
       await page.mouse.move(from, y);
       await page.mouse.down();
       await page.mouse.move(from - step * 2, y, { steps: 12 });
@@ -177,26 +181,26 @@ test.describe("with movement", () => {
     test("the chosen size stays chosen, with its card in view, when the window changes shape", async ({ page }) => {
       await page.setViewportSize(PHONE);
       await openPricing(page);
-      const card = page.locator(".size", { has: radio(page, UP_TO_250) }).locator(".size-card");
+      const card = page.locator(".size", { has: radio(page, UP_TO_50) }).locator(".size-card");
       const cardLeft = () => card.evaluate((element) => Math.round(element.getBoundingClientRect().left));
-      await radio(page, UP_TO_250).check();
-      await expectChosen(page, UP_TO_250);
+      await radio(page, UP_TO_50).check();
+      await expectChosen(page, UP_TO_50);
       const left = await cardLeft();
       await page.setViewportSize(COMPUTER);
-      await expectChosen(page, UP_TO_250);
+      await expectChosen(page, UP_TO_50);
       await page.setViewportSize(PHONE);
       await expect.poll(cardLeft).toBe(left);
-      await expectChosen(page, UP_TO_250);
+      await expectChosen(page, UP_TO_50);
     });
 
     test("pressing the photos on the way to a size doesn't leave it stuck between two", async ({ page }) => {
       await openPricing(page);
       const { x, y } = await pointAtPhotos(page);
       await page.mouse.move(x, y);
-      await radio(page, UP_TO_500).evaluate((input: HTMLInputElement) => input.click());
+      await radio(page, OVER_50).evaluate((input: HTMLInputElement) => input.click());
       await page.mouse.down();
       await page.mouse.up();
-      await expectChosen(page, UP_TO_500);
+      await expectChosen(page, OVER_50);
     });
   });
 });
@@ -220,11 +224,11 @@ for (const viewport of [{ width: 320, height: 640 }, PHONE, { width: 740, height
       await row.evaluate((element, share) => element.scrollTo({ left: (element.scrollWidth - element.clientWidth) * share }), almostThere / (SIZES.length - 1));
       await expectChosen(page, size);
       const settled = await card(size);
-      expect(settled.left, `${size.guests} guests`).toBeGreaterThan(left);
-      expect(settled.right, `${size.guests} guests`).toBeLessThan(button + 1);
+      expect(settled.left, size.card).toBeGreaterThan(left);
+      expect(settled.right, size.card).toBeLessThan(button + 1);
       left = settled.left;
     }
-    expect(Math.abs((await card(UP_TO_500)).right - button)).toBeLessThan(1);
+    expect(Math.abs((await card(OVER_50)).right - button)).toBeLessThan(1);
   });
 }
 
@@ -249,20 +253,20 @@ test("at 320px every price fits and the page never scrolls sideways", async ({ p
 test("with reduced motion a size changes at once, with nothing in between", async ({ page }) => {
   await page.setViewportSize(COMPUTER);
   await openPricing(page);
-  const rightAway = await radio(page, UP_TO_500).evaluate((input: HTMLInputElement) => {
+  const rightAway = await radio(page, OVER_50).evaluate((input: HTMLInputElement) => {
     input.click();
     const read = document.querySelector<HTMLElement>('.read[data-size="500"]');
     return { visibility: read?.style.visibility, opacity: read?.style.opacity, transform: read?.style.transform };
   });
   expect(rightAway).toEqual({ visibility: "visible", opacity: "1", transform: "translateX(0px)" });
-  await expectChosen(page, UP_TO_500);
+  await expectChosen(page, OVER_50);
   const { x, y } = await pointAtPhotos(page);
   await page.mouse.move(x, y);
   await page.mouse.down();
   await page.mouse.move(x + PX_PER_SIZE * 0.7, y, { steps: 5 });
   await expect(page.locator(".read:visible")).toHaveCSS("transform", "matrix(1, 0, 0, 1, 0, 0)");
   await page.mouse.up();
-  await expectChosen(page, UP_TO_250);
+  await expectChosen(page, UP_TO_50);
 });
 
 test("the sizes work when the photos can't load", async ({ page }) => {
@@ -273,8 +277,8 @@ test("the sizes work when the photos can't load", async ({ page }) => {
     return drawn.some((value) => value > 0);
   });
   expect(squares).toBe(true);
-  await radio(page, UP_TO_100).check();
-  await expectChosen(page, UP_TO_100);
+  await radio(page, UP_TO_50).check();
+  await expectChosen(page, UP_TO_50);
 });
 
 test.describe("without JavaScript", () => {
@@ -282,7 +286,7 @@ test.describe("without JavaScript", () => {
 
   test("the free price and every size show, and picking one shows its price", async ({ page }) => {
     await page.goto("/pricing");
-    await expect(page.locator(".size")).toHaveText(SIZES.map(({ guests, price }) => `${guests} guests ${price}`));
+    await expect(page.locator(".size")).toHaveText(SIZES.map(({ card, price }) => `${card} ${price}`));
     await expect(radio(page, FREE)).toBeChecked();
     await expect(page.locator(".read:visible")).toContainText("Room for 2,000 photos, kept for 90 days.");
     await expect(page.locator(".photo-sheet")).toBeHidden();

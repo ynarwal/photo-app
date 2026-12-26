@@ -3,7 +3,7 @@ import { exports } from "cloudflare:workers";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { runExpiry } from "../src/index";
 import { PACK_COUNTS, packCost, parsePack } from "../src/features/plans/packs";
-import { PAID_TIERS, price } from "../src/features/plans/tiers";
+import { BIG_TIER, PAID_TIERS, price } from "../src/features/plans/tiers";
 
 const ORIGIN = "https://example.com";
 const CHECKOUT_URL = "https://checkout.stripe.com/c/pay/cs_test_pack";
@@ -40,9 +40,8 @@ afterEach(() => vi.restoreAllMocks());
 
 describe("buying a pack of events", () => {
   it("costs less than buying the events one at a time", () => {
-    const single = PAID_TIERS.find((tier) => tier.plan === "guests_250")!;
-    const { total, saved } = packCost(parsePack("5", "guests_250")!, "usd");
-    expect(saved).toBe(5 * single.prices.usd - total);
+    const { total, saved } = packCost(parsePack("5", BIG_TIER)!, "usd");
+    expect(saved).toBe(5 * BIG_TIER.prices.usd - total);
     expect(saved).toBeGreaterThan(0);
   });
 
@@ -50,7 +49,7 @@ describe("buying a pack of events", () => {
     const page = await pageText("/host/packs", await signIn("pack-page@example.com"));
     const radios = (name: string) => [...page.matchAll(new RegExp(`<input type="radio" name="${name}" value="([^"]+)"( checked)?`, "g"))].map(([, value, checked]) => ({ value, isChecked: checked !== undefined }));
     expect(radios("events")).toEqual(PACK_COUNTS.map((count) => ({ value: String(count), isChecked: count === 5 })));
-    expect(radios("tier")).toEqual(PAID_TIERS.map(({ plan }) => ({ value: plan, isChecked: plan === "guests_100" })));
+    expect(radios("tier")).toEqual(PAID_TIERS.map(({ plan }) => ({ value: plan, isChecked: plan === "guests_500" })));
     for (const events of PACK_COUNTS) {
       const quotes = PAID_TIERS.map((tier) => {
         const { each, total, saved } = packCost({ events, tier }, "usd");
@@ -71,17 +70,17 @@ describe("buying a pack of events", () => {
 
   it("sends the host to Stripe Checkout for the pack's price, tied to their email", async () => {
     const spy = vi.spyOn(globalThis, "fetch").mockImplementation(async () => Response.json({ url: CHECKOUT_URL }));
-    const res = await exports.default.fetch(`${ORIGIN}/host/packs`, { method: "POST", redirect: "manual", headers: { cookie: await signIn("pack-buy@example.com") }, body: new URLSearchParams({ events: "10", tier: "guests_100", amount: "1", total: "1" }) });
+    const res = await exports.default.fetch(`${ORIGIN}/host/packs`, { method: "POST", redirect: "manual", headers: { cookie: await signIn("pack-buy@example.com") }, body: new URLSearchParams({ events: "10", tier: "guests_500", amount: "1", total: "1" }) });
     expect(res.status).toBe(303);
     expect(res.headers.get("location")).toBe(CHECKOUT_URL);
     const sent = new URLSearchParams(String(spy.mock.calls[0]![1]!.body));
     expect(sent.get("mode")).toBe("payment");
-    expect(sent.get("line_items[0][price_data][unit_amount]")).toBe("13110");
-    expect(sent.get("line_items[0][price_data][product_data][name]")).toBe("Pack of 10 photo events for up to 100 guests each");
+    expect(sent.get("line_items[0][price_data][unit_amount]")).toBe("12640");
+    expect(sent.get("line_items[0][price_data][product_data][name]")).toBe("Pack of 10 photo events for over 50 guests each");
     expect(sent.get("customer_email")).toBe("pack-buy@example.com");
     expect(sent.get("metadata[kind]"), "a Worker from before sizes adds nothing for a kind it doesn't know").toBe("sized_pack");
     expect(sent.get("metadata[events]")).toBe("10");
-    expect(sent.get("metadata[plan]")).toBe("guests_100");
+    expect(sent.get("metadata[plan]")).toBe("guests_500");
     expect(sent.get("managed_payments[enabled]")).toBe("false");
     expect(sent.get("metadata[host_email]")).toBe("pack-buy@example.com");
     expect(sent.get("success_url")).toBe(`${ORIGIN}/host/packs?bought={CHECKOUT_SESSION_ID}`);
@@ -91,7 +90,7 @@ describe("buying a pack of events", () => {
   it("tells the host when Stripe can't open the payment page", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     vi.spyOn(globalThis, "fetch").mockImplementation(async () => Response.json({}, { status: 500 }));
-    const res = await exports.default.fetch(`${ORIGIN}/host/packs`, { method: "POST", headers: { cookie: await signIn("pack-down@example.com") }, body: new URLSearchParams({ events: "5", tier: "guests_250" }) });
+    const res = await exports.default.fetch(`${ORIGIN}/host/packs`, { method: "POST", headers: { cookie: await signIn("pack-down@example.com") }, body: new URLSearchParams({ events: "5", tier: "guests_500" }) });
     expect(res.status).toBe(502);
     expect(await res.text()).toContain('href="/host/packs"');
   });
@@ -99,8 +98,9 @@ describe("buying a pack of events", () => {
   it.each([
     ["neither, as from a page opened before sizes were sold", {}],
     ["no size", { events: "5" }],
-    ["no count", { tier: "guests_100" }],
-    ["a count that isn't sold", { events: "11", tier: "guests_100" }],
+    ["no count", { tier: "guests_500" }],
+    ["a count that isn't sold", { events: "11", tier: "guests_500" }],
+    ["a size no longer sold", { events: "5", tier: "guests_100" }],
     ["the free size", { events: "5", tier: "free" }],
   ])("refuses a form with %s, without calling Stripe", async (_, fields) => {
     const spy = vi.spyOn(globalThis, "fetch");
@@ -165,7 +165,7 @@ async function createEvent(email: string, cookie: string) {
   return (await env.DB.prepare("SELECT id FROM events WHERE host_email = ? ORDER BY id DESC").bind(email).first<{ id: number }>())!.id;
 }
 
-function usePrepaid(id: number, cookie: string, tier = "guests_250") {
+function usePrepaid(id: number, cookie: string, tier = "guests_500") {
   return exports.default.fetch(`${ORIGIN}/host/events/${id}/use-prepaid`, { method: "POST", redirect: "manual", headers: { cookie }, body: new URLSearchParams({ tier }) });
 }
 
@@ -206,11 +206,11 @@ describe("using a prepaid event", () => {
     const res = await usePrepaid(id, host);
     expect(res.status).toBe(303);
     expect(res.headers.get("location")).toBe(`/host/events/${id}?checkout=prepaid`);
-    expect(await eventRow(id)).toEqual({ plan: "guests_250", lifetime: 365 * 24 * 60 * 60 * 1000 });
+    expect(await eventRow(id)).toEqual({ plan: "guests_500", lifetime: 365 * 24 * 60 * 60 * 1000 });
     expect(await env.DB.prepare("SELECT held FROM photos WHERE id = 'use-one-held'").first()).toEqual({ held: 0 });
     expect(await usedBy(email)).toEqual([id]);
     const page = await pageText(`/host/events/${id}?checkout=prepaid`, host);
-    expect(page).toContain("You used a prepaid event. Your event now has room for 250 guests.");
+    expect(page).toContain("You used a prepaid event. Your event now has room for over 50 guests.");
     expect(page).not.toContain("/use-prepaid");
     expect(await pageText("/host/packs", host)).toContain("<b>4</b> of 5 prepaid events left");
   });
@@ -230,7 +230,7 @@ describe("using a prepaid event", () => {
     await env.DB.prepare("DELETE FROM pack_credits WHERE buyer_email = ? AND number > 1").bind(email).run();
     const statuses = (await Promise.all([usePrepaid(id, host), usePrepaid(other, host)])).map((res) => res.status);
     expect(statuses.sort()).toEqual([303, 400]);
-    expect([(await eventRow(id)).plan, (await eventRow(other)).plan].sort()).toEqual(["free", "guests_250"]);
+    expect([(await eventRow(id)).plan, (await eventRow(other)).plan].sort()).toEqual(["free", "guests_500"]);
   });
 
   it("refuses a host with no credits, and never spends another host's", async () => {
@@ -245,17 +245,19 @@ describe("using a prepaid event", () => {
     expect(await pageText(`/host/events/${id}/upgrade`, other)).not.toContain("prepaid event");
   });
 
-  it("works on a smaller paid event, then charges the usual difference for 500 guests", async () => {
+  it("works on a smaller paid event, then charges the usual difference for over 50 guests", async () => {
     const { email, host, id } = await hostWithPack("use-bigger");
+    await env.DB.prepare("DELETE FROM pack_credits WHERE buyer_email = ?").bind(email).run();
+    await giveCredit(email, "guests_50", "cs_use_bigger_fifty");
     await env.DB.prepare("UPDATE events SET plan = 'guests_25' WHERE id = ?").bind(id).run();
-    expect((await usePrepaid(id, host)).status).toBe(303);
+    expect((await usePrepaid(id, host, "guests_50")).status).toBe(303);
     expect(await usedBy(email)).toEqual([id]);
-    expect(await pageText(`/host/events/${id}`, host)).toContain('<span class="title">Up to 500 guests</span><span class="price">$25.00</span>');
+    expect(await pageText(`/host/events/${id}`, host)).toContain('<span class="title">Over 50 guests</span><span class="price">$15.50</span>');
   });
 
   it("leaves bigger events and events made before pricing alone", async () => {
     const { email, host, id } = await hostWithPack("use-not");
-    for (const plan of ["guests_250", "guests_500", "before_pricing"]) {
+    for (const plan of ["guests_100", "guests_250", "guests_500", "before_pricing"]) {
       await env.DB.prepare("UPDATE events SET plan = ? WHERE id = ?").bind(plan, id).run();
       expect((await usePrepaid(id, host)).status, plan).toBe(400);
       expect((await eventRow(id)).plan).toBe(plan);
@@ -275,34 +277,34 @@ describe("using a prepaid event", () => {
 });
 
 describe("using a credit at its own tier", () => {
-  it("offers a 100-guest credit on the sheet and moves a free event to 100 guests with it", async () => {
-    const email = "tier-hundred@example.com";
+  it("offers a 50-guest credit on the sheet and moves a free event to 50 guests with it", async () => {
+    const email = "tier-fifty@example.com";
     const host = await signIn(email);
     const id = await createEvent(email, host);
-    await giveCredit(email, "guests_100", "cs_hundred");
+    await giveCredit(email, "guests_50", "cs_fifty");
     const sheet = await pageText(`/host/events/${id}/upgrade`, host);
-    expect(sheet).toContain(useForm(id, "guests_100"));
-    expect(sheet).toContain("room for 100 guests");
+    expect(sheet).toContain(useForm(id, "guests_50"));
+    expect(sheet).toContain("room for 50 guests");
     expect(sheet).toContain("Use your last prepaid event");
 
-    const res = await usePrepaid(id, host, "guests_100");
+    const res = await usePrepaid(id, host, "guests_50");
     expect(res.status).toBe(303);
     expect(res.headers.get("location")).toBe(`/host/events/${id}?checkout=prepaid`);
-    expect(await eventRow(id)).toEqual({ plan: "guests_100", lifetime: 365 * 24 * 60 * 60 * 1000 });
+    expect(await eventRow(id)).toEqual({ plan: "guests_50", lifetime: 365 * 24 * 60 * 60 * 1000 });
     expect(await usedBy(email)).toEqual([id]);
-    expect(await pageText(`/host/events/${id}?checkout=prepaid`, host)).toContain("You used a prepaid event. Your event now has room for 100 guests.");
+    expect(await pageText(`/host/events/${id}?checkout=prepaid`, host)).toContain("You used a prepaid event. Your event now has room for 50 guests.");
   });
 
   it("refuses an event already at or above the credit's tier, and keeps the credit", async () => {
     const email = "tier-too-big@example.com";
     const host = await signIn(email);
     const id = await createEvent(email, host);
-    await giveCredit(email, "guests_100", "cs_too_big");
-    for (const plan of ["guests_100", "guests_250"]) {
+    await giveCredit(email, "guests_50", "cs_too_big");
+    for (const plan of ["guests_50", "guests_100", "guests_500"]) {
       await env.DB.prepare("UPDATE events SET plan = ? WHERE id = ?").bind(plan, id).run();
-      const res = await usePrepaid(id, host, "guests_100");
+      const res = await usePrepaid(id, host, "guests_50");
       expect(res.status, plan).toBe(400);
-      expect(await res.text()).toBe("This event already has room for 100 guests or more.");
+      expect(await res.text()).toBe("This event already has room for that many guests.");
       expect((await eventRow(id)).plan).toBe(plan);
     }
     expect(await usedBy(email)).toEqual([]);
@@ -310,7 +312,7 @@ describe("using a credit at its own tier", () => {
 
   it("refuses a tier the host has no credit for, and a tier that isn't one", async () => {
     const { email, host, id } = await hostWithPack("tier-none");
-    const none = await usePrepaid(id, host, "guests_100");
+    const none = await usePrepaid(id, host, "guests_50");
     expect(none.status).toBe(400);
     expect(await none.text()).toBe("You have no prepaid events left.");
     for (const tier of ["free", "guests_1000", ""]) {
@@ -324,22 +326,22 @@ describe("using a credit at its own tier", () => {
 
   it("spends only the tier picked, and lists each tier the host holds above the event", async () => {
     const { email, host, id } = await hostWithPack("tier-both");
-    await giveCredit(email, "guests_100", "cs_tier_both_gift");
+    await giveCredit(email, "guests_50", "cs_tier_both_gift");
     const sheet = await pageText(`/host/events/${id}/upgrade`, host);
     expect(sheet).toContain("You’ve already paid for some of these sizes. Tap one that says “Use” to give it to this event, with nothing more to pay.");
-    expect(sheet).toMatch(spendRow(id, "guests_100", "Use your last"));
-    expect(sheet).toMatch(spendRow(id, "guests_250", "Use 1 of 5"));
-    expect(sheet.search(spendRow(id, "guests_100", "Use your last"))).toBeLessThan(sheet.search(spendRow(id, "guests_250", "Use 1 of 5")));
+    expect(sheet).toMatch(spendRow(id, "guests_50", "Use your last"));
+    expect(sheet).toMatch(spendRow(id, "guests_500", "Use 1 of 5"));
+    expect(sheet.search(spendRow(id, "guests_50", "Use your last"))).toBeLessThan(sheet.search(spendRow(id, "guests_500", "Use 1 of 5")));
 
-    expect((await usePrepaid(id, host, "guests_100")).status).toBe(303);
+    expect((await usePrepaid(id, host, "guests_50")).status).toBe(303);
     const used = (await creditsOf(email)).filter((credit) => credit.used_at !== null).map((credit) => credit.plan);
-    expect(used).toEqual(["guests_100"]);
+    expect(used).toEqual(["guests_50"]);
     const after = await pageText(`/host/events/${id}`, host);
-    expect(after).toContain(useForm(id, "guests_250"));
+    expect(after).toContain(useForm(id, "guests_500"));
     expect(after).toContain("Use 1 of your 5 prepaid events</button>");
-    expect(after).not.toContain(useForm(id, "guests_100"));
+    expect(after).not.toContain(useForm(id, "guests_50"));
     expect((await usePrepaid(id, host)).status).toBe(303);
-    expect((await eventRow(id)).plan).toBe("guests_250");
+    expect((await eventRow(id)).plan).toBe("guests_500");
   });
 });
 
@@ -358,12 +360,14 @@ describe("a host with prepaid events of several sizes", () => {
     await givePack(email, "cs_sizes_big", "guests_250", { events: 3 });
     await givePack(email, "cs_sizes_small_a", "guests_50", { events: 4, used: 1 });
     await givePack(email, "cs_sizes_small_b", "guests_50", { events: 3 });
-    await givePack(email, "cs_sizes_gone", "guests_100", { events: 3, used: 3 });
+    await givePack(email, "cs_sizes_gone", "guests_25", { events: 3, used: 3 });
+    await givePack(email, "cs_sizes_big_new", "guests_500", { events: 3, used: 2 });
+    await givePack(email, "cs_sizes_big_old", "guests_100", { events: 3, used: 3 });
 
     const packs = await pageText("/host/packs", host);
-    const lines = [...packs.matchAll(/<li><b>(\d+)<\/b> of (\d+) prepaid events left <span>for up to (\d+) guests<\/span><\/li>/g)].map(([, left, total, guests]) => `${left}/${total} at ${guests}`);
-    expect(lines).toEqual(["6/7 at 50", "0/3 at 100", "3/3 at 250"]);
-    const line = "9 prepaid events left: 6 for up to 50 guests, 3 for up to 250 guests";
+    const lines = [...packs.matchAll(/<li><b>(\d+)<\/b> of (\d+) prepaid events left <span>for ([^<]+)<\/span><\/li>/g)].map(([, left, total, guests]) => `${left}/${total} for ${guests}`);
+    expect(lines).toEqual(["0/3 for up to 25 guests", "6/7 for up to 50 guests", "4/9 for over 50 guests"]);
+    const line = "10 prepaid events left: 6 for up to 50 guests, 4 for over 50 guests";
     expect(await pageText("/host", host)).toContain(`<a class="prepaid" href="/host/packs">${line}</a>`);
     expect(planNotes(await pageText(`/host/events/${id}`, host))).toEqual([`You have ${line}.`]);
   });
@@ -372,10 +376,10 @@ describe("a host with prepaid events of several sizes", () => {
     const email = "sizes-one@example.com";
     const host = await signIn(email);
     const id = await createEvent(email, host);
-    await givePack(email, "cs_sizes_one", "guests_100", { events: 3, used: 2 });
-    expect(await pageText("/host", host)).toContain(">1 prepaid event left, for up to 100 guests</a>");
-    expect(planNotes(await pageText(`/host/events/${id}`, host))).toEqual(["You have 1 prepaid event left, for up to 100 guests."]);
-    await env.DB.prepare("UPDATE events SET plan = 'guests_100' WHERE id = ?").bind(id).run();
+    await givePack(email, "cs_sizes_one", "guests_500", { events: 3, used: 2 });
+    expect(await pageText("/host", host)).toContain(">1 prepaid event left, for over 50 guests</a>");
+    expect(planNotes(await pageText(`/host/events/${id}`, host))).toEqual(["You have 1 prepaid event left, for over 50 guests."]);
+    await env.DB.prepare("UPDATE events SET plan = 'guests_500' WHERE id = ?").bind(id).run();
     expect(planNotes(await pageText(`/host/events/${id}`, host))).toEqual([]);
   });
 
@@ -383,32 +387,30 @@ describe("a host with prepaid events of several sizes", () => {
     const email = "sizes-rows@example.com";
     const host = await signIn(email);
     const id = await createEvent(email, host);
-    await givePack(email, "cs_rows", "guests_100", { events: 3 });
+    await givePack(email, "cs_rows", "guests_50", { events: 3 });
     const sheet = await pageText(`/host/events/${id}/upgrade`, host);
     const rows = [...sheet.matchAll(/<form method="post" action="\/host\/events\/\d+\/([a-z-]+)"><input type="hidden" name="tier" value="([^"]+)">(?:<input[^>]*>)?<button type="submit" class="tier"><span class="title">[^<]*<\/span><span class="price(?: use)?">([^<]*)</g)];
     expect(rows.map(([, action, plan, cost]) => `${plan} ${action} ${cost}`)).toEqual([
       "guests_25 upgrade $2.49",
-      "guests_50 upgrade $7.49",
-      "guests_100 use-prepaid Use 1 of 3",
-      "guests_250 upgrade $44.99",
-      "guests_500 upgrade $69.99",
+      "guests_50 use-prepaid Use 1 of 3",
+      "guests_500 upgrade $22.99",
     ]);
-    expect((await usePrepaid(id, host, "guests_100")).status).toBe(303);
-    expect((await eventRow(id)).plan).toBe("guests_100");
-    expect(await pageText(`/host/events/${id}`, host), "the next size up costs the usual difference").toContain('<span class="title">Up to 250 guests</span><span class="price">$27.50</span>');
+    expect((await usePrepaid(id, host, "guests_50")).status).toBe(303);
+    expect((await eventRow(id)).plan).toBe("guests_50");
+    expect(await pageText(`/host/events/${id}`, host), "the next size up costs the usual difference").toContain('<span class="title">Over 50 guests</span><span class="price">$15.50</span>');
   });
 
   it("marks a gifted size as a gift, and leaves it out of the count of prepaid events", async () => {
     const email = "sizes-gift@example.com";
     const host = await signIn(email);
     const id = await createEvent(email, host);
-    await givePack(email, "cs_with_gift", "guests_100", { events: 3 });
+    await givePack(email, "cs_with_gift", "guests_500", { events: 3 });
     await giveCredit(email, "guests_50", "cs_sizes_gift");
     await env.DB.prepare("INSERT INTO gifts (stripe_session_id, recipient_email, from_name, note, created_at) VALUES ('cs_sizes_gift', ?, 'Mum', '', 0)").bind(email).run();
     const sheet = await pageText(`/host/events/${id}/upgrade`, host);
     expect(sheet).toMatch(spendRow(id, "guests_50", "Use gift"));
-    expect(sheet).toMatch(spendRow(id, "guests_100", "Use 1 of 3"));
-    expect(planNotes(sheet)).toEqual(["You have 3 prepaid events left, for up to 100 guests."]);
+    expect(sheet).toMatch(spendRow(id, "guests_500", "Use 1 of 3"));
+    expect(planNotes(sheet)).toEqual(["You have 3 prepaid events left, for over 50 guests."]);
     expect((await usePrepaid(id, host, "guests_50")).headers.get("location")).toBe(`/host/events/${id}?checkout=gift`);
   });
 
@@ -416,12 +418,12 @@ describe("a host with prepaid events of several sizes", () => {
     const email = "sizes-refund@example.com";
     const host = await signIn(email);
     await givePack(email, "cs_refund_ten", "guests_100", { events: 10 });
-    expect(await pageText("/host/packs", host)).toMatch(/Refunding it takes away its 10 events for up to 100 guests\.\s*<\/p><button type="submit" class="secondary">Refund your pack</);
+    expect(await pageText("/host/packs", host)).toMatch(/Refunding it takes away its 10 events for over 50 guests\.\s*<\/p><button type="submit" class="secondary">Refund your pack</);
     await givePack(email, "cs_refund_three", "guests_25", { events: 3 });
     const page = await pageText("/host/packs", host);
     const offers = [...page.matchAll(/name="pack" value="([^"]+)"><span>[^<]*<small>14 more days<\/small><\/span><button type="submit" class="secondary" aria-label="Refund ([^"]+)"/g)].map(([, session, contents]) => `${session}: ${contents}`);
     expect(page).toContain("so you can get a full refund for each one. Refunding a pack takes away the events in it.</p>");
-    expect(offers.sort()).toEqual(["cs_refund_ten: 10 events for up to 100 guests", "cs_refund_three: 3 events for up to 25 guests"]);
+    expect(offers.sort()).toEqual(["cs_refund_ten: 10 events for over 50 guests", "cs_refund_three: 3 events for up to 25 guests"]);
   });
 
   it("thanks a host back from Stripe with the number they just bought, not all they hold", async () => {

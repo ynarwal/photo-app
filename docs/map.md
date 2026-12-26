@@ -315,6 +315,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/plans/queries.ts`: counting guests, claiming the limit emails, recording a Stripe payment while moving an event up to a paid tier and releasing the photos that now fit, keeping what a refund of that payment needs and moving the event back when it is refunded in full, adding a gift's credit and claiming or releasing its email, keeping the Stripe payment behind each pack or gift and removing its unused credits when it is refunded, and counting and spending a host's prepaid credits at the tier the host picks, a gift before a pack's, with gifts left out of the pack count, which is kept for each size.
 - `src/features/plans/pack-refunds/queries.ts`: finding the packs a host can still refund, within 14 days and with none of their events used, taking out their credits while Stripe refunds them, and putting the credits back if Stripe refuses.
 - `src/features/plans/host-page/queries.ts`: the plans part's statement in the host event page's batch: the event's photo count, so the page can say when it is full, and the host's unused credits above the event's plan for the plan card and upgrade sheet.
+- `src/features/plans/legacy-held/queries.ts`: the nightly job that shows the photos held past the old limit of a plan no longer sold.
 - `src/features/plans/limit-retry/queries.ts`: releasing a limit email that failed to send and marking its event, and taking the marked events for the five-minute job to try again.
 - `src/features/plans/photo-limit/queries.ts`: claiming the email to a host whose event is nearly full of photos, and releasing the claim when it fails to send.
 - `src/features/plans/tiers.ts`: the free plan and paid tiers: guest and photo limits, prices, the offers above a plan, and the plan line and the plan card's row of marks on the host event page.
@@ -574,7 +575,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/pages/event-fan.ts`: a pack of events as cards in a fan, on the landing page and the organisers page.
 - `src/pages/event-fan-styles.ts`: the fan's styles, which place each card from its number and how many there are.
 - `src/pages/landing-copy.ts`: the landing page's words, and each kind of event's own: its page's title and lead, a lede for each section and two questions.
-- `src/pages/pricing.ts`: the `/pricing` page: the six sizes to pick from with their prices in the visitor's currency, what's included, packs, gifts and the pricing questions.
+- `src/pages/pricing.ts`: the `/pricing` page: the four sizes to pick from with their prices in the visitor's currency, what's included, packs, gifts and the pricing questions.
 - `src/pages/pricing-copy.ts`: the `/pricing` page's words, and what each size costs, holds and is kept for.
 - `src/pages/pricing-styles.ts`: the `/pricing` page's styles.
 - `src/pages/landing-hero-styles.ts`: the styles of the landing page's first screen.

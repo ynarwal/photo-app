@@ -20,7 +20,7 @@ import { emailGiftRecipient } from "./gift";
 import { findCreditCheckout, isSignedByStripe, openCheckout, parseFullRefund, parsePurchase, refundCheckout, packMetadata, type GiftPurchase, type PackPurchase, type Payment } from "./stripe";
 import { claimPackRefund, findRefundablePacks, releasePackRefund } from "./pack-refunds/queries";
 import { packCost, parsePack, START_PACK } from "./packs";
-import { currencyFor, PACK_REFUND_DAYS, paidTier, price, upgradeOffers } from "./tiers";
+import { currencyFor, currentTier, guestRange, PACK_REFUND_DAYS, paymentDue, price, soldTier, upgradeOffers } from "./tiers";
 import { packsPage } from "./packs-page";
 import type { Plan } from "../../core/event";
 
@@ -52,7 +52,7 @@ async function startCheckout(request: Request, env: Env, event: OwnedEvent): Pro
     email: event.signed_in_email,
     cents: tier.due[currency],
     currency,
-    name: `Photo event for up to ${tier.guests} guests`,
+    name: `Photo event for ${guestRange(tier.guests)}`,
     successUrl: `${eventUrl}?checkout=done&tier=${tier.plan}`,
     cancelUrl: eventUrl,
     metadata: { event_id: String(event.id), plan: tier.plan },
@@ -62,10 +62,10 @@ async function startCheckout(request: Request, env: Env, event: OwnedEvent): Pro
 }
 
 async function usePrepaidEvent(request: Request, env: Env, event: OwnedEvent): Promise<Response> {
-  const tier = paidTier(await formField(request, "tier"));
+  const tier = currentTier(await formField(request, "tier"));
   if (!tier) return badRequest("Please pick which prepaid event to use.");
   const isBigEnough = !upgradeOffers(event.plan).some((offer) => offer.plan === tier.plan);
-  if (isBigEnough) return badRequest(`This event already has room for ${tier.guests} guests or more.`);
+  if (isBigEnough) return badRequest("This event already has room for that many guests.");
   const outcome = await spendPackCredit(env, event.id, event.signed_in_email, tier);
   if (outcome === "none-left") return badRequest("You have no prepaid events left.");
   const checkout = outcome === "used-gift" ? "gift" : "prepaid";
@@ -74,7 +74,7 @@ async function usePrepaidEvent(request: Request, env: Env, event: OwnedEvent): P
 
 async function showPacks(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url);
-  const picked = parsePack(url.searchParams.get("events"), url.searchParams.get("tier"));
+  const picked = parsePack(url.searchParams.get("events"), soldTier(url.searchParams.get("tier")));
   const next = picked ? `${PACKS_PATH}?events=${picked.events}&tier=${picked.tier.plan}` : PACKS_PATH;
   const toLogin = () => Response.redirect(new URL(`/login?next=${encodeURIComponent(next)}`, url).href, 302);
   const boughtSession = url.searchParams.get("bought");
@@ -111,7 +111,7 @@ async function buyPack(request: Request, env: Env): Promise<Response> {
   const email = await sessionEmail(request, env);
   if (!email) return Response.redirect(new URL("/login", request.url).href, 302);
   const form = await readForm(request);
-  const pack = parsePack(form?.get("events"), form?.get("tier"));
+  const pack = parsePack(form?.get("events"), soldTier(form?.get("tier")));
   if (!pack) return badRequest("Please reload the page, then pick how many events you want and how many guests each one is for.");
   const currency = checkoutCurrency(form, request);
   if (!currency) return unknownCurrency();
@@ -120,7 +120,7 @@ async function buyPack(request: Request, env: Env): Promise<Response> {
     email,
     cents: packCost(pack, currency).total,
     currency,
-    name: `Pack of ${pack.events} photo events for up to ${pack.tier.guests} guests each`,
+    name: `Pack of ${pack.events} photo events for ${guestRange(pack.tier.guests)} each`,
     // Stripe fills in the session id, which is how the page knows whether this pack has arrived.
     successUrl: `${packsUrl}?bought={CHECKOUT_SESSION_ID}`,
     cancelUrl: packsUrl,
@@ -130,12 +130,12 @@ async function buyPack(request: Request, env: Env): Promise<Response> {
 }
 
 // Says what went wrong with a payment the host made, so the owner can find it in the logs and refund it.
-function paymentProblem({ sessionId, eventId, tier, amount, currency }: Payment, planBefore: Plan | null): string | null {
+function paymentProblem(payment: Payment, planBefore: Plan | null): string | null {
+  const { sessionId, eventId, tier, amount, currency } = payment;
   const paid = `${sessionId} for event ${eventId} paid ${price(amount, currency)} for ${tier.plan}`;
   if (planBefore === null) return `payment ${paid}, but the event no longer exists`;
-  const offer = upgradeOffers(planBefore).find((candidate) => candidate.plan === tier.plan);
-  if (!offer) return `payment ${paid}, but the plan stayed ${planBefore}`;
-  const due = offer.due[currency];
+  const due = paymentDue(planBefore, payment);
+  if (due === null) return `payment ${paid}, but the plan stayed ${planBefore}`;
   if (amount > due) return `payment ${paid}, more than the ${price(due, currency)} due from ${planBefore}`;
   return null;
 }
@@ -191,12 +191,12 @@ async function applyPack(env: Env, purchase: PackPurchase): Promise<void> {
 }
 
 // The whole payment when it bought nothing, or what it cost over the difference that was due.
-function centsOwedBack({ amount, tier, currency }: Payment, { planBefore, isApplied }: RecordedPayment): number {
+function centsOwedBack(payment: Payment, { planBefore, isApplied }: RecordedPayment): number {
   const boughtNothing = planBefore === null || isApplied === false;
-  if (boughtNothing) return amount;
+  if (boughtNothing) return payment.amount;
   if (isApplied === null) return 0;
-  const due = upgradeOffers(planBefore).find((offer) => offer.plan === tier.plan)?.due[currency];
-  return due === undefined ? 0 : Math.max(0, amount - due);
+  const due = paymentDue(planBefore, payment);
+  return due === null ? 0 : Math.max(0, payment.amount - due);
 }
 
 // Gives back money the host shouldn't have paid: a second payment for a plan the event already has, one for an event that is gone,

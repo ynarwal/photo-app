@@ -19,9 +19,9 @@ Small events are free. Bigger events pay once per event, by how many guests add 
 - Up to 10 guests: free.
 - Up to 25 guests: $2.49, £1.99, €2.29 or A$3.99.
 - Up to 50 guests: $7.49, £5.99, €6.49 or A$11.49.
-- Up to 100 guests: $17.49, £13.99, €14.99 or A$26.99.
-- Up to 250 guests: $44.99, £34.99, €38.99 or A$69.99.
-- Up to 500 guests: $69.99, £54.99, €59.99 or A$107.99.
+- Over 50 guests: $22.99, £17.99, €19.99 or A$34.99.
+
+Events, pack credits and gifts bought at the old 100 and 250 guest tiers count as the over 50 guests tier.
 
 Visitors in the UK see pounds, visitors in the eurozone see euros, visitors in Australia see Australian dollars, and everyone else sees US dollars. Checkout charges the price the visitor saw, in that currency. Upgrading a paid event charges the difference between the two tiers' prices, in the currency of the new payment.
 
@@ -31,11 +31,11 @@ A free event has the core: uploads, the grid, likes and comments, albums, full-s
 
 When a free event goes past 10 guests, nobody is stopped. New guests still join and upload, and see their own photos. Their photos are held for the host, who is emailed and can upgrade from their phone in under a minute. Once paid, everyone sees everything. The same applies when a paid event outgrows its tier: the host pays the difference.
 
-An event holds a limited number of photos: 2,000 if free, then 2,500, 5,000, 10,000, 25,000 and 50,000 for the paid tiers. The host is emailed at 80%. When it is full, new photos are turned away until the host upgrades or deletes some. Events made before pricing have no limit. A video clip counts as 10 photos, because it takes far more storage.
+An event holds a limited number of photos: 2,000 if free, then 2,500, 5,000 and 50,000 for the paid tiers. The host is emailed at 80%. When it is full, new photos are turned away until the host upgrades or deletes some. Events made before pricing have no limit. A video clip counts as 10 photos, because it takes far more storage.
 
 Events made before pricing launched keep every feature they had, free, until they expire.
 
-Hosts who run several events can buy a pack: 3, 4, 5, 6, 7, 8, 9, 10, 15, 20, 30 or 50 events of one guest size, paid once. Each event costs that tier's price less a discount, rounded down to the cent: 10% off from 3 events, 20% off from 5, 25% off from 10 and 30% off from 20. A host can hold credits of several sizes. Using a credit upgrades one event, as if the host had paid for that tier. Credits belong to the host's sign-in email and never expire. A pack with no credits used is refunded in full within 14 days.
+Hosts who run several events can buy a pack: 3, 4, 5, 6, 7, 8, 9, 10, 15, 20, 30 or 50 events of one guest size, paid once. Each event costs that tier's price less a discount, rounded down to the cent: 30% off from 3 events, 43% off from 5, 45% off from 10 and 50% off from 20. A host can hold credits of several sizes. Using a credit upgrades one event, as if the host had paid for that tier. Credits belong to the host's sign-in email and never expire. A pack with no credits used is refunded in full within 14 days.
 
 Anyone can give someone an event as a gift, such as a parent for a couple's wedding. The gifter picks a tier, types the person's email and a short note, and pays on Stripe's hosted Checkout, with no sign-in. The person is emailed, and once signed in with that address has a credit for one event of that tier, used like a pack credit. If the event outgrows it, the host pays the difference. Gift credits never expire, and an unused one is refunded on request. Guests never see gifting.
 

@@ -1,6 +1,7 @@
-import { createHash, createHmac, randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
+import { sendStripeEvent } from "./stripe";
 import { expect, test } from "./test";
-import { BASE_URL, runSql, STRIPE_WEBHOOK_SECRET } from "./worker";
+import { BASE_URL, runSql } from "./worker";
 
 const RUN = randomBytes(4).toString("hex");
 
@@ -21,8 +22,8 @@ test("a host sees their prepaid events, what a pack costs, and uses one on an ev
   await host.setViewportSize({ width: 360, height: 740 });
   await host.getByRole("link", { name: "2 prepaid events left" }).click();
   await expect(host).toHaveURL(/\/host\/packs$/);
-  await expect(host.locator("#pack-left li")).toHaveText(["2 of 2 prepaid events left for up to 250 guests"]);
-  await expect(host.getByText("$69.95", { exact: true })).toBeVisible();
+  await expect(host.locator("#pack-left li")).toHaveText(["2 of 2 prepaid events left for over 50 guests"]);
+  await expect(host.getByText("$65.50", { exact: true })).toBeVisible();
   await expect(host.getByRole("button", { name: "Buy 5 events" })).toBeVisible();
   expect(await host.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 
@@ -35,19 +36,12 @@ test("a host sees their prepaid events, what a pack costs, and uses one on an ev
   const use = host.getByRole("button", { name: "Use 1 of your 2 prepaid events" });
   expect((await use.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await use.click();
-  await expect(host.locator("#payment-done")).toHaveText("You used a prepaid event. Your event now has room for 250 guests.");
-  await expect(host.getByText("Paid · 0 of 250 guests")).toBeVisible();
+  await expect(host.locator("#payment-done")).toHaveText("You used a prepaid event. Your event now has room for over 50 guests.");
+  await expect(host.getByText("Paid · 0 guests", { exact: true })).toBeVisible();
   await host.goto("/host/packs");
-  await expect(host.locator("#pack-left li")).toHaveText(["1 of 2 prepaid events left for up to 250 guests"]);
+  await expect(host.locator("#pack-left li")).toHaveText(["1 of 2 prepaid events left for over 50 guests"]);
   await context.close();
 });
-
-async function sendStripeEvent(event: object) {
-  const body = JSON.stringify(event);
-  const timestamp = Math.floor(Date.now() / 1000);
-  const signature = createHmac("sha256", STRIPE_WEBHOOK_SECRET).update(`${timestamp}.${body}`).digest("hex");
-  return (await fetch(`${BASE_URL}/stripe/webhook`, { method: "POST", headers: { "stripe-signature": `t=${timestamp},v1=${signature}` }, body })).status;
-}
 
 test("a host whose pack was refunded in Stripe is no longer offered its events", async ({ browser }) => {
   const token = randomBytes(32).toString("hex");
@@ -102,7 +96,7 @@ test("a host is offered a refund for an unused pack bought today, but not for on
   await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
   const host = await context.newPage();
   await host.goto("/host/packs");
-  await expect(host.locator("#pack-left li")).toHaveText(["1 of 1 prepaid events left for up to 250 guests"]);
+  await expect(host.locator("#pack-left li")).toHaveText(["1 of 1 prepaid events left for over 50 guests"]);
   await expect(host.getByRole("button", { name: /^Refund/ })).toHaveCount(0);
 
   runSql(`INSERT INTO pack_credits (stripe_session_id, number, buyer_email, plan, created_at) VALUES ('cs_new_${RUN}', 1, '${email}', 'guests_250', ${Date.now()}), ('cs_new_${RUN}', 2, '${email}', 'guests_250', ${Date.now()})`);
@@ -128,23 +122,28 @@ test("a host picks how many events and guests, sees the price follow, and sends 
   await host.goto("/host/packs");
   const total = host.locator(".quotes .quote:visible");
   const slider = host.getByRole("slider", { name: "How many events?" });
-  await expect(total).toHaveText("$69.95 once. That’s $13.99 an event, and you save $17.50.");
-  await expect(host.getByRole("radio", { name: "5 events, 20% off" })).toBeHidden();
+  await expect(total).toHaveText("$65.50 once. That’s $13.10 an event, and you save $49.45.");
+  await expect(host.getByRole("radio", { name: "5 events, 43% off" })).toBeHidden();
+  await expect(host.getByRole("radio", { name: /guests$/ })).toHaveCount(3);
+  for (const [size, price] of [["Up to 25 guests", "$7.05"], ["Up to 50 guests", "$21.30"], ["Over 50 guests", "$65.50"]] as const) {
+    await host.getByRole("radio", { name: size }).check();
+    await expect(total).toContainText(`${price} once`);
+  }
 
   await host.getByRole("button", { name: "More events" }).click();
-  await expect(slider).toHaveAttribute("aria-valuetext", "6 events, 20% off");
-  await expect(total).toContainText("$83.94");
-  await host.getByRole("button", { name: "30% off from 20" }).click();
-  await expect(total).toContainText("$244.80 once. That’s $12.24 an event");
-  await expect(host.getByRole("button", { name: "30% off from 20" })).toHaveAttribute("aria-pressed", "true");
+  await expect(slider).toHaveAttribute("aria-valuetext", "6 events, 43% off");
+  await expect(total).toContainText("$78.60");
+  await host.getByRole("button", { name: "50% off from 20" }).click();
+  await expect(total).toContainText("$229.80 once. That’s $11.49 an event");
+  await expect(host.getByRole("button", { name: "50% off from 20" })).toHaveAttribute("aria-pressed", "true");
   await host.getByRole("radio", { name: "Up to 25 guests" }).check();
-  await expect(total).toContainText("$34.80 once. That’s $1.74 an event");
+  await expect(total).toContainText("$24.80 once. That’s $1.24 an event");
   await slider.press("End");
-  await expect(total).toContainText("$87.00");
+  await expect(total).toContainText("$62.00");
   await expect(host.getByRole("button", { name: "More events" })).toHaveAttribute("aria-disabled", "true");
-  await expect(host.locator(".settled-quote")).toHaveText(/^\$87\.00 once/);
+  await expect(host.locator(".settled-quote")).toHaveText(/^\$62\.00 once/);
   await slider.press("Home");
-  await expect(total).toContainText("$6.72");
+  await expect(total).toContainText("$5.22");
   expect(await host.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 
   await host.setViewportSize({ width: 320, height: 640 });
@@ -177,13 +176,13 @@ test("the slider's controls stay disabled until the picker's script has wired th
   const more = host.getByRole("button", { name: "More events" });
   await expect(more).toBeDisabled();
   await expect(host.getByRole("slider", { name: "How many events?" })).toBeDisabled();
-  await expect(host.getByRole("button", { name: "30% off from 20" })).toBeDisabled();
+  await expect(host.getByRole("button", { name: "50% off from 20" })).toBeDisabled();
 
   release();
   await expect(more).toBeEnabled();
   await expect(host.getByRole("slider", { name: "How many events?" })).toBeEnabled();
   await more.click();
-  await expect(host.getByRole("slider", { name: "How many events?" })).toHaveAttribute("aria-valuetext", "6 events, 20% off");
+  await expect(host.getByRole("slider", { name: "How many events?" })).toHaveAttribute("aria-valuetext", "6 events, 43% off");
   await context.close();
 });
 
@@ -193,11 +192,44 @@ test("the price still follows the choice without scripts", async ({ browser }) =
   const host = await context.newPage();
   await host.goto("/host/packs");
   await expect(host.getByRole("slider")).toHaveCount(0);
-  await host.getByRole("radio", { name: "10 events, 25% off" }).check();
-  await host.getByRole("radio", { name: "Up to 500 guests" }).check();
-  await expect(host.getByText("$524.90", { exact: true })).toBeVisible();
-  await expect(host.getByText("$69.95", { exact: true })).toBeHidden();
+  await host.getByRole("radio", { name: "10 events, 45% off" }).check();
+  await host.getByRole("radio", { name: "Up to 50 guests" }).check();
+  await expect(host.getByText("$41.10", { exact: true })).toBeVisible();
+  await expect(host.getByText("$65.50", { exact: true })).toBeHidden();
   await expect(host.getByRole("button", { name: "Buy 10 events" })).toBeVisible();
+  await context.close();
+});
+
+test("a host buys 5 events at the price shown and uses one of them", async ({ browser }) => {
+  const email = `buyer-${RUN}@example.com`;
+  const context = await browser.newContext({ viewport: { width: 360, height: 740 } });
+  await context.addCookies([addSession(email)]);
+  const host = await context.newPage();
+  await host.goto("/host/packs");
+  await expect(host.locator(".quotes .quote:visible")).toContainText("$65.50 once");
+  // Stands in for Stripe, which confirms the payment and sends the host back to this address.
+  await host.route("**/host/packs", async (route) => {
+    if (route.request().method() !== "POST") return route.continue();
+    const { events, tier } = Object.fromEntries(new URLSearchParams(route.request().postData() ?? ""));
+    const session = { id: `cs_bought_${RUN}`, amount_total: 6550, currency: "usd", payment_status: "paid", metadata: { kind: "sized_pack", host_email: email, events, plan: tier } };
+    expect(await sendStripeEvent({ type: "checkout.session.completed", data: { object: session } })).toBe(204);
+    return route.fulfill({ status: 303, headers: { location: `/host/packs?bought=cs_bought_${RUN}` } });
+  });
+  await host.getByRole("button", { name: "Buy 5 events" }).click();
+  await expect(host.locator("#pack-done")).toHaveText("Thanks, your payment went through. Your 5 events are ready to use.");
+  await expect(host.locator("#pack-left li")).toHaveText(["5 of 5 prepaid events left for over 50 guests"]);
+
+  await host.goto("/host/new");
+  await host.getByLabel("Event name").fill(`Bought party ${RUN}`);
+  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByRole("button", { name: "Create event" }).click();
+  await expect(host).toHaveURL(/\/host\/events\/\d+$/);
+  await host.getByRole("button", { name: /^Upgrade/ }).click();
+  await host.getByRole("button", { name: "Use 1 of your 5 prepaid events" }).click();
+  await expect(host.locator("#payment-done")).toHaveText("You used a prepaid event. Your event now has room for over 50 guests.");
+  await expect(host.getByRole("heading", { name: "Paid plan" })).toBeVisible();
+  await host.goto("/host/packs");
+  await expect(host.locator("#pack-left li")).toHaveText(["4 of 5 prepaid events left for over 50 guests"]);
   await context.close();
 });
 
@@ -207,16 +239,16 @@ test("a host with two sizes of prepaid events spends the one that matches the si
     type: "checkout.session.completed",
     data: { object: { id: `cs_${plan}_${RUN}`, amount_total: amount, currency: "usd", payment_status: "paid", metadata: { kind: "sized_pack", host_email: email, events: String(events), plan } } },
   });
-  expect(await sendStripeEvent(buy(3, "guests_100", 4722))).toBe(204);
-  expect(await sendStripeEvent(buy(10, "guests_25", 1860))).toBe(204);
+  expect(await sendStripeEvent(buy(3, "guests_500", 4827))).toBe(204);
+  expect(await sendStripeEvent(buy(10, "guests_25", 1360))).toBe(204);
   expect(await sendStripeEvent(buy(11, "guests_50", 99999))).toBe(500);
   const context = await browser.newContext({ viewport: { width: 360, height: 740 } });
   await context.addCookies([addSession(email)]);
   const host = await context.newPage();
   await host.goto("/host");
-  const left = "13 prepaid events left: 10 for up to 25 guests, 3 for up to 100 guests";
+  const left = "13 prepaid events left: 10 for up to 25 guests, 3 for over 50 guests";
   await host.getByRole("link", { name: left }).click();
-  await expect(host.locator("#pack-left li")).toHaveText(["10 of 10 prepaid events left for up to 25 guests", "3 of 3 prepaid events left for up to 100 guests"]);
+  await expect(host.locator("#pack-left li")).toHaveText(["10 of 10 prepaid events left for up to 25 guests", "3 of 3 prepaid events left for over 50 guests"]);
   await expect(host.getByRole("button", { name: "Refund 10 events for up to 25 guests" })).toBeVisible();
 
   await host.goto("/host/new");
@@ -226,10 +258,10 @@ test("a host with two sizes of prepaid events spends the one that matches the si
   await expect(host).toHaveURL(/\/host\/events\/\d+$/);
   await expect(host.getByText(`You have ${left}.`)).toBeVisible();
   await host.getByRole("button", { name: /^Upgrade/ }).click();
-  await expect(host.getByRole("button", { name: /^Up to 100 guests/ })).toContainText("Use 1 of 3");
-  await host.getByRole("button", { name: /^Up to 100 guests/ }).click();
-  await expect(host.locator("#payment-done")).toHaveText("You used a prepaid event. Your event now has room for 100 guests.");
+  await expect(host.getByRole("button", { name: /^Over 50 guests/ })).toContainText("Use 1 of 3");
+  await host.getByRole("button", { name: /^Over 50 guests/ }).click();
+  await expect(host.locator("#payment-done")).toHaveText("You used a prepaid event. Your event now has room for over 50 guests.");
   await host.goto("/host/packs");
-  await expect(host.locator("#pack-left li").nth(1)).toHaveText("2 of 3 prepaid events left for up to 100 guests");
+  await expect(host.locator("#pack-left li").nth(1)).toHaveText("2 of 3 prepaid events left for over 50 guests");
   await context.close();
 });

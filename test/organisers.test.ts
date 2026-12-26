@@ -86,7 +86,7 @@ it("has its own title, description, address and link preview", async () => {
   const page = await pageFrom();
   const title = "For planners, venues and companies: everyone.camera";
   expect(page).toContain(`<title>${title}</title>`);
-  expect(page).toContain('<meta name="description" content="Event photo sharing for planners, venues and companies. Buy 3 or more events at once and save 10% to 30%. Guests add photos with no app to install.">');
+  expect(page).toContain('<meta name="description" content="Event photo sharing for planners, venues and companies. Buy 3 or more events at once and save 30% to 50%. Guests add photos with no app to install.">');
   expect(page).toContain(`<link rel="canonical" href="${SHARE_ORIGIN}/organisers">`);
   expect(page).toContain(`<meta property="og:title" content="${title}">`);
   expect([...page.matchAll(/<h1[ >]/g)]).toHaveLength(1);

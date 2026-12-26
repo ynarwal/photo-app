@@ -2,7 +2,7 @@ import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { escapeHtml } from "../src/core/html";
 import { KIND_PATHS, SAMPLE_KINDS, type LandingSamples, type SampleKind } from "../src/features/demo";
-import { FREE_LIMIT, GUEST_LIMITS, PACK_RANGE } from "../src/features/plans";
+import { BIG_TIER, FREE_LIMIT, guestRoom, PACK_RANGE } from "../src/features/plans";
 import { KIND_PAGES, questions } from "../src/pages/landing-copy";
 
 const OTHER_KINDS = SAMPLE_KINDS.filter((kind) => kind !== "wedding");
@@ -77,11 +77,10 @@ describe("words on each kind's page that follow the kind", () => {
     }
   });
 
-  it("takes the free limit, the largest event and the pack from the plans, so the answers can't drift", () => {
+  it("takes the free limit, the biggest size and the pack from the plans, so the answers can't drift", () => {
     const answerTo = (kind: SampleKind, question: string) => KIND_PAGES[kind].questions.find(([asked]) => asked === question)?.[1];
-    const largest = Math.max(...Object.values(GUEST_LIMITS).filter((limit) => limit !== null));
     expect(answerTo("trip", "Does each of us have to pay?")).toContain(`only for more than ${FREE_LIMIT} people adding photos`);
-    expect(answerTo("conference", "Will it cope with a few hundred people?")).toContain(`takes up to ${largest} people who add photos`);
+    expect(answerTo("conference", "Will it cope with a few hundred people?")).toBe(`Yes: the biggest size is for ${guestRoom(BIG_TIER.guests)}, and people who only look never count.`);
     expect(answerTo("work", "Can I buy for several events?")).toContain(`a pack of ${PACK_RANGE.fewest} to ${PACK_RANGE.most} events, at any size, and each one costs ${PACK_RANGE.leastOff}% to ${PACK_RANGE.mostOff}% less`);
   });
 

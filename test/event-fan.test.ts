@@ -44,7 +44,7 @@ it("sits on the landing page between the gift and the questions, and leads to th
   expect(places.every((place) => place > 0)).toBe(true);
   expect(places).toEqual([...places].sort((a, b) => a - b));
   const several = page.slice(places[2], places[3]);
-  expect(several).toContain("Buy any size, from 3 events, and save 10% to 30%.");
+  expect(several).toContain("Buy any size, from 3 events, and save 30% to 50%.");
   expect(several).toContain('<a class="offer-act" href="/organisers">For organisers</a>');
   expect(page.slice(places[1], places[2])).toContain('<a class="offer-act" href="/gift">Gift an event</a>');
 });

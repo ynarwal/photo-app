@@ -1,5 +1,5 @@
-import { SHARE_ORIGIN, escapeHtml, formatEventDate, qrSvg } from "../core/html";
-import { START_PACK } from "../features/plans";
+import { SHARE_ORIGIN, capitalised, escapeHtml, formatEventDate, qrSvg } from "../core/html";
+import { guestRange, START_PACK } from "../features/plans";
 import { HERO_LEAD, KIND_PAGES } from "./landing-copy";
 import { LANDING_SPOTS, SAMPLES, demoPath, isInSample, photoAt, sampleEvent, type LandingSample, type LandingSamples, type SampleKind, type SpotName } from "../features/demo";
 
@@ -8,10 +8,6 @@ const GRID_PHOTO_COUNT = 12;
 
 function andList([first, second, third]: [string, string, string]): string {
   return `${first}, ${second} and ${third}`;
-}
-
-function capitalised(text: string): string {
-  return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 export function counted(photos: number): string {
@@ -51,7 +47,7 @@ export function landingSample(kind: SampleKind): LandingSample {
       ...Object.fromEntries(guestbook.notes.flatMap(({ guest, body }, i) => [[`note-${i}-guest`, guest], [`note-${i}`, body]])),
       ...Object.fromEntries(Object.entries(ledes).map(([section, lede]) => [`lede-${section}`, lede])),
       "gift-from": gift.from,
-      "gift-title": `${gift.from} gave you a photo event for up to ${START_PACK.tier.guests} guests`,
+      "gift-title": `${gift.from} gave you a photo event for ${guestRange(START_PACK.tier.guests)}`,
       "gift-note": gift.note,
       ...Object.fromEntries(questions.flatMap(([question, answer], i) => [[`question-${i}`, question], [`answer-${i}`, answer]])),
     },

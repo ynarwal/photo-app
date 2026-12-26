@@ -40,7 +40,7 @@ async function hash(token: string): Promise<string> {
 }
 
 async function addEvent(token: string): Promise<number> {
-  const row = await env.DB.prepare("INSERT INTO events (host_email, name, event_date, share_token, created_at, plan) VALUES (?, 'Party', '2026-06-01', ?, ?, 'guests_100') RETURNING id")
+  const row = await env.DB.prepare("INSERT INTO events (host_email, name, event_date, share_token, created_at, plan) VALUES (?, 'Party', '2026-06-01', ?, ?, 'guests_50') RETURNING id")
     .bind(HOST_EMAIL, token, Date.now())
     .first<{ id: number }>();
   return row!.id;
@@ -191,7 +191,7 @@ beforeAll(async () => {
     { name: "host sets the cover", method: "POST", path: `${p}/cover`, cookie: HOST_AS_GUEST, status: 204, waits: 2 },
     { name: "host deletes ten photos", method: "POST", path: `${e}/photos/delete`, cookie: HOST_AS_GUEST, json: { ids: SELECTED }, status: 200, waits: 7 },
     { name: "host deletes a guest's ten photos", method: "POST", path: `${e}/photos/delete-by`, cookie: HOST_AS_GUEST, json: { name: "Rude" }, status: 200, waits: 8 },
-    { name: "host starts checkout", method: "POST", path: `${h}/upgrade`, cookie: HOST, form: { tier: "guests_250" }, status: 303, waits: 2 },
+    { name: "host starts checkout", method: "POST", path: `${h}/upgrade`, cookie: HOST, form: { tier: "guests_500" }, status: 303, waits: 2 },
     { name: "host opens prepaid events", path: "/host/packs", cookie: HOST, status: 200, waits: 1 },
     { name: "host resets the link", method: "POST", path: `/host/events/${doomedId}/revoke`, cookie: HOST, status: 303, waits: 2 },
     { name: "host deletes an event", method: "POST", path: `/host/events/${doomedId}/delete`, cookie: HOST, form: { confirm_name: "party" }, status: 303, waits: 3 },

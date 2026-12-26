@@ -1,11 +1,11 @@
 import { CHEVRON_ICON } from "../../icons";
 import { clientScriptUrl } from "../../core/client-scripts";
-import { formatCount, formatEventDate, photoCount, raw } from "../../core/html";
+import { capitalised, formatCount, formatEventDate, photoCount, raw } from "../../core/html";
 import type { PrepaidEvents } from "../../core/feature";
 import { SheetHeader } from "../../core/layout";
 import type { OwnedEvent } from "../../core/host-session";
 import { expiryDate } from "../expiry";
-import { GUEST_LIMITS, guestTicks, PHOTO_LIMITS, prepaidLine, price, upgradeOffers, type CheckoutReturn, type Currency } from "./tiers";
+import { GUEST_LIMITS, guestRange, guestRoom, guestTicks, MOST_PHOTOS, namedPhotos, PHOTO_LIMITS, prepaidLine, price, shownGuestLimit, upgradeOffers, type CheckoutReturn, type Currency } from "./tiers";
 
 export const UPGRADE_CSS = `
 #upgrade-sheet form { margin: 0; }
@@ -52,7 +52,7 @@ function CheckoutNote({ checkout }: { checkout: CheckoutReturn }) {
   const thanks = THANKS[checkout.kind];
   return (
     <p class="plan-note" role="status" id="payment-done">
-      {thanks} Your event now has room for {checkout.guests} guests.
+      {thanks} Your event now has room for {guestRoom(checkout.guests)}.
     </p>
   );
 }
@@ -69,11 +69,22 @@ function planNote({ plan, counted, limit, canUpgrade }: PlanState): string {
   return "Every paid feature is included. There’s nothing more to pay unless you want room for more guests.";
 }
 
+function GuestTicks({ counted, limit }: { counted: number; limit: number }) {
+  return (
+    <div class="ticks" aria-hidden="true">
+      {guestTicks(counted, limit).map((isOn) => (
+        <i class={isOn ? "on" : undefined} />
+      ))}
+    </div>
+  );
+}
+
 type UpgradeCardProps = { event: OwnedEvent; counted: number; currency: Currency; checkout: CheckoutReturn | null; prepaid: PrepaidEvents[] };
 
 export function UpgradeCard({ event, counted, currency, checkout, prepaid }: UpgradeCardProps) {
   const limit = GUEST_LIMITS[event.plan];
   if (limit === null) return null;
+  const shownLimit = shownGuestLimit(event.plan, counted);
   const isFree = event.plan === "free";
   const nextOffer = upgradeOffers(event.plan)[0];
   const packsLeft = prepaidLine(prepaid.map(({ guests, packs }) => ({ guests, left: packs })));
@@ -81,13 +92,9 @@ export function UpgradeCard({ event, counted, currency, checkout, prepaid }: Upg
     <div class="sharecard upgrade-card">
       <h2 class="section-label">{isFree ? "Free plan" : "Paid plan"}</h2>
       <p class="count">
-        <b>{formatCount(counted)}</b> of {formatCount(limit)} guests
+        <b>{formatCount(counted)}</b> {shownLimit === null ? (counted === 1 ? "guest" : "guests") : `of ${formatCount(shownLimit)} guests`}
       </p>
-      <div class="ticks" aria-hidden="true">
-        {guestTicks(counted, limit).map((isOn) => (
-          <i class={isOn ? "on" : undefined} />
-        ))}
-      </div>
+      {shownLimit === null ? null : <GuestTicks counted={counted} limit={shownLimit} />}
       {checkout ? <CheckoutNote checkout={checkout} /> : <p class="plan-note">{planNote({ plan: event.plan, counted, limit, canUpgrade: nextOffer !== undefined })}</p>}
       <p class="plan-note kept">Photos are kept until {formatEventDate(expiryDate(event))}.</p>
       {packsLeft ? <p class="plan-note prepaid-left">You have {packsLeft}.</p> : null}
@@ -126,7 +133,7 @@ export function PhotosFullCard({ limit, canUpgrade }: { limit: number; canUpgrad
 function spendLabel({ guests, packs, gifts }: PrepaidEvents): string {
   if (gifts > 0) {
     const gift = gifts === 1 ? "Use your gifted event" : `Use 1 of your ${gifts} gifted events`;
-    return `${gift} for up to ${guests} guests`;
+    return `${gift} for ${guestRange(guests)}`;
   }
   return packs === 1 ? "Use your last prepaid event" : `Use 1 of your ${packs} prepaid events`;
 }
@@ -140,7 +147,7 @@ function PrepaidOffer({ eventId, credits }: { eventId: number; credits: PrepaidE
     <form method="post" action={`/host/events/${eventId}/use-prepaid`} class="prepaid">
       <input type="hidden" name="tier" value={credit.plan} />
       <p class="note">
-        {credit.gifts > 0 ? "It’s a gift, already paid for." : "You’ve already paid for this."} It gives this event room for {credit.guests} guests, every paid feature, and a year before it expires.
+        {credit.gifts > 0 ? "It’s a gift, already paid for." : "You’ve already paid for this."} It gives this event room for {guestRoom(credit.guests)}, every paid feature, and a year before it expires.
       </p>
       <button type="submit">{spendLabel(credit)}</button>
     </form>
@@ -150,7 +157,7 @@ function PrepaidOffer({ eventId, credits }: { eventId: number; credits: PrepaidE
 function TierButton({ guests, cost, photos, isPrepaid = false }: { guests: number; cost: string; photos: string; isPrepaid?: boolean }) {
   return (
     <button type="submit" class="tier">
-      <span class="title">Up to {guests} guests</span>
+      <span class="title">{capitalised(guestRange(guests))}</span>
       <span class={isPrepaid ? "price use" : "price"}>{cost}</span>
       <span class="photos">{photos}</span>
       {raw(CHEVRON_ICON)}
@@ -190,7 +197,7 @@ export function UpgradeSheet({ event, currency, openOnLoad, prepaid }: { event: 
       <p class="note">{note}</p>
       {offers.map((tier) => {
         const credit = prepaid.find(({ plan }) => plan === tier.plan);
-        const label = { guests: tier.guests, photos: photoCount(PHOTO_LIMITS[tier.plan]) };
+        const label = { guests: tier.guests, photos: namedPhotos(PHOTO_LIMITS[tier.plan]) ?? MOST_PHOTOS };
         if (credit) return <PrepaidTier eventId={event.id} credit={credit} {...label} />;
         return (
           <form method="post" action={`/host/events/${event.id}/upgrade`}>

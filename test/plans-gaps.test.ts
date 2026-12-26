@@ -156,16 +156,19 @@ describe("paying", () => {
     expect(await res.text()).toBe("Please pick a guest tier above this event’s plan.");
   });
 
-  it("names the guest tier on Stripe's payment page", async () => {
-    const email = "named-tier@example.com";
+  it.each([
+    ["guests_50", "up to 50 guests"],
+    ["guests_500", "over 50 guests"],
+  ])("names the guest tier %s on Stripe's payment page", async (tier, size) => {
+    const email = `named-${tier}@example.com`;
     const cookie = await signIn(email);
     const id = await addEvent(email);
     const stripe = stubFetch({ url: "https://checkout.stripe.com/c/pay/cs_named" });
 
-    await post(`/host/events/${id}/upgrade`, cookie, new URLSearchParams({ tier: "guests_50" }));
+    await post(`/host/events/${id}/upgrade`, cookie, new URLSearchParams({ tier }));
 
     const sent = stripe.mock.calls[0]![1]!.body as URLSearchParams;
-    expect(sent.get("line_items[0][price_data][product_data][name]")).toBe("Photo event for up to 50 guests");
+    expect(sent.get("line_items[0][price_data][product_data][name]")).toBe(`Photo event for ${size}`);
   });
 
   it("leads back to the prices by name when Stripe is down", async () => {
@@ -228,7 +231,7 @@ it("lists only gifts of a size still sold", async () => {
 
   const gifts = await findUnusedGifts(env, tokenHash!);
 
-  expect(gifts).toEqual([{ fromName: "Mum", tier: PAID_TIERS.find((tier) => tier.plan === "guests_100") }]);
+  expect(gifts).toEqual([{ fromName: "Mum", tier: PAID_TIERS.find((tier) => tier.plan === "guests_500") }]);
 });
 
 describe("an event that has been deleted", () => {
@@ -236,7 +239,7 @@ describe("an event that has been deleted", () => {
     const email = "deleted-event@example.com";
     await addCredit("cs_unspent", email, "guests_100");
 
-    const outcome = await spendPackCredit(env, 987655, email, PAID_TIERS.find((tier) => tier.plan === "guests_100")!);
+    const outcome = await spendPackCredit(env, 987655, email, PAID_TIERS.find((tier) => tier.plan === "guests_500")!);
 
     expect(outcome).toBe("none-left");
     expect(await env.DB.prepare("SELECT used_at FROM pack_credits WHERE stripe_session_id = 'cs_unspent'").first("used_at")).toBeNull();

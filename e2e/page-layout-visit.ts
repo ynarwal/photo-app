@@ -42,7 +42,7 @@ const EVENTS: Record<EventKind, Wanted> = {
   },
   full: { photos: 14, mine: 1, held: 5, settings: `expires_at = ${Date.now() + 3 * DAY_MS}` },
   "long words": {
-    plan: "guests_100",
+    plan: "guests_50",
     name: "Donaudampfschifffahrtsgesellschaftskapitänsgeburtstagsfeier with everyone we know",
     photos: 14,
     mine: 2,

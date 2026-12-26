@@ -1,6 +1,6 @@
 import { emailBody, EMAIL_PATTERN, sendEmail, type EmailContent } from "../../core/email";
 import { APP_NAME, SHARE_ORIGIN } from "../../core/html";
-import { paidTier, type Tier } from "./tiers";
+import { guestRange, type Tier } from "./tiers";
 
 export const GIFT_EMAIL_MAX = 254;
 export const GIFT_NAME_MAX = 60;
@@ -12,9 +12,8 @@ export type GiftField = keyof GiftValues;
 export type GiftForm = { kind: "order"; order: GiftOrder } | { kind: "refused"; field: GiftField; error: string; values: GiftValues };
 
 // The same rules read the gifter's form and, after payment, the Checkout metadata the form produced.
-export function parseGift(values: GiftValues): GiftForm {
+export function parseGift(values: GiftValues, tier: Tier | null): GiftForm {
   const refuse = (field: GiftField, error: string): GiftForm => ({ kind: "refused", field, error, values });
-  const tier = paidTier(values.tier);
   if (!tier) return refuse("tier", "Please pick how many guests the event is for.");
   const recipientEmail = values.email.trim().toLowerCase();
   const isEmail = EMAIL_PATTERN.test(recipientEmail) && recipientEmail.length <= GIFT_EMAIL_MAX;
@@ -37,7 +36,7 @@ export function giftFormValues(form: FormData | null): GiftValues {
 
 export function giftEmail({ tier, recipientEmail, fromName, note }: GiftOrder): { to: string; subject: string; content: EmailContent } {
   const paragraphs = [
-    `${fromName} gave you a photo event on ${APP_NAME}, for up to ${tier.guests} guests. Your guests open one link or QR code and add their photos to the same place, with no app to install.`,
+    `${fromName} gave you a photo event on ${APP_NAME}, for ${guestRange(tier.guests)}. Your guests open one link or QR code and add their photos to the same place, with no app to install.`,
     ...(note ? [`${fromName} wrote: “${note}”`] : []),
     "To use it, sign in with this email address and create your event. Then choose Upgrade on the event’s page and use your gifted event. It never expires.",
   ];
@@ -45,7 +44,7 @@ export function giftEmail({ tier, recipientEmail, fromName, note }: GiftOrder): 
     to: recipientEmail,
     subject: `${fromName} gave you a photo event`,
     content: {
-      preheader: `An event for up to ${tier.guests} guests, from ${fromName}.`,
+      preheader: `An event for ${guestRange(tier.guests)}, from ${fromName}.`,
       paragraphs,
       button: { label: "Use your gift", url: `${SHARE_ORIGIN}/login` },
     },

@@ -1,5 +1,5 @@
-import { formatEventDate } from "../../core/html";
-import { GUEST_LIMITS } from "../plans";
+import { capitalised, formatEventDate } from "../../core/html";
+import { GUEST_LIMITS, guestRange } from "../plans";
 import { Swatches, TextField, counted, savedOn } from "./parts";
 import type { SavedTheme, SiteEvent, SiteHostname } from "./site-details";
 
@@ -150,7 +150,7 @@ function RestoreForm({ path, version }: { path: string; version: number }) {
 function planName(plan: string): string {
   if (plan === "free") return "Free";
   const limit = Object.entries(GUEST_LIMITS).find(([name]) => name === plan)?.[1];
-  return limit ? `Up to ${limit} guests` : "Before pricing";
+  return limit ? capitalised(guestRange(limit)) : "Before pricing";
 }
 
 export function EventsCard({ events }: { events: SiteEvent[] }) {

@@ -4,7 +4,7 @@ import { Layout, renderPage } from "../../core/layout";
 import { PackPicker } from "./pack-picker";
 import type { Pack } from "./packs";
 import { PACKS_CSS } from "./packs-styles";
-import type { Currency, PackCredit, RefundablePack } from "./tiers";
+import { guestRange, type Currency, type PackCredit, type RefundablePack } from "./tiers";
 
 type PacksPageProps = {
   email: string;
@@ -41,7 +41,7 @@ function daysLeft({ daysLeft: days }: RefundablePack): string {
 }
 
 function contents({ events, tier }: RefundablePack): string {
-  return `${events} events for up to ${tier.guests} guests`;
+  return `${events} events for ${guestRange(tier.guests)}`;
 }
 
 function RefundOnlyPack({ pack }: { pack: RefundablePack }) {
@@ -87,7 +87,7 @@ function PrepaidEventsCard({ credits, refundable }: { credits: PackCredit[]; ref
       <ul id="pack-left">
         {credits.map(({ tier, left, total }) => (
           <li>
-            <b>{left}</b> of {total} prepaid events left <span>for up to {tier.guests} guests</span>
+            <b>{left}</b> of {total} prepaid events left <span>for {guestRange(tier.guests)}</span>
           </li>
         ))}
       </ul>
