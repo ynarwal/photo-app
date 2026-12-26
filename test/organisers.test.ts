@@ -1,7 +1,7 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
-import { DAY_MS, PAID_EVENT_LIFETIME_MS } from "../src/core/event";
+import { PAID_KEPT_DAYS } from "../src/core/kept-days";
 import { hashToken } from "../src/core/host-session";
 import { SHARE_ORIGIN } from "../src/core/html";
 import { packCost, PACK_COUNTS } from "../src/features/plans/packs";
@@ -49,8 +49,8 @@ describe("packs on the organisers page", () => {
   });
 
   it("says how long a paid event is kept, as the event itself does", async () => {
-    expect(PAID_EVENT_LIFETIME_MS / DAY_MS).toBe(365);
-    expect(wordsOf(sectionOf(await pageFrom(), "packs"))).toContain("Each has every paid feature and is kept for a year.");
+    expect(PAID_KEPT_DAYS).toBe(90);
+    expect(wordsOf(sectionOf(await pageFrom(), "packs"))).toContain("Each has every paid feature and is kept for 90 days after its last day.");
   });
 
   it("says when a pack can be refunded and that it never expires", async () => {

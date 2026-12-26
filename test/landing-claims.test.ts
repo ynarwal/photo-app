@@ -69,13 +69,13 @@ describe("landing claims match pricing", () => {
     );
   });
 
-  it("mentions the 90-day keep for free events and the one-year keep for paid ones", async () => {
+  it("mentions the 30-day keep for free events and the 90-day keep for paid ones", async () => {
     const page = await landing();
-    expect(await pricingPage()).toMatch(/Room for 2,000 photos, kept for 90 days\..*Room for 50,000 photos, kept for a year\./s);
+    expect(await pricingPage()).toMatch(/Room for 2,000 photos, kept for 30 days\..*Room for 50,000 photos, kept for 90 days\./s);
     const { free, paid } = await pricingLists();
-    expect(free).toContain("Kept for at least 90 days");
-    expect(paid).toContain("Kept for a year: Four times as long as a free event.");
-    expect(page).toContain("a paid event after a year");
+    expect(free).toContain("Kept for at least 30 days");
+    expect(paid).toContain("Kept for 90 days: Three times as long as a free event.");
+    expect(page).toContain("a paid event after 90 days");
     expect(page).not.toContain("Events and their photos are deleted after 90 days");
     expect(page).not.toContain("An event is kept for 90 days");
   });

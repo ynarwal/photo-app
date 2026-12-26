@@ -5,7 +5,7 @@ import { EXPIRY_CSS, expirySheet } from "./views";
 import { raw } from "../../core/html";
 
 export { daysLeft, expiryDate, expirySheet, formatExpiry } from "./views";
-export { downloadLink, keepForDate, nightlyFinishedAt, recordNightlyFinished } from "./queries";
+export { downloadLink, keepForNewDates, nightlyFinishedAt, recordNightlyFinished } from "./queries";
 export { runDigests, runEmailCatchUp, runExpiry, runHostSummaries, runRecaps };
 
 export const expiry: Feature = {

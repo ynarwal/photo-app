@@ -35,13 +35,14 @@ test("host page puts sharing above stats, with revoke then delete last and butto
   await expect(tabs.getByRole("link", { name: "Stats", exact: true })).toBeInViewport({ ratio: 1 });
   await expect(tabs.getByRole("link", { name: "Open event" })).toBeInViewport({ ratio: 1 });
 
+  runSql(`UPDATE events SET plan = 'guests_25' WHERE id = ${new URL(host.url()).pathname.split("/")[3]}`);
   await goToHostPage(host, "Settings");
   const buttons = host.locator("button:visible");
   await expect(host.locator("#danger-card button .title")).toHaveText(["Revoke link", "Delete event"]);
   await expect(buttons.last().locator(".title")).toHaveText("Delete event");
 
   await expect(host.getByText("You can only do this once.")).toBeHidden();
-  await host.getByRole("button", { name: /^Extend by 90 days/ }).click();
+  await host.getByRole("button", { name: /^Extend by 30 days/ }).click();
   await expect(host.getByText("You can only do this once.")).toBeVisible();
   await host.keyboard.press("Escape");
 

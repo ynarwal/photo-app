@@ -27,7 +27,7 @@ Visitors in the UK see pounds, visitors in the eurozone see euros, visitors in A
 
 A guest counts once they add a photo or a guestbook note. Opening the link and looking never counts.
 
-A free event has the core: uploads, the grid, likes and comments, albums, full-size downloads and the zip, and it is kept for 90 days. A paid event also gets short video clips, the slideshow, the guestbook, host controls (approval, an AI photo check, a password or invite-only, and the surprise reveal), and is kept for a year. With the AI photo check, the host can have new photos checked by AI. A photo that looks inappropriate is hidden until the host approves it. With photo locations, the host can save where new photos were taken, ready for a map. It is off by default, and guests are told before they upload.
+A free event has the core: uploads, the grid, likes and comments, albums, full-size downloads and the zip, and it is kept for 30 days. A paid event also gets short video clips, the slideshow, the guestbook, host controls (approval, an AI photo check, a password or invite-only, and the surprise reveal), and is kept for 90 days. With the AI photo check, the host can have new photos checked by AI. A photo that looks inappropriate is hidden until the host approves it. With photo locations, the host can save where new photos were taken, ready for a map. It is off by default, and guests are told before they upload.
 
 When a free event goes past 10 guests, nobody is stopped. New guests still join and upload, and see their own photos. Their photos are held for the host, who is emailed and can upgrade from their phone in under a minute. Once paid, everyone sees everything. The same applies when a paid event outgrows its tier: the host pays the difference.
 
@@ -53,7 +53,7 @@ Uploads are resized into thumbnails so the grid loads quickly on poor wifi.
 
 Hosts can start a slideshow for a screen at the venue. It shows the event's photos as they arrive, with the event name and its QR code in a corner so guests in the room can join.
 
-Free events expire 90 days after creation and paid events a year after, but an event dated up to two years ahead is kept until at least 30 days after its date. The host gets a warning email 30 days and 10 days before, and can extend once. Expired events and their photos are deleted for good.
+A free event is kept for 30 days and a paid event for 90, counted from the event's last day, or from the day it was created if that is later or the event is dated more than two years ahead. A host can extend a paid event once, by 30 days, but not a free one, and gets warning emails 30 and 10 days before a paid event expires, or 7 and 2 days before a free one does. Events made or paid for before this rule keep the expiry date they had, so an event paid for back then keeps its year. Expired events and their photos are deleted for good.
 
 ## Roadmap
 

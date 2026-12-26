@@ -1,5 +1,5 @@
 import type { OwnedEvent } from "../../core/host-session";
-import { keepForDate } from "../expiry";
+import { keepForNewDates } from "../expiry";
 import type { EventDates } from "../host-home";
 import type { PhotosRow } from "../../core/db-rows.generated";
 import { endDownloadLinks } from "../../core/queries";
@@ -66,7 +66,7 @@ export async function saveDetails(env: Env, eventId: number, name: string, { dat
     env.DB.prepare("UPDATE digest_subscribers SET recap_sent_at = NULL WHERE event_id = ?1 AND (SELECT COALESCE(end_date, event_date) FROM events WHERE id = ?1) IS NOT ?2 AND ?2 >= date('now')").bind(eventId, lastDay),
     env.DB.prepare("UPDATE events SET summary_sent_at = NULL WHERE id = ?1 AND COALESCE(end_date, event_date) IS NOT ?2 AND ?2 >= date('now')").bind(eventId, lastDay),
     env.DB.prepare("UPDATE events SET name = ?, event_date = ?, end_date = ? WHERE id = ?").bind(name, date, endDate, eventId),
-    keepForDate(env, eventId),
+    keepForNewDates(env, eventId),
   ]);
 }
 

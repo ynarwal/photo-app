@@ -1,4 +1,5 @@
 import { clientScriptUrl } from "../../core/client-scripts";
+import { PAID_KEPT_DAYS } from "../../core/kept-days";
 import { AppBar, BACK_TO_EVENTS, HostMain } from "../../core/host-layout";
 import { Layout, renderPage } from "../../core/layout";
 import { PackPicker } from "./pack-picker";
@@ -101,7 +102,7 @@ function BuyPack({ email, currency, start }: { email: string; currency: Currency
   return (
     <section class="card" aria-labelledby="pack-title">
       <h2 id="pack-title">Buy events ahead, pay less for each</h2>
-      <p>For planners, venues and companies. Each event has every paid feature and is kept for a year.</p>
+      <p>For planners, venues and companies. Each event has every paid feature and is kept for {PAID_KEPT_DAYS} days after its last day.</p>
       <PackPicker currency={currency} start={start} isSignedIn />
       <p class="small">
         Pay once, on Stripe. Unused events never expire, and they belong to {email}. Changed your mind? Get a full refund within 14 days if you haven’t used any.

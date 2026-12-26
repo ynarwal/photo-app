@@ -3,6 +3,7 @@ import { clientScriptUrl } from "../../core/client-scripts";
 import { formatCount, formatEventDate, photoCount, raw } from "../../core/html";
 import type { PrepaidEvents } from "../../core/feature";
 import { SheetHeader } from "../../core/layout";
+import { PAID_KEPT_DAYS } from "../../core/kept-days";
 import type { OwnedEvent } from "../../core/host-session";
 import { expiryDate } from "../expiry";
 import { GUEST_LIMITS, guestTicks, PHOTO_LIMITS, prepaidLine, price, upgradeOffers, type CheckoutReturn, type Currency } from "./tiers";
@@ -64,7 +65,7 @@ function planNote({ plan, counted, limit, canUpgrade }: PlanState): string {
   const heldGuests = `Photos from guests past the ${limit}th are held for you`;
   if (counted > limit && !canUpgrade) return `${heldGuests}, so only you see them.`;
   if (counted > limit) return `${heldGuests}. ${isFree ? "Upgrade" : "Add more guests"} and everyone sees them.`;
-  if (isFree) return "Upgrade for more guests, every feature and a year before it expires.";
+  if (isFree) return `Upgrade for more guests, every feature and photos kept for ${PAID_KEPT_DAYS} days after the event.`;
   if (!canUpgrade) return "Every paid feature is included, and this is the biggest plan.";
   return "Every paid feature is included. There’s nothing more to pay unless you want room for more guests.";
 }
@@ -140,7 +141,7 @@ function PrepaidOffer({ eventId, credits }: { eventId: number; credits: PrepaidE
     <form method="post" action={`/host/events/${eventId}/use-prepaid`} class="prepaid">
       <input type="hidden" name="tier" value={credit.plan} />
       <p class="note">
-        {credit.gifts > 0 ? "It’s a gift, already paid for." : "You’ve already paid for this."} It gives this event room for {credit.guests} guests, every paid feature, and a year before it expires.
+        {credit.gifts > 0 ? "It’s a gift, already paid for." : "You’ve already paid for this."} It gives this event room for {credit.guests} guests, every paid feature, and photos kept for {PAID_KEPT_DAYS} days after the event.
       </p>
       <button type="submit">{spendLabel(credit)}</button>
     </form>
@@ -179,7 +180,7 @@ export function UpgradeSheet({ event, currency, openOnLoad, prepaid }: { event: 
   const theme = event.site_id === null ? "" : "your company’s theme on every page guests see, ";
   const note =
     event.plan === "free"
-      ? `Pay once for this event. You also get videos of up to 30 seconds, the slideshow, the guestbook, host controls, ${theme}and a year before it expires. You pay on Stripe.`
+      ? `Pay once for this event. You also get videos of up to 30 seconds, the slideshow, the guestbook, host controls, ${theme}and photos kept for ${PAID_KEPT_DAYS} days after the event. You pay on Stripe.`
       : "Make room for more guests and more photos. You pay only the difference from your current plan, on Stripe.";
   return (
     <dialog id="upgrade-sheet" class="sheet" aria-labelledby="upgrade-title" data-open-on-load={openOnLoad ? "" : undefined}>

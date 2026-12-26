@@ -1,3 +1,5 @@
+import { FREE_KEPT_DAYS, PAID_KEPT_DAYS } from "./kept-days";
+
 export type EventRow = { id: number; host_email: string; name: string; event_date: string; end_date: string | null; share_token: string; expires_at: number; site_id: number | null; site_origin: string | null };
 
 export type Plan = "before_pricing" | "free" | "guests_25" | "guests_50" | "guests_100" | "guests_250" | "guests_500";
@@ -13,18 +15,47 @@ export function paidPlanOnly(): Response {
 }
 
 export const DAY_MS = 24 * 60 * 60 * 1000;
-export const EVENT_LIFETIME_MS = 90 * DAY_MS;
-export const PAID_EVENT_LIFETIME_MS = 365 * DAY_MS;
-export const KEPT_AFTER_DATE_DAYS = 30;
+const KEPT_AFTER_DATE_DAYS = 30;
 
-// The soonest an event may expire because of its date. A date over two years after creation sets no limit,
-// so a mistyped year can't keep an event for good.
-export const KEPT_FOR_DATE_SQL = `(CASE WHEN event_date <= date(created_at / 1000, 'unixepoch', '+2 years') THEN strftime('%s', event_date) * 1000 + ${KEPT_AFTER_DATE_DAYS * DAY_MS} ELSE 0 END)`;
+// Rows created by code from before the expiry migration have no expires_at, and are kept this long after creation.
+export const FALLBACK_LIFETIME_MS = 90 * DAY_MS;
+const EXPIRES_AT_SQL = `COALESCE(expires_at, created_at + ${FALLBACK_LIFETIME_MS})`;
 
-export const EVENT_LIVE = `COALESCE(expires_at, created_at + ${EVENT_LIFETIME_MS}) > ?`;
+// A date over two years after creation doesn't count, so a mistyped year can't keep an event for good.
+const IS_DATE_COUNTED_SQL = "event_date <= date(created_at / 1000, 'unixepoch', '+2 years')";
 
+// The soonest the nightly job lets an event expire because of its date, for events made before their date counted.
+export const KEPT_FOR_DATE_SQL = `(CASE WHEN ${IS_DATE_COUNTED_SQL} THEN strftime('%s', event_date) * 1000 + ${KEPT_AFTER_DATE_DAYS * DAY_MS} ELSE 0 END)`;
 
-// Rows created by code from before the expiry migration have no expires_at.
+const LAST_DAY_SQL = `(CASE WHEN ${IS_DATE_COUNTED_SQL} THEN strftime('%s', COALESCE(end_date, event_date)) * 1000 ELSE 0 END)`;
+
+// Events made before pricing were never paid for, so a new date keeps them as long as a free event.
+const UNPAID_PLANS: readonly Plan[] = ["free", "before_pricing"];
+
+export function keptDays(plan: Plan): number {
+  return UNPAID_PLANS.includes(plan) ? FREE_KEPT_DAYS : PAID_KEPT_DAYS;
+}
+
+// When an event should expire: its plan's days after its last day, or after it was created if that is later, and never earlier than it already does.
+// `plan` is SQL: the column, or the parameter holding the plan an upgrade moves to.
+export function keptUntilSql(plan: string): string {
+  const unpaidPlans = UNPAID_PLANS.map((unpaid) => `'${unpaid}'`).join(", ");
+  const keptMs = `CASE WHEN ${plan} IN (${unpaidPlans}) THEN ${FREE_KEPT_DAYS * DAY_MS} ELSE ${PAID_KEPT_DAYS * DAY_MS} END`;
+  return `MAX(${EXPIRES_AT_SQL}, MAX(created_at, ${LAST_DAY_SQL}) + ${keptMs})`;
+}
+
+// True in SQL when that rule moves the expiry, so the warnings have to go out again before the new one.
+export function expiryMovesSql(plan: string): string {
+  return `${keptUntilSql(plan)} > ${EXPIRES_AT_SQL}`;
+}
+
+// Hosts extend a paid event once. An event made before pricing keeps that too.
+export function canExtend({ plan, extended }: { plan: Plan; extended: number }): boolean {
+  return hasPaidFeatures(plan) && extended === 0;
+}
+
+export const EVENT_LIVE = `${EXPIRES_AT_SQL} > ?`;
+
 // Null for main-site events. `events` is the events table's name or alias in the query.
 export function eventSiteOrigin(events: string): string {
   return `(SELECT 'https://' || site_hostnames.hostname FROM site_hostnames WHERE site_hostnames.site_id = ${events}.site_id AND site_hostnames.is_primary = 1) AS site_origin`;
@@ -39,7 +70,7 @@ export function eventSiteTheme(events: string): string {
 
 export const EVENT_SITE_THEME = eventSiteTheme("events");
 
-export const EVENT_COLUMNS = `id, host_email, name, event_date, end_date, share_token, COALESCE(expires_at, created_at + ${EVENT_LIFETIME_MS}) AS expires_at, site_id, ${EVENT_SITE_ORIGIN}`;
+export const EVENT_COLUMNS = `id, host_email, name, event_date, end_date, share_token, ${EXPIRES_AT_SQL} AS expires_at, site_id, ${EVENT_SITE_ORIGIN}`;
 
 export function toHex(bytes: Uint8Array): string {
   return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");

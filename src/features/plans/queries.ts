@@ -1,4 +1,4 @@
-import { EVENT_LIFETIME_MS, PAID_EVENT_LIFETIME_MS, type Plan } from "../../core/event";
+import { expiryMovesSql, keptUntilSql, type Plan } from "../../core/event";
 import type { GiftPurchase, PackPurchase, Payment } from "./stripe";
 import { FREE_LIMIT, GUEST_LIMITS, NEAR_FREE_LIMIT, PAID_TIERS, paidTier, parsePlan, type PackCredit, type Tier, type UnusedGift } from "./tiers";
 
@@ -68,15 +68,15 @@ function plansBelow(tier: Tier): string {
   return JSON.stringify(lower);
 }
 
-// Moves the event up to the tier, keeps it a year from creation, and shows the held photos of guests who now fit inside it.
+// Moves the event up to the tier, keeps it as long as a paid event, and shows the held photos of guests who now fit inside it.
 // Only ever moves up. The condition is SQL that must also hold, where ?1 is the event and ?2 the tier.
 function upgradeStatements(env: Env, eventId: number, tier: Tier, condition = "TRUE"): D1PreparedStatement[] {
   return [
     env.DB.prepare(
       `UPDATE events SET plan = ?2,
-        expires_at = MAX(COALESCE(expires_at, created_at + ${EVENT_LIFETIME_MS}), created_at + ${PAID_EVENT_LIFETIME_MS}),
-        warned_60_at = CASE WHEN plan = 'free' THEN NULL ELSE warned_60_at END,
-        warned_80_at = CASE WHEN plan = 'free' THEN NULL ELSE warned_80_at END
+        expires_at = ${keptUntilSql("?2")},
+        warned_60_at = CASE WHEN ${expiryMovesSql("?2")} THEN NULL ELSE warned_60_at END,
+        warned_80_at = CASE WHEN ${expiryMovesSql("?2")} THEN NULL ELSE warned_80_at END
         WHERE id = ?1 AND plan IN (SELECT value FROM json_each(?3)) AND ${condition}`,
     ).bind(eventId, tier.plan, plansBelow(tier)),
     env.DB.prepare(

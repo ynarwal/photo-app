@@ -124,7 +124,7 @@ describe("the expiry warning", () => {
     await makeEvent({ id: 9, expiresAt: NOW + daysLeft * DAY, eventDate: EXPIRING_DATE });
     await runExpiry(env, NOW);
     expect(mails[0]!.text).toContain(words);
-    expect(mails[0]!.text).toContain("You can extend it once by another 90 days.");
+    expect(mails[0]!.text).toContain("You can extend it once by another 30 days.");
     expect(mails[0]!.subject).toMatch(/^Deleted on \S.*: Party$/);
   });
 

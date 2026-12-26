@@ -242,7 +242,7 @@ describe("what we promise", () => {
   it("lists what a free event's upgrade gets, without branding", async () => {
     const { id } = await makeBrandedEvent("plan = 'free'");
     const page = await pageText(`/host/events/${id}`, HOST);
-    expect(page).toContain("the slideshow, the guestbook, host controls, and a year before it expires.");
+    expect(page).toContain("the slideshow, the guestbook, host controls, and photos kept for 90 days after the event.");
     expect(page).not.toContain("branding");
   });
 

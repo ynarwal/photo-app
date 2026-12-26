@@ -1,5 +1,6 @@
 import type { OwnedEvent } from "../../core/host-session";
-import { PASSWORD_MAX, PASSWORD_MIN, EVENT_LIFETIME_MS, KEPT_AFTER_DATE_DAYS } from "../../core/event";
+import { PASSWORD_MAX, PASSWORD_MIN, DAY_MS, keptDays } from "../../core/event";
+import { EXTENSION_DAYS } from "../../core/kept-days";
 import { formatEventDate, raw } from "../../core/html";
 import { SHOW_PASSWORD_BUTTON } from "../../core/show-password";
 import { EVENT_NAME_MAX } from "../host-home";
@@ -70,7 +71,7 @@ export function DetailsForm({ event }: { event: OwnedEvent }) {
       <label>
         Ends on (optional) <input type="date" name="end_date" value={event.end_date ?? ""} autocomplete="off" />
       </label>
-      <p class="note">Guests, emails and the print kit use the new name. The expiry date only changes if the event would expire less than {KEPT_AFTER_DATE_DAYS} days after its new date.</p>
+      <p class="note">Guests, emails and the print kit use the new name. The expiry date only changes if the event would expire less than {keptDays(event.plan)} days after its new last day.</p>
       <button type="submit">Save</button>
     </form>
   );
@@ -119,13 +120,13 @@ export function PasswordForm({ event }: { event: OwnedEvent }) {
 }
 
 export function ExtendForm({ event }: { event: OwnedEvent }) {
-  const extendedUntil = formatEventDate(new Date(event.expires_at + EVENT_LIFETIME_MS).toISOString().slice(0, 10));
+  const extendedUntil = formatEventDate(new Date(event.expires_at + EXTENSION_DAYS * DAY_MS).toISOString().slice(0, 10));
   return (
     <>
       <p class="note">Moves the expiry to {extendedUntil}. You can only do this once.</p>
       <form method="post" action={`/host/events/${event.id}/extend`} class="extend">
         <button type="submit">
-          Extend by 90 days
+          Extend by {EXTENSION_DAYS} days
         </button>
       </form>
     </>

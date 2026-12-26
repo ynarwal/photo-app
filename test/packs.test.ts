@@ -197,7 +197,7 @@ async function hostWithPack(name: string) {
 }
 
 describe("using a prepaid event", () => {
-  it("upgrades the event for a year, shows held photos that now fit and takes one credit", async () => {
+  it("upgrades the event for 90 days, shows held photos that now fit and takes one credit", async () => {
     const { email, host, id } = await hostWithPack("use-one");
     for (let i = 0; i < 11; i++) await env.DB.prepare("INSERT INTO event_guests (event_id, guest_id, counted_at) VALUES (?, ?, ?)").bind(id, `guest-${i}`, i).run();
     await env.DB.prepare("INSERT INTO photos (id, event_id, guest_name, content_type, created_at, guest_id, held) VALUES ('use-one-held', ?, 'Late', 'image/jpeg', 0, 'guest-10', 1)").bind(id).run();
@@ -206,7 +206,7 @@ describe("using a prepaid event", () => {
     const res = await usePrepaid(id, host);
     expect(res.status).toBe(303);
     expect(res.headers.get("location")).toBe(`/host/events/${id}?checkout=prepaid`);
-    expect(await eventRow(id)).toEqual({ plan: "guests_250", lifetime: 365 * 24 * 60 * 60 * 1000 });
+    expect(await eventRow(id)).toEqual({ plan: "guests_250", lifetime: 90 * 24 * 60 * 60 * 1000 });
     expect(await env.DB.prepare("SELECT held FROM photos WHERE id = 'use-one-held'").first()).toEqual({ held: 0 });
     expect(await usedBy(email)).toEqual([id]);
     const page = await pageText(`/host/events/${id}?checkout=prepaid`, host);
@@ -288,7 +288,7 @@ describe("using a credit at its own tier", () => {
     const res = await usePrepaid(id, host, "guests_100");
     expect(res.status).toBe(303);
     expect(res.headers.get("location")).toBe(`/host/events/${id}?checkout=prepaid`);
-    expect(await eventRow(id)).toEqual({ plan: "guests_100", lifetime: 365 * 24 * 60 * 60 * 1000 });
+    expect(await eventRow(id)).toEqual({ plan: "guests_100", lifetime: 90 * 24 * 60 * 60 * 1000 });
     expect(await usedBy(email)).toEqual([id]);
     expect(await pageText(`/host/events/${id}?checkout=prepaid`, host)).toContain("You used a prepaid event. Your event now has room for 100 guests.");
   });

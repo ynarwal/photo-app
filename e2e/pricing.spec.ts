@@ -2,12 +2,12 @@ import { expect, test, type Page } from "./test";
 
 type Size = { guests: number; price: string; photos: string; kept: string };
 
-const FREE: Size = { guests: 10, price: "Free", photos: "2,000", kept: "90 days" };
-const UP_TO_25: Size = { guests: 25, price: "$2.49", photos: "2,500", kept: "a year" };
-const UP_TO_50: Size = { guests: 50, price: "$7.49", photos: "5,000", kept: "a year" };
-const UP_TO_100: Size = { guests: 100, price: "$17.49", photos: "10,000", kept: "a year" };
-const UP_TO_250: Size = { guests: 250, price: "$44.99", photos: "25,000", kept: "a year" };
-const UP_TO_500: Size = { guests: 500, price: "$69.99", photos: "50,000", kept: "a year" };
+const FREE: Size = { guests: 10, price: "Free", photos: "2,000", kept: "30 days" };
+const UP_TO_25: Size = { guests: 25, price: "$2.49", photos: "2,500", kept: "90 days" };
+const UP_TO_50: Size = { guests: 50, price: "$7.49", photos: "5,000", kept: "90 days" };
+const UP_TO_100: Size = { guests: 100, price: "$17.49", photos: "10,000", kept: "90 days" };
+const UP_TO_250: Size = { guests: 250, price: "$44.99", photos: "25,000", kept: "90 days" };
+const UP_TO_500: Size = { guests: 500, price: "$69.99", photos: "50,000", kept: "90 days" };
 const SIZES = [FREE, UP_TO_25, UP_TO_50, UP_TO_100, UP_TO_250, UP_TO_500];
 const PX_PER_SIZE = 180;
 
@@ -104,7 +104,7 @@ test.describe("with movement", () => {
       await radio(page, FREE).focus();
       for (let press = 1; press < SIZES.length; press++) await page.keyboard.press("ArrowRight");
       await expectChosen(page, UP_TO_500);
-      const message = "$69.99 once. Up to 500 guests add photos, and just looking is free. Room for 50,000 photos, kept for a year.";
+      const message = "$69.99 once. Up to 500 guests add photos, and just looking is free. Room for 50,000 photos, kept for 90 days.";
       await expect(status).toHaveText(message);
       expect(await heard.jsonValue()).toEqual([message]);
     });
@@ -284,7 +284,7 @@ test.describe("without JavaScript", () => {
     await page.goto("/pricing");
     await expect(page.locator(".size")).toHaveText(SIZES.map(({ guests, price }) => `${guests} guests ${price}`));
     await expect(radio(page, FREE)).toBeChecked();
-    await expect(page.locator(".read:visible")).toContainText("Room for 2,000 photos, kept for 90 days.");
+    await expect(page.locator(".read:visible")).toContainText("Room for 2,000 photos, kept for 30 days.");
     await expect(page.locator(".photo-sheet")).toBeHidden();
     await radio(page, UP_TO_50).check();
     await expect(page.locator(".read:visible")).toContainText("$7.49 once");

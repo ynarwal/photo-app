@@ -1,6 +1,6 @@
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
-import { DAY_MS, EVENT_LIFETIME_MS, PAID_EVENT_LIFETIME_MS } from "../src/core/event";
+import { FREE_KEPT_DAYS, PAID_KEPT_DAYS } from "../src/core/kept-days";
 import { CLIP_MAX_SECONDS } from "../src/features/photo-files/clips/upload";
 import { PHOTO_LIMITS } from "../src/features/plans";
 import { CURRENCIES, FREE_LIMIT, PAID_TIERS, price } from "../src/features/plans/tiers";
@@ -59,16 +59,16 @@ describe("the pricing page", () => {
     const page = await (await visit("/pricing")).text();
     const readouts = [...page.matchAll(READOUT)].map(([, size, label, once, guests, photos, kept]) => ({ size, label, isOnce: once !== undefined, guests, photos, kept }));
     expect(readouts).toEqual([
-      { size: "10", label: "Free", isOnce: false, guests: "10", photos: "2,000", kept: "90 days" },
-      { size: "25", label: "$2.49", isOnce: true, guests: "25", photos: "2,500", kept: "a year" },
-      { size: "50", label: "$7.49", isOnce: true, guests: "50", photos: "5,000", kept: "a year" },
-      { size: "100", label: "$17.49", isOnce: true, guests: "100", photos: "10,000", kept: "a year" },
-      { size: "250", label: "$44.99", isOnce: true, guests: "250", photos: "25,000", kept: "a year" },
-      { size: "500", label: "$69.99", isOnce: true, guests: "500", photos: "50,000", kept: "a year" },
+      { size: "10", label: "Free", isOnce: false, guests: "10", photos: "2,000", kept: "30 days" },
+      { size: "25", label: "$2.49", isOnce: true, guests: "25", photos: "2,500", kept: "90 days" },
+      { size: "50", label: "$7.49", isOnce: true, guests: "50", photos: "5,000", kept: "90 days" },
+      { size: "100", label: "$17.49", isOnce: true, guests: "100", photos: "10,000", kept: "90 days" },
+      { size: "250", label: "$44.99", isOnce: true, guests: "250", photos: "25,000", kept: "90 days" },
+      { size: "500", label: "$69.99", isOnce: true, guests: "500", photos: "50,000", kept: "90 days" },
     ]);
     const enforced = [PHOTO_LIMITS.free, ...PAID_TIERS.map((tier) => PHOTO_LIMITS[tier.plan])];
     expect(readouts.map(({ photos }) => Number(photos?.replaceAll(",", "")))).toEqual(enforced);
-    expect([EVENT_LIFETIME_MS / DAY_MS, PAID_EVENT_LIFETIME_MS / DAY_MS]).toEqual([90, 365]);
+    expect([FREE_KEPT_DAYS, PAID_KEPT_DAYS]).toEqual([30, 90]);
   });
 
   it("shows the checked size's price without a script, for as many sizes as there are", () => {
@@ -85,10 +85,10 @@ describe("the pricing page", () => {
     const paidEvents = PRICING_PAID_EVENTS.features.map(({ name, text }) => `<li><b>${name}</b> <span>${text}</span></li>`).join("");
     expect(page).toContain(`<h3>Every event, free or paid</h3><ul>${everyEvent}</ul>`);
     expect(page).toContain(`<h3>Paid events also get</h3><ul>${paidEvents}</ul>`);
-    expect(PRICING_EVERY_EVENT.features).toEqual(["Uploads, likes and comments", "Albums and photo challenges", "Every photo in full size, or all of them in one zip", "Kept for at least 90 days"]);
-    expect(PRICING_PAID_EVENTS.features.map(({ name }) => name)).toEqual(["Slideshow", "Short videos", "Guestbook", "You see it first", "Private", "Surprise reveal", "Kept for a year"]);
-    expect(paidEvents).toContain("Four times as long as a free event.");
-    expect(Math.floor(PAID_EVENT_LIFETIME_MS / EVENT_LIFETIME_MS)).toBe(4);
+    expect(PRICING_EVERY_EVENT.features).toEqual(["Uploads, likes and comments", "Albums and photo challenges", "Every photo in full size, or all of them in one zip", "Kept for at least 30 days"]);
+    expect(PRICING_PAID_EVENTS.features.map(({ name }) => name)).toEqual(["Slideshow", "Short videos", "Guestbook", "You see it first", "Private", "Surprise reveal", "Kept for 90 days"]);
+    expect(paidEvents).toContain("Three times as long as a free event.");
+    expect(PAID_KEPT_DAYS / FREE_KEPT_DAYS).toBe(3);
     expect(paidEvents).toContain(`Guests add clips of up to ${CLIP_MAX_SECONDS} seconds.`);
     for (const { question, answer } of PRICING_NOTES) expect(page).toContain(`<p><b>${question}</b> ${answer}</p>`);
   });

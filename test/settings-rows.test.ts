@@ -104,7 +104,7 @@ describe("host settings rows", () => {
     expect(guestPage.match(/<button [^>]*class="[^"]*setting-row/g)).toHaveLength(2);
     expect(rowText(guestPage, "welcome-sheet")).toBe("Welcome note None");
     expect(rowText(guestPage, "challenges-sheet")).toBe("Photo challenges None");
-    expect(rowText(settings, "extend-sheet")).toBe("Extend by 90 days Once");
+    expect(rowText(settings, "extend-sheet")).toBe("Extend by 30 days Once");
     expect(rowText(settings, "revoke-sheet")).toBe("Revoke link");
     const guestPageItems = [">Look</h2>", 'data-sheet="welcome-sheet"', 'data-sheet="challenges-sheet"'];
     const settingsItems = [">Settings</h2>", 'data-sheet="extend-sheet"', 'data-sheet="join-sheet"', "<h2 class=\"section-label\">Danger</h2>", 'data-sheet="revoke-sheet"'];

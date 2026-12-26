@@ -1,12 +1,12 @@
 import { clientScriptUrl } from "../core/client-scripts";
-import { DAY_MS, EVENT_LIFETIME_MS } from "../core/event";
+import { FREE_KEPT_DAYS, PAID_KEPT_DAYS } from "../core/kept-days";
 import { SAMPLES, type LandingSample } from "../features/demo";
 import { priceList, type Currency } from "../features/plans";
 import { PRICING_ALL_LINK, PRICING_TEXT, PRICING_TITLE } from "./landing-copy";
 import { demoHeading, samplePhoto, say } from "./landing-demo";
 
-const FREE_TERMS = `kept for ${EVENT_LIFETIME_MS / DAY_MS} days`;
-const PAID_TERMS = "once, kept for a year";
+const FREE_TERMS = `kept for ${FREE_KEPT_DAYS} days`;
+const PAID_TERMS = `once, kept for ${PAID_KEPT_DAYS} days`;
 const START_GUESTS = 8;
 const STOPS_PER_WIDE_TIER = 5;
 const NARROW_TIER = 20;

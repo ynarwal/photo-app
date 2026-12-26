@@ -393,7 +393,7 @@ test("the footer opens the privacy page, which says what is stored and when it i
   await expect(page).toHaveURL(/\/privacy$/);
   await expect(page.getByRole("heading", { name: "Privacy" })).toBeVisible();
   await expect(page.getByText("Last updated")).toBeVisible();
-  await expect(page.getByText("90 days after the event is created")).toBeVisible();
+  await expect(page.getByText("30 days after its last day, and a paid event 90 days after")).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
@@ -458,10 +458,10 @@ test("a QR code to the sample event shows at 1280px and not at 390px", async ({ 
   await expect(scan).toBeHidden();
 });
 
-test("the FAQ says photos are kept for 90 days with a zip download", async ({ page }) => {
+test("the FAQ says free photos are kept for 30 days and paid ones for 90, with a zip download", async ({ page }) => {
   await page.goto("/");
   const line = page.locator("section.faq details", { hasText: "How long are photos kept?" });
-  await expect(line).toContainText("deleted after 90 days");
+  await expect(line).toContainText("deleted 30 days after its last day, and a paid event after 90 days");
   await expect(line).toContainText("zip");
 });
 

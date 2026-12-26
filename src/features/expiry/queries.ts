@@ -1,5 +1,6 @@
 import type { EventsRow, PhotosRow } from "../../core/db-rows.generated";
-import { newShareToken, randomToken, ATTEMPT_WINDOW_MS, DAY_MS, EVENT_COLUMNS, EVENT_LIFETIME_MS, EVENT_SITE_THEME, eventSiteOrigin, eventSiteTheme, KEPT_FOR_DATE_SQL, type EventRow } from "../../core/event";
+import { newShareToken, randomToken, ATTEMPT_WINDOW_MS, DAY_MS, EVENT_COLUMNS, EVENT_SITE_THEME, eventSiteOrigin, eventSiteTheme, expiryMovesSql, FALLBACK_LIFETIME_MS, KEPT_FOR_DATE_SQL, keptUntilSql, type EventRow, type Plan } from "../../core/event";
+import { EXTENSION_DAYS } from "../../core/kept-days";
 import { originFor } from "../../core/site";
 import { PHOTO_TABLES } from "../../core/photos";
 import { REVEALED_SQL, SHARED_SQL } from "../../core/reveal";
@@ -7,7 +8,11 @@ import { withSiteTheme } from "../../core/queries";
 import type { SiteTheme } from "../../core/theme";
 
 // The column names date from when every event lived 90 days: 30 days before expiry was day 60.
-export const WARNINGS = [{ daysBefore: 30, column: "warned_60_at" }, { daysBefore: 10, column: "warned_80_at" }] as const;
+// A free event is kept for 30 days, so its warnings come later.
+export const WARNINGS = [
+  { daysBefore: 30, daysBeforeFree: 7, column: "warned_60_at" },
+  { daysBefore: 10, daysBeforeFree: 2, column: "warned_80_at" },
+] as const;
 
 type Warning = (typeof WARNINGS)[number];
 
@@ -33,7 +38,7 @@ type Themed = { site_id: number | null; site_theme: SiteTheme | null };
 
 export type Subscriber = Themed & { site_origin: string | null; id: number; email: string; token: string; last_sent_at: number; event_id: number; name: string; share_token: string; protected: number };
 export type RecapSubscriber = Themed & { site_origin: string | null; id: number; email: string; token: string; event_id: number; name: string; share_token: string; protected: number };
-export type ExpiringEvent = EventRow & Pick<EventsRow, "extended"> & Themed;
+export type ExpiringEvent = EventRow & Pick<EventsRow, "extended"> & { plan: Plan } & Themed;
 export type SummaryEvent = EventRow & Themed & { photos: number; guests: number; waiting: number };
 
 // Every table with an event_id column; deleting an event clears its rows in each.
@@ -41,19 +46,24 @@ export const EVENT_TABLES = ["photos", "albums", "digest_subscribers", "face_opt
 
 export async function extendLifetime(env: Env, id: number): Promise<void> {
   await env.DB.prepare(
-    `UPDATE events SET expires_at = COALESCE(expires_at, created_at + ${EVENT_LIFETIME_MS}) + ${EVENT_LIFETIME_MS}, extended = 1, warned_60_at = NULL, warned_80_at = NULL
-      WHERE id = ? AND extended = 0`,
+    `UPDATE events SET expires_at = COALESCE(expires_at, created_at + ${FALLBACK_LIFETIME_MS}) + ${EXTENSION_DAYS * DAY_MS}, extended = 1, warned_60_at = NULL, warned_80_at = NULL
+      WHERE id = ? AND extended = 0 AND plan <> 'free'`,
   )
     .bind(id)
     .run();
 }
 
-// Moves the expiry out for events whose date needs it, never in. The warnings go out again before the new expiry.
-export function keepForDate(env: Env, eventId: number | null = null): D1PreparedStatement {
+// Each night, moves the expiry out for events made before their date counted, never in. The warnings go out again before the new expiry.
+export function keepForDate(env: Env): D1PreparedStatement {
   return env.DB.prepare(
     `UPDATE events SET expires_at = ${KEPT_FOR_DATE_SQL}, warned_60_at = NULL, warned_80_at = NULL
-      WHERE (?1 IS NULL OR id = ?1) AND COALESCE(expires_at, created_at + ?2) < ${KEPT_FOR_DATE_SQL}`,
-  ).bind(eventId, EVENT_LIFETIME_MS);
+      WHERE COALESCE(expires_at, created_at + ?) < ${KEPT_FOR_DATE_SQL}`,
+  ).bind(FALLBACK_LIFETIME_MS);
+}
+
+// Moves the expiry out, never in, once the event's dates have changed.
+export function keepForNewDates(env: Env, eventId: number): D1PreparedStatement {
+  return env.DB.prepare(`UPDATE events SET expires_at = ${keptUntilSql("plan")}, warned_60_at = NULL, warned_80_at = NULL WHERE id = ? AND ${expiryMovesSql("plan")}`).bind(eventId);
 }
 
 export async function downloadLink(env: Env, event: Pick<EventRow, "id" | "site_origin">): Promise<string> {
@@ -92,7 +102,7 @@ export async function dueDigests(env: Env, now: number, dueBy = now): Promise<Su
   const subs = await env.DB.prepare(
     `SELECT s.id, s.email, s.token, s.last_sent_at, s.event_id, e.name, e.share_token, ${eventSiteOrigin("e")}, e.site_id, ${eventSiteTheme("e")}, (e.password_hash IS NOT NULL OR e.invite_only = 1) AS protected
     FROM digest_subscribers s JOIN events e ON e.id = s.event_id WHERE s.last_sent_at <= ? AND ${REVEALED_SQL}
-      AND COALESCE(e.expires_at, e.created_at + ${EVENT_LIFETIME_MS}) > ?
+      AND COALESCE(e.expires_at, e.created_at + ${FALLBACK_LIFETIME_MS}) > ?
       AND EXISTS (SELECT 1 FROM photos p WHERE p.event_id = s.event_id AND ${SHARED_SQL} AND p.created_at > s.last_sent_at AND (p.guest_id IS NULL OR p.guest_id IS NOT s.guest_id))
     ORDER BY s.last_sent_at, s.id LIMIT ?`,
   )
@@ -119,7 +129,7 @@ export async function dueRecaps(env: Env, now: number, dueBy = now): Promise<Rec
     `SELECT s.id, s.email, s.token, s.event_id, e.name, e.share_token, ${eventSiteOrigin("e")}, e.site_id, ${eventSiteTheme("e")}, (e.password_hash IS NOT NULL OR e.invite_only = 1) AS protected
     FROM digest_subscribers s JOIN events e ON e.id = s.event_id
     WHERE s.recap_sent_at IS NULL AND strftime('%s', COALESCE(e.end_date, e.event_date)) * 1000 + ? <= ?
-      AND COALESCE(e.expires_at, e.created_at + ${EVENT_LIFETIME_MS}) > ? AND ${REVEALED_SQL}
+      AND COALESCE(e.expires_at, e.created_at + ${FALLBACK_LIFETIME_MS}) > ? AND ${REVEALED_SQL}
       AND EXISTS (SELECT 1 FROM photos p WHERE p.event_id = s.event_id AND ${SHARED_SQL} AND p.starred_at IS NOT NULL)
     ORDER BY s.id LIMIT ?`,
   )
@@ -142,7 +152,7 @@ export async function starredPhotos(env: Env, eventId: number): Promise<Pick<Pho
 // pricing may have guests who were never counted, so everyone who added a photo counts there.
 export async function dueSummaries(env: Env, now: number, dueBy = now): Promise<SummaryEvent[]> {
   const due = await env.DB.prepare(
-    `SELECT e.id, e.host_email, e.name, e.event_date, e.end_date, e.share_token, COALESCE(e.expires_at, e.created_at + ${EVENT_LIFETIME_MS}) AS expires_at, ${eventSiteOrigin("e")}, e.site_id, ${eventSiteTheme("e")},
+    `SELECT e.id, e.host_email, e.name, e.event_date, e.end_date, e.share_token, COALESCE(e.expires_at, e.created_at + ${FALLBACK_LIFETIME_MS}) AS expires_at, ${eventSiteOrigin("e")}, e.site_id, ${eventSiteTheme("e")},
       COUNT(p.id) AS photos,
       COUNT(DISTINCT CASE WHEN e.plan = 'before_pricing' OR EXISTS (SELECT 1 FROM event_guests g WHERE g.event_id = e.id AND g.guest_id = p.guest_id)
         THEN COALESCE(p.guest_id, p.guest_name) END) AS guests,
@@ -151,7 +161,7 @@ export async function dueSummaries(env: Env, now: number, dueBy = now): Promise<
     WHERE e.summary_sent_at IS NULL
       AND strftime('%s', COALESCE(e.end_date, e.event_date)) * 1000 + ?1 <= ?2
       AND e.created_at < strftime('%s', COALESCE(e.end_date, e.event_date)) * 1000 + ?1
-      AND COALESCE(e.expires_at, e.created_at + ${EVENT_LIFETIME_MS}) > ?3
+      AND COALESCE(e.expires_at, e.created_at + ${FALLBACK_LIFETIME_MS}) > ?3
     GROUP BY e.id ORDER BY e.id LIMIT ?4`,
   )
     .bind(SUMMARY_DELAY_MS, dueBy, now, EMAILS_PER_RUN)
@@ -161,7 +171,7 @@ export async function dueSummaries(env: Env, now: number, dueBy = now): Promise<
 
 export async function expiredEventIds(env: Env, now: number): Promise<number[]> {
   const expired = await env.DB.prepare("SELECT id FROM events WHERE COALESCE(expires_at, created_at + ?) <= ?")
-    .bind(EVENT_LIFETIME_MS, now)
+    .bind(FALLBACK_LIFETIME_MS, now)
     .all<Pick<EventsRow, "id">>();
   return expired.results.map(({ id }) => id);
 }
@@ -205,13 +215,13 @@ export type WarningRun = "nightly" | "catch-up";
 
 // The nightly run tries every due warning. The five-minute catch-up waits out the gap after a failure;
 // failures from before the last nightly run (dueBy) don't count, so each night starts a fresh set of tries.
-export async function dueWarnings(env: Env, { daysBefore, column }: Warning, run: WarningRun, now: number, dueBy = now): Promise<ExpiringEvent[]> {
+export async function dueWarnings(env: Env, { daysBefore, daysBeforeFree, column }: Warning, run: WarningRun, now: number, dueBy = now): Promise<ExpiringEvent[]> {
   const due = await env.DB.prepare(
-    `SELECT ${EVENT_COLUMNS}, extended, ${EVENT_SITE_THEME} FROM events WHERE ${column} IS NULL AND COALESCE(expires_at, created_at + ${EVENT_LIFETIME_MS}) - ?1 <= ?2 AND COALESCE(expires_at, created_at + ${EVENT_LIFETIME_MS}) > ?3
+    `SELECT ${EVENT_COLUMNS}, extended, plan, ${EVENT_SITE_THEME} FROM events WHERE ${column} IS NULL AND COALESCE(expires_at, created_at + ${FALLBACK_LIFETIME_MS}) - (CASE WHEN plan = 'free' THEN ?6 ELSE ?1 END) <= ?2 AND COALESCE(expires_at, created_at + ${FALLBACK_LIFETIME_MS}) > ?3
       AND (?5 = 'nightly' OR warning_failed_at IS NULL OR warning_failed_at < ?2 OR ${WARNING_RETRY_AT_SQL} <= ?3)
       ORDER BY id LIMIT ?4`,
   )
-    .bind(daysBefore * DAY_MS, dueBy, now, EMAILS_PER_RUN, run)
+    .bind(daysBefore * DAY_MS, dueBy, now, EMAILS_PER_RUN, run, daysBeforeFree * DAY_MS)
     .all<Omit<ExpiringEvent, "site_theme"> & SiteThemeJson>();
   return due.results.map(withSiteTheme);
 }

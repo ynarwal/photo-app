@@ -29,7 +29,7 @@ describe("the price for a number of guests", () => {
 
   it("says how long each event is kept, as PRODUCT.md has it", () => {
     const terms = [...pricing().matchAll(/<li data-guests="\d+" data-terms="([^"]+)"/g)].map((match) => match[1]);
-    expect(terms).toEqual(["kept for 90 days", ...Array.from({ length: PRICE_LIST.length - 1 }, () => "once, kept for a year")]);
+    expect(terms).toEqual(["kept for 30 days", ...Array.from({ length: PRICE_LIST.length - 1 }, () => "once, kept for 90 days")]);
   });
 
   it("lets the guest past the free limit in, and holds their photos for the host", () => {
@@ -72,7 +72,7 @@ describe("the slider's stops", () => {
 describe("landing price section", () => {
   it("says what the script would say before the script loads", () => {
     expect(pricing()).toContain(`<p class="door-says" data-needs-script hidden>${viewAt(8).door}</p>`);
-    expect(pricing()).toContain(`<b class="now-price">${viewAt(8).tier.price}</b><span class="now-terms">kept for 90 days</span>`);
+    expect(pricing()).toContain(`<b class="now-price">${viewAt(8).tier.price}</b><span class="now-terms">kept for 30 days</span>`);
     expect(pricing().match(/ data-in>/g)).toHaveLength(8);
     expect(pricing().match(/aria-current="true"/g)).toHaveLength(1);
   });

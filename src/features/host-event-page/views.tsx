@@ -10,7 +10,8 @@ import type { OwnedEvent } from "../../core/host-session";
 import type { HostEventPageParts, HostEventPageSpots } from "../../core/feature";
 import { Toast } from "../../core/toast";
 import { StatsCard, type EventCounts, type EventStats } from "../stats";
-import { hasPaidFeatures } from "../../core/event";
+import { canExtend, hasPaidFeatures } from "../../core/event";
+import { EXTENSION_DAYS } from "../../core/kept-days";
 import { AppBar, BACK_TO_EVENTS, HOST_THEME_COLOUR, HostMain } from "../../core/host-layout";
 import { HOST_EVENT_CSS } from "./styles";
 import { HOST_PAGES, hostPagePath, type HostPage } from "../../core/host-pages";
@@ -57,20 +58,30 @@ function CoverSlot({ event, hasPhotos }: { event: OwnedEvent; hasPhotos: boolean
   return <div id="cover-slot">{event.cover_photo_id || hasPhotos ? <CoverButton event={event} /> : null}</div>;
 }
 
+function KeepLongerButton({ event }: { event: OwnedEvent }) {
+  if (canExtend(event)) {
+    return (
+      <button type="button" class="extend-soon" data-sheet="extend-sheet">
+        Extend by {EXTENSION_DAYS} days
+      </button>
+    );
+  }
+  return (
+    <button type="button" class="extend-soon" data-sheet="upgrade-sheet">
+      Upgrade to keep it longer
+    </button>
+  );
+}
+
 function EventHeader({ event, counts, parts }: { event: OwnedEvent; counts: EventCounts; parts: HostEventPageParts[] }) {
   const unit = event.just_me === 1 ? "visitor" : "guest";
   const guests = counts.guests === 1 ? `1 ${unit}` : `${formatCount(counts.guests)} ${unit}s`;
   const countLines = parts.flatMap((part) => part.guestCountInHeader?.(event, counts.counted, guests) ?? []);
   const guestCount = countLines[0] ?? guests;
   const isClose = daysLeft(event.expires_at).soon;
-  const canExtendSoon = isClose && !event.extended;
   return (
     <div class="event-header">
-      {canExtendSoon ? (
-        <button type="button" class="extend-soon" data-sheet="extend-sheet">
-          Extend by 90 days
-        </button>
-      ) : null}
+      {isClose && !event.extended ? <KeepLongerButton event={event} /> : null}
       <span class="guest-count">{guestCount}</span>
     </div>
   );

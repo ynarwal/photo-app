@@ -56,7 +56,7 @@ describe("the plan card on the Share page", () => {
       heading: "Free plan",
       count: "3 of 10 guests",
       marks: "3 of 10",
-      note: "Upgrade for more guests, every feature and a year before it expires.",
+      note: "Upgrade for more guests, every feature and photos kept for 90 days after the event.",
       kept: KEPT,
       button: "Upgrade From $2.49",
     });

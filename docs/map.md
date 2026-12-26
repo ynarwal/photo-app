@@ -17,7 +17,7 @@ Each line starts with the file's path in backticks, then a colon. A line may nam
 
 What every feature shares. Core never imports a feature: `docs/architecture.md` has the rules.
 
-- `src/core/event.ts`: what every feature knows about an event: `EventRow`, `EVENT_COLUMNS` and the event's lifetime, its plan and whether it has the paid features, whether likes and comments are on, the share token, the guest's cookie and id, and hashing event passwords.
+- `src/core/event.ts`: what every feature knows about an event: `EventRow`, `EVENT_COLUMNS`, `keptUntilSql`, which decides when an event expires, its plan and whether it has the paid features, whether likes and comments are on, the share token, the guest's cookie and id, and hashing event passwords.
 - `src/core/early-reads.ts`: lets a feature start a read beside the access check, from the event as an earlier request saw it, and use it only when nothing differs.
 - `src/core/guest-id.ts`: signs the guest id cookie and checks it, so uploads and guestbook notes count only guests the event page let in.
 - `src/core/guest-id/queries.ts`: reads the key that signs guest ids, for when no event was loaded with it.
@@ -30,6 +30,7 @@ What every feature shares. Core never imports a feature: `docs/architecture.md` 
 - `src/core/host-layout.tsx`: the app bar shared by host pages, and the footer of help, pricing, privacy and terms links that ends them, with its styles.
 - `src/core/host-pages.ts`: the host event's four pages (Share, Look, Settings, Stats), their addresses, and sending a save back to the page it came from.
 - `src/core/setting.ts`: what one event setting is: its words, value, sheet and switches, and where Edit event offers it. The Look and Settings pages and Edit event all draw from it.
+- `src/core/kept-days.ts`: how many days a free and a paid event are kept, and how many extending adds.
 - `src/core/layout.tsx`: the page layout, sheet header, rendering and streaming pages, and the head tags of guest pages.
 - `src/core/safe-html.ts`: the `SafeHtml` type, HTML escaping and the site wordmark, kept apart from `html.ts` so the not-found page can use them without an import cycle.
 - `src/core/site.ts`: which site a request is for, from its hostname. `siteGate` keeps a company's address to guest paths and each event on its own site, and gives a not-found page there the company's name and theme. `originFor` is the web address an event's guest links are built on: its company site's primary hostname, or the main site. Used by pages and by emails sent without a request.

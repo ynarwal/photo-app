@@ -48,11 +48,11 @@ describe("how long an event is kept for its date", () => {
     expect((await kept(id)).expires_at).toBe(thirtyDaysAfter(date));
   });
 
-  it("keeps the usual 90 days when that is later, or when the date is over two years ahead", async () => {
+  it("keeps the usual 30 days from creation when that is later, or when the date is over two years ahead", async () => {
     const cookie = await signIn();
-    for (const date of [dayFromNow(10), dayFromNow(-400), dayFromNow(800)]) {
+    for (const date of [dayFromNow(-10), dayFromNow(-400), dayFromNow(800)]) {
       const row = await kept(await create(cookie, date));
-      expect(row.expires_at, date).toBe(row.created_at + 90 * DAY);
+      expect(row.expires_at, date).toBe(row.created_at + 30 * DAY);
     }
   });
 
@@ -70,12 +70,13 @@ describe("how long an event is kept for its date", () => {
     expect(await kept(id)).toMatchObject({ expires_at: thirtyDaysAfter(later), warned_60_at: 2 });
   });
 
-  it("adds the full 90 days when the host extends an event kept for its date", async () => {
+  it("adds the full 30 days when the host extends an event kept for its date", async () => {
     const cookie = await signIn();
     const date = dayFromNow(300);
     const id = await create(cookie, date);
+    await env.DB.prepare("UPDATE events SET plan = 'guests_25' WHERE id = ?").bind(id).run();
     expect((await post(`/host/events/${id}/extend`, cookie, {})).status).toBe(303);
-    expect((await kept(id)).expires_at).toBe(thirtyDaysAfter(date) + 90 * DAY);
+    expect((await kept(id)).expires_at).toBe(thirtyDaysAfter(date) + 30 * DAY);
   });
 
   it("doesn't touch another event when one event's date changes", async () => {
@@ -106,14 +107,14 @@ describe("how long an event is kept for its date", () => {
     const cookie = await signIn();
     const id = await create(cookie, dayFromNow(10));
     const page = await (await exports.default.fetch(`${ORIGIN}/host/events/${id}/settings`, { headers: { cookie } })).text();
-    expect(page).toContain("The expiry date only changes if the event would expire less than 30 days after its new date.");
+    expect(page).toContain("The expiry date only changes if the event would expire less than 30 days after its new last day.");
   });
 
   it("says so on the home page, the pricing page and the privacy page", async () => {
     const read = async (path: string) => (await (await exports.default.fetch(`${ORIGIN}${path}`)).text()).replace(/\s+/g, " ");
-    expect(await read("/")).toContain("an event is always kept until at least 30 days after its date");
-    expect(await read("/pricing")).toContain("An event dated up to two years ahead is kept until at least 30 days after its date, on either plan.");
-    expect(await read("/privacy")).toContain("An event dated up to two years ahead is kept until at least 30 days after its date.");
+    expect(await read("/")).toContain("up to two years ahead: the days an event is kept only start after its last day.");
+    expect(await read("/pricing")).toContain("Make the event up to two years ahead. The days it’s kept only start after its last day, on either plan.");
+    expect(await read("/privacy")).toContain("The days count from when the event was created if that is later, or if its date is more than two years ahead.");
     expect(await read("/privacy")).toContain("or the whole event and its photos from the event’s settings");
   });
 });

@@ -2,7 +2,7 @@ import type { Child } from "hono/jsx";
 import { SheetHeader } from "../../core/layout";
 import type { OwnedEvent } from "../../core/host-session";
 import type { HostEventPageParts, HostEventPageSpots } from "../../core/feature";
-import { hasPaidFeatures } from "../../core/event";
+import { canExtend, hasPaidFeatures } from "../../core/event";
 import { formatCount, photoCount } from "../../core/html";
 import { CONFIRM_NAME_FIELD } from "../../core/host-pages";
 
@@ -108,7 +108,7 @@ export function JoinSheet({ event, spots }: { event: OwnedEvent; spots: HostEven
 }
 
 export function ExtendSheet({ event }: { event: OwnedEvent }) {
-  if (event.extended) return null;
+  if (!canExtend(event)) return null;
   return (
     <SettingSheet id="extend-sheet" title="Extend this event">
       <ExtendForm event={event} />

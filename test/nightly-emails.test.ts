@@ -68,7 +68,7 @@ describe("the email that an event is about to be deleted", () => {
     expect(withoutZipToken(mail)).toBe(
       [
         'Your event "Party" expires in 30 days, on Sat 1 Aug. After that the event and all its photos are deleted for good.',
-        "You can extend it once by another 90 days.",
+        "You can extend it once by another 30 days.",
         `Extend the event:\n${SITE}/host/events/${id}`,
         `Or download every photo first:\n${SITE}/download/TOKEN.zip`,
       ].join("\n\n"),

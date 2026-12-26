@@ -412,13 +412,14 @@ describe("what each tool does", () => {
       if (step?.kind !== "sheet") throw new Error(`${screen} isn't a sheet`);
       expect(page, screen).toContain(`<dialog id="${step.sheetId}"`);
     }
+    expect(await stepsFor(agent, "show_screen", { screen: "extend" })).toMatchObject([{ kind: "sheet", label: "Extend by 30 days" }]);
     expect(await stepsFor(agent, "show_screen", { screen: "print_kit" })).toMatchObject([{ kind: "page", path: `/host/events/${id}/cards` }]);
     expect(await stepsFor(agent, "show_screen", { screen: "guest_preview" })).toMatchObject([{ kind: "page", path: `/e/${token}?preview=1` }]);
   });
 
   it("doesn't offer a screen the event's plan or state leaves out", async () => {
     const free = await makeEvent({ plan: "free" });
-    for (const screen of ["password", "slideshow"]) expect(await problemFor(free.agent, "show_screen", { screen })).toContain("paid plan");
+    for (const screen of ["password", "slideshow", "extend"]) expect(await problemFor(free.agent, "show_screen", { screen })).toContain("paid plan");
     const biggest = await makeEvent({ plan: "guests_500", extended: 1 });
     expect(await problemFor(biggest.agent, "show_screen", { screen: "upgrade" })).toContain("no bigger plan");
     expect(await problemFor(biggest.agent, "show_screen", { screen: "extend" })).toContain("already been extended");

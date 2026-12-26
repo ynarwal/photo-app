@@ -26,12 +26,12 @@ test("the pricing page lists every price and offers a gift", async ({ page }) =>
   const sizes = page.locator(".size");
   await expect(sizes).toHaveText(["10 guests Free", "25 guests $2.49", "50 guests $7.49", "100 guests $17.49", "250 guests $44.99", "500 guests $69.99"]);
   await expect(page.locator(".read")).toHaveText([
-    /^Free ?Up to 10 guests add photos, and just looking is free\. Room for 2,000 photos, kept for 90 days\.$/,
-    /^\$2\.49 once ?Up to 25 guests add photos, and just looking is free\. Room for 2,500 photos, kept for a year\.$/,
-    /^\$7\.49 once ?Up to 50 guests add photos, and just looking is free\. Room for 5,000 photos, kept for a year\.$/,
-    /^\$17\.49 once ?Up to 100 guests add photos, and just looking is free\. Room for 10,000 photos, kept for a year\.$/,
-    /^\$44\.99 once ?Up to 250 guests add photos, and just looking is free\. Room for 25,000 photos, kept for a year\.$/,
-    /^\$69\.99 once ?Up to 500 guests add photos, and just looking is free\. Room for 50,000 photos, kept for a year\.$/,
+    /^Free ?Up to 10 guests add photos, and just looking is free\. Room for 2,000 photos, kept for 30 days\.$/,
+    /^\$2\.49 once ?Up to 25 guests add photos, and just looking is free\. Room for 2,500 photos, kept for 90 days\.$/,
+    /^\$7\.49 once ?Up to 50 guests add photos, and just looking is free\. Room for 5,000 photos, kept for 90 days\.$/,
+    /^\$17\.49 once ?Up to 100 guests add photos, and just looking is free\. Room for 10,000 photos, kept for 90 days\.$/,
+    /^\$44\.99 once ?Up to 250 guests add photos, and just looking is free\. Room for 25,000 photos, kept for 90 days\.$/,
+    /^\$69\.99 once ?Up to 500 guests add photos, and just looking is free\. Room for 50,000 photos, kept for 90 days\.$/,
   ]);
   const free = sizes.first();
   const [guests, cost] = await Promise.all([".who", ".cost"].map((part) => free.locator(part).boundingBox()));

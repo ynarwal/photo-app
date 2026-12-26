@@ -1,6 +1,6 @@
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
-import { DAY_MS, EVENT_LIFETIME_MS, PAID_EVENT_LIFETIME_MS } from "../src/core/event";
+import { EXTENSION_DAYS, FREE_KEPT_DAYS, PAID_KEPT_DAYS } from "../src/core/kept-days";
 
 describe("privacy page", () => {
   it("is public and says what is stored, who sees it, and when it is deleted", async () => {
@@ -17,7 +17,10 @@ describe("privacy page", () => {
     const page = await (await exports.default.fetch("https://example.com/privacy")).text();
     expect(page).toContain("We send Stripe the host’s email address, the size of the event and the price.");
     expect(page).toContain("Never a card number.");
-    expect(page).toContain(`${EVENT_LIFETIME_MS / DAY_MS} days after the event is created, or ${PAID_EVENT_LIFETIME_MS / DAY_MS} days after for a paid event`);
+    const words = page.replace(/\s+/g, " ");
+    expect(words).toContain(`deleted for good ${FREE_KEPT_DAYS} days after its last day, and a paid event ${PAID_KEPT_DAYS} days after.`);
+    expect(words).toContain(`A host can extend a paid event once, by ${EXTENSION_DAYS} days.`);
+    expect(words).toContain("Events made or paid for before we shortened these times keep the later date they were given.");
   });
 
   it("says what we keep for a gift, what Stripe gets, and that Stripe holds the giver's email and card", async () => {
