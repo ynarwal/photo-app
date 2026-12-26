@@ -4,9 +4,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 const ORIGIN = "https://example.com";
 const CHECKOUT_URL = "https://checkout.stripe.com/c/pay/cs_test_local";
-const LANDING_ROW = /<span class="title">(\d+) guests<\/span><span class="price">([^<]+)<\/span>/g;
-const UPGRADE_ROW = /<span class="title">Up to (\d+) guests<\/span><span class="price">([^<]+)<\/span>/g;
-const GIFT_TIER_ROW = /name="tier" value="guests_\d+"[^>]* aria-label="Up to (\d+) guests, ([^"]+)"/g;
+const LANDING_ROW = /<span class="title">((?:Over )?\d+) guests<\/span><span class="price">([^<]+)<\/span>/g;
+const UPGRADE_ROW = /<span class="title">((?:Up to|Over) \d+) guests<\/span><span class="price">([^<]+)<\/span>/g;
+const GIFT_TIER_ROW = /name="tier" value="guests_\d+"[^>]* aria-label="((?:Up to|Over) \d+) guests, ([^"]+)"/g;
 
 type Country = "GB" | "DE" | "AU" | "JP";
 
@@ -62,18 +62,18 @@ function chargedIn(spy: ReturnType<typeof stubStripe>) {
 const LANDING = [
   {
     country: "GB",
-    tiers: ["£1.99", "£5.99", "£13.99", "£34.99", "£54.99"],
-    pack: "£55.95</b> <span>once. That’s £11.19 an event",
+    tiers: ["£1.99", "£5.99", "£17.99"],
+    pack: "£51.25</b> <span>once. That’s £10.25 an event",
   },
   {
     country: "DE",
-    tiers: ["€2.29", "€6.49", "€14.99", "€38.99", "€59.99"],
-    pack: "€59.95</b> <span>once. That’s €11.99 an event",
+    tiers: ["€2.29", "€6.49", "€19.99"],
+    pack: "€56.95</b> <span>once. That’s €11.39 an event",
   },
   {
     country: "AU",
-    tiers: ["A$3.99", "A$11.49", "A$26.99", "A$69.99", "A$107.99"],
-    pack: "A$107.95</b> <span>once. That’s A$21.59 an event",
+    tiers: ["A$3.99", "A$11.49", "A$34.99"],
+    pack: "A$99.70</b> <span>once. That’s A$19.94 an event",
   },
 ] as const;
 
@@ -82,10 +82,10 @@ describe("the landing page in the visitor's currency", () => {
     const res = await visit("/", country);
     const page = await res.text();
     const section = page.slice(page.indexOf('class="pricing"'), page.indexOf('class="faq"'));
-    expect(rows(section, LANDING_ROW)).toEqual([["10", "Free"], ...[25, 50, 100, 250, 500].map((guests, i) => [String(guests), tiers[i]])]);
+    expect(rows(section, LANDING_ROW)).toEqual([["10", "Free"], ...["25", "50", "Over 50"].map((guests, i) => [guests, tiers[i]])]);
     const cookie = await signIn(`local-pack-${country}@example.com`);
     expect(await (await visit("/host/packs", country, { headers: { cookie } })).text()).toContain(pack);
-    expect(await (await visit("/pricing", country)).text()).toContain("10% to 30% off <span>from 3 events</span>");
+    expect(await (await visit("/pricing", country)).text()).toContain("30% to 50% off <span>from 3 events</span>");
     expect(page).toContain(`a bigger event pays once, from ${tiers[0]}, with no subscription`);
     expect(res.headers.get("cache-control") ?? "").not.toContain("public");
   });
@@ -94,7 +94,7 @@ describe("the landing page in the visitor's currency", () => {
     const page = await (await visit("/", "JP")).text();
     expect(rows(page, LANDING_ROW)[1]).toEqual(["25", "$2.49"]);
     const cookie = await signIn("local-pack-jp@example.com");
-    expect(await (await visit("/host/packs", "JP", { headers: { cookie } })).text()).toContain("$69.95</b> <span>once. That’s $13.99 an event, and you save $17.50.");
+    expect(await (await visit("/host/packs", "JP", { headers: { cookie } })).text()).toContain("$65.50</b> <span>once. That’s $13.10 an event, and you save $49.45.");
   });
 });
 
@@ -103,24 +103,22 @@ describe("the upgrade sheet in the visitor's currency", () => {
     const { id, cookie } = await createEvent("local-free@example.com");
     const page = await (await visit(`/host/events/${id}`, "GB", { headers: { cookie } })).text();
     expect(rows(page, UPGRADE_ROW)).toEqual([
-      ["25", "£1.99"],
-      ["50", "£5.99"],
-      ["100", "£13.99"],
-      ["250", "£34.99"],
-      ["500", "£54.99"],
+      ["Up to 25", "£1.99"],
+      ["Up to 50", "£5.99"],
+      ["Over 50", "£17.99"],
     ]);
     expect(page).toContain('<span class="value">From £1.99</span>');
-    expect(page.match(/<input type="hidden" name="currency" value="gbp">/g)).toHaveLength(5);
+    expect(page.match(/<input type="hidden" name="currency" value="gbp">/g)).toHaveLength(3);
   });
 
   it("charges a paid event the difference between the tiers in the local currency", async () => {
-    const { id, cookie } = await createEvent("local-paid@example.com", "guests_100");
+    const { id, cookie } = await createEvent("local-paid@example.com", "guests_25");
     const page = await (await visit(`/host/events/${id}`, "AU", { headers: { cookie } })).text();
     expect(rows(page, UPGRADE_ROW)).toEqual([
-      ["250", "A$43.00"],
-      ["500", "A$81.00"],
+      ["Up to 50", "A$7.50"],
+      ["Over 50", "A$31.00"],
     ]);
-    expect(page).toContain('<span class="value">From A$43.00</span>');
+    expect(page).toContain('<span class="value">From A$7.50</span>');
   });
 });
 
@@ -128,30 +126,30 @@ describe("upgrading through Checkout in the visitor's currency", () => {
   it("charges the price the page showed, in the currency it posted", async () => {
     const { id, cookie } = await createEvent("local-upgrade@example.com");
     const spy = stubStripe();
-    const res = await postForm(`/host/events/${id}/upgrade`, "GB", { tier: "guests_100", currency: "gbp" }, cookie);
+    const res = await postForm(`/host/events/${id}/upgrade`, "GB", { tier: "guests_500", currency: "gbp" }, cookie);
     expect(res.status).toBe(303);
-    expect(chargedIn(spy)).toEqual({ currency: "gbp", amount: "1399" });
+    expect(chargedIn(spy)).toEqual({ currency: "gbp", amount: "1799" });
   });
 
   it("charges the posted currency even when the request comes from another country", async () => {
     const { id, cookie } = await createEvent("local-upgrade-eur@example.com");
     const spy = stubStripe();
-    await postForm(`/host/events/${id}/upgrade`, "GB", { tier: "guests_100", currency: "eur" }, cookie);
-    expect(chargedIn(spy)).toEqual({ currency: "eur", amount: "1499" });
+    await postForm(`/host/events/${id}/upgrade`, "GB", { tier: "guests_500", currency: "eur" }, cookie);
+    expect(chargedIn(spy)).toEqual({ currency: "eur", amount: "1999" });
   });
 
   it("charges a form from before local prices in the currency of the visitor's country", async () => {
-    const { id, cookie } = await createEvent("local-upgrade-old@example.com", "guests_100");
+    const { id, cookie } = await createEvent("local-upgrade-old@example.com", "guests_50");
     const spy = stubStripe();
-    await postForm(`/host/events/${id}/upgrade`, "GB", { tier: "guests_250" }, cookie);
-    expect(chargedIn(spy)).toEqual({ currency: "gbp", amount: "2100" });
+    await postForm(`/host/events/${id}/upgrade`, "GB", { tier: "guests_500" }, cookie);
+    expect(chargedIn(spy)).toEqual({ currency: "gbp", amount: "1200" });
   });
 
   it("refuses an unknown currency without calling Stripe", async () => {
     const { id, cookie } = await createEvent("local-upgrade-bad@example.com");
     const spy = stubStripe();
     for (const currency of ["jpy", "USD", ""]) {
-      const res = await postForm(`/host/events/${id}/upgrade`, "GB", { tier: "guests_100", currency }, cookie);
+      const res = await postForm(`/host/events/${id}/upgrade`, "GB", { tier: "guests_500", currency }, cookie);
       expect(res.status, currency).toBe(400);
     }
     expect(spy).toHaveBeenCalledTimes(0);
@@ -162,7 +160,7 @@ describe("packs in the visitor's currency", () => {
   it("shows the pack's price and saving in euros, and posts the currency", async () => {
     const cookie = await signIn("local-packs-page@example.com");
     const page = await (await visit("/host/packs", "DE", { headers: { cookie } })).text();
-    expect(page).toContain("<b>€155.95</b> <span>once. That’s €31.19 an event, and you save €39.00.</span>");
+    expect(page).toContain("<b>€56.95</b> <span>once. That’s €11.39 an event, and you save €43.00.</span>");
     expect(page).not.toContain("$");
     expect(page).toContain('<input type="hidden" name="currency" value="eur">');
   });
@@ -170,18 +168,18 @@ describe("packs in the visitor's currency", () => {
   it("charges the pack in the posted currency, or the country's when none is posted", async () => {
     const cookie = await signIn("local-pack@example.com");
     const posted = stubStripe();
-    await postForm("/host/packs", "GB", { currency: "aud", events: "5", tier: "guests_250" }, cookie);
-    expect(chargedIn(posted)).toEqual({ currency: "aud", amount: "27995" });
+    await postForm("/host/packs", "GB", { currency: "aud", events: "5", tier: "guests_500" }, cookie);
+    expect(chargedIn(posted)).toEqual({ currency: "aud", amount: "9970" });
     vi.restoreAllMocks();
     const old = stubStripe();
-    await postForm("/host/packs", "GB", { events: "5", tier: "guests_250" }, cookie);
-    expect(chargedIn(old)).toEqual({ currency: "gbp", amount: "13995" });
+    await postForm("/host/packs", "GB", { events: "5", tier: "guests_500" }, cookie);
+    expect(chargedIn(old)).toEqual({ currency: "gbp", amount: "5125" });
   });
 
   it("refuses a pack in an unknown currency without calling Stripe", async () => {
     const cookie = await signIn("local-pack-bad@example.com");
     const spy = stubStripe();
-    const res = await postForm("/host/packs", "GB", { currency: "chf", events: "5", tier: "guests_250" }, cookie);
+    const res = await postForm("/host/packs", "GB", { currency: "chf", events: "5", tier: "guests_500" }, cookie);
     expect(res.status).toBe(400);
     expect(await res.text()).toContain("in that currency");
     expect(spy).toHaveBeenCalledTimes(0);
@@ -189,16 +187,14 @@ describe("packs in the visitor's currency", () => {
 });
 
 describe("gifts in the visitor's currency", () => {
-  const GIFT = { tier: "guests_100", email: "couple@example.com", from_name: "Mum", note: "" };
+  const GIFT = { tier: "guests_500", email: "couple@example.com", from_name: "Mum", note: "" };
 
   it("shows each tier in Australian dollars and posts the currency", async () => {
     const page = await (await visit("/gift", "AU")).text();
     expect(rows(page, GIFT_TIER_ROW)).toEqual([
-      ["25", "A$3.99"],
-      ["50", "A$11.49"],
-      ["100", "A$26.99"],
-      ["250", "A$69.99"],
-      ["500", "A$107.99"],
+      ["Up to 25", "A$3.99"],
+      ["Up to 50", "A$11.49"],
+      ["Over 50", "A$34.99"],
     ]);
     expect(page).toContain('<input type="hidden" name="currency" value="aud">');
   });
@@ -206,11 +202,11 @@ describe("gifts in the visitor's currency", () => {
   it("charges the tier in the posted currency, or the country's when none is posted", async () => {
     const posted = stubStripe();
     expect((await postForm("/gift", "GB", { ...GIFT, currency: "eur" })).status).toBe(303);
-    expect(chargedIn(posted)).toEqual({ currency: "eur", amount: "1499" });
+    expect(chargedIn(posted)).toEqual({ currency: "eur", amount: "1999" });
     vi.restoreAllMocks();
     const old = stubStripe();
     await postForm("/gift", "GB", GIFT);
-    expect(chargedIn(old)).toEqual({ currency: "gbp", amount: "1399" });
+    expect(chargedIn(old)).toEqual({ currency: "gbp", amount: "1799" });
   });
 
   it("shows a refused gift again in the currency it was posted in", async () => {
@@ -218,7 +214,7 @@ describe("gifts in the visitor's currency", () => {
     const res = await postForm("/gift", "GB", { ...GIFT, email: "not-an-email", currency: "eur" });
     expect(res.status).toBe(400);
     const page = await res.text();
-    expect(rows(page, GIFT_TIER_ROW)[0]).toEqual(["25", "€2.29"]);
+    expect(rows(page, GIFT_TIER_ROW)[0]).toEqual(["Up to 25", "€2.29"]);
     expect(page).toContain('<input type="hidden" name="currency" value="eur">');
     expect(spy).toHaveBeenCalledTimes(0);
   });

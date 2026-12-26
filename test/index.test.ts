@@ -41,7 +41,7 @@ describe("home page", () => {
     expect(page).toContain(`<footer>${homeLink()}<a href="/weddings">Weddings</a><a href="/birthdays">Birthdays</a><a href="/races">Races</a><a href="/conferences">Conferences</a><a href="/trips">Trips</a><a href="/work-events">Work events</a><a href="/street-parties">Street parties</a><a href="/pricing">Pricing</a><a href="/gift">Give an event</a><a href="/organisers">For organisers</a><a href="/demo">Sample event</a><a href="/feedback">Feedback</a><a href="mailto:hello@example.test">Contact</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><small>`);
     expect(page).toContain("Everyone can see and download every photo, unless you hold some back.");
     expect(page.match(/<p class="step-text">/g)).toHaveLength(3);
-    expect(page).toContain("The host gets a warning email first, with a link to download every photo as a zip, and can extend once.");
+    expect(page).toContain("The host gets warning emails first, with a link to download every photo as a zip, and can extend a paid event once by 30 days.");
   });
 
   it("sends a signed-in host to their events", async () => {

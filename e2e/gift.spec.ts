@@ -13,15 +13,15 @@ test("anyone can fill in a gift on a phone, and bad input is refused with the fo
   await page.goto("/gift");
   await expect(page.getByRole("heading", { name: "Give them every photo from their day", level: 1 })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Give someone a photo event" })).toHaveCount(0);
-  await expect(page.getByRole("radio")).toHaveCount(5);
-  await expect(page.getByRole("radio", { name: "Up to 100 guests, $17.49" })).toBeChecked();
-  for (const [guests, price] of [[25, "$2.49"], [50, "$7.49"], [100, "$17.49"], [250, "$44.99"], [500, "$69.99"]]) {
-    await page.getByRole("radio", { name: `Up to ${guests} guests, ${price}` }).check();
+  await expect(page.getByRole("radio")).toHaveCount(3);
+  await expect(page.getByRole("radio", { name: "Over 50 guests, $22.99" })).toBeChecked();
+  for (const [size, price] of [["Up to 25 guests", "$2.49"], ["Up to 50 guests", "$7.49"], ["Over 50 guests", "$22.99"]]) {
+    await page.getByRole("radio", { name: `${size}, ${price}` }).check();
     await expect(page.locator(".quote:visible")).toHaveText(`${price} once`);
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 
-  await page.getByRole("radio", { name: /Up to 100 guests/ }).check();
+  await page.getByRole("radio", { name: /Up to 50 guests/ }).check();
   await page.getByLabel("Their email").fill("someone@localhost");
   await page.getByLabel("Your name").fill("Aunt Jo");
   await page.getByLabel("A note for them (optional)").fill("Have the best day");
@@ -33,7 +33,7 @@ test("anyone can fill in a gift on a phone, and bad input is refused with the fo
   await expect(page.getByLabel("Their email")).toHaveValue("someone@localhost");
   await expect(page.getByLabel("Your name")).toHaveValue("Aunt Jo");
   await expect(page.getByLabel("A note for them (optional)")).toHaveValue("Have the best day");
-  await expect(page.getByRole("radio", { name: /Up to 100 guests/ })).toBeChecked();
+  await expect(page.getByRole("radio", { name: /Up to 50 guests/ })).toBeChecked();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await context.close();
 });
@@ -54,15 +54,16 @@ test("the wrapped present covers nothing around it", async ({ page }) => {
 test("the present shows the name, size and note as they are typed, and opens for the note", async ({ page }) => {
   const present = await openGift(page);
   const letter = present.locator(".letter");
-  await expect(letter).toHaveText(/^A photo event for up to 100 guests\s*$/, { useInnerText: true });
+  await expect(letter).toHaveText(/^A photo event for over 50 guests\s*$/, { useInnerText: true });
   await expect(letter).toHaveCSS("opacity", "0");
   await page.getByLabel("Your name").fill("Mum <b>and</b> Dad");
   await expect(present.locator(".tag")).toHaveText("From Mum <b>and</b> Dad");
-  await page.getByRole("radio", { name: /Up to 250 guests/ }).check();
+  await page.getByRole("radio", { name: /Up to 25 guests/ }).check();
   await page.getByLabel("A note for them (optional)").fill("Have the best day");
   await expect(page.getByRole("button", { name: "Wrap the present again" })).toBeVisible();
   await expect(letter).toHaveCSS("opacity", "1");
-  await expect(letter).toHaveText(/^Mum <b>and<\/b> Dad gave you a photo event for up to 250 guests\s+Have the best day$/, { useInnerText: true });
+  const size = "up to 25 guests";
+  await expect(letter).toHaveText(new RegExp(`^Mum <b>and</b> Dad gave you a photo event for ${size}\\s+Have the best day$`), { useInnerText: true });
   await page.getByRole("button", { name: "Wrap the present again" }).click();
   await expect(letter).toHaveCSS("opacity", "0");
 });
@@ -77,7 +78,7 @@ test("after payment the present opens on what was typed, and on nothing from the
   await page.getByRole("button", { name: "Continue to payment" }).click();
   await expect(page.getByRole("heading", { name: "Your gift is on its way", level: 1 })).toBeVisible();
   await expect(page.locator("#gift-sent")).toContainText("As soon as Stripe confirms your payment, we email them");
-  await expect(present.locator(".letter")).toHaveText(/Aunt Jo gave you a photo event for up to 100 guests\s+Have the best day/, { useInnerText: true });
+  await expect(present.locator(".letter")).toHaveText(/Aunt Jo gave you a photo event for over 50 guests\s+Have the best day/, { useInnerText: true });
   await expect(present.locator(".letter")).toHaveCSS("opacity", "1");
   await expect(page.locator("main")).not.toContainText("someone@example.com");
   await page.getByRole("link", { name: "Give another event" }).click();
@@ -92,7 +93,7 @@ test("after payment the present opens on what was typed, and on nothing from the
 
 test("a gift whose payment page can't open goes back to a form with the giver's words", async ({ page }) => {
   await openGift(page);
-  await page.getByRole("radio", { name: /Up to 250 guests/ }).check();
+  await page.getByRole("radio", { name: /Up to 25 guests/ }).check();
   await page.getByLabel("Their email").fill("someone@example.com");
   await page.getByLabel("Your name").fill("Aunt Jo");
   await page.getByLabel("A note for them (optional)").fill("Have the best day");
@@ -105,7 +106,7 @@ test("a gift whose payment page can't open goes back to a form with the giver's 
   await page.getByRole("link", { name: "Back to the gift" }).click();
   await expect(page.getByLabel("Your name")).toHaveValue("Aunt Jo");
   await expect(page.getByLabel("A note for them (optional)")).toHaveValue("Have the best day");
-  await expect(page.getByRole("radio", { name: /Up to 250 guests/ })).toBeChecked();
+  await expect(page.getByRole("radio", { name: /Up to 25 guests/ })).toBeChecked();
   await expect(page.locator(".giving .tag")).toHaveText("From Aunt Jo");
 });
 
@@ -137,7 +138,7 @@ test("a signed gift webhook gives the recipient an event they use from the upgra
   const email = `gift-${RUN}@example.com`;
   const body = JSON.stringify({
     type: "checkout.session.completed",
-    data: { object: { id: `cs_gift_${RUN}`, amount_total: 1749, payment_status: "paid", metadata: { kind: "gift", plan: "guests_100", recipient_email: email, from_name: "Aunt Jo" } } },
+    data: { object: { id: `cs_gift_${RUN}`, amount_total: 2299, payment_status: "paid", metadata: { kind: "gift", plan: "guests_500", recipient_email: email, from_name: "Aunt Jo" } } },
   });
   const timestamp = Math.floor(Date.now() / 1000);
   const signature = createHmac("sha256", STRIPE_WEBHOOK_SECRET).update(`${timestamp}.${body}`).digest("hex");
@@ -151,7 +152,7 @@ test("a signed gift webhook gives the recipient an event they use from the upgra
   await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
   const host = await context.newPage();
   await host.goto("/host");
-  await expect(host.getByText("Aunt Jo gave you an event for up to 100 guests. Create an event, then use it from the event’s upgrade card.")).toBeVisible();
+  await expect(host.getByText("Aunt Jo gave you an event for over 50 guests. Create an event, then use it from the event’s upgrade card.")).toBeVisible();
   await expect(host.getByText(/prepaid events? left/)).toHaveCount(0);
 
   await host.goto("/host/new");
@@ -160,11 +161,11 @@ test("a signed gift webhook gives the recipient an event they use from the upgra
   await host.getByRole("button", { name: "Create event" }).click();
   await expect(host).toHaveURL(/\/host\/events\/\d+$/);
   await host.getByRole("button", { name: /^Upgrade/ }).click();
-  const use = host.getByRole("button", { name: "Use your gifted event for up to 100 guests" });
+  const use = host.getByRole("button", { name: "Use your gifted event for over 50 guests" });
   expect((await use.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await use.click();
-  await expect(host.locator("#payment-done")).toHaveText("You used your gifted event. Enjoy it! Your event now has room for 100 guests.");
-  await expect(host.getByText("Paid · 0 of 100 guests")).toBeVisible();
+  await expect(host.locator("#payment-done")).toHaveText("You used your gifted event. Enjoy it! Your event now has room for over 50 guests.");
+  await expect(host.getByText("Paid · 0 guests", { exact: true })).toBeVisible();
   await host.goto("/host");
   await expect(host.getByText(/gave you an event/)).toHaveCount(0);
   await context.close();

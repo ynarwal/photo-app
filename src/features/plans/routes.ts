@@ -20,7 +20,7 @@ import { emailGiftRecipient } from "./gift";
 import { findCreditCheckout, isSignedByStripe, openCheckout, parseFullRefund, parsePurchase, refundCheckout, packMetadata, type GiftPurchase, type PackPurchase, type Payment } from "./stripe";
 import { claimPackRefund, findRefundablePacks, releasePackRefund } from "./pack-refunds/queries";
 import { packCost, parsePack, START_PACK } from "./packs";
-import { currencyFor, PACK_REFUND_DAYS, paidTier, price, upgradeOffers } from "./tiers";
+import { currencyFor, currentTier, guestRange, PACK_REFUND_DAYS, price, upgradeOffers } from "./tiers";
 import { packsPage } from "./packs-page";
 import type { Plan } from "../../core/event";
 
@@ -52,7 +52,7 @@ async function startCheckout(request: Request, env: Env, event: OwnedEvent): Pro
     email: event.signed_in_email,
     cents: tier.due[currency],
     currency,
-    name: `Photo event for up to ${tier.guests} guests`,
+    name: `Photo event for ${guestRange(tier.guests)}`,
     successUrl: `${eventUrl}?checkout=done&tier=${tier.plan}`,
     cancelUrl: eventUrl,
     metadata: { event_id: String(event.id), plan: tier.plan },
@@ -62,10 +62,10 @@ async function startCheckout(request: Request, env: Env, event: OwnedEvent): Pro
 }
 
 async function usePrepaidEvent(request: Request, env: Env, event: OwnedEvent): Promise<Response> {
-  const tier = paidTier(await formField(request, "tier"));
+  const tier = currentTier(await formField(request, "tier"));
   if (!tier) return badRequest("Please pick which prepaid event to use.");
   const isBigEnough = !upgradeOffers(event.plan).some((offer) => offer.plan === tier.plan);
-  if (isBigEnough) return badRequest(`This event already has room for ${tier.guests} guests or more.`);
+  if (isBigEnough) return badRequest("This event already has room for that many guests.");
   const outcome = await spendPackCredit(env, event.id, event.signed_in_email, tier);
   if (outcome === "none-left") return badRequest("You have no prepaid events left.");
   const checkout = outcome === "used-gift" ? "gift" : "prepaid";
@@ -120,7 +120,7 @@ async function buyPack(request: Request, env: Env): Promise<Response> {
     email,
     cents: packCost(pack, currency).total,
     currency,
-    name: `Pack of ${pack.events} photo events for up to ${pack.tier.guests} guests each`,
+    name: `Pack of ${pack.events} photo events for ${guestRange(pack.tier.guests)} each`,
     // Stripe fills in the session id, which is how the page knows whether this pack has arrived.
     successUrl: `${packsUrl}?bought={CHECKOUT_SESSION_ID}`,
     cancelUrl: packsUrl,

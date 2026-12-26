@@ -19,23 +19,23 @@ Small events are free. Bigger events pay once per event, by how many guests add 
 - Up to 10 guests: free.
 - Up to 25 guests: $2.49, £1.99, €2.29 or A$3.99.
 - Up to 50 guests: $7.49, £5.99, €6.49 or A$11.49.
-- Up to 100 guests: $17.49, £13.99, €14.99 or A$26.99.
-- Up to 250 guests: $44.99, £34.99, €38.99 or A$69.99.
-- Up to 500 guests: $69.99, £54.99, €59.99 or A$107.99.
+- Over 50 guests: $22.99, £17.99, €19.99 or A$34.99.
+
+Events, pack credits and gifts bought at the old 100 and 250 guest tiers count as the over 50 guests tier.
 
 Visitors in the UK see pounds, visitors in the eurozone see euros, visitors in Australia see Australian dollars, and everyone else sees US dollars. Checkout charges the price the visitor saw, in that currency. Upgrading a paid event charges the difference between the two tiers' prices, in the currency of the new payment.
 
 A guest counts once they add a photo or a guestbook note. Opening the link and looking never counts.
 
-A free event has the core: uploads, the grid, likes and comments, albums, full-size downloads and the zip, and it is kept for 90 days. A paid event also gets short video clips, the slideshow, the guestbook, host controls (approval, an AI photo check, a password or invite-only, and the surprise reveal), and is kept for a year. With the AI photo check, the host can have new photos checked by AI. A photo that looks inappropriate is hidden until the host approves it. With photo locations, the host can save where new photos were taken, ready for a map. It is off by default, and guests are told before they upload.
+A free event has the core: uploads, the grid, likes and comments, albums, full-size downloads and the zip, and it is kept for 30 days. A paid event also gets short video clips, the slideshow, the guestbook, host controls (approval, an AI photo check, a password or invite-only, and the surprise reveal), and is kept for 90 days. With the AI photo check, the host can have new photos checked by AI. A photo that looks inappropriate is hidden until the host approves it. With photo locations, the host can save where new photos were taken, ready for a map. It is off by default, and guests are told before they upload.
 
 When a free event goes past 10 guests, nobody is stopped. New guests still join and upload, and see their own photos. Their photos are held for the host, who is emailed and can upgrade from their phone in under a minute. Once paid, everyone sees everything. The same applies when a paid event outgrows its tier: the host pays the difference.
 
-An event holds a limited number of photos: 2,000 if free, then 2,500, 5,000, 10,000, 25,000 and 50,000 for the paid tiers. The host is emailed at 80%. When it is full, new photos are turned away until the host upgrades or deletes some. Events made before pricing have no limit. A video clip counts as 10 photos, because it takes far more storage.
+An event holds a limited number of photos: 2,000 if free, then 2,500, 5,000 and 50,000 for the paid tiers. The host is emailed at 80%. When it is full, new photos are turned away until the host upgrades or deletes some. Events made before pricing have no limit. A video clip counts as 10 photos, because it takes far more storage.
 
 Events made before pricing launched keep every feature they had, free, until they expire.
 
-Hosts who run several events can buy a pack: 3, 4, 5, 6, 7, 8, 9, 10, 15, 20, 30 or 50 events of one guest size, paid once. Each event costs that tier's price less a discount, rounded down to the cent: 10% off from 3 events, 20% off from 5, 25% off from 10 and 30% off from 20. A host can hold credits of several sizes. Using a credit upgrades one event, as if the host had paid for that tier. Credits belong to the host's sign-in email and never expire. A pack with no credits used is refunded in full within 14 days.
+Hosts who run several events can buy a pack: 3, 4, 5, 6, 7, 8, 9, 10, 15, 20, 30 or 50 events of one guest size, paid once. Each event costs that tier's price less a discount, rounded down to the cent: 30% off from 3 events, 43% off from 5, 45% off from 10 and 50% off from 20. A host can hold credits of several sizes. Using a credit upgrades one event, as if the host had paid for that tier. Credits belong to the host's sign-in email and never expire. A pack with no credits used is refunded in full within 14 days.
 
 Anyone can give someone an event as a gift, such as a parent for a couple's wedding. The gifter picks a tier, types the person's email and a short note, and pays on Stripe's hosted Checkout, with no sign-in. The person is emailed, and once signed in with that address has a credit for one event of that tier, used like a pack credit. If the event outgrows it, the host pays the difference. Gift credits never expire, and an unused one is refunded on request. Guests never see gifting.
 
@@ -45,13 +45,15 @@ Payments go through Stripe's hosted Checkout page, so the app never sees a card 
 
 Hosts sign in with an email magic link, create an event (name and date), and get a link and a printable QR code. They can delete any photo or the whole event, and revoke the link to issue a new one.
 
+An event can run for several days, such as a wedding weekend or a trip: the host sets an end date, up to 14 days after the event date. The morning-after email then comes the morning after the last day.
+
 Guests open the link, type their name once, upload several photos at once from their camera roll, and browse everyone's photos in a grid, newest first. Anyone in the event can open a photo full size and download it.
 
 Uploads are resized into thumbnails so the grid loads quickly on poor wifi.
 
 Hosts can start a slideshow for a screen at the venue. It shows the event's photos as they arrive, with the event name and its QR code in a corner so guests in the room can join.
 
-Free events expire 90 days after creation and paid events a year after, but an event dated up to two years ahead is kept until at least 30 days after its date. The host gets a warning email 30 days and 10 days before, and can extend once. Expired events and their photos are deleted for good.
+A free event is kept for 30 days and a paid event for 90, counted from the event's last day, or from the day it was created if that is later or the event is dated more than two years ahead. A host can extend a paid event once, by 30 days, but not a free one, and gets warning emails 30 and 10 days before a paid event expires, or 7 and 2 days before a free one does. Events made or paid for before this rule keep the expiry date they had, so an event paid for back then keeps its year. Expired events and their photos are deleted for good.
 
 ## Roadmap
 

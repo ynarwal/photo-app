@@ -10,7 +10,7 @@ test("the landing page's present opens once it is in view, and a tap wraps and o
   await section.locator(".present").evaluate((el) => el.scrollIntoView({ block: "center" }));
   await expect(section.getByRole("button", { name: "Wrap the present again" })).toBeVisible();
   await expect(letter).toHaveCSS("opacity", "1");
-  await expect(letter).toContainText("Mum and Dad gave you a photo event for up to 100 guests");
+  await expect(letter).toContainText("Mum and Dad gave you a photo event for over 50 guests");
   await section.getByRole("button", { name: "Wrap the present again" }).click();
   await expect(letter).toHaveCSS("opacity", "0");
   await section.getByRole("button", { name: "Open the present" }).press("Enter");

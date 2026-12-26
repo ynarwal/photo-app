@@ -1,5 +1,5 @@
 import { NOTE_ICON } from "../../icons";
-import { raw } from "../../core/html";
+import { formatEventDates, raw } from "../../core/html";
 import { originFor } from "../../core/site";
 import { SheetHeader } from "../../core/layout";
 import type { OwnedEvent } from "../../core/host-session";
@@ -7,6 +7,7 @@ import type { OwnedEvent } from "../../core/host-session";
 export type MessageEvent = {
   name: string;
   eventDate: string;
+  endDate: string | null;
   link: string;
   justMe: boolean;
   passwordNeeded: boolean;
@@ -27,8 +28,13 @@ function withPassword(text: string, event: MessageEvent, line = PASSWORD_LINE): 
   return event.passwordNeeded ? `${text} ${line}` : text;
 }
 
+function nameAndDate({ name, eventDate, endDate }: MessageEvent): string {
+  if (endDate === null) return `${name} on ${longDate(eventDate)}`;
+  return `${name}, ${formatEventDates({ event_date: eventDate, end_date: endDate })}`;
+}
+
 function inviteText(event: MessageEvent): string {
-  const when = `${event.name} on ${longDate(event.eventDate)}`;
+  const when = nameAndDate(event);
   if (event.inviteOnly) return withPassword(`You’re invited to share photos from ${when}! You’ll get your personal link by email, so keep an eye on your inbox.`, event);
   if (event.justMe) return withPassword(`I’ll be sharing photos from ${when}. See them here, no app needed: ${event.link}`, event);
   return withPassword(`You’re invited to share photos from ${when}! Add yours here, no app needed: ${event.link}`, event);
@@ -113,6 +119,7 @@ export function messageEvent(event: OwnedEvent): MessageEvent {
   return {
     name: event.name,
     eventDate: event.event_date,
+    endDate: event.end_date,
     link: `${originFor(event)}/e/${event.share_token}`,
     justMe: event.just_me === 1,
     passwordNeeded: event.protected === 1,

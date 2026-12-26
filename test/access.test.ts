@@ -825,7 +825,7 @@ describe("the gift page", () => {
   });
 
   it("shows a gift's line only to the host it was given to", async () => {
-    expect((await call("GET", "/host", hostA)).text).toContain("Aunt Secret gave you an event for up to 100 guests.");
+    expect((await call("GET", "/host", hostA)).text).toContain("Aunt Secret gave you an event for over 50 guests.");
     const other = await call("GET", "/host", hostB);
     expect(other.status).toBe(200);
     expect(other.text).not.toContain("Aunt Secret");

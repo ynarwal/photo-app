@@ -1,9 +1,10 @@
 import { CHECK_CIRCLE_ICON, COMMENT_ICON, DELETE_ICON, EXTEND_ICON, LOCK_ICON, NOTE_ICON, PERSON_ICON, UNLINK_ICON } from "../../icons";
-import { formatEventDate } from "../../core/html";
+import { formatEventDates } from "../../core/html";
 import type { OwnedEvent } from "../../core/host-session";
 import type { HostEventPageParts, HostEventPageSpots } from "../../core/feature";
 import type { Setting } from "../../core/setting";
-import { hasPaidFeatures } from "../../core/event";
+import { canExtend, hasPaidFeatures } from "../../core/event";
+import { EXTENSION_DAYS, PAID_KEPT_DAYS } from "../../core/kept-days";
 
 const onOff = (isOn: boolean) => (isOn ? "On" : "Off");
 
@@ -36,9 +37,20 @@ function welcomeSetting(event: OwnedEvent): Setting {
 const EXTEND: Setting = {
   sheet: "extend-sheet",
   icon: EXTEND_ICON,
-  title: "Extend by 90 days",
+  title: `Extend by ${EXTENSION_DAYS} days`,
   hint: "Keep the photos online for longer.",
   value: "Once",
+  edit: { in: "more", group: "event" },
+};
+
+const KEEP_LONGER: Setting = {
+  sheet: "upgrade-sheet",
+  icon: EXTEND_ICON,
+  title: "Keep photos longer",
+  hint: `A paid event is kept for ${PAID_KEPT_DAYS} days after its last day, and you can extend it once.`,
+  value: null,
+  id: "keep-longer",
+  isPaidOnly: true,
   edit: { in: "more", group: "event" },
 };
 
@@ -53,13 +65,18 @@ const PAID_CONTROLS: Setting = {
   edit: { in: "more", group: "join" },
 };
 
+function keptSetting(event: OwnedEvent): Setting | null {
+  if (event.extended) return null;
+  return canExtend(event) ? EXTEND : KEEP_LONGER;
+}
+
 function detailsSetting(event: OwnedEvent): Setting {
   return {
     sheet: "details-sheet",
     icon: EXTEND_ICON,
     title: "Name and date",
     hint: "Shown at the top of the guest page.",
-    value: formatEventDate(event.event_date),
+    value: formatEventDates(event),
     edit: { in: "part", covers: "#top", outlines: "h1, #dateline, .photo-count", label: "Edit name and date" },
   };
 }
@@ -131,7 +148,7 @@ export function eventSettings(event: OwnedEvent, parts: HostEventPageParts[], sp
   const canApprove = hasHostControls && event.just_me !== 1;
   const settings = [
     detailsSetting(event),
-    event.extended ? null : EXTEND,
+    keptSetting(event),
     hasHostControls ? joinSetting(event) : null,
     ...parts.map((part) => part.settingAfterJoin?.(event)),
     canApprove ? approvalSetting(event) : null,

@@ -301,9 +301,9 @@ test("extending an event keeps More settings open and shows the new days left", 
   await startEditing(host);
   await expect(host.locator("#dateline")).toContainText(/(39|40) days left/);
   const more = await openMore(host);
-  await more.getByRole("button", { name: /^Extend by 90 days/ }).click();
-  await host.locator("#extend-sheet").getByRole("button", { name: "Extend by 90 days" }).click();
-  await expect(host.locator("#dateline")).toContainText(/(129|130) days left/);
+  await more.getByRole("button", { name: /^Extend by 30 days/ }).click();
+  await host.locator("#extend-sheet").getByRole("button", { name: "Extend by 30 days" }).click();
+  await expect(host.locator("#dateline")).toContainText(/(69|70) days left/);
   await expect(more).toBeVisible();
   await expect(more.getByRole("button", { name: /^Extend/ })).toHaveCount(0);
   await expect(more.getByRole("button", { name: "Close" })).toBeFocused();

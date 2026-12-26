@@ -3,11 +3,11 @@ import { exports } from "cloudflare:workers";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SHARE_ORIGIN } from "../src/core/html";
 import { giftEmail, parseGift } from "../src/features/plans/gift";
-import { PAID_TIERS } from "../src/features/plans/tiers";
+import { PAID_TIERS, soldTier } from "../src/features/plans/tiers";
 
 const ORIGIN = "https://example.com";
 const CHECKOUT_URL = "https://checkout.stripe.com/c/pay/cs_test_gift";
-const HUNDRED = PAID_TIERS.find((tier) => tier.plan === "guests_100")!;
+const BIG = PAID_TIERS.find((tier) => tier.plan === "guests_500")!;
 
 async function signIn(email: string) {
   const token = `tok-gifts-${crypto.randomUUID()}`;
@@ -19,7 +19,7 @@ async function signIn(email: string) {
 
 type GiftMetadata = { plan?: string; recipient_email?: string; from_name?: string; note?: string };
 
-function giftWebhook(sessionId: string, metadata: GiftMetadata, amount = HUNDRED.prices.usd, currency?: string) {
+function giftWebhook(sessionId: string, metadata: GiftMetadata, amount = BIG.prices.usd, currency?: string) {
   const session = { id: sessionId, amount_total: amount, currency, payment_status: "paid", metadata: { kind: "gift", ...metadata } };
   return JSON.stringify({ type: "checkout.session.completed", data: { object: session } });
 }
@@ -71,21 +71,21 @@ function giveGift(email: string, plan: string, sessionId: string, fromName = "Mu
   ]);
 }
 
-const VALID = { tier: "guests_100", email: " Couple@Example.com ", from_name: "Mum  and Dad", note: "Have a lovely day" };
+const VALID = { tier: "guests_500", email: " Couple@Example.com ", from_name: "Mum  and Dad", note: "Have a lovely day" };
 
 afterEach(() => vi.restoreAllMocks());
 
 describe("reading a gift", () => {
   it("trims and lower-cases the email, tidies the name and keeps the note", () => {
-    expect(parseGift({ tier: "guests_100", email: " Couple@Example.com ", fromName: "  Mum \n and Dad ", note: " Love,\r\nus " })).toEqual({
+    expect(parseGift({ tier: "guests_500", email: " Couple@Example.com ", fromName: "  Mum \n and Dad ", note: " Love,\r\nus " })).toEqual({
       kind: "order",
-      order: { tier: HUNDRED, recipientEmail: "couple@example.com", fromName: "Mum and Dad", note: "Love,\nus" },
+      order: { tier: BIG, recipientEmail: "couple@example.com", fromName: "Mum and Dad", note: "Love,\nus" },
     });
-    expect(parseGift({ tier: "guests_100", email: "a@b.co", fromName: "Mum", note: "" })).toMatchObject({ kind: "order", order: { note: "" } });
+    expect(parseGift({ tier: "guests_500", email: "a@b.co", fromName: "Mum", note: "" })).toMatchObject({ kind: "order", order: { note: "" } });
   });
 
   it("refuses each bad field with a message, and keeps what was typed", () => {
-    const base = { tier: "guests_100", email: "a@b.co", fromName: "Mum", note: "" };
+    const base = { tier: "guests_500", email: "a@b.co", fromName: "Mum", note: "" };
     const refusals: [Partial<typeof base>, string, string][] = [
       [{ tier: "free" }, "tier", "Please pick how many guests the event is for."],
       [{ tier: "" }, "tier", "Please pick how many guests the event is for."],
@@ -110,8 +110,8 @@ describe("the gift page", () => {
     const page = await res.text();
     for (const tier of PAID_TIERS) {
       const label = `$${(tier.prices.usd / 100).toFixed(2)}`;
-      const isUsual = tier.plan === "guests_100";
-      expect(page).toContain(`<input type="radio" name="tier" value="${tier.plan}"${isUsual ? " checked" : ""} required aria-label="Up to ${tier.guests} guests, ${label}"`);
+      const isUsual = tier.plan === "guests_500";
+      expect(page).toContain(`<input type="radio" name="tier" value="${tier.plan}"${isUsual ? " checked" : ""} required aria-label="${tier.guests > 50 ? "Over 50" : `Up to ${tier.guests}`} guests, ${label}"`);
       expect(page).toContain(`<p class="quote of-${tier.plan}"><b>${label}</b> once</p>`);
       expect(page).toContain(`.picker:has(input[name="tier"][value="${tier.plan}"]:checked) .quote.of-${tier.plan}`);
     }
@@ -149,7 +149,7 @@ describe("the gift page", () => {
     expect(page).toContain('value="someone@localhost"');
     expect(page).toContain('value="Mum  and Dad"');
     expect(page).toContain("With &#60;love&#62;</textarea>");
-    expect(page).toContain('value="guests_100" checked');
+    expect(page).toContain('value="guests_500" checked');
     expect(spy).not.toHaveBeenCalled();
 
     const noName = await (await postGift({ ...VALID, from_name: "  " })).text();
@@ -168,10 +168,10 @@ describe("the gift page", () => {
     expect(res.headers.get("location")).toBe(CHECKOUT_URL);
     const sent = new URLSearchParams(String(spy.mock.calls[0]![1]!.body));
     expect(sent.has("customer_email")).toBe(false);
-    expect(sent.get("line_items[0][price_data][unit_amount]")).toBe(String(HUNDRED.prices.usd));
-    expect(sent.get("line_items[0][price_data][product_data][name]")).toBe("Gift: a photo event for up to 100 guests");
+    expect(sent.get("line_items[0][price_data][unit_amount]")).toBe(String(BIG.prices.usd));
+    expect(sent.get("line_items[0][price_data][product_data][name]")).toBe("Gift: a photo event for over 50 guests");
     expect(sent.get("metadata[kind]")).toBe("gift");
-    expect(sent.get("metadata[plan]")).toBe("guests_100");
+    expect(sent.get("metadata[plan]")).toBe("guests_500");
     expect(sent.get("metadata[recipient_email]")).toBe("couple@example.com");
     expect(sent.get("metadata[from_name]")).toBe("Mum and Dad");
     expect(sent.get("metadata[note]")).toBe("Have a lovely day");
@@ -197,13 +197,13 @@ describe("the gift page", () => {
 });
 
 describe("the webhook for a gift", () => {
-  const metadata = { plan: "guests_100", recipient_email: "Bride@Example.com", from_name: "Aunt Jo", note: "For <the> big day" };
+  const metadata = { plan: "guests_500", recipient_email: "Bride@Example.com", from_name: "Aunt Jo", note: "For <the> big day" };
 
   it("adds one credit and one gift, emails the recipient once, and a repeat adds and sends nothing", async () => {
     const spy = mockFetch();
     expect(await sendWebhook(giftWebhook("cs_gift_once", metadata))).toBe(204);
     expect(await sendWebhook(giftWebhook("cs_gift_once", metadata))).toBe(204);
-    expect(await creditsOf("bride@example.com")).toEqual([{ stripe_session_id: "cs_gift_once", number: 1, plan: "guests_100", used_at: null }]);
+    expect(await creditsOf("bride@example.com")).toEqual([{ stripe_session_id: "cs_gift_once", number: 1, plan: "guests_500", used_at: null }]);
     expect(await giftsTo("bride@example.com")).toEqual([{ stripe_session_id: "cs_gift_once", from_name: "Aunt Jo", note: "For <the> big day" }]);
     const emails = resendCalls(spy);
     expect(emails).toHaveLength(1);
@@ -219,7 +219,7 @@ describe("the webhook for a gift", () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     const webhook = giftWebhook("cs_gift_retry", { ...metadata, recipient_email: "retry@example.com" });
     expect(await sendWebhook(webhook)).toBe(500);
-    expect(await creditsOf("retry@example.com")).toEqual([{ stripe_session_id: "cs_gift_retry", number: 1, plan: "guests_100", used_at: null }]);
+    expect(await creditsOf("retry@example.com")).toEqual([{ stripe_session_id: "cs_gift_retry", number: 1, plan: "guests_500", used_at: null }]);
     expect(await env.DB.prepare("SELECT emailed_at FROM gifts WHERE stripe_session_id = 'cs_gift_retry'").first()).toEqual({ emailed_at: null });
     expect(error).toHaveBeenCalledWith("gift cs_gift_retry email not sent, so Stripe will retry the webhook");
     expect(error.mock.calls.flat().join(" ")).not.toContain("retry@example.com");
@@ -249,11 +249,11 @@ describe("the webhook for a gift", () => {
     const cookie = await signIn("payer@example.com");
     const eventId = await createEvent("payer@example.com", cookie);
     const pack = { type: "checkout.session.completed", data: { object: { id: "cs_pack_down", amount_total: 17900, payment_status: "paid", metadata: { kind: "pack", host_email: "payer@example.com" } } } };
-    const event = { type: "checkout.session.completed", data: { object: { id: "cs_event_down", amount_total: HUNDRED.prices.usd, payment_status: "paid", metadata: { event_id: String(eventId), plan: "guests_100" } } } };
+    const event = { type: "checkout.session.completed", data: { object: { id: "cs_event_down", amount_total: BIG.prices.usd, payment_status: "paid", metadata: { event_id: String(eventId), plan: "guests_500" } } } };
     expect(await sendWebhook(JSON.stringify(pack))).toBe(204);
     expect(await sendWebhook(JSON.stringify(event))).toBe(204);
     expect((await creditsOf("payer@example.com")).length).toBeGreaterThan(0);
-    expect(await env.DB.prepare("SELECT plan FROM events WHERE id = ?").bind(eventId).first()).toEqual({ plan: "guests_100" });
+    expect(await env.DB.prepare("SELECT plan FROM events WHERE id = ?").bind(eventId).first()).toEqual({ plan: "guests_500" });
   });
 
   it("reads a gift with no note, which Stripe sends without the key", async () => {
@@ -266,25 +266,25 @@ describe("the webhook for a gift", () => {
   it("adds nothing for an underpaid gift, and logs it without the people in it", async () => {
     const spy = mockFetch();
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    expect(await sendWebhook(giftWebhook("cs_gift_short", { ...metadata, recipient_email: "short@example.com" }, HUNDRED.prices.usd - 1))).toBe(204);
+    expect(await sendWebhook(giftWebhook("cs_gift_short", { ...metadata, recipient_email: "short@example.com" }, BIG.prices.usd - 1))).toBe(204);
     expect(await creditsOf("short@example.com")).toEqual([]);
     expect(await giftsTo("short@example.com")).toEqual([]);
     expect(resendCalls(spy)).toEqual([]);
-    expect(warn).toHaveBeenCalledWith("gift cs_gift_short paid $17.48 for guests_100, less than its $17.49, so no credit was added");
+    expect(warn).toHaveBeenCalledWith("gift cs_gift_short paid $22.98 for guests_500, less than its $22.99, so no credit was added");
   });
 
   it("adds the credit for a gift paid in pounds at the price in pounds", async () => {
     mockFetch();
-    expect(await sendWebhook(giftWebhook("cs_gift_gbp", { ...metadata, recipient_email: "pounds@example.com" }, HUNDRED.prices.gbp, "gbp"))).toBe(204);
-    expect(await creditsOf("pounds@example.com")).toEqual([{ stripe_session_id: "cs_gift_gbp", number: 1, plan: "guests_100", used_at: null }]);
+    expect(await sendWebhook(giftWebhook("cs_gift_gbp", { ...metadata, recipient_email: "pounds@example.com" }, BIG.prices.gbp, "gbp"))).toBe(204);
+    expect(await creditsOf("pounds@example.com")).toEqual([{ stripe_session_id: "cs_gift_gbp", number: 1, plan: "guests_500", used_at: null }]);
   });
 
   it("adds nothing for a gift underpaid in euros, and logs it in euros", async () => {
     mockFetch();
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    expect(await sendWebhook(giftWebhook("cs_gift_eur_short", { ...metadata, recipient_email: "euros@example.com" }, HUNDRED.prices.eur - 1, "eur"))).toBe(204);
+    expect(await sendWebhook(giftWebhook("cs_gift_eur_short", { ...metadata, recipient_email: "euros@example.com" }, BIG.prices.eur - 1, "eur"))).toBe(204);
     expect(await creditsOf("euros@example.com")).toEqual([]);
-    expect(warn).toHaveBeenCalledWith("gift cs_gift_eur_short paid €14.98 for guests_100, less than its €14.99, so no credit was added");
+    expect(warn).toHaveBeenCalledWith("gift cs_gift_eur_short paid €19.98 for guests_500, less than its €19.99, so no credit was added");
   });
 
   it("adds nothing for a gift whose metadata doesn't read", async () => {
@@ -298,12 +298,15 @@ describe("the webhook for a gift", () => {
 });
 
 describe("the email to the recipient", () => {
-  it("says who it's from, their note, the tier and how to use it, with a sign-in link", () => {
-    const { to, subject, content } = giftEmail({ tier: HUNDRED, recipientEmail: "couple@example.com", fromName: "Mum", note: "Enjoy!" });
+  it.each([
+    [BIG, "over 50 guests"],
+    [soldTier("guests_25")!, "up to 25 guests"],
+  ])("says who it's from, their note, the tier and how to use it, with a sign-in link", (tier, size) => {
+    const { to, subject, content } = giftEmail({ tier, recipientEmail: "couple@example.com", fromName: "Mum", note: "Enjoy!" });
     expect(to).toBe("couple@example.com");
     expect(subject).toBe("Mum gave you a photo event");
     expect(content.paragraphs).toEqual([
-      "Mum gave you a photo event on everyone.camera, for up to 100 guests. Your guests open one link or QR code and add their photos to the same place, with no app to install.",
+      `Mum gave you a photo event on everyone.camera, for ${size}. Your guests open one link or QR code and add their photos to the same place, with no app to install.`,
       "Mum wrote: “Enjoy!”",
       "To use it, sign in with this email address and create your event. Then choose Upgrade on the event’s page and use your gifted event. It never expires.",
     ]);
@@ -311,7 +314,7 @@ describe("the email to the recipient", () => {
   });
 
   it("leaves the note out when there is none", () => {
-    const { content } = giftEmail({ tier: HUNDRED, recipientEmail: "couple@example.com", fromName: "Mum", note: "" });
+    const { content } = giftEmail({ tier: BIG, recipientEmail: "couple@example.com", fromName: "Mum", note: "" });
     expect(content.paragraphs).toHaveLength(2);
     expect(content.paragraphs.join(" ")).not.toContain("wrote");
   });
@@ -342,12 +345,12 @@ describe("a gift on the recipient's account", () => {
     await giveGift(email, "guests_100", "cs_gift_home_a", "Aunt <Jo>");
     await giveGift(email, "guests_500", "cs_gift_home_b", "The team");
     const home = await pageText("/host", host);
-    expect(home).toContain('<p class="gift-line">Aunt &#60;Jo&#62; gave you an event for up to 100 guests. Create an event, then use it from the event’s upgrade card.</p>');
-    expect(home).toContain("The team gave you an event for up to 500 guests.");
+    expect(home).toContain('<p class="gift-line">Aunt &#60;Jo&#62; gave you an event for over 50 guests. Create an event, then use it from the event’s upgrade card.</p>');
+    expect(home).toContain("The team gave you an event for over 50 guests.");
     await env.DB.prepare("UPDATE pack_credits SET used_at = 1 WHERE stripe_session_id = 'cs_gift_home_a'").run();
     const after = await pageText("/host", host);
     expect(after).not.toContain("Aunt");
-    expect(after).toContain("The team gave you an event for up to 500 guests.");
+    expect(after).toContain("The team gave you an event for over 50 guests.");
   });
 });
 
@@ -366,17 +369,17 @@ describe("using a gift on an event", () => {
     const id = await createEvent(email, host);
     await giveGift(email, "guests_100", "cs_gift_use");
     const sheet = await pageText(`/host/events/${id}/upgrade`, host);
-    expect(sheet).toContain("It’s a gift, already paid for. It gives this event room for 100 guests");
-    expect(sheet).toContain("<button type=\"submit\">Use your gifted event for up to 100 guests</button>");
+    expect(sheet).toContain("It’s a gift, already paid for. It gives this event room for over 50 guests");
+    expect(sheet).toContain("<button type=\"submit\">Use your gifted event for over 50 guests</button>");
     expect(sheet).not.toContain("prepaid event");
 
-    const res = await usePrepaid(id, host, "guests_100");
+    const res = await usePrepaid(id, host, "guests_500");
     expect(res.status).toBe(303);
     expect(res.headers.get("location")).toBe(`/host/events/${id}?checkout=gift`);
-    expect(await env.DB.prepare("SELECT plan FROM events WHERE id = ?").bind(id).first()).toEqual({ plan: "guests_100" });
+    expect(await env.DB.prepare("SELECT plan FROM events WHERE id = ?").bind(id).first()).toEqual({ plan: "guests_500" });
     expect(await usedSessions(email)).toEqual(["cs_gift_use"]);
     const page = await pageText(`/host/events/${id}?checkout=gift`, host);
-    expect(page).toContain("You used your gifted event. Enjoy it! Your event now has room for 100 guests.");
+    expect(page).toContain("You used your gifted event. Enjoy it! Your event now has room for over 50 guests.");
     expect(page).not.toContain("You used a prepaid event");
   });
 
@@ -388,15 +391,15 @@ describe("using a gift on an event", () => {
     await env.DB.prepare("INSERT INTO pack_credits (stripe_session_id, number, buyer_email, plan, created_at) VALUES ('cs_pack_first', 1, ?, 'guests_250', 0)").bind(email).run();
     await giveGift(email, "guests_250", "cs_gift_second");
 
-    expect(await pageText(`/host/events/${first}/upgrade`, host)).toContain(">Use your gifted event for up to 250 guests</button>");
-    const gifted = await usePrepaid(first, host, "guests_250");
+    expect(await pageText(`/host/events/${first}/upgrade`, host)).toContain(">Use your gifted event for over 50 guests</button>");
+    const gifted = await usePrepaid(first, host, "guests_500");
     expect(gifted.headers.get("location")).toBe(`/host/events/${first}?checkout=gift`);
     expect(await usedSessions(email)).toEqual(["cs_gift_second"]);
 
     const sheet = await pageText(`/host/events/${second}/upgrade`, host);
     expect(sheet).toContain(">Use your last prepaid event</button>");
     expect(sheet).not.toContain("gifted");
-    const packed = await usePrepaid(second, host, "guests_250");
+    const packed = await usePrepaid(second, host, "guests_500");
     expect(packed.headers.get("location")).toBe(`/host/events/${second}?checkout=prepaid`);
     expect(await usedSessions(email)).toEqual(["cs_pack_first", "cs_gift_second"]);
     expect(await pageText(`/host/events/${second}?checkout=gift`, host)).toContain("You used your gifted event.");

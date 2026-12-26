@@ -1,5 +1,5 @@
 import type { Child } from "hono/jsx";
-import { formatEventDate, qrSvg, raw } from "../../core/html";
+import { formatEventDates, qrSvg, raw } from "../../core/html";
 import { originFor } from "../../core/site";
 import { clientScriptUrl } from "../../core/client-scripts";
 import { Layout } from "../../core/layout";
@@ -133,7 +133,7 @@ function CardFace({ event, link, layout, logo, flip }: CardFaceProps) {
   const text = (
     <>
       {title}
-      <p class="when">{formatEventDate(event.event_date)}</p>
+      <p class="when">{formatEventDates(event)}</p>
       {isTent ? null : <div class="qr">{raw(qrSvg(link))}</div>}
       <p class="how">{howLine(event)}</p>
       {event.protected === 1 ? <p class="pw">You’ll also need the password. Ask your host.</p> : null}

@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { backToHostPage, hostPagePath, parseHostPage } from "../src/core/host-pages";
-import { actionFrom, leavesPage, pageAt, pageForOldHash, reloadsAfterSave, saveBeforeReload } from "../src/features/host-event-page/client/_host-page";
+import { actionFrom, leavesPage, pageAt, pageForOldHash, reloadsAfterSave, saveBeforeReload, SAVED_MESSAGES } from "../src/features/host-event-page/client/_host-page";
 
 it("reads a page name, falling back to Share", () => {
   expect(parseHostPage("guest-page")).toBe("guest-page");
@@ -71,6 +71,10 @@ it("reads which save came before the reload", () => {
   expect(saveBeforeReload("host_saved=extend")).toBe("extend");
   expect(saveBeforeReload("host_saved=likes; xhost_saved=revoke")).toBeNull();
   expect(saveBeforeReload("")).toBeNull();
+});
+
+it("says how many days extending added", () => {
+  expect(SAVED_MESSAGES.extend).toBe("Extended by 30 days.");
 });
 
 it("leaves the page for the name, extending, revoking and deleting only", () => {

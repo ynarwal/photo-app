@@ -1,12 +1,12 @@
 import { clientScriptUrl } from "../core/client-scripts";
-import { DAY_MS, EVENT_LIFETIME_MS } from "../core/event";
+import { FREE_KEPT_DAYS, PAID_KEPT_DAYS } from "../core/kept-days";
 import { SAMPLES, type LandingSample } from "../features/demo";
-import { priceList, type Currency } from "../features/plans";
+import { guestCount, priceList, type Currency } from "../features/plans";
 import { PRICING_ALL_LINK, PRICING_TEXT, PRICING_TITLE } from "./landing-copy";
 import { demoHeading, samplePhoto, say } from "./landing-demo";
 
-const FREE_TERMS = `kept for ${EVENT_LIFETIME_MS / DAY_MS} days`;
-const PAID_TERMS = "once, kept for a year";
+const FREE_TERMS = `kept for ${FREE_KEPT_DAYS} days`;
+const PAID_TERMS = `once, kept for ${PAID_KEPT_DAYS} days`;
 const START_GUESTS = 8;
 const STOPS_PER_WIDE_TIER = 5;
 const NARROW_TIER = 20;
@@ -23,6 +23,12 @@ export function guestStops(limits: number[]): number[] {
   });
 }
 
+// The biggest size has one price however many come, so the slider ends on its first guest.
+export function sliderStops(limits: number[]): number[] {
+  const named = limits.slice(0, -1);
+  return [...guestStops(named), Math.max(...named) + 1];
+}
+
 function doorway(sample: LandingSample): string {
   const photo = (i: number) => samplePhoto(sample, `${i}/thumb`);
   const { firstTen } = SAMPLES[sample.kind];
@@ -37,8 +43,8 @@ export function packsHref(isHost: boolean): string {
 
 export function pricingSection(sample: LandingSample, currency: Currency): string {
   const tiers = priceList(currency);
-  const stops = guestStops(tiers.map((tier) => tier.guests));
-  const prices = tiers.map((tier, i) => `<li data-guests="${tier.guests}" data-terms="${i === 0 ? FREE_TERMS : PAID_TERMS}"${i === 0 ? ' aria-current="true"' : ""}><span class="title">${tier.guests} guests</span><span class="price">${tier.label}</span></li>`).join("");
+  const stops = sliderStops(tiers.map((tier) => tier.guests));
+  const prices = tiers.map((tier, i) => `<li data-guests="${tier.guests}" data-terms="${i === 0 ? FREE_TERMS : PAID_TERMS}"${i === 0 ? ' aria-current="true"' : ""}><span class="title">${guestCount(tier.guests)} guests</span><span class="price">${tier.label}</span></li>`).join("");
   const faces = [0, 1, 2].map((i) => say(sample, `looker-${i}`, "i")).join("");
   return `<section class="pricing" aria-labelledby="pricing-title" data-nearby-script="${clientScriptUrl("price-demo")}">
 ${demoHeading({ name: "pricing", title: PRICING_TITLE, lede: PRICING_TEXT })}

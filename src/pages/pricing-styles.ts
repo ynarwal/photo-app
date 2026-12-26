@@ -1,4 +1,4 @@
-const SIZES = [1, 2, 3, 4, 5, 6];
+const SIZES = [1, 2, 3, 4];
 
 // Without the script, the checked size shows its price by itself.
 const CHECKED_SIZE = SIZES.map((place) => `.price-sizes:has(.size:nth-child(${place}) :checked) .read:nth-child(${place}) { visibility: visible; }`).join("\n");

@@ -1,8 +1,8 @@
+import { EXTENSION_DAYS, FREE_KEPT_DAYS, PAID_KEPT_DAYS } from "../core/kept-days";
 import { formatCount } from "../core/html";
 import type { SampleKind } from "../features/demo";
-import { FREE_LIMIT, PACK_RANGE, PACK_REFUND_DAYS, paidPhotoLimits, PHOTO_LIMITS, priceList, type Currency } from "../features/plans";
+import { BIG_TIER, FREE_LIMIT, guestRoom, PACK_RANGE, PACK_REFUND_DAYS, paidPhotoLimits, PHOTO_LIMITS, priceList, type Currency } from "../features/plans";
 
-export const LARGEST_EVENT = Math.max(...priceList("usd").map((tier) => tier.guests));
 
 export const HERO_TITLE = "Everyone’s photos,\nall in one place.";
 
@@ -104,7 +104,7 @@ export const KIND_PAGES: Record<SampleKind, KindPage> = {
     gift: { from: "The speakers", note: "So you can see the day you made for everyone. Thank you." },
     questions: [
       ["Can we word the signs ourselves?", "Yes: the cards, table tents and welcome sign in the print kit all carry a line you write."],
-      ["Will it cope with a few hundred people?", `Yes: one paid event takes up to ${LARGEST_EVENT} people who add photos, and people who only look never count.`],
+      ["Will it cope with a few hundred people?", `Yes: the biggest size is for ${guestRoom(BIG_TIER.guests)}, and people who only look never count.`],
     ],
   },
   trip: {
@@ -256,8 +256,8 @@ export function questions(currency: Currency): string[][] {
     ["Can I approve photos first?", "Yes, on a paid event: turn on approval and nothing appears until you’ve seen it. You can also choose when guests see each other’s photos: right away, from a time you pick, or never."],
     ["Do I get the original files?", "Yes: downloads are the file the guest added, and iPhone HEIC photos are saved as full-size JPEGs so they open everywhere. Take every photo in one zip, or just the ones you like."],
     ["Can guests find photos they’re in?", "Yes, when the host turns it on. Each guest takes a selfie, and their own phone finds the photos they’re in."],
-    ["Can I set it up early?", "Yes, up to two years ahead: an event is always kept until at least 30 days after its date, and you can extend it once by another 90 days. Copy a ready-made invite, a day-of reminder and a last call for the MC, and add challenges like “the first dance”, whose photos land in their own album."],
-    ["How long are photos kept?", "A free event and its photos are deleted after 90 days, and a paid event after a year. The host gets a warning email first, with a link to download every photo as a zip, and can extend once."],
+    ["Can I set it up early?", "Yes, up to two years ahead: the days an event is kept only start after its last day. Copy a ready-made invite, a day-of reminder and a last call for the MC, and add challenges like “the first dance”, whose photos land in their own album."],
+    ["How long are photos kept?", `A free event and its photos are deleted ${FREE_KEPT_DAYS} days after its last day, and a paid event after ${PAID_KEPT_DAYS} days. The host gets warning emails first, with a link to download every photo as a zip, and can extend a paid event once by ${EXTENSION_DAYS} days.`],
     ["What if wifi is bad?", "Photos wait on the guest’s phone and try again when the signal comes back, so nothing is lost. Guests can keep taking photos meanwhile."],
     ["Do I need a photographer?", "This doesn’t replace one. It gathers the photos guests take from their seats, the moments a photographer can’t be at."],
     ["Does it take videos?", "Yes, on a paid event: guests can add clips of up to 30 seconds from their camera roll, next to their photos. A free event takes photos only."],

@@ -17,7 +17,7 @@ Each line starts with the file's path in backticks, then a colon. A line may nam
 
 What every feature shares. Core never imports a feature: `docs/architecture.md` has the rules.
 
-- `src/core/event.ts`: what every feature knows about an event: `EventRow`, `EVENT_COLUMNS` and the event's lifetime, its plan and whether it has the paid features, whether likes and comments are on, the share token, the guest's cookie and id, and hashing event passwords.
+- `src/core/event.ts`: what every feature knows about an event: `EventRow`, `EVENT_COLUMNS`, `keptUntilSql`, which decides when an event expires, its plan and whether it has the paid features, whether likes and comments are on, the share token, the guest's cookie and id, and hashing event passwords.
 - `src/core/early-reads.ts`: lets a feature start a read beside the access check, from the event as an earlier request saw it, and use it only when nothing differs.
 - `src/core/guest-id.ts`: signs the guest id cookie and checks it, so uploads and guestbook notes count only guests the event page let in.
 - `src/core/guest-id/queries.ts`: reads the key that signs guest ids, for when no event was loaded with it.
@@ -30,6 +30,7 @@ What every feature shares. Core never imports a feature: `docs/architecture.md` 
 - `src/core/host-layout.tsx`: the app bar shared by host pages, and the footer of help, pricing, privacy and terms links that ends them, with its styles.
 - `src/core/host-pages.ts`: the host event's four pages (Share, Look, Settings, Stats), their addresses, and sending a save back to the page it came from.
 - `src/core/setting.ts`: what one event setting is: its words, value, sheet and switches, and where Edit event offers it. The Look and Settings pages and Edit event all draw from it.
+- `src/core/kept-days.ts`: how many days a free and a paid event are kept, and how many extending adds.
 - `src/core/layout.tsx`: the page layout, sheet header, rendering and streaming pages, and the head tags of guest pages.
 - `src/core/safe-html.ts`: the `SafeHtml` type, HTML escaping and the site wordmark, kept apart from `html.ts` so the not-found page can use them without an import cycle.
 - `src/core/site.ts`: which site a request is for, from its hostname. `siteGate` keeps a company's address to guest paths and each event on its own site, and gives a not-found page there the company's name and theme. `originFor` is the web address an event's guest links are built on: its company site's primary hostname, or the main site. Used by pages and by emails sent without a request.
@@ -268,7 +269,8 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/host-event-page/client/dom/review-list.ts`: approves, keeps and deletes photos without reloading the Share page, and keeps the host's place in the list.
 - `src/features/host-event-page/client/dom/settling.ts`: fades back in the buttons of photos that have just moved, and ignores taps on them until then.
 - `src/features/host-event-page/client/dom/review-sheet.ts`: the sheets where the host looks at a photo or plays a video waiting for review, and confirms deleting it.
-- `src/features/host-home/index.ts`: the host home feature: its routes at `/host`, its styles for the site's stylesheet, and the event name limit and date check the host event page reuses.
+- `src/features/host-home/index.ts`: the host home feature: its routes at `/host`, its styles for the site's stylesheet, and the event name limit and date checks the host event page reuses.
+- `src/features/host-home/event-dates.ts`: checks the day an event starts and its optional last day, up to 14 days later.
 - `src/features/host-home/routes.ts`: the host's home page, the new event form and creating an event, for one of the host's companies or as a personal event.
 - `src/features/host-home/queries.ts`: the D1 insert for a new event, and the companies the host is a member of.
 - `src/features/host-home/views.tsx`: the host's home page listing upcoming and past events and any unused prepaid events and gifts, with its styles.
@@ -574,7 +576,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/pages/event-fan.ts`: a pack of events as cards in a fan, on the landing page and the organisers page.
 - `src/pages/event-fan-styles.ts`: the fan's styles, which place each card from its number and how many there are.
 - `src/pages/landing-copy.ts`: the landing page's words, and each kind of event's own: its page's title and lead, a lede for each section and two questions.
-- `src/pages/pricing.ts`: the `/pricing` page: the six sizes to pick from with their prices in the visitor's currency, what's included, packs, gifts and the pricing questions.
+- `src/pages/pricing.ts`: the `/pricing` page: the four sizes to pick from with their prices in the visitor's currency, what's included, packs, gifts and the pricing questions.
 - `src/pages/pricing-copy.ts`: the `/pricing` page's words, and what each size costs, holds and is kept for.
 - `src/pages/pricing-styles.ts`: the `/pricing` page's styles.
 - `src/pages/landing-hero-styles.ts`: the styles of the landing page's first screen.

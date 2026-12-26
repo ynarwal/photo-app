@@ -11,11 +11,13 @@ form.card button[type="submit"] { width: 100%; min-height: 52px; margin: var(--s
 form.card input { max-width: none; }
 `;
 
-type NewEventForm = { error: string; field: "name" | "date" | "site"; values: { name: string; date: string; site: string }; sites: Company[] };
+export type NewEventField = "name" | "date" | "end_date" | "site";
+type NewEventForm = { error: string; field: NewEventField; values: { name: string; date: string; endDate: string; site: string }; sites: Company[] };
 
 function NewEventPage({ error, field, values, sites }: NewEventForm) {
   const nameError = error && field === "name" ? error : "";
   const dateError = error && field === "date" ? error : "";
+  const endDateError = error && field === "end_date" ? error : "";
   const siteError = error && field === "site" ? error : "";
   return (
     <Layout title="New event" head={raw(installHead(HOST_MANIFEST_PATH, HOST_THEME_COLOUR))} css={NEW_EVENT_CSS} bodyClass="host">
@@ -61,6 +63,23 @@ function NewEventPage({ error, field, values, sites }: NewEventForm) {
               {dateError}
             </p>
           ) : null}
+          <label>
+            Ends on (optional){" "}
+            <input
+              type="date"
+              name="end_date"
+              value={values.endDate}
+              autofocus={field === "end_date" && !!error}
+              autocomplete="off"
+              aria-invalid={endDateError ? "true" : undefined}
+              aria-describedby={endDateError ? "end-date-error" : undefined}
+            />
+          </label>
+          {endDateError ? (
+            <p id="end-date-error" class="field-error" role="alert">
+              {endDateError}
+            </p>
+          ) : null}
           <SiteChoice sites={sites} selected={values.site} hasError={!!siteError} />
           {siteError ? (
             <p id="site-error" class="field-error" role="alert">
@@ -79,7 +98,7 @@ function NewEventPage({ error, field, values, sites }: NewEventForm) {
 type NewEventOptions = Partial<NewEventForm> & { status?: number };
 
 export function newEventPage({ error = "", field = "name", values, sites = [], status = 200 }: NewEventOptions = {}): Promise<Response> {
-  const shown = values ?? { name: "", date: "", site: firstChoice(sites) };
+  const shown = values ?? { name: "", date: "", endDate: "", site: firstChoice(sites) };
   return renderPage(<NewEventPage error={error} field={field} values={shown} sites={sites} />, status);
 }
 
@@ -141,6 +160,9 @@ export function NewEventSheet({ sites }: { sites: Company[] }) {
         </label>
         <label>
           Date <input type="date" name="date" autocomplete="off" required />
+        </label>
+        <label>
+          Ends on (optional) <input type="date" name="end_date" autocomplete="off" />
         </label>
         <SiteChoice sites={sites} selected={firstChoice(sites)} />
         <ModeChoice />

@@ -314,13 +314,15 @@ test("host sees the expiry date and extends the event once", async ({ browser })
   await host.getByLabel("Event name").fill(name);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
-  const extend = host.getByRole("button", { name: /^Extend by 90 days/ });
+  await expect(host).toHaveURL(/\/host\/events\/\d+$/);
+  runSql(`UPDATE events SET plan = 'guests_25' WHERE id = ${new URL(host.url()).pathname.split("/").pop()}`);
+  const extend = host.getByRole("button", { name: /^Extend by 30 days/ });
   const dateline = host.locator(".appbar .dateline");
   const before = (await dateline.textContent())!;
   expect(before).toContain("days left");
   await goToHostPage(host, "Settings");
   await extend.click();
-  await host.locator("#extend-sheet").getByRole("button", { name: "Extend by 90 days" }).click();
+  await host.locator("#extend-sheet").getByRole("button", { name: "Extend by 30 days" }).click();
   await expect(host).toHaveURL(/\/host\/events\/\d+\/settings$/);
   await expect(extend).toHaveCount(0);
   await expect(dateline).not.toHaveText(before);

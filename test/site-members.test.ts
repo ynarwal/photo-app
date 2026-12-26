@@ -144,7 +144,7 @@ describe("a member of a company", () => {
       { buyer_email: ANN, event_id: null },
       { buyer_email: BOB, event_id: acmeEvent },
     ]);
-    expect(await env.DB.prepare("SELECT plan, wrapper FROM events WHERE id = ?").bind(acmeEvent).first()).toEqual({ plan: "guests_250", wrapper: "cobalt" });
+    expect(await env.DB.prepare("SELECT plan, wrapper FROM events WHERE id = ?").bind(acmeEvent).first()).toEqual({ plan: "guests_500", wrapper: "cobalt" });
   });
 
   it("pays for an upgrade on Stripe under their own email", async () => {

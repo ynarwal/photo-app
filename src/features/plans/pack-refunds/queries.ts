@@ -1,4 +1,4 @@
-import { PACK_REFUND_DAYS, paidTier, type RefundablePack } from "../tiers";
+import { currentTier, PACK_REFUND_DAYS, type RefundablePack } from "../tiers";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -19,7 +19,7 @@ export async function findRefundablePacks(env: Env, tokenHash: string, now: numb
   return results.flatMap((row) => {
     const sessionId: unknown = Object(row).stripe_session_id;
     const bought = Number(Object(row).bought);
-    const tier = paidTier(Object(row).plan);
+    const tier = currentTier(Object(row).plan);
     const events = Number(Object(row).events);
     const daysLeft = Math.max(1, Math.ceil((bought - cutoff) / DAY_MS));
     return typeof sessionId === "string" && tier ? [{ sessionId, tier, events, daysLeft }] : [];

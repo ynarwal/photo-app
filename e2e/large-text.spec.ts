@@ -77,7 +77,7 @@ test("with the largest text, each discount and guest count of an event pack keep
   await expect(picker.locator(".ladder button")).toHaveCount(4);
   for (const button of await picker.locator(".ladder button").all()) expect(await wordsPastEdge(button)).toBeLessThanOrEqual(0.5);
   const sizes = picker.locator(".choices:visible label");
-  await expect(sizes).toHaveCount(5);
+  await expect(sizes).toHaveCount(3);
   for (const size of await sizes.all()) {
     expect(await linesOf(size)).toBe(1);
     expect(await wordsPastEdge(size)).toBeLessThanOrEqual(0.5);

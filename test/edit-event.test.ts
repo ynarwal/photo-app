@@ -106,7 +106,7 @@ describe("what Edit event can change", () => {
     const pages = (await text(`/host/events/${event.id}/guest-page`)) + (await text(`/host/events/${event.id}/settings`));
     const wordsIn = (html: string) => all(html, /<span class="(?:title|hint)"[^>]*>([^<]+)<\/span>/g).map((words) => words.trim());
     const ownWords = wordsIn(more).filter((words) => !pages.includes(words));
-    expect(wordsIn(more)).toEqual(expect.arrayContaining(["Who can join", "Just me", "When guests see photos", "Extend by 90 days", "Revoke link", "Delete event"]));
+    expect(wordsIn(more)).toEqual(expect.arrayContaining(["Who can join", "Just me", "When guests see photos", "Extend by 30 days", "Revoke link", "Delete event"]));
     expect(ownWords).toEqual(["Let guests like photos.", "Let guests comment on photos.", "Share, print and stats", "Your link and QR code, print kit, photo download, stats and plan."]);
   });
 
@@ -126,8 +126,9 @@ describe("what Edit event can change", () => {
     const edit = await editParts(await makeEvent("plan = 'free'"));
     const buttons = edit.match(/<button[^>]*>[\s\S]*?<\/button>/g) ?? [];
     const paid = buttons.filter((button) => button.includes("plan-stamp"));
-    expect(paid).toHaveLength(1);
-    expect(paid[0]).toContain("Approval, password, invite-only and reveal");
+    expect(paid).toHaveLength(2);
+    expect(paid.filter((button) => button.includes("Approval, password, invite-only and reveal"))).toHaveLength(1);
+    expect(paid.filter((button) => button.includes("Keep photos longer"))).toHaveLength(1);
     expect(new Set(paid.flatMap((button) => [...openedIn(button)]))).toEqual(new Set(["upgrade-sheet"]));
     expect(savesIn(edit).filter((save) => /\/(approval|password|invite-only|reveal)\b/.test(save))).toEqual([]);
   });

@@ -4,6 +4,7 @@ import { ALBERT_FONT_PATH, ALUMNI_FONT_PATH } from "../fonts";
 import { clientScriptUrl } from "./client-scripts";
 import { hostOnlyPage, messagePage, notFoundPage, type CompanyLook } from "../pages/not-found";
 
+import type { EventRow } from "./event";
 import { escapeHtml, safeHtml, type SafeHtml } from "./safe-html";
 
 export { APP_NAME, escapeHtml, homeLink, ICON_LINKS, iconLinks, safeHtml, VIEWPORT_META, wordmark, type SafeHtml } from "./safe-html";
@@ -212,6 +213,10 @@ export function formatCount(n: number): string {
   return COUNT_FORMAT.format(n);
 }
 
+export function capitalised(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
 export function photoCount(n: number): string {
   return `${formatCount(n)} ${n === 1 ? "photo" : "photos"}`;
 }
@@ -235,6 +240,23 @@ export function formatEventDate(isoDate: string, now = Date.now()): string {
   const date = new Date(`${isoDate}T00:00:00Z`);
   const format = date.getUTCFullYear() === new Date(now).getUTCFullYear() ? DAY_FORMAT : DAY_YEAR_FORMAT;
   return format.format(date).replace(",", "");
+}
+
+const RANGE_DAY_FORMAT = new Intl.DateTimeFormat("en-GB", { day: "numeric", timeZone: "UTC" });
+const RANGE_MONTH_FORMAT = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+const RANGE_YEAR_FORMAT = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+
+// "12 to 14 Mar", "30 Oct to 1 Nov 2027" or "30 Dec 2026 to 2 Jan 2027". An event on one day reads as formatEventDate.
+export function formatEventDates({ event_date, end_date }: Pick<EventRow, "event_date" | "end_date">, now = Date.now()): string {
+  if (end_date === null) return formatEventDate(event_date, now);
+  const first = new Date(`${event_date}T00:00:00Z`);
+  const last = new Date(`${end_date}T00:00:00Z`);
+  const isInOneYear = first.getUTCFullYear() === last.getUTCFullYear();
+  const isInOneMonth = isInOneYear && first.getUTCMonth() === last.getUTCMonth();
+  const isThisYear = isInOneYear && last.getUTCFullYear() === new Date(now).getUTCFullYear();
+  const lastFormat = isThisYear ? RANGE_MONTH_FORMAT : RANGE_YEAR_FORMAT;
+  const firstFormat = isInOneMonth ? RANGE_DAY_FORMAT : isInOneYear ? RANGE_MONTH_FORMAT : RANGE_YEAR_FORMAT;
+  return `${firstFormat.format(first)} to ${lastFormat.format(last)}`;
 }
 
 export const HOST_MANIFEST_PATH = "/manifest.webmanifest";

@@ -155,8 +155,9 @@ describe("host event list", () => {
   it.each([
     { plan: "before_pricing", pill: null, canUpgrade: false },
     { plan: "free", pill: "Free", canUpgrade: true },
-    { plan: "guests_100", pill: "100-guest plan", canUpgrade: true },
-    { plan: "guests_500", pill: "500-guest plan", canUpgrade: false },
+    { plan: "guests_50", pill: "50-guest plan", canUpgrade: true },
+    { plan: "guests_100", pill: "Over 50 guests", canUpgrade: false },
+    { plan: "guests_500", pill: "Over 50 guests", canUpgrade: false },
   ])("shows the $plan plan, and an Upgrade button only while a bigger one exists", async ({ plan, pill, canUpgrade }) => {
     const email = `${plan}@example.com`;
     const cookie = await hostCookie(email);

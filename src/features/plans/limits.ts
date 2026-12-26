@@ -4,6 +4,7 @@ import { findEmailCover } from "../../core/email-cover/queries";
 import { sendHostEmail } from "../../core/host-email";
 import { withSiteTheme } from "../../core/queries";
 import type { Plan } from "../../core/event";
+import { PAID_KEPT_DAYS } from "../../core/kept-days";
 import { formatCount, SHARE_ORIGIN } from "../../core/html";
 import { claimLimitEmails, countAndRankGuest, type LimitEvent, type TierLimitEvent } from "./queries";
 import { releaseLimitEmail, releasePhotoLimitEmail, takeFailedLimitEmails, type LimitEmailClaim } from "./limit-retry/queries";
@@ -25,7 +26,7 @@ export async function countUploader(env: Env, eventId: number, guestId: string):
 
 type HostEmail = { eventId: number; subject: string; content: EmailContent };
 
-const UPGRADE_LINE = "Upgrade from your phone and everyone sees every photo, and the event is kept for a year. You pay once, with no subscription.";
+const UPGRADE_LINE = `Upgrade from your phone and everyone sees every photo, and the event is kept for ${PAID_KEPT_DAYS} days after its last day. You pay once, with no subscription.`;
 
 function upgradeButton(event: LimitEvent): EmailContent["button"] {
   return { label: "Upgrade your event", url: `${SHARE_ORIGIN}/host/events/${event.id}/upgrade` };

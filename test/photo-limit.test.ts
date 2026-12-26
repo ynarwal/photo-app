@@ -87,8 +87,8 @@ describe("how many photos an event can hold", () => {
     ["free", 2_000, "2,000", "upgrade it or delete photos"],
     ["guests_25", 2_500, "2,500", "upgrade it or delete photos"],
     ["guests_50", 5_000, "5,000", "upgrade it or delete photos"],
-    ["guests_100", 10_000, "10,000", "upgrade it or delete photos"],
-    ["guests_250", 25_000, "25,000", "upgrade it or delete photos"],
+    ["guests_100", 50_000, "50,000", "delete photos"],
+    ["guests_250", 50_000, "50,000", "delete photos"],
     ["guests_500", 50_000, "50,000", "delete photos"],
   ])("takes the last photo that fits on %s and turns the next one away", async (plan, limit, shown, ways) => {
     await addEvent(plan, limit - 1);

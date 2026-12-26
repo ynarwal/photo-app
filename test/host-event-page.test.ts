@@ -48,7 +48,8 @@ describe("host event page", () => {
     expect(body).toContain("Copy link");
     expect(body).toContain("<svg");
     const settings = await (await page(row!.id, cookie, "/settings")).text();
-    expect(settings).toContain("Extend by 90 days");
+    expect(settings).toContain("Keep photos longer");
+    expect(settings).not.toContain("Extend by 30 days");
     expect(settings).toContain("Revoke link");
   });
 
@@ -63,7 +64,7 @@ describe("host event page", () => {
     const pages: { path: string; texts: string[]; labels: number; pills: number }[] = [
       { path: "", texts: ["0 guests", "Share with guests", "Print kit"], labels: 1, pills: 1 },
       { path: "/guest-page", texts: ["Look"], labels: 1, pills: 1 },
-      { path: "/settings", texts: ["Settings", "Extend by 90 days", "Danger", "Revoke link"], labels: 2, pills: 1 },
+      { path: "/settings", texts: ["Settings", "Extend by 30 days", "Danger", "Revoke link"], labels: 2, pills: 1 },
       { path: "/stats", texts: ["Stats"], labels: 1, pills: 1 },
     ];
     for (const { path, texts, labels, pills } of pages) {
@@ -90,7 +91,7 @@ describe("host event page", () => {
     const body = await (await page(row!.id, cookie, "/settings")).text();
     const stats = await (await page(row!.id, cookie, "/stats")).text();
     const everyPage = [await (await page(row!.id, cookie)).text(), ...(await Promise.all(SUBPAGES.map(async (path) => (await page(row!.id, cookie, path)).text())))].join("");
-    expect(body).toMatch(/Moves the expiry to Tue 30 Jun\. You can only do this once\./);
+    expect(body).toMatch(/Moves the expiry to Fri 1 May\. You can only do this once\./);
     expect(stats).toContain("<span>12:00</span>");
     expect(stats).toContain('data-label="00:00: 0 photos"');
     expect(everyPage).not.toContain("Photos I'm in");

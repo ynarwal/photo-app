@@ -1,11 +1,11 @@
-import { paidTier, TIER_100, TIER_250, type Currency, type Prices, type Tier } from "./tiers";
+import { BIG_TIER, soldTier, type Currency, type Prices, type Tier } from "./tiers";
 
 export const PACK_COUNTS = [3, 4, 5, 6, 7, 8, 9, 10, 15, 20, 30, 50] as const;
 export const PACK_DISCOUNTS = [
-  { from: 3, percent: 10 },
-  { from: 5, percent: 20 },
-  { from: 10, percent: 25 },
-  { from: 20, percent: 30 },
+  { from: 3, percent: 30 },
+  { from: 5, percent: 43 },
+  { from: 10, percent: 45 },
+  { from: 20, percent: 50 },
 ] as const;
 
 export const PACK_RANGE = { fewest: PACK_COUNTS[0], most: PACK_COUNTS[11], leastOff: PACK_DISCOUNTS[0].percent, mostOff: PACK_DISCOUNTS[3].percent };
@@ -16,8 +16,8 @@ export type Pack = { events: PackCount; tier: Tier };
 
 // Reads the buyer's form and, after payment, the Checkout metadata the form produced.
 export function parsePack(events: unknown, plan: unknown): Pack | null {
+  const tier = soldTier(plan);
   const count = PACK_COUNTS.find((candidate) => String(candidate) === events);
-  const tier = paidTier(plan);
   return count && tier ? { events: count, tier } : null;
 }
 
@@ -25,7 +25,7 @@ export function percentOff(events: PackCount): number {
   return Math.max(...PACK_DISCOUNTS.filter(({ from }) => events >= from).map(({ percent }) => percent));
 }
 
-export const START_PACK: Pack = { events: 5, tier: TIER_100 };
+export const START_PACK: Pack = { events: 5, tier: BIG_TIER };
 
 export type PackCost = { each: number; total: number; saved: number };
 
@@ -36,7 +36,7 @@ export function packCost({ events, tier }: Pack, currency: Currency): PackCost {
 }
 
 // The only pack sold until December 2026. Its Checkout metadata names no size or count.
-const OLD_PACK: Pack = { events: 5, tier: TIER_250 };
+const OLD_PACK: Pack = { events: 5, tier: { ...BIG_TIER, plan: "guests_250" } };
 const OLD_PACK_PRICES: Prices = { usd: 17900, gbp: 13900, eur: 15500, aud: 27500 };
 
 export type PackDue = { pack: Pack; due: number };

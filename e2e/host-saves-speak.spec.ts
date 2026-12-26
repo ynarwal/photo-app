@@ -16,9 +16,9 @@ test("renaming, extending and revoking say what changed and go back to the row",
   await expect(message(host)).toHaveText("Name and date saved.");
   await expect(settingRow(host, /^Name and date/)).toBeFocused();
 
-  await settingRow(host, /^Extend by 90 days/).click();
-  await host.locator("#extend-sheet").getByRole("button", { name: "Extend by 90 days" }).click();
-  await expect(message(host)).toHaveText("Extended by 90 days.");
+  await settingRow(host, /^Extend by 30 days/).click();
+  await host.locator("#extend-sheet").getByRole("button", { name: "Extend by 30 days" }).click();
+  await expect(message(host)).toHaveText("Extended by 30 days.");
   await expect(settingRow(host, /^Name and date/)).toBeFocused();
 
   await settingRow(host, /^Revoke link/).click();
@@ -38,9 +38,9 @@ test("extending from Share says so there", async ({ browser }) => {
   const { host, id } = await hostEvent(browser, { name: "Nearly over", settings: `expires_at = ${soon}` });
   await host.goto(`/host/events/${id}`);
   await host.locator(".extend-soon").click();
-  await host.locator("#extend-sheet").getByRole("button", { name: "Extend by 90 days" }).click();
+  await host.locator("#extend-sheet").getByRole("button", { name: "Extend by 30 days" }).click();
   await expect(host.locator(".extend-soon")).toHaveCount(0);
-  await expect(message(host)).toHaveText("Extended by 90 days.");
+  await expect(message(host)).toHaveText("Extended by 30 days.");
   await expect(host.locator("#main")).toBeFocused();
 });
 

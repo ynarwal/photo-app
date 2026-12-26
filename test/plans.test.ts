@@ -213,7 +213,7 @@ describe("event plans", () => {
     expect(near.text).toContain(`http://localhost:8787/host/events/${id}`);
     expect(near.text).toContain(`http://localhost:8787/host/events/${id}/upgrade`);
     expect(near.html).toContain(`href="http://localhost:8787/host/events/${id}/upgrade"`);
-    expect(near.text).toContain("everyone sees every photo, and the event is kept for a year");
+    expect(near.text).toContain("everyone sees every photo, and the event is kept for 90 days after its last day");
 
     expect((await upload(token, guests[0]!)).status).toBe(201);
     expect((await upload(token, guests[7]!)).status).toBe(201);
@@ -230,7 +230,7 @@ describe("event plans", () => {
     expect(past.text).toContain(`http://localhost:8787/host/events/${id}`);
     expect(past.text).toContain(`http://localhost:8787/host/events/${id}/upgrade`);
     expect(past.html).toContain(`href="http://localhost:8787/host/events/${id}/upgrade"`);
-    expect(past.text).toContain("everyone sees every photo, and the event is kept for a year");
+    expect(past.text).toContain("everyone sees every photo, and the event is kept for 90 days after its last day");
 
     expect((await upload(token, guests[10]!)).status).toBe(201);
     expect((await upload(token, guests[11]!)).status).toBe(201);

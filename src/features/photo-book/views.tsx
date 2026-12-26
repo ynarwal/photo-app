@@ -1,4 +1,4 @@
-import { formatCount, formatEventDate, photoCount, raw } from "../../core/html";
+import { formatCount, formatEventDates, photoCount, raw } from "../../core/html";
 import { Layout, guestHead, guestIcon } from "../../core/layout";
 import type { EventRow, Reactions } from "../../core/event";
 import type { SiteTheme } from "../../core/theme";
@@ -92,7 +92,7 @@ function BookView({ event, book, reactions }: { event: EventRow; book: Book; rea
       <header class="cover">
         <h1>{event.name}</h1>
         <p class="facts">
-          {formatEventDate(event.event_date)} · {photoCount(book.photos)} · {people(book.people.length)}
+          {formatEventDates(event)} · {photoCount(book.photos)} · {people(book.people.length)}
         </p>
         <Photo token={token} photo={book.cover} isFirst />
       </header>

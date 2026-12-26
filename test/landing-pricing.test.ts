@@ -6,8 +6,8 @@ import { landingPage } from "../src/pages/landing";
 import { LANDING_CSS } from "../src/pages/landing-styles";
 
 const ORIGIN = "https://example.com";
-const LANDING_ROW = /<span class="title">(\d+) guests<\/span><span class="price">([^<]+)<\/span>/g;
-const UPGRADE_ROW = /<span class="title">Up to (\d+) guests<\/span><span class="price">([^<]+)<\/span>/g;
+const LANDING_ROW = /<span class="title">((?:Over )?\d+) guests<\/span><span class="price">([^<]+)<\/span>/g;
+const UPGRADE_ROW = /<span class="title">(?:Up to )?((?:Over )?\d+) guests<\/span><span class="price">([^<]+)<\/span>/g;
 
 function tiers(html: string, row: RegExp): string[][] {
   return [...html.matchAll(row)].map((m) => [m[1]!, m[2]!]);
@@ -43,9 +43,7 @@ describe("landing price list", () => {
       ["10", "Free"],
       ["25", "$2.49"],
       ["50", "$7.49"],
-      ["100", "$17.49"],
-      ["250", "$44.99"],
-      ["500", "$69.99"],
+      ["Over 50", "$22.99"],
     ]);
     expect(page).toContain('<p class="hero-price"><span>Free for up to 10 guests.</span> <span>Pay once for more.</span> <span>Guests never pay.</span></p>');
     expect(section).toContain("No subscription");
@@ -83,7 +81,7 @@ describe("landing price list", () => {
     const host = await freeEventPage();
     const sheet = host.slice(host.indexOf('id="upgrade-sheet"'));
     const paidOnLanding = tiers(landing, LANDING_ROW).filter(([, label]) => label !== "Free");
-    expect(tiers(sheet, UPGRADE_ROW).length).toBe(5);
+    expect(tiers(sheet, UPGRADE_ROW).length).toBe(3);
     expect(tiers(sheet, UPGRADE_ROW)).toEqual(paidOnLanding);
   });
 });

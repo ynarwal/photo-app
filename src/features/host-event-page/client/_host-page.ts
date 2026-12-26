@@ -1,3 +1,4 @@
+import { EXTENSION_DAYS } from "../../../core/kept-days";
 import { HOST_PAGES, parseHostPage, RELOADING_SAVES, SAVED_COOKIE, type HostPage, type ReloadingSave, type SavedFrom } from "../../../core/host-pages";
 
 // `/host/events/7/settings` is Settings; the event's own address, and `/upgrade` on it, are Share.
@@ -32,7 +33,7 @@ export function reloadsAfterSave(formClasses: Iterable<string>): boolean {
 
 export const SAVED_MESSAGES: Record<ReloadingSave, string> = {
   details: "Name and date saved.",
-  extend: "Extended by 90 days.",
+  extend: `Extended by ${EXTENSION_DAYS} days.`,
   revoke: "The old link has stopped working. Share the new one with your guests.",
 };
 

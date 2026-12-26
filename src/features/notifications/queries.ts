@@ -1,4 +1,4 @@
-import { EVENT_LIFETIME_MS } from "../../core/event";
+import { FALLBACK_LIFETIME_MS } from "../../core/event";
 import { SHARED_SQL } from "../../core/reveal";
 import type { Endpoint, NewSubscription, Subscription } from "./subscription";
 
@@ -46,7 +46,7 @@ export async function dueNotifications(env: Env, until: number, now: number, lim
       AND EXISTS (SELECT 1 FROM event_guests g WHERE g.event_id = e.id AND g.guest_id = p.guest_id)
     GROUP BY s.id ORDER BY s.failed_at IS NOT NULL, COALESCE(s.failed_at, s.notified_at), s.id LIMIT ?3`,
   )
-    .bind(until, now, limit, EVENT_LIFETIME_MS)
+    .bind(until, now, limit, FALLBACK_LIFETIME_MS)
     .all();
   return due.results.map(parseDue);
 }
@@ -120,7 +120,7 @@ export async function dueGuestNotifications(env: Env, until: number, now: number
     )
     SELECT *, counts ->> 0 AS photos, counts ->> 1 AS clips FROM ready WHERE counts ->> 0 > 0 ORDER BY failed_at IS NOT NULL, COALESCE(failed_at, notified_at), id LIMIT ?4`,
   )
-    .bind(until, now, quietSince, limit, EVENT_LIFETIME_MS)
+    .bind(until, now, quietSince, limit, FALLBACK_LIFETIME_MS)
     .all();
   return due.results.map(parseDueGuest);
 }

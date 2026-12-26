@@ -34,9 +34,9 @@ test("moving the slider to the end shows the biggest price, and back to the star
   const { price, chosen, door } = pricing(page);
   await expect(price).toHaveText("Free");
   await tapSliderAt(page, 0.99);
-  await expect(price).toHaveText("$69.99");
-  await expect(chosen).toHaveText("500 guests$69.99");
-  await expect(door).toContainText("guests 11 to 500 still get in");
+  await expect(price).toHaveText("$22.99");
+  await expect(chosen).toHaveText("Over 50 guests$22.99");
+  await expect(door).toContainText("guests 11 and up still get in");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await tapSliderAt(page, 0.02);
   await expect(price).toHaveText("Free");
@@ -79,7 +79,7 @@ test.describe("without JavaScript", () => {
     await page.goto("/");
     const { section, slider, eleventh } = pricing(page);
     await expect(slider).toBeHidden();
-    await expect(section.locator(".price-list li")).toHaveText(["10 guestsFree", "25 guests$2.49", "50 guests$7.49", "100 guests$17.49", "250 guests$44.99", "500 guests$69.99"]);
+    await expect(section.locator(".price-list li")).toHaveText(["10 guestsFree", "25 guests$2.49", "50 guests$7.49", "Over 50 guests$22.99"]);
     await expect(eleventh).toHaveCSS("opacity", "1");
     await page.goto("/pricing");
     await expect(page.locator("section.price-includes")).toContainText("Nobody is stopped. New guests still get in");

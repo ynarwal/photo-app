@@ -1,4 +1,5 @@
-import { hasPaidFeatures } from "../../core/event";
+import { canExtend, hasPaidFeatures } from "../../core/event";
+import { EXTENSION_DAYS } from "../../core/kept-days";
 import type { OwnedEvent } from "../../core/host-session";
 import { upgradeOffers } from "../plans";
 import { needsPaidPlan, problem, type Planned } from "./tools";
@@ -19,7 +20,8 @@ export function screenStep(event: OwnedEvent, screen: Screen): Planned {
     case "upgrade":
       return upgradeOffers(event.plan).length > 0 ? sheet("See the plans", "upgrade-sheet") : problem("There is no bigger plan for this event.");
     case "extend":
-      return event.extended === 1 ? problem("This event has already been extended once, and that's the limit.") : sheet("Extend by 90 days", "extend-sheet");
+      if (event.extended === 1) return problem("This event has already been extended once, and that's the limit.");
+      return canExtend(event) ? sheet(`Extend by ${EXTENSION_DAYS} days`, "extend-sheet") : needsPaidPlan("Extend the event");
     case "new_link":
       return sheet("Replace the event link", "revoke-sheet");
     case "qr_code":

@@ -1,7 +1,7 @@
 import { clientScriptUrl } from "../core/client-scripts";
 import { ALBERT_FONT_PRELOAD, ALUMNI_FONT_PRELOAD, ICON_LINKS, SHARE_ORIGIN, escapeHtml, previewTags } from "../core/html";
 import { demoPath, photoAt } from "../features/demo";
-import type { Currency } from "../features/plans";
+import { guestCount, type Currency } from "../features/plans";
 import { siteFooter } from "./landing";
 import { CLOSING_TITLE, FAQ_TITLE, PRICING_GIFT_LINK, PRICING_TITLE, questions } from "./landing-copy";
 import { landingSample } from "./landing-demo";
@@ -22,7 +22,8 @@ function readout({ guests, label, isFree, facts: [who, room] }: PriceSize): stri
 }
 
 function sizeCard({ guests, label, isFree }: PriceSize, place: number): string {
-  return `<label class="size" style="--place:${place}"><input type="radio" name="size" value="${guests}"${isFree ? " checked" : ""}><span class="size-card"><span class="who"><b>${guests}</b> guests</span> <span class="cost">${label}</span></span></label>`;
+  const count = guestCount(guests).replace(/\d+/, "<b>$&</b>");
+  return `<label class="size" style="--place:${place}"><input type="radio" name="size" value="${guests}"${isFree ? " checked" : ""}><span class="size-card"><span class="who">${count} guests</span> <span class="cost">${label}</span></span></label>`;
 }
 
 function sizesSection(currency: Currency, createHref: string): string {
