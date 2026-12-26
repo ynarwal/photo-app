@@ -18,19 +18,41 @@ async function openDetails(host: Page, id: number) {
   return host.locator("#details-sheet");
 }
 
-test("a guest sees when an event starts and can't add photos, until the host changes the date to today", async ({ browser }) => {
-  const { host, id, path } = await hostEvent(browser, { name: "Early birds", settings: IN_FIVE_DAYS });
+test("a guest can try an event out before it starts, until it holds 10 photos", async ({ browser }) => {
+  const { path } = await hostEvent(browser, { name: "Trying early", photos: 9, settings: IN_FIVE_DAYS });
+  const guest = await (await browser.newContext({ viewport: { width: 320, height: 640 } })).newPage();
+  await guest.goto(path);
+  const tryOut = guest.locator("#try-out");
+  await expect(tryOut).toContainText(/^Starts [A-Z][a-z]{2} \d{1,2} [A-Z][a-z]{2,3}( \d{4})?\. Until the day before, it takes up to 10 photos, to try it out\.$/);
+  await expect(tryOut).toBeInViewport({ ratio: 1 });
+  await expect(guest.locator("#before-start")).toBeHidden();
+  await expect(guest.getByRole("button", { name: "Take a photo" })).toBeVisible();
+  expect(await guest.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+
+  await joinAs(guest, "Cleo");
+  await guest.locator("#pick").setInputFiles({ name: "a.png", mimeType: "image/png", buffer: distinct(PNG) });
+  await expect(guest.locator("#status")).toHaveText(/uploaded/);
+
+  await guest.locator("#pick").setInputFiles({ name: "b.png", mimeType: "image/png", buffer: distinct(PNG) });
+  await expect(guest.locator("#status")).toContainText("1 photo wasn’t added. This event hasn’t started, so it holds up to 10 photos.");
+  await expect(guest.locator("#status")).toContainText("and you can add photos from the day before.");
+  await expect(guest.locator("#status")).not.toContainText("change the date");
+});
+
+test("once the 10 photos are used a guest sees when the event starts and can't add more, until the host changes the date to today", async ({ browser }) => {
+  const { host, id, path } = await hostEvent(browser, { name: "Early birds", photos: 10, settings: IN_FIVE_DAYS });
   const guest = await (await browser.newContext({ viewport: { width: 320, height: 640 } })).newPage();
   await guest.goto(path);
   const startDate = guest.locator("#before-start");
   await expect(startDate).toContainText(/^Starts [A-Z][a-z]{2} \d{1,2} [A-Z][a-z]{2,3}( \d{4})?\. You can add photos from the day before\.$/);
   await expect(startDate).toBeInViewport({ ratio: 1 });
+  await expect(guest.locator("#try-out")).toBeHidden();
   await expect(addButton(guest)).toBeHidden();
   await expect(guest.getByRole("button", { name: "Take a photo" })).toBeHidden();
   expect(await guest.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 
   await host.goto(`/host/events/${id}`);
-  await expect(host.locator("#not-started")).toContainText("Until then only you can, up to 10 to try it out.");
+  await expect(host.locator("#not-started")).toContainText("Until the day before, you and your guests can add up to 10 photos in all, to try it out.");
   const details = await openDetails(host, id);
   await details.getByLabel("Date", { exact: true }).fill(TODAY);
   await details.getByRole("button", { name: "Save" }).click();
@@ -42,28 +64,41 @@ test("a guest sees when an event starts and can't add photos, until the host cha
   await expect(startDate).toHaveCount(0);
   await joinAs(guest, "Cleo");
   await guest.locator("#pick").setInputFiles({ name: "a.png", mimeType: "image/png", buffer: distinct(PNG) });
-  await expect(guest.locator("#grid figure")).toHaveCount(1);
+  await expect(guest.locator("#grid figure")).toHaveCount(11);
   await expect(guest.locator("#status")).toHaveText(/uploaded/);
 });
 
-test("a page left open since before the event shows the buttons by itself once it starts", async ({ browser }) => {
-  const { host, id, path } = await hostEvent(browser, { name: "Left open", settings: IN_FIVE_DAYS });
+test("a page left open since before the event hides the buttons by itself once the 10 photos are used, and shows them once it starts", async ({ browser }) => {
+  const { host, id, path } = await hostEvent(browser, { name: "Left open", photos: 9, settings: IN_FIVE_DAYS });
   const guest = await (await browser.newContext({ viewport: { width: 360, height: 740 } })).newPage();
   await guest.clock.install();
   await guest.goto(path);
+  const camera = guest.getByRole("button", { name: "Take a photo" });
+  const nextCheck = async () => {
+    const checked = guest.waitForResponse((response) => response.url().includes("/slideshow/photos"));
+    await guest.clock.fastForward(5 * 60_000);
+    await checked;
+  };
+  await expect(guest.locator("#try-out")).toBeVisible();
+  await expect(addButton(guest)).toBeVisible();
+
+  addPhotosToEvent(path, 1);
+  await nextCheck();
   await expect(guest.locator("#before-start")).toBeVisible();
+  await expect(guest.locator("#try-out")).toBeHidden();
+  await expect(addButton(guest)).toBeHidden();
+  await expect(camera).toBeHidden();
 
   const details = await openDetails(host, id);
   await details.getByLabel("Date", { exact: true }).fill(TODAY);
   await details.getByRole("button", { name: "Save" }).click();
   await expect(host.locator("#toast-message")).toHaveText("Name and date saved.");
 
-  const checked = guest.waitForResponse((response) => response.url().includes("/slideshow/photos"));
-  await guest.clock.fastForward(5 * 60_000);
-  await checked;
-  await expect(guest.locator("#before-start")).toHaveCount(0);
+  await nextCheck();
+  await expect(guest.locator("#before-start")).toBeHidden();
+  await expect(guest.locator("#try-out")).toBeHidden();
   await expect(addButton(guest)).toBeVisible();
-  await expect(guest.getByRole("button", { name: "Take a photo" })).toBeVisible();
+  await expect(camera).toBeVisible();
 });
 
 test("the host tries out 10 photos before the event starts, and the next one says how to add more", async ({ browser }) => {

@@ -184,12 +184,15 @@ describe("GET /e/:token/album", () => {
     expect(text).not.toMatch(/add (a few|photos)/i);
   });
 
-  it("asks a guest to add photos only once the event has started", async () => {
+  it("doesn't ask a guest to add photos to an event that has used the 10 it takes before it starts", async () => {
     const token = "b011".repeat(8);
     await makeEvent(token, "now", 500);
     await env.DB.prepare("DELETE FROM photos WHERE id >= ?").bind(photoId(503)).run();
     expect(await album(token)).toContain("Add a few more and the app makes the album for you.");
     await env.DB.prepare("UPDATE events SET event_date = date('now', '+5 days') WHERE share_token = ?").bind(token).run();
+    expect(await album(token)).toContain("Add a few more and the app makes the album for you.");
+    await env.DB.prepare("UPDATE photos SET duration_ms = 9000 WHERE id = ?").bind(photoId(500)).run();
+    await env.DB.prepare("DELETE FROM photos WHERE id > ? AND id < ?").bind(photoId(500), photoId(600)).run();
     expect(await album(token)).not.toMatch(/add (a few|photos)/i);
   });
 });

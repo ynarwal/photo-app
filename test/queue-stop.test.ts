@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { notStartedMessage, noTryOutRoomForClipMessage, triedOutMessage } from "../src/core/event-start";
+import { noTryOutRoomForClipMessage, triedOutMessage } from "../src/core/event-start";
 import { heldBack } from "../src/features/event-page/client/_queue-stop";
 import { responseOutcome } from "../src/features/event-page/client/_send-photo";
 import { createUploadStatus } from "../src/features/event-page/client/_upload-status";
@@ -51,8 +51,11 @@ describe("what the server's refusal means", () => {
 
   it("reads the server's words for an event that hasn't started, but lets photos follow a clip that had no room", () => {
     const event = { event_date: "2031-01-02", end_date: null };
-    for (const message of [notStartedMessage(event), triedOutMessage(event)]) expect(responseOutcome(403, message)).toEqual({ kind: "not-started", message });
-    expect(responseOutcome(403, noTryOutRoomForClipMessage(event)).kind).toBe("turned-down");
+    for (const isHost of [true, false]) {
+      const message = triedOutMessage(event, isHost);
+      expect(responseOutcome(403, message)).toEqual({ kind: "not-started", message });
+      expect(responseOutcome(403, noTryOutRoomForClipMessage(event, isHost)).kind).toBe("turned-down");
+    }
   });
 
   it("says try again at most once for the hourly limit", async () => {

@@ -79,7 +79,7 @@ For the R2 secrets, run `npx wrangler secret put R2_BUCKET_URL` (or one of the o
 
 ## Post-deploy smoke test
 
-`npm run smoke` checks a live site: guest page, upload, thumbnail, delete, and that another event's link gets 404. It needs a long-lived hidden event, dated today or earlier so that guests can already add photos, and these env variables:
+`npm run smoke` checks a live site: guest page, upload, thumbnail, delete, and that another event's link gets 404. It needs a long-lived hidden event and these env variables:
 
 - `SMOKE_SITE_URL`: the site, e.g. `https://photos.example.com`
 - `SMOKE_EVENT_LINK`: the hidden smoke event's guest link

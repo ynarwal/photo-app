@@ -2,6 +2,7 @@ import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { beforeAll, expect, it } from "vitest";
 import { BAR_CSS } from "../src/features/event-page/bar-styles";
+import { EVENT_PAGE_CSS } from "../src/features/event-page/styles";
 import { SHARED_CSS } from "../src/pages/styles";
 
 const TOKEN = "5b".repeat(16);
@@ -47,4 +48,8 @@ it("keeps the bottom bar as tall as its round buttons when there is no Add butto
 it("keeps the words for an event that hasn't started clear of the buttons in the bar's corners", () => {
   const words = /#before-start \{ ([^}]*)\}/.exec(BAR_CSS)?.[1];
   expect(words).toContain("grid-column: 1 / -1; grid-row: 1; place-self: center; max-width: min(17rem, calc(100% - 128px));");
+});
+
+it("lines the words above the photos up with the tabs before an event starts", () => {
+  expect(EVENT_PAGE_CSS).toMatch(/\.event > main > :is\(#toolbar, [^)]*#try-out\) \{ margin-inline: /);
 });

@@ -1,7 +1,8 @@
 import { byId } from "../../../../client/dom/find";
 import type { WaitingPhoto } from "../_new-photo-check";
 
-type Listing = { photos: WaitingPhoto[]; after: string; isBeforeStart?: boolean };
+type BeforeStart = "trying" | "waiting";
+type Listing = { photos: WaitingPhoto[]; after: string; beforeStart?: BeforeStart };
 
 // The photos newer than `after`, or null when there was no answer.
 export async function fetchListing(token: string, after: string): Promise<Listing | null> {
@@ -10,11 +11,14 @@ export async function fetchListing(token: string, after: string): Promise<Listin
   return res?.ok ? res.json() : null;
 }
 
-// A guest may keep the page open from before the event until it starts, so its start date gives way to the buttons without a reload.
-export function openUploads(): void {
-  const startDate = document.querySelector("#before-start[data-opens]");
-  if (!startDate) return;
-  startDate.remove();
-  byId("add").hidden = false;
-  byId("camera").hidden = false;
+// A guest may keep the page open while others use up the photos to try the event out, or until it starts.
+export function showStartStage(stage: BeforeStart | "started"): void {
+  const startDate = document.querySelector<HTMLElement>("#before-start[data-live]");
+  const tryOut = document.getElementById("try-out");
+  if (!startDate || !tryOut) return;
+  const isWaiting = stage === "waiting";
+  startDate.hidden = !isWaiting;
+  tryOut.hidden = stage !== "trying";
+  byId("add").hidden = isWaiting;
+  byId("camera").hidden = isWaiting;
 }

@@ -7,7 +7,7 @@ import { findEvent, type OpenEvent } from "../../core/queries";
 import { guestHead, guestIcon, guestTitle, renderPage, streamPage, type StyleDelivery } from "../../core/layout";
 import { stylesheet } from "../../pages/stylesheet";
 import { getCookie, GUEST_NAME_MAX, eventGuestId, eventGuestIdSetCookie, guestId, guestName, guestNameSetCookie, hasPaidFeatures, keepGuestName, reactionsOf } from "../../core/event";
-import { hasStarted, startWords } from "../../core/event-start";
+import { startStage, startWords } from "../../core/event-start";
 import { guestIdSetCookie, signedGuestId } from "../../core/guest-id";
 import { SESSION_COOKIE, eventHost, actingName } from "../../core/host-session";
 import { componentHtml, formatEventDates, keepOutOfCache, manifestResponse, notFound } from "../../core/html";
@@ -117,6 +117,7 @@ async function eventBody(env: Env, { event, parts, isHost, isPreview, revealed, 
     return load.render(result);
   });
   const welcome = data.welcome;
+  const stage = startStage(event);
   const props: PageProps = {
     event,
     name: viewer.name,
@@ -137,7 +138,7 @@ async function eventBody(env: Env, { event, parts, isHost, isPreview, revealed, 
     welcome: { note: welcome?.note ?? null, signature: welcome?.signature ?? null, cover: welcome?.cover ?? null },
     reactions: reactionsOf(event),
     viewOnly: welcome?.just_me === 1 && !isHost,
-    waitsForStart: isHost || welcome?.just_me === 1 || hasStarted(event) ? null : startWords(event),
+    beforeStart: isHost || welcome?.just_me === 1 || stage === "started" ? null : { stage, words: startWords(event) },
     shareable: welcome?.shareable === 1 && welcome.just_me !== 1,
     offersNewEvent: !isHost && !isPreview && event.site_id === null,
     offersDigest: true,

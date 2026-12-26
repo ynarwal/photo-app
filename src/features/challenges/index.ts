@@ -1,4 +1,4 @@
-import { hasStarted } from "../../core/event-start";
+import { startStage } from "../../core/event-start";
 import { HOST_EVENT_BASE_PATH, type Feature } from "../../core/feature";
 import { routes } from "./routes";
 import { challengesStatement, guestChallenges, hostChallenges, hostChallengesStatement } from "./queries";
@@ -30,7 +30,7 @@ export const challenges: Feature = {
       statement: challengesStatement(env, event.id, guestId, seesEveryone),
       render: (result) => {
         const list = guestChallenges(result);
-        const canAdd = isHost || (event.just_me !== 1 && hasStarted(event));
+        const canAdd = isHost || (event.just_me !== 1 && startStage(event) !== "waiting");
         return canAdd && list.length > 0 ? { strip: ChallengeStrip({ challenges: list }) } : {};
       },
     }),

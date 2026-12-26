@@ -21,6 +21,7 @@ import {
   refuseOverLimit,
   roomFor,
   takenAtMillis,
+  type Sender,
 } from "../upload";
 import { addPendingClip, findPendingClip, findRecordedClip, joinParts, storePart, type ClipFile, type ClipSizes, type Still } from "./queries";
 
@@ -78,7 +79,7 @@ export async function startClip(request: Request, env: Env, event: OpenEvent, re
   const limitGuestId = sender.isHost ? null : sender.existingGuestId;
   const albumId = wholeNumber(form.get("album")) || null;
   const checks = await uploadChecks(env, event.id, limitGuestId, Date.now() - UPLOAD_LIMIT_WINDOW_MS, albumId, null);
-  const refusal = refuseOverLimit(checks, CLIP_ROOM) ?? refuseOtherEventsAlbum(checks, event) ?? refuseNoRoom(event, checks.recent.eventPhotos);
+  const refusal = refuseOverLimit(checks, CLIP_ROOM) ?? refuseOtherEventsAlbum(checks, event) ?? refuseNoRoom(event, sender, checks.recent.eventPhotos);
   if (refusal) return refusal;
 
   const id = crypto.randomUUID();
@@ -99,19 +100,19 @@ export async function startClip(request: Request, env: Env, event: OpenEvent, re
     sizes: details.sizes,
   };
   const hasRoom = await addPendingClip(env, clip, details.still, roomFor(event));
-  if (!hasRoom) return refuseNoRoom(event, Infinity) ?? badRequest("This event is full.", 403);
+  if (!hasRoom) return refuseNoRoom(event, sender, Infinity) ?? badRequest("This event is full.", 403);
   const started = Response.json({ id, partBytes: PART_BYTES }, { status: 201, headers: { "cache-control": "private, no-store" } });
   if (!sender.existingGuestId) started.headers.append("set-cookie", await guestIdSetCookie(env, event, gid));
   return started;
 }
 
-function noRoomMessage(event: OpenEvent, photoCount: number): string | null {
+function noRoomMessage(event: OpenEvent, { isHost }: Sender, photoCount: number): string | null {
   if (hasStarted(event)) return noRoomForClipMessage(event.plan, photoCount);
-  return photoCount + CLIP_ROOM <= TRY_OUT_PHOTOS ? null : noTryOutRoomForClipMessage(event);
+  return photoCount + CLIP_ROOM <= TRY_OUT_PHOTOS ? null : noTryOutRoomForClipMessage(event, isHost);
 }
 
-function refuseNoRoom(event: OpenEvent, photoCount: number): Response | null {
-  const message = noRoomMessage(event, photoCount);
+function refuseNoRoom(event: OpenEvent, sender: Sender, photoCount: number): Response | null {
+  const message = noRoomMessage(event, sender, photoCount);
   return message === null ? null : badRequest(message, 403);
 }
 

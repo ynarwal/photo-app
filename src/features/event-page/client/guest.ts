@@ -34,7 +34,7 @@ import { setUpHostShare } from "./dom/host-share";
 import { setUpNameSheet } from "./dom/name-sheet";
 import { setUpPhotoPicker } from "./dom/photo-picker";
 import { watchForReveal } from "./dom/reveal-fill";
-import { fetchListing, openUploads } from "./dom/live-check";
+import { fetchListing, showStartStage } from "./dom/live-check";
 import { setUpScrollRestore } from "./dom/scroll-restore";
 import { setUpSelectMode } from "./dom/select-mode";
 import { keepPhoneCopy, watchThumbnails } from "./dom/thumbnails";
@@ -594,7 +594,7 @@ async function checkNewPhotos(whileHidden = false): Promise<void> {
   const after = checkAfter(checks, newestSeen);
   const listing = await fetchListing(TOKEN, after);
   if (!listing) return;
-  if (!listing.isBeforeStart) openUploads();
+  showStartStage(listing.beforeStart ?? "started");
   rememberGrid();
   const isWholeEventShown = hasSeenWholeEvent || (gridAlbum === "" && unloaded === 0);
   const taken = takeListing(checks, { photos: listing.photos, after, isStartDeleted: listing.after !== after, isFirstListing, seenIds, ownUploads, isWholeEventShown, by: BY });

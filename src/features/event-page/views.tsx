@@ -4,6 +4,7 @@ import { CreateEventInvitation } from "./invitation";
 import { NameForm, Sheets } from "./sheets";
 import { clientScriptUrl } from "../../core/client-scripts";
 import { PAGE_TRANSITION, trusted, qrSvg, raw, safeHtml, styleText } from "../../core/html";
+import { TRY_OUT_PHOTOS } from "../../core/event-start";
 import { originFor } from "../../core/site";
 import type { Child } from "hono/jsx";
 import { Layout, SheetHeader, guestHead, guestIcon, guestTitle, type StyleDelivery } from "../../core/layout";
@@ -103,7 +104,7 @@ export function EventDocument({ p, css, scripts }: { p: PageProps; css: PartsCss
 export function EventBody({ p, scripts = PAGE_SCRIPTS }: { p: PageProps; scripts?: string[] }) {
   const { event, isHost, photos, takesClips } = p;
   const hasPhotos = photos.length > 0 || p.mine || p.by !== "";
-  const canAdd = !p.viewOnly && p.waitsForStart === null;
+  const canAdd = !p.viewOnly && p.beforeStart?.stage !== "waiting";
   const isWaiting = !isHost && canAdd && (p.hasHiddenPhotos || p.hasPendingOthers);
   return (
     <>
@@ -115,6 +116,11 @@ export function EventBody({ p, scripts = PAGE_SCRIPTS }: { p: PageProps; scripts
       <main>
         {p.strips}
         <Toolbar p={p} hasPhotos={hasPhotos} />
+        {p.beforeStart === null ? null : (
+          <p id="try-out" hidden={!canAdd}>
+            <strong>{p.beforeStart.words}</strong> Until the day before, it takes up to {TRY_OUT_PHOTOS} photos, to try it out.
+          </p>
+        )}
         <p id="highlights-note" class="hint" hidden>
           Highlights are photos picked by the host.
         </p>
@@ -199,9 +205,9 @@ export function EventBody({ p, scripts = PAGE_SCRIPTS }: { p: PageProps; scripts
         <button type="button" id="camera" aria-label="Take a photo" hidden={!canAdd || p.isPreview}>
           {raw(CAMERA_ICON)}
         </button>
-        {p.waitsForStart === null ? null : (
-          <p id="before-start" data-opens={p.isPreview ? undefined : ""}>
-            <strong>{p.waitsForStart}</strong> You can add photos from the day before.
+        {p.beforeStart === null ? null : (
+          <p id="before-start" hidden={canAdd} data-live={p.isPreview ? undefined : ""}>
+            <strong>{p.beforeStart.words}</strong> You can add photos from the day before.
           </p>
         )}
       </div>

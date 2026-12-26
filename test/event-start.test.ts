@@ -2,7 +2,7 @@ import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { imageBytes, imageOfSize } from "./fake-images";
 import { signedGuestCookie } from "./guest-cookie";
-import { areDatesFixed, hasStarted, notStartedMessage, startWords, TRY_OUT_PHOTOS, triedOutMessage } from "../src/core/event-start";
+import { areDatesFixed, hasStarted, noTryOutRoomForClipMessage, startStage, startWords, TRY_OUT_PHOTOS, triedOutMessage } from "../src/core/event-start";
 import worker, { formatEventDate } from "../src/index";
 
 const ORIGIN = "https://example.com";
@@ -94,6 +94,14 @@ describe("when an event starts", () => {
     expect(hasStarted({ ...event, photos_so_far: TRY_OUT_PHOTOS + 1 }, longBefore)).toBe(true);
   });
 
+  it("leaves room to try the event out until it holds 10 photos", () => {
+    const before = Date.UTC(2030, 11, 1);
+    expect(startStage({ ...event, photos_so_far: 9 }, before)).toBe("trying");
+    expect(startStage({ ...event, photos_so_far: 10 }, before)).toBe("waiting");
+    expect(startStage({ ...event, photos_so_far: 11 }, before)).toBe("started");
+    expect(startStage({ ...event, photos_so_far: null }, Date.UTC(2031, 0, 2))).toBe("started");
+  });
+
   it("is said with one day or the whole range", () => {
     const now = Date.UTC(2030, 11, 20);
     expect(startWords({ event_date: "2030-12-28", end_date: null }, now)).toBe("Starts Sat 28 Dec.");
@@ -103,33 +111,90 @@ describe("when an event starts", () => {
 
 describe("a guest before the event starts", () => {
   let event: TestEvent;
+  const dated = () => ({ event_date: event.date, end_date: null });
   beforeEach(async () => {
     event = await makeEvent({ event_date: dateIn(2) });
   });
 
-  it.each([
-    { door: "a photo", path: "/photos", body: photoForm },
-    { door: "a photo the event already has", path: "/photos/known", body: () => JSON.stringify({ hash: "a".repeat(64) }) },
-    { door: "a photo straight to storage", path: "/photos/direct", body: directForm },
-    { door: "the end of a photo straight to storage", path: `/photos/direct/${crypto.randomUUID()}`, body: () => "" },
-    { door: "a clip", path: "/clips", body: clipForm },
-    { door: "the end of a clip", path: `/clips/${crypto.randomUUID()}`, body: () => JSON.stringify({ original: ["a"], clip: ["b"] }) },
-    { door: "part of a clip", path: `/clips/${crypto.randomUUID()}/clip/1`, method: "PUT", body: () => "part" },
-  ])("can't send $door", async ({ path, method = "POST", body }) => {
-    const refused = await call(`/e/${event.token}${path}`, event.guest, { method, body: body() }, DIRECT);
+  it("shares 10 photos with the host, and the 11th is refused for both, each with what they can do", async () => {
+    await fill(event, 8);
+    expect((await sendPhoto(event, event.guest)).status).toBe(201);
+    expect((await sendPhoto(event, HOST)).status).toBe(201);
+    const refused = await sendPhoto(event, event.guest);
     expect(refused.status).toBe(403);
-    expect(await refused.text()).toBe(notStartedMessage({ event_date: event.date, end_date: null }));
-    expect(await photoCount(event)).toBe(0);
+    expect(await refused.text()).toBe(`This event hasn’t started, so it holds up to 10 photos. It starts ${formatEventDate(event.date)}, and you can add photos from the day before.`);
+    const hostRefused = await sendPhoto(event, HOST);
+    expect(hostRefused.status).toBe(403);
+    expect(await hostRefused.text()).toContain("To add more now, change the date to today in Edit event.");
+    expect(await photoCount(event)).toBe(10);
   });
 
-  it("is told when it starts and when they can add photos", async () => {
-    expect(await (await sendPhoto(event, event.guest)).text()).toBe(`This event hasn’t started. It starts ${formatEventDate(event.date)}, and you can add photos from the day before.`);
+  it.each([
+    { door: "a photo", path: "/photos", body: photoForm, message: () => triedOutMessage(dated(), false) },
+    { door: "a photo straight to storage", path: "/photos/direct", body: directForm, message: () => triedOutMessage(dated(), false) },
+    { door: "a clip", path: "/clips", body: clipForm, message: () => noTryOutRoomForClipMessage(dated(), false) },
+  ])("can send $door while there is room, but not once the 10 are used", async ({ path, body, message }) => {
+    const send = () => call(`/e/${event.token}${path}`, event.guest, { method: "POST", body: body() }, DIRECT);
+    await fill(event, 10);
+    const refused = await send();
+    expect(refused.status).toBe(403);
+    const words = await refused.text();
+    expect(words).toBe(message());
+    expect(words).not.toContain("change the date");
+    expect(await photoCount(event)).toBe(10);
+    await env.DB.prepare("DELETE FROM photos WHERE event_id = ?").bind(event.id).run();
+    expect((await send()).status).toBe(201);
   });
 
-  it("sees when it starts in place of the buttons, and can still look and write in the guestbook", async () => {
-    await fill(event, 1);
+  it("can't start the event early when many send photos at once", async () => {
+    await fill(event, 8);
+    const senders = [event.guest, HOST, event.guest, HOST, event.guest];
+    const sent = await Promise.all(senders.map((cookie) => sendPhoto(event, cookie)));
+    expect(sent.map((response) => response.status).sort()).toEqual([201, 201, 403, 403, 403]);
+    expect(await photoCount(event)).toBe(10);
+  });
+
+  it("keeps the place of a photo on its way to storage while others take the rest", async () => {
+    const files = { original: imageBytes("image/png", [1, 2, 3, 4]), thumb: imageBytes("image/jpeg", [5]), display: imageBytes("image/jpeg", [6, 7]) };
+    const sizes = { original_bytes: String(files.original.length), thumb_bytes: String(files.thumb.length), display_bytes: String(files.display.length) };
+    await fill(event, 8);
+    const started = await call(`/e/${event.token}/photos/direct`, event.guest, { method: "POST", body: fieldsForm({ type: "image/png", album: "", width: "40", height: "30", ...sizes }) }, DIRECT);
+    expect(started.status).toBe(201);
+    const { id } = (await started.json()) as { id: string };
+    for (const [kind, file] of Object.entries(files)) await env.PHOTOS.put(`events/${event.id}/${id}/${kind}`, file);
+    expect((await sendPhoto(event, HOST)).status).toBe(201);
+    expect((await sendPhoto(event, HOST)).status).toBe(403);
+    expect((await call(`/e/${event.token}/photos/direct/${id}`, event.guest, { method: "POST", body: "" }, DIRECT)).status).toBe(201);
+    expect(await photoCount(event)).toBe(10);
+  });
+
+  it("can still add a photo the event already has, as it takes no more room", async () => {
+    const same = imageOfSize("image/jpeg", 90);
+    const send = (cookie: string) => {
+      const form = photoForm();
+      form.set("original", new File([same], "same.jpg", { type: "image/jpeg" }));
+      return call(`/e/${event.token}/photos`, cookie, { method: "POST", body: form });
+    };
+    expect((await send(HOST)).status).toBe(201);
+    await fill(event, 9);
+    expect((await send(event.guest)).status).toBe(201);
+    expect(await photoCount(event)).toBe(10);
+  });
+
+  it("sees when it starts beside the usual buttons while there is room", async () => {
+    await fill(event, 9);
+    const html = await page(`/e/${event.token}`, event.guest);
+    expect(html).toContain(`<p id="try-out"><strong>Starts ${formatEventDate(event.date)}.</strong> Until the day before, it takes up to 10 photos, to try it out.</p>`);
+    expect(html).toMatch(/<p id="before-start" hidden/);
+    expect(html).not.toMatch(/<button[^>]* id="(?:add|camera)"[^>]* hidden/);
+  });
+
+  it("sees when it starts in place of the buttons once the 10 are used, and can still look and write in the guestbook", async () => {
+    await fill(event, 10);
     const html = await page(`/e/${event.token}`, event.guest);
     expect(html).toContain(`<strong>Starts ${formatEventDate(event.date)}.</strong> You can add photos from the day before.`);
+    expect(html).not.toMatch(/<p id="before-start" hidden/);
+    expect(html).toMatch(/<p id="try-out" hidden/);
     expect(html).toMatch(/<button[^>]* id="add"[^>]* hidden/);
     expect(html).toMatch(/<button[^>]* id="camera"[^>]* hidden/);
     expect(html).toContain("Photo by Maya");
@@ -137,20 +202,26 @@ describe("a guest before the event starts", () => {
     expect(wrote.status).toBeLessThan(400);
   });
 
-  it("isn't asked to tap a button that isn't there, or shown the photo challenges", async () => {
+  it("is asked to add photos, and shown the photo challenges, only while there is room", async () => {
     await env.DB.prepare("INSERT INTO albums (event_id, name, created_at, challenge_position) VALUES (?, 'First dance', 1, 1)").bind(event.id).run();
-    const html = await page(`/e/${event.token}`, event.guest);
-    expect(html).toContain("Photos will appear here.");
-    expect(html).not.toContain("Tap the + button");
-    expect(html).not.toContain('id="challenges"');
+    const withRoom = await page(`/e/${event.token}`, event.guest);
+    expect(withRoom).toContain("Tap the + button to add the first one.");
+    expect(withRoom).toContain('id="challenges"');
+    await fill(event, 10);
+    const full = await page(`/e/${event.token}`, event.guest);
+    expect(full).toContain("Photos will appear here.");
+    expect(full).not.toContain("Tap the + button");
+    expect(full).not.toContain('id="challenges"');
     expect(await page(`/e/${event.token}`, HOST)).toContain('id="challenges"');
   });
 
-  it("is told by the check for new photos that it still hasn't started", async () => {
+  it("is told by the check for new photos whether there is still room, and when it has started", async () => {
     const listing = async () => (await call(`/e/${event.token}/slideshow/photos`, event.guest)).json();
-    expect(await listing()).toMatchObject({ isBeforeStart: true });
+    expect(await listing()).toMatchObject({ beforeStart: "trying" });
+    await fill(event, 10);
+    expect(await listing()).toMatchObject({ beforeStart: "waiting" });
     await env.DB.prepare("UPDATE events SET event_date = ? WHERE id = ?").bind(dateIn(0), event.id).run();
-    expect(await listing()).not.toHaveProperty("isBeforeStart");
+    expect(await listing()).not.toHaveProperty("beforeStart");
   });
 });
 
@@ -164,6 +235,7 @@ describe("a guest once the event has started", () => {
     expect((await sendPhoto(event, event.guest)).status).toBe(201);
     const html = await page(`/e/${event.token}`, event.guest);
     expect(html).not.toContain('id="before-start"');
+    expect(html).not.toContain('id="try-out"');
     expect(html).not.toMatch(/<button[^>]* id="add"[^>]* hidden/);
   });
 
@@ -203,7 +275,7 @@ describe("the host before the event starts", () => {
     expect((await start()).status).toBe(201);
     const refused = await start();
     expect(refused.status).toBe(403);
-    expect(await refused.text()).toBe(triedOutMessage({ event_date: event.date, end_date: null }));
+    expect(await refused.text()).toBe(triedOutMessage({ event_date: event.date, end_date: null }, true));
   });
 
   it("tries out one clip, which counts as 10 photos, only while there are no photos", async () => {
@@ -232,7 +304,7 @@ describe("the host before the event starts", () => {
     const before = await page(`/host/events/${event.id}`, HOST);
     expect(before).toContain('id="not-started"');
     expect(before).toContain(`Starts ${formatEventDate(event.date)}.`);
-    expect(before).toContain("Guests can add photos from the day before. Until then only you can, up to 10 to try it out.");
+    expect(before).toContain("Until the day before, you and your guests can add up to 10 photos in all, to try it out.");
     expect(await page(`/e/${event.token}`, HOST)).not.toContain('id="before-start"');
     expect(await page(`/e/${event.token}?preview=1`, HOST)).toContain('id="before-start"');
     await saveDetails(event, { date: dateIn(0) });
@@ -241,7 +313,7 @@ describe("the host before the event starts", () => {
 
   it("isn't told about guests adding photos when only the host can", async () => {
     const event = await makeEvent({ just_me: 1 });
-    expect(await page(`/host/events/${event.id}`, HOST)).toContain("Until the day before, you can add up to 10 photos to try it out.");
+    expect(await page(`/host/events/${event.id}`, HOST)).toContain("Until the day before, you can add up to 10 photos in all, to try it out.");
     expect(await page(`/e/${event.token}`, event.guest)).not.toContain('id="before-start"');
     const refused = await sendPhoto(event, event.guest);
     expect(await refused.text()).toBe("Only the host can add photos to this event.");

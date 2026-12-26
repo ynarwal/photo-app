@@ -21,6 +21,8 @@ body.event #add { position: relative; }
 @media ${SHORT_SCREEN} { .add-label { top: calc(100% + 4px); padding: 3px 10px; border-radius: var(--radius-pill); background: var(--toast-material); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); } }
 @media ${LAPTOP_SCREEN} { .add-label { display: none; } }
 body.event #add:active { transform: scale(0.94); filter: brightness(0.85); }
+#try-out { margin-block: var(--space-sm) var(--space-md); color: var(--muted); font: 400 13px/1.5 var(--font); text-wrap: pretty; }
+#try-out strong { color: var(--fg); font-weight: 600; }
 #before-start { grid-column: 1 / -1; grid-row: 1; place-self: center; max-width: min(17rem, calc(100% - 128px)); margin: 0; color: var(--muted); font: 400 13px/18px var(--font); text-align: center; text-wrap: balance; }
 #before-start strong { display: block; color: var(--fg); font-weight: 600; }
 @media ${FLOATING_BAR_SCREEN} { #before-start { max-width: 17rem; padding: 12px 16px; border-radius: var(--radius-control); background: var(--toast-material); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); box-shadow: var(--shadow-2); } }
