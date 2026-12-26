@@ -268,7 +268,8 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/host-event-page/client/dom/review-list.ts`: approves, keeps and deletes photos without reloading the Share page, and keeps the host's place in the list.
 - `src/features/host-event-page/client/dom/settling.ts`: fades back in the buttons of photos that have just moved, and ignores taps on them until then.
 - `src/features/host-event-page/client/dom/review-sheet.ts`: the sheets where the host looks at a photo or plays a video waiting for review, and confirms deleting it.
-- `src/features/host-home/index.ts`: the host home feature: its routes at `/host`, its styles for the site's stylesheet, and the event name limit and date check the host event page reuses.
+- `src/features/host-home/index.ts`: the host home feature: its routes at `/host`, its styles for the site's stylesheet, and the event name limit and date checks the host event page reuses.
+- `src/features/host-home/event-dates.ts`: checks the day an event starts and its optional last day, up to 14 days later.
 - `src/features/host-home/routes.ts`: the host's home page, the new event form and creating an event, for one of the host's companies or as a personal event.
 - `src/features/host-home/queries.ts`: the D1 insert for a new event, and the companies the host is a member of.
 - `src/features/host-home/views.tsx`: the host's home page listing upcoming and past events and any unused prepaid events and gifts, with its styles.

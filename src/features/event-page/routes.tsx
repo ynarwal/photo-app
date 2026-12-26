@@ -9,7 +9,7 @@ import { stylesheet } from "../../pages/stylesheet";
 import { getCookie, GUEST_NAME_MAX, eventGuestId, eventGuestIdSetCookie, guestId, guestName, guestNameSetCookie, hasPaidFeatures, keepGuestName, reactionsOf } from "../../core/event";
 import { guestIdSetCookie, signedGuestId } from "../../core/guest-id";
 import { SESSION_COOKIE, eventHost, actingName } from "../../core/host-session";
-import { componentHtml, formatEventDate, keepOutOfCache, manifestResponse, notFound } from "../../core/html";
+import { componentHtml, formatEventDates, keepOutOfCache, manifestResponse, notFound } from "../../core/html";
 import { joinScreen } from "../../core/join-screen";
 import { isRevealed, parseReveal } from "../../core/reveal";
 import { themeBarColours } from "../../core/theme-css";
@@ -132,7 +132,7 @@ async function eventBody(env: Env, { event, parts, isHost, isPreview, revealed, 
     cursor: nextCursor(view.sort, data.photos, PAGE_SIZE),
     albums: data.albums,
     uploaders: data.uploaders.map((u) => ({ name: u.guest_name, count: u.n })),
-    eventDate: formatEventDate(event.event_date),
+    eventDate: formatEventDates(event),
     welcome: { note: welcome?.note ?? null, signature: welcome?.signature ?? null, cover: welcome?.cover ?? null },
     reactions: reactionsOf(event),
     viewOnly: welcome?.just_me === 1 && !isHost,

@@ -6,7 +6,7 @@ import { readyMessages, type MessageEvent } from "../src/features/messages/views
 const ORIGIN = "https://example.com";
 const LINK = `http://localhost:8787/e/${"ab".repeat(16)}`;
 const TEXT_MAX = 200;
-const OPEN: MessageEvent = { name: "Anna & Ben's wedding", eventDate: "2026-06-13", link: LINK, justMe: false, passwordNeeded: false, inviteOnly: false };
+const OPEN: MessageEvent = { name: "Anna & Ben's wedding", eventDate: "2026-06-13", endDate: null, link: LINK, justMe: false, passwordNeeded: false, inviteOnly: false };
 
 function texts(event: MessageEvent) {
   return Object.fromEntries(readyMessages(event).map((m) => [m.key, m.text]));
@@ -29,6 +29,14 @@ describe("ready-made messages", () => {
     expect(m["thank-you"]).toBe(`Thank you for celebrating with us! See and download every photo from Anna & Ben's wedding here: ${LINK}`);
     for (const event of [OPEN, { ...OPEN, passwordNeeded: true }, { ...OPEN, inviteOnly: true }, { ...OPEN, inviteOnly: true, passwordNeeded: true }, { ...OPEN, justMe: true }]) {
       for (const text of Object.values(texts(event))) expect(text.length).toBeLessThanOrEqual(TEXT_MAX);
+    }
+  });
+
+  it("gives the first and last day of an event that runs for several days", () => {
+    const wedding = { ...OPEN, eventDate: "2031-06-13", endDate: "2031-06-15" };
+    expect(texts(wedding).invite).toBe(`You’re invited to share photos from Anna & Ben's wedding, 13 to 15 Jun 2031! Add yours here, no app needed: ${LINK}`);
+    for (const event of [wedding, { ...wedding, passwordNeeded: true }, { ...wedding, inviteOnly: true, passwordNeeded: true }, { ...wedding, justMe: true, passwordNeeded: true }]) {
+      expect(texts(event).invite!.length).toBeLessThanOrEqual(TEXT_MAX);
     }
   });
 

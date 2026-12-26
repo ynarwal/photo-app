@@ -44,6 +44,7 @@ function settings(event: OwnedEvent, challenges: HostChallenge[], stats: EventSt
   return {
     name: event.name,
     date: event.event_date,
+    end_date: event.end_date,
     plan: event.plan,
     has_paid_features: hasPaidFeatures(event.plan),
     expires: new Date(event.expires_at).toISOString().slice(0, 10),

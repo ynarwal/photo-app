@@ -45,6 +45,7 @@ describe("host ownership", () => {
       host_email: "host@example.com",
       name: "Party",
       event_date: "2026-06-01",
+      end_date: null,
       share_token: "a".repeat(32),
       expires_at: 0,
       site_id: null,

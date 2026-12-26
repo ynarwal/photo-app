@@ -118,7 +118,7 @@ export async function dueRecaps(env: Env, now: number, dueBy = now): Promise<Rec
   const subs = await env.DB.prepare(
     `SELECT s.id, s.email, s.token, s.event_id, e.name, e.share_token, ${eventSiteOrigin("e")}, e.site_id, ${eventSiteTheme("e")}, (e.password_hash IS NOT NULL OR e.invite_only = 1) AS protected
     FROM digest_subscribers s JOIN events e ON e.id = s.event_id
-    WHERE s.recap_sent_at IS NULL AND strftime('%s', e.event_date) * 1000 + ? <= ?
+    WHERE s.recap_sent_at IS NULL AND strftime('%s', COALESCE(e.end_date, e.event_date)) * 1000 + ? <= ?
       AND COALESCE(e.expires_at, e.created_at + ${EVENT_LIFETIME_MS}) > ? AND ${REVEALED_SQL}
       AND EXISTS (SELECT 1 FROM photos p WHERE p.event_id = s.event_id AND ${SHARED_SQL} AND p.starred_at IS NOT NULL)
     ORDER BY s.id LIMIT ?`,
@@ -137,20 +137,20 @@ export async function starredPhotos(env: Env, eventId: number): Promise<Pick<Pho
   return starred.results;
 }
 
-// Sent once, a day and a half after the event date starts in UTC, unless the event was created after that.
+// Sent once, a day and a half after the event's last day starts in UTC, unless the event was created after that.
 // Only guests are counted as they add photos, so the host's own photos have no row in event_guests. Events from before
 // pricing may have guests who were never counted, so everyone who added a photo counts there.
 export async function dueSummaries(env: Env, now: number, dueBy = now): Promise<SummaryEvent[]> {
   const due = await env.DB.prepare(
-    `SELECT e.id, e.host_email, e.name, e.event_date, e.share_token, COALESCE(e.expires_at, e.created_at + ${EVENT_LIFETIME_MS}) AS expires_at, ${eventSiteOrigin("e")}, e.site_id, ${eventSiteTheme("e")},
+    `SELECT e.id, e.host_email, e.name, e.event_date, e.end_date, e.share_token, COALESCE(e.expires_at, e.created_at + ${EVENT_LIFETIME_MS}) AS expires_at, ${eventSiteOrigin("e")}, e.site_id, ${eventSiteTheme("e")},
       COUNT(p.id) AS photos,
       COUNT(DISTINCT CASE WHEN e.plan = 'before_pricing' OR EXISTS (SELECT 1 FROM event_guests g WHERE g.event_id = e.id AND g.guest_id = p.guest_id)
         THEN COALESCE(p.guest_id, p.guest_name) END) AS guests,
       COALESCE(SUM(p.approved = 0), 0) AS waiting
     FROM events e JOIN photos p ON p.event_id = e.id
     WHERE e.summary_sent_at IS NULL
-      AND strftime('%s', e.event_date) * 1000 + ?1 <= ?2
-      AND e.created_at < strftime('%s', e.event_date) * 1000 + ?1
+      AND strftime('%s', COALESCE(e.end_date, e.event_date)) * 1000 + ?1 <= ?2
+      AND e.created_at < strftime('%s', COALESCE(e.end_date, e.event_date)) * 1000 + ?1
       AND COALESCE(e.expires_at, e.created_at + ${EVENT_LIFETIME_MS}) > ?3
     GROUP BY e.id ORDER BY e.id LIMIT ?4`,
   )

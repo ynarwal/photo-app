@@ -3,7 +3,7 @@ import { EMAIL_PATTERN } from "../../core/email";
 import type { OwnedEvent } from "../../core/host-session";
 import { CHALLENGES_MAX, CHALLENGE_NAME_MAX, type HostChallenge } from "../challenges";
 import { CHECKLIST_ITEMS, WELCOME_NOTE_MAX, WELCOME_SIGNATURE_MAX } from "../host-event-page";
-import { EVENT_NAME_MAX, isRealDate } from "../host-home";
+import { EVENT_NAME_MAX, isRealDate, parseEventDates } from "../host-home";
 import { KIT_LINE_MAX } from "../print-kit";
 import { SCREENS, screenStep } from "./screens";
 import { SWITCHES, SWITCH_NAMES, type Switch } from "./switches";
@@ -34,10 +34,11 @@ export function eventTools(event: OwnedEvent, challenges: HostChallenge[]): Tool
     },
     {
       name: "set_details",
-      description: "Change the event's name, its date or both.",
+      description: "Change the event's name, its date or the day it ends.",
       properties: {
         name: textSchema("The new name. Leave it out to keep the current one.", EVENT_NAME_MAX),
         date: { type: "string", description: "The new date, as YYYY-MM-DD. Leave it out to keep the current one." },
+        end_date: { type: "string", description: "The last day of an event that runs for several days, as YYYY-MM-DD. Leave it out to keep the current one. Empty makes it an event on one day." },
       },
       required: [],
       oncePerTurn: true,
@@ -45,7 +46,12 @@ export function eventTools(event: OwnedEvent, challenges: HostChallenge[]): Tool
         const name = textArg(args, "name") ?? event.name;
         const date = textArg(args, "date") ?? event.event_date;
         if (!isRealDate(date)) return problem("Give a real date as YYYY-MM-DD.");
-        return { steps: [save("Update the name and date", `${base}/details`, { name, date })] };
+        const newEndDate = textArg(args, "end_date");
+        const isMovedWithoutEnd = event.end_date !== null && date !== event.event_date && newEndDate === null;
+        if (isMovedWithoutEnd) return problem(`Nothing was changed. The event runs from ${event.event_date} to ${event.end_date}. Give the new end_date too, and ask the host if they haven't said.`);
+        const dates = parseEventDates(date, newEndDate ?? event.end_date ?? "");
+        if ("error" in dates) return problem(dates.error);
+        return { steps: [save("Update the name and date", `${base}/details`, { name, date, end_date: dates.endDate ?? "" })] };
       },
     },
     {
@@ -128,7 +134,7 @@ export function eventTools(event: OwnedEvent, challenges: HostChallenge[]): Tool
       description: "Choose when guests see each other's photos: now, at a set time, or never. Guests always see their own.",
       properties: {
         mode: choiceSchema("now, at or never.", REVEAL_MODES),
-        time: { type: "string", description: "Only for at: the host's local time, as YYYY-MM-DDTHH:MM. 'The morning after' and 'the next day' mean the day after the event's date, not after today." },
+        time: { type: "string", description: "Only for at: the host's local time, as YYYY-MM-DDTHH:MM. 'The morning after' and 'the next day' mean the day after the event's last day (end_date, or date when that is null), not after today." },
       },
       required: ["mode"],
       oncePerTurn: true,

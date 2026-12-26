@@ -1,5 +1,5 @@
 import { CHECK_CIRCLE_ICON, COMMENT_ICON, DELETE_ICON, EXTEND_ICON, LOCK_ICON, NOTE_ICON, PERSON_ICON, UNLINK_ICON } from "../../icons";
-import { formatEventDate } from "../../core/html";
+import { formatEventDates } from "../../core/html";
 import type { OwnedEvent } from "../../core/host-session";
 import type { HostEventPageParts, HostEventPageSpots } from "../../core/feature";
 import type { Setting } from "../../core/setting";
@@ -59,7 +59,7 @@ function detailsSetting(event: OwnedEvent): Setting {
     icon: EXTEND_ICON,
     title: "Name and date",
     hint: "Shown at the top of the guest page.",
-    value: formatEventDate(event.event_date),
+    value: formatEventDates(event),
     edit: { in: "part", covers: "#top", outlines: "h1, #dateline, .photo-count", label: "Edit name and date" },
   };
 }

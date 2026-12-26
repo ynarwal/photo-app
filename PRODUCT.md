@@ -45,6 +45,8 @@ Payments go through Stripe's hosted Checkout page, so the app never sees a card 
 
 Hosts sign in with an email magic link, create an event (name and date), and get a link and a printable QR code. They can delete any photo or the whole event, and revoke the link to issue a new one.
 
+An event can run for several days, such as a wedding weekend or a trip: the host sets an end date, up to 14 days after the event date. The morning-after email then comes the morning after the last day.
+
 Guests open the link, type their name once, upload several photos at once from their camera roll, and browse everyone's photos in a grid, newest first. Anyone in the event can open a photo full size and download it.
 
 Uploads are resized into thumbnails so the grid loads quickly on poor wifi.

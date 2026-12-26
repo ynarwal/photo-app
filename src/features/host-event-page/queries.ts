@@ -1,5 +1,6 @@
 import type { OwnedEvent } from "../../core/host-session";
 import { keepForDate } from "../expiry";
+import type { EventDates } from "../host-home";
 import type { PhotosRow } from "../../core/db-rows.generated";
 import { endDownloadLinks } from "../../core/queries";
 import { SHARED_SQL } from "../../core/reveal";
@@ -57,13 +58,14 @@ export async function saveApproval(env: Env, eventId: number, required: number):
   await env.DB.prepare("UPDATE events SET approval_required = ? WHERE id = ?").bind(required, eventId).run();
 }
 
-// Moving the event to a day still to come means the morning-after and recap emails for the old date went out too early,
+// Moving the event's last day to one still to come means the morning-after and recap emails went out too early,
 // so they are sent again after the new one.
-export async function saveDetails(env: Env, eventId: number, name: string, date: string): Promise<void> {
+export async function saveDetails(env: Env, eventId: number, name: string, { date, endDate }: EventDates): Promise<void> {
+  const lastDay = endDate ?? date;
   await env.DB.batch([
-    env.DB.prepare("UPDATE digest_subscribers SET recap_sent_at = NULL WHERE event_id = ?1 AND (SELECT event_date FROM events WHERE id = ?1) IS NOT ?2 AND ?2 >= date('now')").bind(eventId, date),
-    env.DB.prepare("UPDATE events SET summary_sent_at = NULL WHERE id = ?1 AND event_date IS NOT ?2 AND ?2 >= date('now')").bind(eventId, date),
-    env.DB.prepare("UPDATE events SET name = ?, event_date = ? WHERE id = ?").bind(name, date, eventId),
+    env.DB.prepare("UPDATE digest_subscribers SET recap_sent_at = NULL WHERE event_id = ?1 AND (SELECT COALESCE(end_date, event_date) FROM events WHERE id = ?1) IS NOT ?2 AND ?2 >= date('now')").bind(eventId, lastDay),
+    env.DB.prepare("UPDATE events SET summary_sent_at = NULL WHERE id = ?1 AND COALESCE(end_date, event_date) IS NOT ?2 AND ?2 >= date('now')").bind(eventId, lastDay),
+    env.DB.prepare("UPDATE events SET name = ?, event_date = ?, end_date = ? WHERE id = ?").bind(name, date, endDate, eventId),
     keepForDate(env, eventId),
   ]);
 }

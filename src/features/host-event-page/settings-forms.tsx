@@ -67,6 +67,9 @@ export function DetailsForm({ event }: { event: OwnedEvent }) {
       <label>
         Date <input type="date" name="date" value={event.event_date} autocomplete="off" required />
       </label>
+      <label>
+        Ends on (optional) <input type="date" name="end_date" value={event.end_date ?? ""} autocomplete="off" />
+      </label>
       <p class="note">Guests, emails and the print kit use the new name. The expiry date only changes if the event would expire less than {KEPT_AFTER_DATE_DAYS} days after its new date.</p>
       <button type="submit">Save</button>
     </form>

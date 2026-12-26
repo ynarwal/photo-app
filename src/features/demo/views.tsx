@@ -33,6 +33,7 @@ export function sampleEvent(kind: SampleKind = "wedding", now = Date.now()): Eve
     host_email: "",
     name,
     event_date: new Date(now - daysAgo * DAY_MS).toISOString().slice(0, 10),
+    end_date: null,
     share_token: sampleToken(kind),
     expires_at: now + DEMO_DAYS_LEFT * DAY_MS,
     site_id: null,

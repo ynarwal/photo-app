@@ -314,6 +314,29 @@ describe("what each tool does", () => {
     expect([await column(id, "name"), await column(id, "event_date")]).toEqual(["Beach party", "2027-04-01"]);
   });
 
+  it("sets the last day, keeps it when only the name changes, and takes it away", async () => {
+    const { id, agent } = await makeEvent();
+    const { aiEnv, model } = withModel(says("Hi"));
+    await runAll(agent, "set_details", { end_date: "2027-03-16" });
+    expect(await column(id, "end_date")).toBe("2027-03-16");
+    await runAll(agent, "set_details", { name: "Beach weekend" });
+    expect([await column(id, "name"), await column(id, "end_date")]).toEqual(["Beach weekend", "2027-03-16"]);
+    await ask(agent, aiEnv);
+    const asked = JSON.stringify(model.mock.calls);
+    expect(asked).toContain("2027-03-16");
+    expect(asked).toContain("mean the day after the event's last day");
+    await runAll(agent, "set_details", { end_date: "" });
+    expect([await column(id, "event_date"), await column(id, "end_date")]).toEqual(["2027-03-14", null]);
+  });
+
+  it("asks for the new last day before moving an event that runs for several days", async () => {
+    const { id, agent } = await makeEvent({ end_date: "2027-03-16" });
+    expect(await problemFor(agent, "set_details", { date: "2027-03-15" })).toContain("Give the new end_date too");
+    expect(await problemFor(agent, "set_details", { date: "2027-03-15", end_date: "2027-03-14" })).toContain("can’t end before it starts");
+    await runAll(agent, "set_details", { date: "2027-04-01", end_date: "2027-04-03" });
+    expect([await column(id, "event_date"), await column(id, "end_date")]).toEqual(["2027-04-01", "2027-04-03"]);
+  });
+
   it("writes the welcome note and keeps the signature and the cover photo", async () => {
     const { id, agent } = await makeEvent({ welcome_signature: "Maya" });
     const cover = crypto.randomUUID();

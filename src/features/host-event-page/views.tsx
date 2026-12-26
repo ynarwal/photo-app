@@ -1,7 +1,7 @@
 import type { Child } from "hono/jsx";
 import { ALBUM_ICON, CAMERA_ICON, CARDS_ICON, COPY_ICON, EYE_ICON, MAIL_ICON, PEN_ICON, PRINT_ICON, QR_ICON, SHARE_ICON, SLIDESHOW_ICON } from "../../icons";
 import { slug } from "../../core/photos";
-import { HOST_MANIFEST_PATH, formatCount, formatEventDate, installHead, lastPhotoLine, qrSvg, raw } from "../../core/html";
+import { HOST_MANIFEST_PATH, formatCount, formatEventDates, installHead, lastPhotoLine, qrSvg, raw } from "../../core/html";
 import { originFor } from "../../core/site";
 import { clientScriptUrl } from "../../core/client-scripts";
 import { Layout, SheetHeader } from "../../core/layout";
@@ -247,7 +247,7 @@ export function HostEventPage(props: HostEventProps) {
   const partsCss = parts.map((part) => part.css ?? "").join("");
   return (
     <Layout title={`${PAGE_LABELS[page]} · ${event.name}`} head={raw(installHead(HOST_MANIFEST_PATH, HOST_THEME_COLOUR))} css={HOST_EVENT_CSS + partsCss} bodyClass="host">
-      <AppBar title={event.name} back={BACK_TO_EVENTS} beforeTitle={page === "share" ? <CoverSlot event={event} hasPhotos={hasPhotos} /> : null} count={counts.photos} dateline={`${formatEventDate(event.event_date)} · ${daysLeft(event.expires_at).text}`} lastPhoto={lastPhotoAt === null ? null : lastPhotoLine(lastPhotoAt)} />
+      <AppBar title={event.name} back={BACK_TO_EVENTS} beforeTitle={page === "share" ? <CoverSlot event={event} hasPhotos={hasPhotos} /> : null} count={counts.photos} dateline={`${formatEventDates(event)} · ${daysLeft(event.expires_at).text}`} lastPhoto={lastPhotoAt === null ? null : lastPhotoLine(lastPhotoAt)} />
       <HostMain>
         <PageNav eventId={event.id} shareToken={event.share_token} current={page} />
         <section class="event">

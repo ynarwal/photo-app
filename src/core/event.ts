@@ -1,4 +1,4 @@
-export type EventRow = { id: number; host_email: string; name: string; event_date: string; share_token: string; expires_at: number; site_id: number | null; site_origin: string | null };
+export type EventRow = { id: number; host_email: string; name: string; event_date: string; end_date: string | null; share_token: string; expires_at: number; site_id: number | null; site_origin: string | null };
 
 export type Plan = "before_pricing" | "free" | "guests_25" | "guests_50" | "guests_100" | "guests_250" | "guests_500";
 
@@ -39,7 +39,7 @@ export function eventSiteTheme(events: string): string {
 
 export const EVENT_SITE_THEME = eventSiteTheme("events");
 
-export const EVENT_COLUMNS = `id, host_email, name, event_date, share_token, COALESCE(expires_at, created_at + ${EVENT_LIFETIME_MS}) AS expires_at, site_id, ${EVENT_SITE_ORIGIN}`;
+export const EVENT_COLUMNS = `id, host_email, name, event_date, end_date, share_token, COALESCE(expires_at, created_at + ${EVENT_LIFETIME_MS}) AS expires_at, site_id, ${EVENT_SITE_ORIGIN}`;
 
 export function toHex(bytes: Uint8Array): string {
   return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
