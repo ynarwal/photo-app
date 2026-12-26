@@ -67,7 +67,7 @@ describe("between two sizes", () => {
   it("keeps each guest's photo the same at every size", () => {
     const sizes = sheet(COMPUTER);
     const small = photosAt(0, sizes, SAMPLES).map(({ photo }) => photo);
-    expect(photosAt(5, sizes, SAMPLES).slice(0, 10).map(({ photo }) => photo)).toEqual(small);
+    expect(photosAt(GUESTS.length - 1, sizes, SAMPLES).slice(0, 10).map(({ photo }) => photo)).toEqual(small);
     expect(new Set(small).size).toBe(10);
   });
 });

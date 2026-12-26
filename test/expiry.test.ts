@@ -33,7 +33,7 @@ const extend = (id: number, cookie: string) =>
   exports.default.fetch(`${ORIGIN}/host/events/${id}/extend`, { method: "POST", headers: { cookie }, redirect: "manual" });
 
 describe("expiry", () => {
-  it("stores creation plus 90 days and shows it on /host and the event page", async () => {
+  it("stores 30 days after the event, or after creation when that is later, and shows it on /host and the event page", async () => {
     const cookie = await signIn("exp1@example.com", "tok-exp-1");
     await exports.default.fetch(`${ORIGIN}/host`, {
       method: "POST",
@@ -44,14 +44,15 @@ describe("expiry", () => {
     const row = await env.DB.prepare("SELECT expires_at, created_at, share_token FROM events WHERE host_email = ?")
       .bind("exp1@example.com")
       .first<{ expires_at: number; created_at: number; share_token: string }>();
-    expect(row!.expires_at).toBe(row!.created_at + 90 * DAY);
+    const expires = Math.max(row!.created_at, Date.parse("2027-01-01")) + 30 * DAY;
+    expect(row!.expires_at).toBe(expires);
     const hostEvent = await env.DB.prepare("SELECT id FROM events WHERE host_email = ?").bind("exp1@example.com").first<{ id: number }>();
-    expect(await (await exports.default.fetch(`${ORIGIN}/host/events/${hostEvent!.id}`, { headers: { cookie } })).text()).toContain("90 days left");
+    expect(await (await exports.default.fetch(`${ORIGIN}/host/events/${hostEvent!.id}`, { headers: { cookie } })).text()).toContain(`${Math.floor(expires / DAY) - Math.floor(Date.now() / DAY)} days left`);
     const page = await exports.default.fetch(`${ORIGIN}/e/${row!.share_token}`, { headers: { cookie: "guest_name=Ann" } });
     expect(await page.text()).not.toContain("Expires in");
   });
 
-  it("lets the host extend once, by 90 days", async () => {
+  it("lets the host extend once, by 30 days", async () => {
     const cookie = await signIn("exp2@example.com", "tok-exp-2");
     const created = Date.now();
     const id = await makeEvent("exp2@example.com", "1".repeat(32), created);
@@ -59,9 +60,9 @@ describe("expiry", () => {
     expect(extended.status).toBe(303);
     expect(extended.headers.get("location")).toBe(`/host/events/${id}`);
     const row = () => env.DB.prepare("SELECT expires_at FROM events WHERE id = ?").bind(id).first<{ expires_at: number }>();
-    expect((await row())!.expires_at).toBe(created + 180 * DAY);
+    expect((await row())!.expires_at).toBe(created + 120 * DAY);
     expect((await extend(id, cookie)).status).toBe(409);
-    expect((await row())!.expires_at).toBe(created + 180 * DAY);
+    expect((await row())!.expires_at).toBe(created + 120 * DAY);
     const other = await signIn("exp2other@example.com", "tok-exp-2b");
     expect((await extend(id, other)).status).toBe(404);
   });

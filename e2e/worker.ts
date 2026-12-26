@@ -25,6 +25,11 @@ export function serverUrl(parallelIndex: number): string {
 // A stand-in, so a spec can sign a Stripe webhook the way Stripe does.
 export const STRIPE_WEBHOOK_SECRET = "whsec_e2e_stub";
 
+// Headers that make the test server treat a visit as coming from another country. Without them it is the US.
+export function visitFrom(country: string): Record<string, string> {
+  return { "MF-CF-Blob": JSON.stringify({ country, clientAcceptEncoding: "gzip" }) };
+}
+
 // Who may open /admin on every test server.
 export const ADMIN_EMAIL = "admin@example.com";
 

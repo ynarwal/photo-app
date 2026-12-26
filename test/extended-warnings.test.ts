@@ -45,17 +45,17 @@ async function isDeleted(id: number): Promise<boolean> {
 }
 
 describe("an event extended after its warnings", () => {
-  it.each(["free", "guests_25"])("is warned about again 30 and 10 days before the new date: %s plan", async (plan) => {
+  it.each(["before_pricing", "guests_25"])("is warned about again 30 and 10 days before the new date: %s plan", async (plan) => {
     const created = Date.now();
     const expires = created + 90 * DAY;
     const id = await makeEvent(plan, created, expires);
     await runExpiry(env, expires - 30 * DAY);
     await runExpiry(env, expires - 10 * DAY);
     expect(mails).toHaveLength(2);
-    expect(mails[1]!.text).toContain("You can extend it once by another 90 days.");
+    expect(mails[1]!.text).toContain("You can extend it once by another 30 days.");
 
     await extend(id);
-    const newExpires = expires + 90 * DAY;
+    const newExpires = expires + 30 * DAY;
     await runExpiry(env, newExpires - 31 * DAY);
     expect(mails).toHaveLength(2);
     await runExpiry(env, newExpires - 30 * DAY);
@@ -70,9 +70,9 @@ describe("an event extended after its warnings", () => {
 
   it("is told to download its photos, not to extend again", async () => {
     const created = Date.now();
-    const id = await makeEvent("free", created, created + 90 * DAY);
+    const id = await makeEvent("guests_25", created, created + 90 * DAY);
     await extend(id);
-    await runExpiry(env, created + 150 * DAY);
+    await runExpiry(env, created + 90 * DAY);
     expect(mails).toHaveLength(1);
     expect(mails[0]!.text).toContain("You have already extended it");
     expect(mails[0]!.text).toContain("/download/");

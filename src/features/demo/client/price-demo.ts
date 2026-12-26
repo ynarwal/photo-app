@@ -14,7 +14,7 @@ let wasPastFree = false;
 function show(): void {
   const guests = stops[slider.valueAsNumber] ?? 1;
   const view = priceView(guests, tiers);
-  find(section, ".now-guests").textContent = String(guests);
+  find(section, ".now-guests").textContent = view.count;
   find(section, ".now-price").textContent = view.tier.price;
   find(section, ".now-terms").textContent = view.tier.terms;
   find(section, ".door-says").textContent = view.door;

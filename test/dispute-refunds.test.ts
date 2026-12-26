@@ -45,7 +45,7 @@ function packPaid(email: string, name: string) {
 }
 
 function giftPaid(email: string, name: string) {
-  return checkout(name, 1749, { kind: "gift", plan: "guests_100", recipient_email: email, from_name: "Mum" });
+  return checkout(name, 2299, { kind: "gift", plan: "guests_500", recipient_email: email, from_name: "Mum" });
 }
 
 function dispute(name: string, status: string, type = "charge.dispute.closed") {

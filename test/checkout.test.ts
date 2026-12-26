@@ -78,13 +78,11 @@ describe("upgrading a free event", () => {
     const { id, host } = await createFreeEvent("checkout-tiers@example.com");
     const page = await (await exports.default.fetch(`${ORIGIN}/host/events/${id}`, { headers: { cookie: host } })).text();
     expect(page).toContain('id="upgrade"');
-    const tiers = [...page.matchAll(/<span class="title">Up to (\d+) guests<\/span><span class="price">([^<]+)<\/span>/g)].map((m) => [m[1], m[2]]);
+    const tiers = [...page.matchAll(/<span class="title">((?:Up to|Over) \d+) guests<\/span><span class="price">([^<]+)<\/span>/g)].map((m) => [m[1], m[2]]);
     expect(tiers).toEqual([
-      ["25", "$2.49"],
-      ["50", "$7.49"],
-      ["100", "$17.49"],
-      ["250", "$44.99"],
-      ["500", "$69.99"],
+      ["Up to 25", "$2.49"],
+      ["Up to 50", "$7.49"],
+      ["Over 50", "$22.99"],
     ]);
   });
 
@@ -137,7 +135,7 @@ describe("upgrading a free event", () => {
   it("sends the host to a Stripe Checkout session for the chosen tier's price and this event", async () => {
     const { id, host } = await createFreeEvent("checkout-start@example.com");
     const spy = stubStripe();
-    const res = await upgrade(id, host, "guests_100");
+    const res = await upgrade(id, host, "guests_500");
     expect(res.status).toBe(303);
     expect(res.headers.get("location")).toBe(CHECKOUT_URL);
     expect(spy).toHaveBeenCalledTimes(1);
@@ -146,14 +144,14 @@ describe("upgrading a free event", () => {
     expect(new Headers(init!.headers).get("authorization")).toBe("Bearer sk_test_stub");
     const sent = new URLSearchParams(String(init!.body));
     expect(sent.get("mode")).toBe("payment");
-    expect(sent.get("line_items[0][price_data][unit_amount]")).toBe("1749");
+    expect(sent.get("line_items[0][price_data][unit_amount]")).toBe("2299");
     expect(sent.get("line_items[0][price_data][currency]")).toBe("usd");
     expect(sent.get("line_items[0][quantity]")).toBe("1");
     expect(sent.get("client_reference_id")).toBe(String(id));
     expect(sent.get("metadata[event_id]")).toBe(String(id));
     expect(sent.get("managed_payments[enabled]")).toBe("false");
-    expect(sent.get("metadata[plan]")).toBe("guests_100");
-    expect(sent.get("success_url")).toBe(`${ORIGIN}/host/events/${id}?checkout=done&tier=guests_100`);
+    expect(sent.get("metadata[plan]")).toBe("guests_500");
+    expect(sent.get("success_url")).toBe(`${ORIGIN}/host/events/${id}?checkout=done&tier=guests_500`);
     expect(sent.get("cancel_url")).toBe(`${ORIGIN}/host/events/${id}`);
     expect(await planOf(id)).toBe("free");
   });
@@ -161,7 +159,7 @@ describe("upgrading a free event", () => {
   it("refuses an unknown tier without calling Stripe", async () => {
     const { id, host } = await createFreeEvent("checkout-unknown@example.com");
     const spy = stubStripe();
-    for (const tier of ["free", "before_pricing", "guests_1000", ""]) {
+    for (const tier of ["free", "before_pricing", "guests_100", "guests_250", "guests_1000", ""]) {
       expect((await upgrade(id, host, tier)).status, tier).toBe(400);
     }
     expect(spy).not.toHaveBeenCalled();
@@ -337,9 +335,9 @@ describe("the Stripe webhook", () => {
 
   it("never moves an event down or off the before-pricing plan", async () => {
     const { id } = await createFreeEvent("webhook-down@example.com");
-    expect((await sendWebhook(paidWebhook(id, "guests_100"))).status).toBe(204);
+    expect((await sendWebhook(paidWebhook(id, "guests_500"))).status).toBe(204);
     expect((await sendWebhook(paidWebhook(id, "guests_25"))).status).toBe(204);
-    expect(await planOf(id)).toBe("guests_100");
+    expect(await planOf(id)).toBe("guests_500");
     const old = await env.DB.prepare("INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('webhook-old@example.com', 'Old', '2099-06-01', ?, ?) RETURNING id")
       .bind(crypto.randomUUID().replace(/-/g, ""), Date.now())
       .first<{ id: number }>();
@@ -389,7 +387,7 @@ async function setPlan(id: number, plan: string) {
 }
 
 function tiersOn(page: string) {
-  return [...page.matchAll(/<span class="title">Up to (\d+) guests<\/span><span class="price">([^<]+)<\/span>/g)].map((m) => [m[1], m[2]]);
+  return [...page.matchAll(/<span class="title">((?:Up to|Over) \d+) guests<\/span><span class="price">([^<]+)<\/span>/g)].map((m) => [m[1], m[2]]);
 }
 
 describe("upgrading a paid event", () => {
@@ -400,10 +398,8 @@ describe("upgrading a paid event", () => {
     expect(page).toContain('id="upgrade"');
     expect(page).toContain("From $5.00");
     expect(tiersOn(page)).toEqual([
-      ["50", "$5.00"],
-      ["100", "$15.00"],
-      ["250", "$42.50"],
-      ["500", "$67.50"],
+      ["Up to 50", "$5.00"],
+      ["Over 50", "$20.50"],
     ]);
   });
 
@@ -420,17 +416,17 @@ describe("upgrading a paid event", () => {
       .run();
 
     const spy = stubStripe();
-    const res = await upgrade(id, host, "guests_100");
+    const res = await upgrade(id, host, "guests_500");
     expect(res.status).toBe(303);
     expect(res.headers.get("location")).toBe(CHECKOUT_URL);
     const sent = new URLSearchParams(String(spy.mock.calls[0]![1]!.body));
-    expect(sent.get("line_items[0][price_data][unit_amount]")).toBe("1500");
-    expect(sent.get("metadata[plan]")).toBe("guests_100");
+    expect(sent.get("line_items[0][price_data][unit_amount]")).toBe("2050");
+    expect(sent.get("metadata[plan]")).toBe("guests_500");
     expect(await planOf(id)).toBe("guests_25");
     expect(await heldOf(heldId)).toBe(1);
 
-    expect((await sendWebhook(paidWebhook(id, "guests_100"))).status).toBe(204);
-    expect(await planOf(id)).toBe("guests_100");
+    expect((await sendWebhook(paidWebhook(id, "guests_500"))).status).toBe(204);
+    expect(await planOf(id)).toBe("guests_500");
     expect(await heldOf(heldId)).toBe(0);
   });
 
@@ -446,18 +442,18 @@ describe("upgrading a paid event", () => {
   });
 
   it("shows how many photos each tier holds, from the limits uploads enforce, and says upgrading adds photo room", async () => {
-    const photosOf = (page: string) => [...page.matchAll(/<span class="photos">([\d,]+) photos<\/span>/g)].map((m) => Number(m[1]!.replace(/,/g, "")));
+    const photosOf = (page: string) => [...page.matchAll(/<span class="photos">([^<]+)<\/span>/g)].map((m) => m[1]);
     const { id, host } = await createFreeEvent("photo-tiers@example.com");
     const free = await (await exports.default.fetch(`${ORIGIN}/host/events/${id}`, { headers: { cookie: host } })).text();
-    expect(photosOf(free)).toEqual(PAID_TIERS.map((tier) => PHOTO_LIMITS[tier.plan]));
-    expect(photosOf(free)).toEqual([2500, 5000, 10000, 25000, 50000]);
+    expect(photosOf(free)).toEqual(["2,500 photos", "5,000 photos", "The most room for photos"]);
+    expect(PAID_TIERS.map((tier) => PHOTO_LIMITS[tier.plan])).toEqual([2500, 5000, 50000]);
     await setPlan(id, "guests_50");
     const paid = await (await exports.default.fetch(`${ORIGIN}/host/events/${id}`, { headers: { cookie: host } })).text();
-    expect(photosOf(paid)).toEqual([10000, 25000, 50000]);
+    expect(photosOf(paid)).toEqual(["The most room for photos"]);
     expect(paid).toContain("Make room for more guests and more photos.");
   });
 
-  it("offers no upgrade on a 500-guest event", async () => {
+  it("offers no upgrade on an event of over 50 guests", async () => {
     const { id, host } = await createFreeEvent("paid-top@example.com");
     await setPlan(id, "guests_500");
     const page = await (await exports.default.fetch(`${ORIGIN}/host/events/${id}`, { headers: { cookie: host } })).text();
@@ -487,16 +483,16 @@ describe("coming back from Stripe", () => {
   it("keeps waiting while a paid event's move to a bigger tier is unpaid", async () => {
     const { id, host } = await createFreeEvent("return-second@example.com");
     await sendWebhook(paidWebhook(id, "guests_25"));
-    expect(await returnPage(id, host, "guests_100")).toContain('id="payment-confirming"');
-    await sendWebhook(paidWebhook(id, "guests_100", undefined, undefined, 1500));
-    expect(await returnPage(id, host, "guests_100")).toContain("Your event now has room for 100 guests.");
+    expect(await returnPage(id, host, "guests_50")).toContain('id="payment-confirming"');
+    await sendWebhook(paidWebhook(id, "guests_50", undefined, undefined, 500));
+    expect(await returnPage(id, host, "guests_50")).toContain("Your event now has room for 50 guests.");
   });
 
   it("thanks the host of the biggest tier, with nothing left to upgrade to", async () => {
     const { id, host } = await createFreeEvent("return-biggest@example.com");
-    await sendWebhook(paidWebhook(id, "guests_500", undefined, undefined, 6999));
+    await sendWebhook(paidWebhook(id, "guests_500", undefined, undefined, 2299));
     const page = await returnPage(id, host, "guests_500");
-    expect(page).toContain("Your event now has room for 500 guests.");
+    expect(page).toContain("Your event now has room for over 50 guests.");
     expect(page).not.toContain('id="upgrade"');
   });
 });

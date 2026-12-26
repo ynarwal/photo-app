@@ -54,7 +54,7 @@ import { FEATURES } from "./features";
 import type { AppEnv, Emit } from "./core/feature";
 import { nightlyFinishedAt, recordNightlyFinished } from "./features/expiry";
 
-export { formatEventDate } from "./core/html";
+export { formatEventDate, formatEventDates } from "./core/html";
 export { expirySheet, formatExpiry, runDigests, runExpiry, runHostSummaries, runRecaps } from "./features/expiry";
 
 const PUBLIC_PATHS = ["/", "/demo", "/privacy", "/terms", ...Object.values(KIND_PATHS), "/pricing", "/gift", "/organisers", "/feedback"];

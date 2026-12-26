@@ -42,14 +42,14 @@ test("an expired event's card opens its host page and offers no upgrade", async 
 
 for (const [when, date] of [["upcoming", "2099-01-15"], ["past", "2020-01-15"]] as const) {
   test(`the buttons on the card of an event that is ${when} stay clear of its words, on small phones and in the wide layout`, async ({ browser }) => {
-    const settings = `plan = 'guests_100', event_date = '${date}', expires_at = ${Date.now() + 5 * 86400_000}`;
+    const settings = `plan = 'guests_50', event_date = '${date}', expires_at = ${Date.now() + 5 * 86400_000}`;
     const { host, id } = await hostEvent(browser, { name: "The long awaited wedding of Alexandra and Maximilian", photos: 12, settings });
     runSql(`UPDATE photos SET approved = 0 WHERE event_id = ${id}`);
     for (const width of [320, 360, 375, 768, 1280]) {
       await host.setViewportSize({ width, height: 740 });
       await host.goto("/host");
       const card = host.locator(".row-wrap");
-      await expect(card.locator(".tags small")).toHaveText(["100-guest plan", "12 waiting", "5 days left"]);
+      await expect(card.locator(".tags small")).toHaveText(["50-guest plan", "12 waiting", "5 days left"]);
       const layout = await card.evaluate((el) => {
         const edges = el.getBoundingClientRect();
         const buttons = [...el.querySelectorAll(".manage, .upgrade")].map((button) => button.getBoundingClientRect()).filter((box) => box.width > 0);

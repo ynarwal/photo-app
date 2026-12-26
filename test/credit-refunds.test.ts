@@ -31,8 +31,8 @@ function packWebhook(email: string, sessionId: string, paymentIntent?: string) {
 }
 
 function giftWebhook(email: string, sessionId: string, paymentIntent: string) {
-  const metadata = { kind: "gift", plan: "guests_100", recipient_email: email, from_name: "Mum" };
-  const session = { id: sessionId, amount_total: 1749, currency: "usd", payment_status: "paid", payment_intent: paymentIntent, metadata };
+  const metadata = { kind: "gift", plan: "guests_500", recipient_email: email, from_name: "Mum" };
+  const session = { id: sessionId, amount_total: 2299, currency: "usd", payment_status: "paid", payment_intent: paymentIntent, metadata };
   return JSON.stringify({ type: "checkout.session.completed", data: { object: session } });
 }
 

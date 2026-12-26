@@ -1,10 +1,11 @@
 import { clientScriptUrl } from "../../core/client-scripts";
+import { PAID_KEPT_DAYS } from "../../core/kept-days";
 import { AppBar, BACK_TO_EVENTS, HostMain } from "../../core/host-layout";
 import { Layout, renderPage } from "../../core/layout";
 import { PackPicker } from "./pack-picker";
 import type { Pack } from "./packs";
 import { PACKS_CSS } from "./packs-styles";
-import type { Currency, PackCredit, RefundablePack } from "./tiers";
+import { guestRange, type Currency, type PackCredit, type RefundablePack } from "./tiers";
 
 type PacksPageProps = {
   email: string;
@@ -41,7 +42,7 @@ function daysLeft({ daysLeft: days }: RefundablePack): string {
 }
 
 function contents({ events, tier }: RefundablePack): string {
-  return `${events} events for up to ${tier.guests} guests`;
+  return `${events} events for ${guestRange(tier.guests)}`;
 }
 
 function RefundOnlyPack({ pack }: { pack: RefundablePack }) {
@@ -87,7 +88,7 @@ function PrepaidEventsCard({ credits, refundable }: { credits: PackCredit[]; ref
       <ul id="pack-left">
         {credits.map(({ tier, left, total }) => (
           <li>
-            <b>{left}</b> of {total} prepaid events left <span>for up to {tier.guests} guests</span>
+            <b>{left}</b> of {total} prepaid events left <span>for {guestRange(tier.guests)}</span>
           </li>
         ))}
       </ul>
@@ -101,7 +102,7 @@ function BuyPack({ email, currency, start }: { email: string; currency: Currency
   return (
     <section class="card" aria-labelledby="pack-title">
       <h2 id="pack-title">Buy events ahead, pay less for each</h2>
-      <p>For planners, venues and companies. Each event has every paid feature and is kept for a year.</p>
+      <p>For planners, venues and companies. Each event has every paid feature and is kept for {PAID_KEPT_DAYS} days after its last day.</p>
       <PackPicker currency={currency} start={start} isSignedIn />
       <p class="small">
         Pay once, on Stripe. Unused events never expire, and they belong to {email}. Changed your mind? Get a full refund within 14 days if you haven’t used any.

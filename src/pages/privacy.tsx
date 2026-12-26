@@ -1,8 +1,8 @@
 import type { CompanySite } from "../core/queries";
-import { DAY_MS, EVENT_LIFETIME_MS, KEPT_AFTER_DATE_DAYS, PAID_EVENT_LIFETIME_MS } from "../core/event";
+import { EXTENSION_DAYS, FREE_KEPT_DAYS, PAID_KEPT_DAYS } from "../core/kept-days";
 import { infoPage } from "./info-page";
 
-export const PRIVACY_UPDATED = "23 Dec 2026";
+export const PRIVACY_UPDATED = "26 Dec 2026";
 export const PRIVACY_CONTACT = EMAIL_FROM;
 
 export function privacyPage(company: CompanySite | null = null, isHost = false): Promise<Response> {
@@ -90,8 +90,8 @@ export function privacyPage(company: CompanySite | null = null, isHost = false):
 
         <h2>How long we keep things</h2>
         <p>
-          Events and their photos are deleted for good {EVENT_LIFETIME_MS / DAY_MS} days after the event is created, or {PAID_EVENT_LIFETIME_MS / DAY_MS} days after for a paid event. An event dated up to two
-          years ahead is kept until at least {KEPT_AFTER_DATE_DAYS} days after its date. All of these are later if the host extends it. Our record of a payment is deleted with its event. Records of packs and gifts are kept, so a used one stays used. Feedback is kept until you ask us to delete it. Stripe keeps its own. Hosts get warning emails first, so
+          A free event and its photos are deleted for good {FREE_KEPT_DAYS} days after its last day, and a paid event {PAID_KEPT_DAYS} days after. The days count from when the event was created if that is
+          later, or if its date is more than two years ahead. A host can extend a paid event once, by {EXTENSION_DAYS} days. Events made or paid for before we shortened these times keep the later date they were given. Our record of a payment is deleted with its event. Records of packs and gifts are kept, so a used one stays used. Feedback is kept until you ask us to delete it. Stripe keeps its own. Hosts get warning emails first, so
           they can download everything.
         </p>
 

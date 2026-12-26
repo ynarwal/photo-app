@@ -201,7 +201,7 @@ describe("a paid company event's emails", () => {
 
   it("send the expiry warning", async () => {
     const sent = mockEmail();
-    await runExpiry(env, RECAP_TIME);
+    await runExpiry(env, RECAP_TIME + 22 * DAY);
     expectEveryLook(sent, { isGuestEmail: false });
   });
 

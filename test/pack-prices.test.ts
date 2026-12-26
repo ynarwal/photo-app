@@ -7,19 +7,19 @@ const everyPack: Pack[] = PAID_TIERS.flatMap((tier) => PACK_COUNTS.map((events) 
 describe("what a pack costs", () => {
   it("sells the agreed counts, at the agreed discounts", () => {
     expect(PACK_COUNTS).toEqual([3, 4, 5, 6, 7, 8, 9, 10, 15, 20, 30, 50]);
-    expect(PACK_COUNTS.map(percentOff)).toEqual([10, 10, 20, 20, 20, 20, 20, 25, 25, 30, 30, 30]);
+    expect(PACK_COUNTS.map(percentOff)).toEqual([30, 30, 43, 43, 43, 43, 43, 45, 45, 50, 50, 50]);
     expect(PACK_DISCOUNTS.every(({ from }) => PACK_COUNTS.includes(from))).toBe(true);
   });
 
-  it("charges 5 events for 250 guests as the owner agreed", () => {
-    const pack = parsePack("5", "guests_250")!;
-    expect(CURRENCIES.map((currency) => packCost(pack, currency).total)).toEqual([17995, 13995, 15595, 27995]);
+  it("charges 5 events for over 50 guests as the owner agreed", () => {
+    const pack = parsePack("5", "guests_500")!;
+    expect(CURRENCIES.map((currency) => packCost(pack, currency).total)).toEqual([6550, 5125, 5695, 9970]);
   });
 
   it("rounds each event down to the cent, then multiplies", () => {
-    const pack = parsePack("10", "guests_100")!;
-    expect(packCost(pack, "usd")).toEqual({ each: 1311, total: 13110, saved: 4380 });
-    expect(packCost(pack, "aud")).toEqual({ each: 2024, total: 20240, saved: 6750 });
+    const pack = parsePack("10", "guests_500")!;
+    expect(packCost(pack, "usd")).toEqual({ each: 1264, total: 12640, saved: 10350 });
+    expect(packCost(pack, "aud")).toEqual({ each: 1924, total: 19240, saved: 15750 });
   });
 
   it("matches the rule for every size, count and currency, always saving money", () => {
@@ -69,10 +69,10 @@ describe("reading a pack's count and size", () => {
   });
 
   it.each([null, undefined, "", "0", "1", "2", "11", "49", "51", "100", "-5", "5.0", " 5", "05", "5e0", "five", 5])("refuses %j events", (events) => {
-    expect(parsePack(events, "guests_100")).toBeNull();
+    expect(parsePack(events, "guests_500")).toBeNull();
   });
 
-  it.each([null, undefined, "", "free", "before_pricing", "guests_1000", "GUESTS_100", "100", 100])("refuses the size %j", (plan) => {
+  it.each([null, undefined, "", "free", "before_pricing", "guests_100", "guests_250", "guests_1000", "GUESTS_100", "100", 100])("refuses the size %j", (plan) => {
     expect(parsePack("5", plan)).toBeNull();
   });
 });

@@ -10,7 +10,7 @@ const draft = parseDraft(stored);
 if (stored) writeStored(() => sessionStorage, PAID_GIFT, stored);
 if (draft) {
   find(present, ".tag b").textContent = draft.name;
-  find(present, ".letter-title").textContent = `${letterIntro(draft.name)} for up to ${draft.guests} guests`;
+  find(present, ".letter-title").textContent = `${letterIntro(draft.name)} for ${draft.guests}`;
   find(present, ".letter-note").textContent = draft.note;
 }
 openOnceSeen(present, wirePresent(present));

@@ -1,6 +1,8 @@
 import { emailBody, emailCompany, sendEmail } from "../../core/email";
 import { findEmailCover } from "../../core/email-cover/queries";
 import { sendHostEmail } from "../../core/host-email";
+import { canExtend } from "../../core/event";
+import { EXTENSION_DAYS, PAID_KEPT_DAYS } from "../../core/kept-days";
 import { SHARE_ORIGIN, formatCount, formatEventDate, photoCount } from "../../core/html";
 import { originFor } from "../../core/site";
 import { calendarDaysLeft, expiryDate } from "./views";
@@ -66,28 +68,41 @@ function throwIfFailed(job: string, failed: number): void {
   if (failed > 0) throw new Error(`${job}: ${failed} failed`);
 }
 
+function warningWords(event: ExpiringEvent, expires: string, expiryDay: string, zip: string) {
+  if (event.extended) {
+    return {
+      preheader: `Download the photos from ${event.name} before ${expiryDay}`,
+      paragraphs: [expires, "You have already extended it, so download every photo you want to keep before then."],
+      button: { label: "Download a zip", url: zip },
+    };
+  }
+  const secondary = { intro: "Or download every photo first:", label: "Download a zip", url: zip };
+  const hostPage = `${SHARE_ORIGIN}/host/events/${event.id}`;
+  if (canExtend(event)) {
+    return {
+      preheader: `Extend ${event.name} or download its photos before ${expiryDay}`,
+      paragraphs: [expires, `You can extend it once by another ${EXTENSION_DAYS} days.`],
+      button: { label: "Extend the event", url: hostPage },
+      secondary,
+    };
+  }
+  return {
+    preheader: `Upgrade ${event.name} or download its photos before ${expiryDay}`,
+    paragraphs: [expires, `A free event can’t be extended. A paid one is kept for ${PAID_KEPT_DAYS} days after its last day, and you can extend it once by another ${EXTENSION_DAYS} days.`],
+    button: { label: "Upgrade the event", url: `${hostPage}/upgrade` },
+    secondary,
+  };
+}
+
 async function sendWarning(env: Env, event: ExpiringEvent, now: number): Promise<boolean> {
   const days = calendarDaysLeft(event.expires_at, now);
   const zip = await downloadLink(env, event);
   const cover = await findEmailCover(env, event.id, now);
   const expiryDay = formatEventDate(expiryDate(event), now);
   const expires = `Your event "${event.name}" expires in ${days} ${days === 1 ? "day" : "days"}, on ${expiryDay}. After that the event and all its photos are deleted for good.`;
-  const options =
-    event.extended === 0
-      ? {
-          preheader: `Extend ${event.name} or download its photos before ${expiryDay}`,
-          paragraphs: [expires, "You can extend it once by another 90 days."],
-          button: { label: "Extend the event", url: `${SHARE_ORIGIN}/host/events/${event.id}` },
-          secondary: { intro: "Or download every photo first:", label: "Download a zip", url: zip },
-        }
-      : {
-          preheader: `Download the photos from ${event.name} before ${expiryDay}`,
-          paragraphs: [expires, "You have already extended it, so download every photo you want to keep before then."],
-          button: { label: "Download a zip", url: zip },
-        };
   return sendHostEmail(env, "expiry-warning", event.id, {
     subject: `Deleted on ${expiryDay}: ${event.name}`,
-    ...emailBody({ eventName: event.name, company: emailCompany(event), cover, ...options }),
+    ...emailBody({ eventName: event.name, company: emailCompany(event), cover, ...warningWords(event, expires, expiryDay, zip) }),
   });
 }
 

@@ -3,7 +3,7 @@ import { EVENT_BASE_PATH, HOST_EVENT_BASE_PATH, type AppEnv } from "../../core/f
 import { eventGate } from "../../core/access";
 import { ownedEventGate, type OwnedEvent } from "../../core/host-session";
 import type { OpenEvent } from "../../core/queries";
-import { guestId } from "../../core/event";
+import { canExtend, guestId } from "../../core/event";
 import { EMAIL_PATTERN } from "../../core/email";
 import { badRequest, notFound, safeHtml } from "../../core/html";
 import { renderAuthPage } from "../../core/layout";
@@ -28,6 +28,7 @@ routes.on(["GET", "POST"], "/unsubscribe/:token{[0-9a-f]{32}}", (c) => {
 
 async function extendEvent(request: Request, env: Env, event: OwnedEvent): Promise<Response> {
   if (event.extended) return badRequest("This event has already been extended once.", 409);
+  if (!canExtend(event)) return badRequest("A free event can’t be extended. Upgrade it first.", 403);
   await extendLifetime(env, event.id);
   return backToHostPage(request, event.id, "extend");
 }

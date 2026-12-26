@@ -1,5 +1,5 @@
 import type { Child } from "hono/jsx";
-import { HOST_MANIFEST_PATH, formatEventDate, installHead, photoCount, raw } from "../../core/html";
+import { HOST_MANIFEST_PATH, formatEventDates, installHead, photoCount, raw } from "../../core/html";
 import { clientScriptUrl } from "../../core/client-scripts";
 import { Layout, renderPage } from "../../core/layout";
 import type { EventRow, Plan } from "../../core/event";
@@ -34,7 +34,7 @@ function EventRow({ event, coverCopy }: { event: EventCard; coverCopy: CoverCopy
         <span class="text">
           <strong>{event.name}</strong>
           <small>
-            <span>{formatEventDate(event.event_date)}</span> <span>{photoCount(event.photo_count)}</span>
+            <span>{formatEventDates(event)}</span> <span>{photoCount(event.photo_count)}</span>
           </small>
         </span>
       </a>
@@ -134,12 +134,13 @@ function EventGroup({ title, className, coverCopy, events }: EventGroupProps) {
   );
 }
 
-// Upcoming: today and later, soonest first. Past: earlier days, newest first.
+// Upcoming: ends today or later, soonest first. Past: ended before today, newest first.
 export function groupEvents(events: EventCard[], today: string): { upcoming: EventCard[]; past: EventCard[] } {
   const byDate = [...events].sort((a, b) => a.event_date.localeCompare(b.event_date) || a.created_at - b.created_at || a.id - b.id);
+  const isOver = (event: EventCard) => (event.end_date ?? event.event_date) < today;
   return {
-    upcoming: byDate.filter((event) => event.event_date >= today),
-    past: byDate.filter((event) => event.event_date < today).reverse(),
+    upcoming: byDate.filter((event) => !isOver(event)),
+    past: byDate.filter(isOver).reverse(),
   };
 }
 
