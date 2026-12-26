@@ -1,6 +1,6 @@
 import { env } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
-import { expiryMovesSql, KEPT_FOR_DATE_SQL, keptUntilSql } from "../src/core/event";
+import { expiryForNewDatesSql, expiryMovesSql, KEPT_FOR_DATE_SQL, keptUntilSql } from "../src/core/event";
 import { LIKE_COUNT_SQL } from "../src/core/photos";
 import { approvedVisibleSql, gridVisibleSql, othersSharedSql, ownPhotoSql, SHARED_SQL } from "../src/core/reveal";
 
@@ -35,8 +35,8 @@ const RULE_CALL = /\$\{(gridVisibleSql|approvedVisibleSql)\("(\?\d+)", "(\?\d+)"
 const RULES = { gridVisibleSql, approvedVisibleSql };
 const GUEST_RULE_CALL = /\$\{(ownPhotoSql|othersSharedSql)\("(\?\d+)"\)\}/g;
 const GUEST_RULES = { ownPhotoSql, othersSharedSql };
-const EXPIRY_CALL = /\$\{(keptUntilSql|expiryMovesSql)\("(plan|\?\d+)"\)\}/g;
-const EXPIRY_RULES = { keptUntilSql, expiryMovesSql };
+const EXPIRY_CALL = /\$\{(keptUntilSql|expiryMovesSql|expiryForNewDatesSql)\("(plan|\?\d+)"\)\}/g;
+const EXPIRY_RULES = { keptUntilSql, expiryMovesSql, expiryForNewDatesSql };
 
 function expandRules(raw: string): string {
   const expanded = raw.replace(RULE_CALL, (_, name: keyof typeof RULES, everyone: string, guestId: string) => RULES[name](everyone, guestId));

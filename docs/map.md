@@ -17,7 +17,7 @@ Each line starts with the file's path in backticks, then a colon. A line may nam
 
 What every feature shares. Core never imports a feature: `docs/architecture.md` has the rules.
 
-- `src/core/event.ts`: what every feature knows about an event: `EventRow`, `EVENT_COLUMNS`, `keptUntilSql`, which decides when an event expires, its plan and whether it has the paid features, whether likes and comments are on, the share token, the guest's cookie and id, and hashing event passwords.
+- `src/core/event.ts`: what every feature knows about an event: `EventRow`, `EVENT_COLUMNS`, `keptUntilSql` and `expiryForNewDatesSql`, which decide when an event expires, its plan and whether it has the paid features, whether likes and comments are on, the share token, the guest's cookie and id, and hashing event passwords.
 - `src/core/early-reads.ts`: lets a feature start a read beside the access check, from the event as an earlier request saw it, and use it only when nothing differs.
 - `src/core/event-start.ts`: when an event starts, how many photos it takes before that, how many fix its dates, and the words for each.
 - `src/core/guest-id.ts`: signs the guest id cookie and checks it, so uploads and guestbook notes count only guests the event page let in.

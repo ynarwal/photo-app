@@ -133,16 +133,19 @@ describe("keeping an event", () => {
       expect((await stored(id)).expires_at, plan).toBe(daysAfter(endDate, days));
 
       await post(`/host/events/${id}/details`, { name: "Party", date, end_date: "" });
-      expect((await stored(id)).expires_at, `${plan} back to one day`).toBe(daysAfter(endDate, days));
+      expect((await stored(id)).expires_at, `${plan} back to one day`).toBe(daysAfter(date, days));
     }
   });
 
-  it("keeps the year a host was promised when the dates change", async () => {
+  it("keeps the year a host was promised until the date changes, then counts from the new one", async () => {
     const created = Date.now() - 10 * DAY;
-    const id = await insertEvent({ plan: "guests_25", created, date: dayFromNow(5), expires: created + 365 * DAY });
+    const oldDate = dayFromNow(5);
+    const id = await insertEvent({ plan: "guests_25", created, date: oldDate, expires: created + 365 * DAY });
+    await post(`/host/events/${id}/details`, { name: "Renamed", date: oldDate });
+    expect((await stored(id)).expires_at).toBe(created + 365 * DAY);
     for (const date of [dayFromNow(60), dayFromNow(1)]) {
       await post(`/host/events/${id}/details`, { name: "Party", date });
-      expect((await stored(id)).expires_at, date).toBe(created + 365 * DAY);
+      expect((await stored(id)).expires_at, date).toBe(daysAfter(date, 90));
     }
   });
 
@@ -215,10 +218,10 @@ describe("what the host is offered", () => {
     }
   });
 
-  it("says how close to the last day a new date has to be to move the expiry, by plan", async () => {
+  it("says how soon a new date can bring the expiry, by plan", async () => {
     const dated = { created: Date.now(), date: dayFromNow(1), expires: Date.now() + 100 * DAY };
     for (const [plan, days] of [["free", 30], ["guests_25", 90]] as const) {
-      expect(await settingsOf(await insertEvent({ plan, ...dated })), plan).toContain(`less than ${days} days after its new last day.`);
+      expect(await settingsOf(await insertEvent({ plan, ...dated })), plan).toContain(`It is never brought forward to less than ${days} days from today.`);
     }
   });
 

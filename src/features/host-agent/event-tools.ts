@@ -37,7 +37,7 @@ export function eventTools(event: OwnedEvent, challenges: HostChallenge[]): Tool
       name: "set_details",
       description: areDatesFixed(event)
         ? `Change the event's name. ${DATES_FIXED_MESSAGE} They can't be changed.`
-        : "Change the event's name, its date or the day it ends. Until the day before the date the event takes only 10 photos, so changing it to today makes room for more now.",
+        : "Change the event's name, its date or the day it ends. Until the day before the date the event takes only 10 photos, so changing it to today makes room for more now. The expiry date moves with the last day, earlier or later.",
       properties: {
         name: textSchema("The new name. Leave it out to keep the current one.", EVENT_NAME_MAX),
         date: { type: "string", description: "The new date, as YYYY-MM-DD. Leave it out to keep the current one." },

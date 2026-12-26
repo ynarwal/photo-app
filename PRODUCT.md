@@ -55,7 +55,7 @@ Uploads are resized into thumbnails so the grid loads quickly on poor wifi.
 
 Hosts can start a slideshow for a screen at the venue. It shows the event's photos as they arrive, with the event name and its QR code in a corner so guests in the room can join.
 
-A free event is kept for 30 days and a paid event for 90, counted from the event's last day, or from the day it was created if that is later or the event is dated more than two years ahead. A host can extend a paid event once, by 30 days, but not a free one, and gets warning emails 30 and 10 days before a paid event expires, or 7 and 2 days before a free one does. Events made or paid for before this rule keep the expiry date they had, so an event paid for back then keeps its year. Expired events and their photos are deleted for good.
+A free event is kept for 30 days and a paid event for 90, counted from the event's last day, or from the day it was created if that is later or the event is dated more than two years ahead. A host can extend a paid event once, by 30 days, but not a free one, and gets warning emails 30 and 10 days before a paid event expires, or 7 and 2 days before a free one does. Events made or paid for before this rule keep the expiry date they had until their date is changed, so an event paid for back then keeps its year. Changing an event's date moves its expiry with it, earlier or later, but never to less than its usual 30 or 90 days from that day. Expired events and their photos are deleted for good.
 
 ## Roadmap
 

@@ -77,7 +77,7 @@ export function DetailsForm({ event }: { event: OwnedEvent }) {
       {isFixed ? <p class="note" id="dates-fixed">{DATES_FIXED_MESSAGE}</p> : null}
       <p class="note">
         Guests, emails and the print kit use the new name.
-        {isFixed ? null : ` The expiry date only changes if the event would expire less than ${keptDays(event.plan)} days after its new last day.`}
+        {isFixed ? null : ` The expiry date moves with the event’s last day, earlier or later. It is never brought forward to less than ${keptDays(event.plan)} days from today.`}
       </p>
       <button type="submit">Save</button>
     </form>

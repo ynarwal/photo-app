@@ -6,7 +6,8 @@ const ORIGIN = "https://example.com";
 const OWNER = "session=s-rename-owner";
 const OTHER = "session=s-rename-other";
 const TOKEN = "d7".repeat(16);
-const EXPIRES_AT = Date.now() + 40 * 86_400_000;
+const CREATED_AT = Date.now();
+const EXPIRES_AT = CREATED_AT + 30 * 86_400_000;
 
 async function hash(token: string) {
   const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
@@ -22,7 +23,7 @@ async function setup() {
   const row = await env.DB.prepare(
     "INSERT INTO events (host_email, name, event_date, share_token, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(share_token) DO UPDATE SET name = 'Wedng', event_date = '2026-06-01' RETURNING id",
   )
-    .bind("owner@example.com", "Wedng", "2026-06-01", TOKEN, Date.now(), EXPIRES_AT)
+    .bind("owner@example.com", "Wedng", "2026-06-01", TOKEN, CREATED_AT, EXPIRES_AT)
     .first<{ id: number }>();
   return row!.id;
 }
@@ -39,7 +40,7 @@ function post(id: number, cookie: string, body: string) {
 const stored = (id: number) => env.DB.prepare("SELECT name, event_date, expires_at FROM events WHERE id = ?").bind(id).first();
 
 describe("renaming an event", () => {
-  it("lets the host change the name and date without moving expiry", async () => {
+  it("lets the host change the name and date, without moving an expiry that counts from creation", async () => {
     const id = await setup();
     const res = await post(id, OWNER, "name=Wedding&date=2026-07-04");
     expect(res.status).toBe(303);

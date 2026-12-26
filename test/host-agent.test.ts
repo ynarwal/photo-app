@@ -314,6 +314,18 @@ describe("what each tool does", () => {
     expect([await column(id, "name"), await column(id, "event_date")]).toEqual(["Beach party", "2027-04-01"]);
   });
 
+  it("moves the expiry date with a new date, and is told that it will", async () => {
+    const DAY_MS = 24 * HOUR_MS;
+    const { id, agent } = await makeEvent({ plan: "free", event_date: "2027-03-14", created_at: Date.parse("2026-01-10"), expires_at: Date.parse("2027-03-14") + 30 * DAY_MS });
+    const { aiEnv, model } = withModel(says("Which date?"));
+    await ask(agent, aiEnv);
+    expect(JSON.stringify(model.mock.calls[0])).toContain("The expiry date moves with the last day, earlier or later.");
+    for (const date of ["2027-11-01", "2027-06-01"]) {
+      await runAll(agent, "set_details", { date });
+      expect(await column(id, "expires_at"), date).toBe(Date.parse(date) + 30 * DAY_MS);
+    }
+  });
+
   it("sets the last day, keeps it when only the name changes, and takes it away", async () => {
     const { id, agent } = await makeEvent();
     const { aiEnv, model } = withModel(says("Hi"));

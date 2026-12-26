@@ -55,7 +55,7 @@ test("paying keeps an event for 90 days, and its host can extend it by 30 days o
   await expect(host.getByRole("button", { name: /^Extend/ })).toHaveCount(0);
 });
 
-test("an event paid for when that bought a year keeps its year when its date changes", async ({ browser }) => {
+test("an event paid for when that bought a year keeps its year until its date changes", async ({ browser }) => {
   const { host, id } = await hostEvent(browser, { name: "Year party", settings: `event_date = date('now', '+20 days'), expires_at = ${Date.now() + 365 * DAY}` });
   await host.goto(`/host/events/${id}`);
   await expect(daysLeft(host)).toContainText(/(364|365) days left/);
@@ -65,5 +65,5 @@ test("an event paid for when that bought a year keeps its year when its date cha
   await host.locator("#details-sheet").getByLabel("Date", { exact: true }).fill(TODAY);
   await host.locator("#details-sheet").getByRole("button", { name: "Save" }).click();
   await expect(host.locator("#toast-message")).toHaveText("Name and date saved.");
-  await expect(daysLeft(host)).toContainText(/(364|365) days left/);
+  await expect(daysLeft(host)).toContainText(/(89|90) days left/);
 });
