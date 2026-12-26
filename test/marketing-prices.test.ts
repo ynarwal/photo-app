@@ -1,13 +1,18 @@
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { KIND_PATHS } from "../src/features/demo";
-import { BIG_TIER, LEGACY_TIERS, PAID_TIERS, price, type Currency } from "../src/features/plans/tiers";
+import { BIG_TIER, PAID_TIERS, price, type Currency } from "../src/features/plans/tiers";
 
 const ORIGIN = "https://example.com";
 const PRICED_PAGES = ["/", ...Object.values(KIND_PATHS), "/pricing", "/gift"];
 const OTHER_PAGES = ["/organisers", "/demo", "/privacy", "/terms", "/login", "/feedback"];
 const COUNTRIES: [Currency, string][] = [["usd", "US"], ["gbp", "GB"], ["eur", "IE"], ["aud", "AU"]];
-const OLD_BIG_PRICES = { usd: 6999, gbp: 5499, eur: 5999, aud: 10799 };
+const OLD_PRICES = {
+  usd: ["$17.49", "$44.99", "$69.99"],
+  gbp: ["£13.99", "£34.99", "£54.99"],
+  eur: ["€14.99", "€38.99", "€59.99"],
+  aud: ["A$26.99", "A$69.99", "A$107.99"],
+};
 const OLD_WORDS = [/\b(100|250|500)(-| )guests?\b/i, /up to (100|250|500) (guests|people)/i, /\b(10|25|50),000 photos/i, /\b(10|20|25)% (off|to|less)/i, /six sizes|five sizes/i];
 
 async function open(path: string, country: string): Promise<string> {
@@ -39,8 +44,7 @@ describe.each(COUNTRIES)("marketing pages in %s", (currency, country) => {
 
   it.each([...PRICED_PAGES, ...OTHER_PAGES])("%s has none of the old prices, sizes or discounts", async (path) => {
     const words = wordsOf(await open(path, country));
-    const oldPrices = [...LEGACY_TIERS.map((tier) => tier.prices[currency]), OLD_BIG_PRICES[currency]].map((amount) => price(amount, currency));
-    expect(oldPrices.filter((label) => words.includes(label))).toEqual([]);
+    expect(OLD_PRICES[currency].filter((label) => words.includes(label))).toEqual([]);
     expect(OLD_WORDS.map((pattern) => pattern.exec(words)?.[0]).filter(Boolean)).toEqual([]);
   });
 });

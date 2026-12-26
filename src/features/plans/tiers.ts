@@ -76,10 +76,8 @@ export const PAID_TIERS: Tier[] = [
   BIG_TIER,
 ];
 
-// Sold until December 2026. Whatever was bought on them counts as the biggest size, and the prices are for payments still on their way.
-export const LEGACY_250: Tier = { plan: "guests_250", guests: BIG_TIER.guests, prices: { usd: 4499, gbp: 3499, eur: 3899, aud: 6999 } };
-export const LEGACY_TIERS: Tier[] = [{ plan: "guests_100", guests: BIG_TIER.guests, prices: { usd: 1749, gbp: 1399, eur: 1499, aud: 2699 } }, LEGACY_250];
-const OLD_BIG_TIER: Tier = { ...BIG_TIER, prices: { usd: 6999, gbp: 5499, eur: 5999, aud: 10799 } };
+// No longer sold. An event, credit or gift stored with one counts as the biggest size.
+const LEGACY_PLANS: Plan[] = ["guests_100", "guests_250"];
 
 export const CURRENCIES: Currency[] = ["usd", "gbp", "eur", "aud"];
 
@@ -143,53 +141,32 @@ export type RefundablePack = { sessionId: string; tier: Tier; events: number; da
 // A host's pack events of one size, bought and still unused.
 export type PackCredit = { tier: Tier; total: number; left: number };
 
-// A size a host can buy today. For forms.
+// A size a host can buy, read from a form or from Checkout's metadata.
 export function soldTier(plan: unknown): Tier | null {
   return PAID_TIERS.find((tier) => tier.plan === plan) ?? null;
 }
 
-// A size as it was bought, at the price it had. For Checkout's metadata, which can name a size no longer sold.
-export function boughtTier(plan: unknown): Tier | null {
-  return [...PAID_TIERS, ...LEGACY_TIERS].find((tier) => tier.plan === plan) ?? null;
-}
-
 // The size on sale that a stored plan counts as.
 export function currentTier(plan: unknown): Tier | null {
-  const isLegacy = LEGACY_TIERS.some((tier) => tier.plan === plan);
+  const isLegacy = LEGACY_PLANS.some((legacy) => legacy === plan);
   return isLegacy ? BIG_TIER : soldTier(plan);
 }
 
 // Every stored plan that counts as this size.
 export function plansSoldAs(tier: Tier): Plan[] {
-  return tier.plan === BIG_TIER.plan ? [tier.plan, ...LEGACY_TIERS.map(({ plan }) => plan)] : [tier.plan];
+  return tier.plan === BIG_TIER.plan ? [tier.plan, ...LEGACY_PLANS] : [tier.plan];
 }
 
 type Offer = Tier & { due: Prices };
 
-// What moving an event from its plan up to a tier costs, or null when the tier has no more room.
-// Events made before pricing keep everything free, so there is nothing to move them to.
-function dueFrom(plan: Plan, tier: Tier): Prices | null {
-  if (plan === "before_pricing") return null;
-  const current = currentTier(plan);
-  if (current === null) return tier.prices;
-  if (tier.guests <= current.guests) return null;
-  return eachCurrency((currency) => tier.prices[currency] - current.prices[currency]);
-}
-
 // The tiers above the event's plan, each priced at the difference from what the event's tier costs.
+// Events made before pricing keep everything free, so there is nothing to offer them.
 export function upgradeOffers(plan: Plan): Offer[] {
-  return PAID_TIERS.flatMap((tier) => {
-    const due = dueFrom(plan, tier);
-    return due ? [{ ...tier, due }] : [];
-  });
-}
-
-// What a payment that arrived should have been, or null when it bought no more room. A Checkout page opened before
-// the biggest size got cheaper charged its old price, so exactly that amount counts as right.
-export function paymentDue(plan: Plan, { tier, amount, currency }: { tier: Tier; amount: number; currency: Currency }): number | null {
-  const due = dueFrom(plan, tier)?.[currency] ?? null;
-  const oldDue = tier.plan === BIG_TIER.plan ? dueFrom(plan, OLD_BIG_TIER)?.[currency] : undefined;
-  return amount === oldDue ? amount : due;
+  if (plan === "before_pricing") return [];
+  const current = currentTier(plan);
+  const currentGuests = current?.guests ?? 0;
+  const due = (tier: Tier) => eachCurrency((currency) => tier.prices[currency] - (current?.prices[currency] ?? 0));
+  return PAID_TIERS.filter((tier) => tier.guests > currentGuests).map((tier) => ({ ...tier, due: due(tier) }));
 }
 
 export type CheckoutReturn = { kind: "confirming" } | { kind: "upgraded" | "prepaid" | "gift"; guests: number };
@@ -202,7 +179,7 @@ export function checkoutReturn(plan: Plan, params: URLSearchParams): CheckoutRet
   if (returned === "prepaid" && current) return { kind: "prepaid", guests: current.guests };
   if (returned === "gift" && current) return { kind: "gift", guests: current.guests };
   if (returned !== "done") return null;
-  const bought = currentTier(params.get("tier"));
+  const bought = soldTier(params.get("tier"));
   const isUpgraded = bought !== null && current !== null && current.guests >= bought.guests;
   return isUpgraded ? { kind: "upgraded", guests: current.guests } : { kind: "confirming" };
 }
@@ -242,6 +219,6 @@ export function planComesFirst(plan: Plan, counted: number, checkout: CheckoutRe
 }
 
 export function parsePlan(value: unknown): Plan | null {
-  const names: Plan[] = ["before_pricing", "free", ...PAID_TIERS.map((tier) => tier.plan), ...LEGACY_TIERS.map((tier) => tier.plan)];
+  const names: Plan[] = ["before_pricing", "free", ...PAID_TIERS.map((tier) => tier.plan), ...LEGACY_PLANS];
   return names.find((plan) => plan === value) ?? null;
 }

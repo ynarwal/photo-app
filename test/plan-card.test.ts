@@ -113,9 +113,9 @@ describe("the plan card on the Share page", () => {
   });
 
   it("thanks a host back from paying in place of the note, and still says how long photos are kept", async () => {
-    const id = await addEvent("guests_250", 0);
+    const id = await addEvent("guests_500", 0);
     const thanks = "Your event now has room for over 50 guests.";
-    expect(await planCard(id, "?checkout=done&tier=guests_250")).toMatchObject({ heading: "Paid plan", note: `Thanks, your payment went through. ${thanks}`, kept: KEPT });
+    expect(await planCard(id, "?checkout=done&tier=guests_500")).toMatchObject({ heading: "Paid plan", note: `Thanks, your payment went through. ${thanks}`, kept: KEPT });
     expect((await planCard(id, "?checkout=prepaid")).note).toBe(`You used a prepaid event. ${thanks}`);
     expect((await planCard(id, "?checkout=gift")).note).toBe(`You used your gifted event. Enjoy it! ${thanks}`);
   });

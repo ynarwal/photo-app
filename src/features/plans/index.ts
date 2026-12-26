@@ -1,6 +1,5 @@
 import type { Feature, HostEventPageSpots } from "../../core/feature";
 import { emailHostAtLimits, retryFailedLimitEmails } from "./limits";
-import { showLegacyHeldPhotos } from "./legacy-held/queries";
 import { routes } from "./routes";
 import { planPageStatement, storedPhotos, unusedCredits } from "./host-page/queries";
 import { checkoutReturn, currencyFor, PHOTO_LIMITS, planComesFirst, planLine, upgradeOffers } from "./tiers";
@@ -60,5 +59,4 @@ export const plans: Feature = {
     guestContributed: (env, { eventId }) => emailHostAtLimits(env, eventId),
   },
   everyFiveMinutes: (env) => retryFailedLimitEmails(env),
-  scheduled: (env) => showLegacyHeldPhotos(env),
 };

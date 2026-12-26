@@ -68,18 +68,6 @@ function plansBelow(tier: Tier): string {
   return JSON.stringify(lower);
 }
 
-// Shows the held photos of the event's first guests, up to the limit, while it is on the plan.
-export function showFittingPhotos(env: Env, eventId: number, plan: Plan, guests: number): D1PreparedStatement {
-  return env.DB.prepare(
-    `WITH fitting AS (SELECT guest_id FROM event_guests AS counted WHERE event_id = ?1
-        AND (SELECT COUNT(*) FROM event_guests WHERE event_id = ?1 AND rowid < counted.rowid) < ?3)
-      UPDATE photos SET held = 0, shared_at = unixepoch() * 1000 WHERE event_id = ?1 AND held = 1
-        AND EXISTS (SELECT 1 FROM events WHERE id = ?1 AND plan = ?2)
-        AND (guest_id IN (SELECT guest_id FROM fitting)
-          OR id IN (SELECT photo_id FROM photo_uploaders WHERE guest_id IN (SELECT guest_id FROM fitting)))`,
-  ).bind(eventId, plan, guests);
-}
-
 // Moves the event up to the tier, keeps it a year from creation, and shows the held photos of guests who now fit inside it.
 // Only ever moves up. The condition is SQL that must also hold, where ?1 is the event and ?2 the tier.
 function upgradeStatements(env: Env, eventId: number, tier: Tier, condition = "TRUE"): D1PreparedStatement[] {
@@ -91,7 +79,14 @@ function upgradeStatements(env: Env, eventId: number, tier: Tier, condition = "T
         warned_80_at = CASE WHEN plan = 'free' THEN NULL ELSE warned_80_at END
         WHERE id = ?1 AND plan IN (SELECT value FROM json_each(?3)) AND ${condition}`,
     ).bind(eventId, tier.plan, plansBelow(tier)),
-    showFittingPhotos(env, eventId, tier.plan, tier.guests),
+    env.DB.prepare(
+      `WITH fitting AS (SELECT guest_id FROM event_guests AS counted WHERE event_id = ?1
+          AND (SELECT COUNT(*) FROM event_guests WHERE event_id = ?1 AND rowid < counted.rowid) < ?3)
+        UPDATE photos SET held = 0, shared_at = unixepoch() * 1000 WHERE event_id = ?1 AND held = 1
+          AND EXISTS (SELECT 1 FROM events WHERE id = ?1 AND plan = ?2)
+          AND (guest_id IN (SELECT guest_id FROM fitting)
+            OR id IN (SELECT photo_id FROM photo_uploaders WHERE guest_id IN (SELECT guest_id FROM fitting)))`,
+    ).bind(eventId, tier.plan, tier.guests),
   ];
 }
 

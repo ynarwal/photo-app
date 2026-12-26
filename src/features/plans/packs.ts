@@ -1,4 +1,4 @@
-import { BIG_TIER, LEGACY_250, type Currency, type Prices, type Tier } from "./tiers";
+import { BIG_TIER, soldTier, type Currency, type Prices, type Tier } from "./tiers";
 
 export const PACK_COUNTS = [3, 4, 5, 6, 7, 8, 9, 10, 15, 20, 30, 50] as const;
 export const PACK_DISCOUNTS = [
@@ -14,8 +14,9 @@ export type PackCount = (typeof PACK_COUNTS)[number];
 // Events paid for in advance, each upgraded to the pack's tier when the host uses it.
 export type Pack = { events: PackCount; tier: Tier };
 
-// Reads the count in the buyer's form and, after payment, in the Checkout metadata the form produced.
-export function parsePack(events: unknown, tier: Tier | null): Pack | null {
+// Reads the buyer's form and, after payment, the Checkout metadata the form produced.
+export function parsePack(events: unknown, plan: unknown): Pack | null {
+  const tier = soldTier(plan);
   const count = PACK_COUNTS.find((candidate) => String(candidate) === events);
   return count && tier ? { events: count, tier } : null;
 }
@@ -35,7 +36,7 @@ export function packCost({ events, tier }: Pack, currency: Currency): PackCost {
 }
 
 // The only pack sold until December 2026. Its Checkout metadata names no size or count.
-const OLD_PACK: Pack = { events: 5, tier: LEGACY_250 };
+const OLD_PACK: Pack = { events: 5, tier: { ...BIG_TIER, plan: "guests_250" } };
 const OLD_PACK_PRICES: Prices = { usd: 17900, gbp: 13900, eur: 15500, aud: 27500 };
 
 export type PackDue = { pack: Pack; due: number };

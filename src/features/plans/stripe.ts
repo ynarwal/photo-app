@@ -1,7 +1,7 @@
 import { EMAIL_PATTERN } from "../../core/email";
 import { parseGift, type GiftOrder } from "./gift";
 import { oldPackDue, packCost, parsePack, type Pack, type PackDue } from "./packs";
-import { boughtTier, parseCurrency, type Currency, type Tier } from "./tiers";
+import { PAID_TIERS, parseCurrency, type Currency, type Tier } from "./tiers";
 
 // email is null when the payer isn't the host, as with a gift, so they type their own on Stripe.
 type Order = { email: string | null; cents: number; currency: Currency; name: string; successUrl: string; cancelUrl: string; metadata: Record<string, string>; reference?: string };
@@ -183,7 +183,7 @@ export function parsePurchase(body: string): Purchase | null {
 function packDue(metadata: Metadata, currency: Currency): PackDue | null {
   const isOldPack = metadata.kind === OLD_PACK_KIND && metadata.events === undefined && metadata.plan === undefined;
   if (isOldPack) return oldPackDue(currency);
-  const pack = parsePack(metadata.events, boughtTier(metadata.plan));
+  const pack = parsePack(metadata.events, metadata.plan);
   return pack && { pack, due: packCost(pack, currency).total };
 }
 
@@ -209,15 +209,14 @@ function text(value: unknown): string {
 type Paid = { amount: unknown; currency: Currency };
 
 function parseGiftPurchase(sessionId: string, paymentIntent: string | null, { amount, currency }: Paid, metadata: Metadata): GiftPurchase | null {
-  const values = { tier: text(metadata.plan), email: text(metadata.recipient_email), fromName: text(metadata.from_name), note: text(metadata.note) };
-  const gift = parseGift(values, boughtTier(metadata.plan));
+  const gift = parseGift({ tier: text(metadata.plan), email: text(metadata.recipient_email), fromName: text(metadata.from_name), note: text(metadata.note) });
   if (gift.kind !== "order" || !isWholeAmount(amount)) return null;
   return { kind: "gift", sessionId, paymentIntent, amount, currency, ...gift.order };
 }
 
 function parseEventUpgrade(sessionId: string, paymentIntent: string | null, { amount, currency }: Paid, metadata: Metadata): Purchase | null {
   const eventId = String(metadata.event_id ?? "");
-  const tier = boughtTier(metadata.plan);
+  const tier = PAID_TIERS.find((candidate) => candidate.plan === metadata.plan);
   if (!/^\d+$/.test(eventId) || !tier || !isWholeAmount(amount)) return null;
   return { kind: "event", sessionId, paymentIntent, eventId: Number(eventId), tier, amount, currency };
 }

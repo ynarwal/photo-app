@@ -335,9 +335,9 @@ describe("the Stripe webhook", () => {
 
   it("never moves an event down or off the before-pricing plan", async () => {
     const { id } = await createFreeEvent("webhook-down@example.com");
-    expect((await sendWebhook(paidWebhook(id, "guests_100"))).status).toBe(204);
+    expect((await sendWebhook(paidWebhook(id, "guests_500"))).status).toBe(204);
     expect((await sendWebhook(paidWebhook(id, "guests_25"))).status).toBe(204);
-    expect(await planOf(id)).toBe("guests_100");
+    expect(await planOf(id)).toBe("guests_500");
     const old = await env.DB.prepare("INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('webhook-old@example.com', 'Old', '2099-06-01', ?, ?) RETURNING id")
       .bind(crypto.randomUUID().replace(/-/g, ""), Date.now())
       .first<{ id: number }>();

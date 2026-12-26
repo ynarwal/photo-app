@@ -40,7 +40,7 @@ afterEach(() => vi.restoreAllMocks());
 
 describe("buying a pack of events", () => {
   it("costs less than buying the events one at a time", () => {
-    const { total, saved } = packCost(parsePack("5", BIG_TIER)!, "usd");
+    const { total, saved } = packCost(parsePack("5", "guests_500")!, "usd");
     expect(saved).toBe(5 * BIG_TIER.prices.usd - total);
     expect(saved).toBeGreaterThan(0);
   });

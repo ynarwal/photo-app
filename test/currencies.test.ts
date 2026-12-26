@@ -32,7 +32,7 @@ describe("prices", () => {
   });
 
   it("writes a pack's price with its pence, as Stripe charges it", () => {
-    const pack = parsePack("5", BIG_TIER)!;
+    const pack = parsePack("5", "guests_500")!;
     expect(price(packCost(pack, "usd").total, "usd")).toBe("$65.50");
     expect(price(packCost(pack, "gbp").total, "gbp")).toBe("£51.25");
     expect(price(packCost(pack, "eur").total, "eur")).toBe("€56.95");
@@ -70,7 +70,7 @@ describe("prices", () => {
   });
 
   it("saves money on the pack in every currency", () => {
-    const pack = parsePack("5", BIG_TIER)!;
+    const pack = parsePack("5", "guests_500")!;
     for (const currency of CURRENCIES) {
       const { total, saved } = packCost(pack, currency);
       expect(saved).toBe(pack.events * pack.tier.prices[currency] - total);

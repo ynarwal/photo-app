@@ -1,7 +1,7 @@
 import { checkoutCurrency, readForm, toCheckout, unknownCurrency } from "./checkout-form";
 import { giftFormValues, parseGift, type GiftField, type GiftValues } from "./gift";
 import { openCheckout } from "./stripe";
-import { guestRange, soldTier, type Currency } from "./tiers";
+import { guestRange, type Currency } from "./tiers";
 
 const GIFT_PATH = "/gift";
 
@@ -12,8 +12,7 @@ export async function openGiftCheckout(request: Request, env: Env): Promise<Gift
   const form = await readForm(request);
   const currency = checkoutCurrency(form, request);
   if (!currency) return { kind: "answered", response: unknownCurrency() };
-  const values = giftFormValues(form);
-  const gift = parseGift(values, soldTier(values.tier));
+  const gift = parseGift(giftFormValues(form));
   if (gift.kind === "refused") return { ...gift, currency };
   const { tier, recipientEmail, fromName, note } = gift.order;
   const giftUrl = `${new URL(request.url).origin}${GIFT_PATH}`;

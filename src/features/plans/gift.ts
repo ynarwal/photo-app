@@ -1,6 +1,6 @@
 import { emailBody, EMAIL_PATTERN, sendEmail, type EmailContent } from "../../core/email";
 import { APP_NAME, SHARE_ORIGIN } from "../../core/html";
-import { guestRange, type Tier } from "./tiers";
+import { guestRange, soldTier, type Tier } from "./tiers";
 
 export const GIFT_EMAIL_MAX = 254;
 export const GIFT_NAME_MAX = 60;
@@ -12,7 +12,8 @@ export type GiftField = keyof GiftValues;
 export type GiftForm = { kind: "order"; order: GiftOrder } | { kind: "refused"; field: GiftField; error: string; values: GiftValues };
 
 // The same rules read the gifter's form and, after payment, the Checkout metadata the form produced.
-export function parseGift(values: GiftValues, tier: Tier | null): GiftForm {
+export function parseGift(values: GiftValues): GiftForm {
+  const tier = soldTier(values.tier);
   const refuse = (field: GiftField, error: string): GiftForm => ({ kind: "refused", field, error, values });
   if (!tier) return refuse("tier", "Please pick how many guests the event is for.");
   const recipientEmail = values.email.trim().toLowerCase();

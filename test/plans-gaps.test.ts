@@ -98,7 +98,7 @@ describe("a webhook the app turns down tells Stripe why in plain text", () => {
       why: "a pack it doesn't sell",
       status: 500,
       text: "Unknown pack",
-      send: () => paidCheckout("cs_unsold", 100, { kind: "sized_pack", host_email: "unsold@example.com", events: "1000", plan: "guests_100" }),
+      send: () => paidCheckout("cs_unsold", 100, { kind: "sized_pack", host_email: "unsold@example.com", events: "1000", plan: "guests_500" }),
     },
     {
       why: "a gift email that didn't send",
@@ -106,7 +106,7 @@ describe("a webhook the app turns down tells Stripe why in plain text", () => {
       text: "Gift email not sent",
       send: () => {
         stubFetch({}, 500);
-        return paidCheckout("cs_gift_unsent", 1749, { kind: "gift", plan: "guests_100", recipient_email: "unsent@example.com", from_name: "Mum" });
+        return paidCheckout("cs_gift_unsent", 2299, { kind: "gift", plan: "guests_500", recipient_email: "unsent@example.com", from_name: "Mum" });
       },
     },
   ];

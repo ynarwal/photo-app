@@ -101,22 +101,6 @@ describe("the webhook for a pack of any size and count", () => {
   });
 });
 
-describe("a pack whose Checkout page opened before the prices changed", () => {
-  it.each([
-    ["10 events for 100 guests", "guests_100", "10", 13110],
-    ["3 events for 100 guests", "guests_100", "3", 4722],
-    ["5 events for 250 guests", "guests_250", "5", 17995],
-    ["5 events for 500 guests", "guests_500", "5", 27995],
-    ["10 events for 25 guests", "guests_25", "10", 1860],
-  ])("adds %s for what was paid then", async (name, plan, events, amount) => {
-    const warn = quiet("warn");
-    const sessionId = `cs_before_change_${name}`;
-    expect(await send(checkout(sessionId, { amount, metadata: { kind: "sized_pack", host_email: HOST, events, plan } }))).toBe(204);
-    expect(await creditsOf(sessionId)).toEqual([{ buyer_email: HOST, plan, events: Number(events) }]);
-    expect(warn).not.toHaveBeenCalledWith(expect.stringContaining("no events were added"));
-  });
-});
-
 describe("a pack bought before sizes and counts were sold", () => {
   it.each([
     ["usd", 17900],

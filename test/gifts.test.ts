@@ -77,11 +77,11 @@ afterEach(() => vi.restoreAllMocks());
 
 describe("reading a gift", () => {
   it("trims and lower-cases the email, tidies the name and keeps the note", () => {
-    expect(parseGift({ tier: "guests_500", email: " Couple@Example.com ", fromName: "  Mum \n and Dad ", note: " Love,\r\nus " }, BIG)).toEqual({
+    expect(parseGift({ tier: "guests_500", email: " Couple@Example.com ", fromName: "  Mum \n and Dad ", note: " Love,\r\nus " })).toEqual({
       kind: "order",
       order: { tier: BIG, recipientEmail: "couple@example.com", fromName: "Mum and Dad", note: "Love,\nus" },
     });
-    expect(parseGift({ tier: "guests_500", email: "a@b.co", fromName: "Mum", note: "" }, BIG)).toMatchObject({ kind: "order", order: { note: "" } });
+    expect(parseGift({ tier: "guests_500", email: "a@b.co", fromName: "Mum", note: "" })).toMatchObject({ kind: "order", order: { note: "" } });
   });
 
   it("refuses each bad field with a message, and keeps what was typed", () => {
@@ -97,9 +97,9 @@ describe("reading a gift", () => {
     ];
     for (const [change, field, error] of refusals) {
       const values = { ...base, ...change };
-      expect(parseGift(values, soldTier(values.tier)), JSON.stringify(change)).toEqual({ kind: "refused", field, error, values });
+      expect(parseGift(values), JSON.stringify(change)).toEqual({ kind: "refused", field, error, values });
     }
-    expect(parseGift({ ...base, fromName: "x".repeat(60), note: "x".repeat(280) }, BIG).kind).toBe("order");
+    expect(parseGift({ ...base, fromName: "x".repeat(60), note: "x".repeat(280) }).kind).toBe("order");
   });
 });
 
