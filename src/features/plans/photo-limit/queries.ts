@@ -23,8 +23,3 @@ export async function claimPhotoLimitEmail(env: Env, eventId: number, plan: Plan
   ).bind(eventId, plan, minPhotos).first();
   return row ? parsePhotoLimitEvent(row, plan) : null;
 }
-
-// Undoes a claim whose email failed to send, so the next photo claims and tries it again.
-export async function releasePhotoLimitEmail(env: Env, eventId: number, plan: Plan): Promise<void> {
-  await env.DB.prepare("UPDATE events SET photo_limit_emailed_plan = NULL WHERE id = ?1 AND photo_limit_emailed_plan = ?2").bind(eventId, plan).run();
-}

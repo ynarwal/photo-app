@@ -6,8 +6,8 @@ import { withSiteTheme } from "../../core/queries";
 import type { Plan } from "../../core/event";
 import { formatCount, SHARE_ORIGIN } from "../../core/html";
 import { claimLimitEmails, countAndRankGuest, type LimitEvent, type TierLimitEvent } from "./queries";
-import { releaseLimitEmail, takeFailedLimitEmails, type LimitEmailClaim } from "./limit-retry/queries";
-import { claimPhotoLimitEmail, releasePhotoLimitEmail } from "./photo-limit/queries";
+import { releaseLimitEmail, releasePhotoLimitEmail, takeFailedLimitEmails, type LimitEmailClaim } from "./limit-retry/queries";
+import { claimPhotoLimitEmail } from "./photo-limit/queries";
 import { FREE_LIMIT, GUEST_LIMITS, NEAR_FREE_LIMIT, nearPhotoLimit, PHOTO_LIMITS, upgradeOffers } from "./tiers";
 
 // Counts a guest adding a photo, and says whether their photos are held for the host because the plan's limit was
@@ -99,10 +99,13 @@ export async function emailHostAtLimits(env: Env, eventId: number): Promise<void
   }
 }
 
-// Tries again the limit emails that failed to send, so the host hears even when no other guest arrives.
-// The claims still decide what goes, so an email that got through since is never sent twice.
+// Tries again the limit emails that failed to send, so the host hears even when no other guest or photo arrives.
+// The claims still decide what goes, so an email that got through since, or is about a plan the event has left, is never sent.
 export async function retryFailedLimitEmails(env: Env): Promise<void> {
-  for (const eventId of await takeFailedLimitEmails(env)) await emailHostAtLimits(env, eventId);
+  for (const { eventId, plan } of await takeFailedLimitEmails(env)) {
+    await emailHostAtLimits(env, eventId);
+    await emailHostNearPhotoLimit(env, eventId, plan);
+  }
 }
 
 async function sendLimitEmail(env: Env, { eventId, subject, content }: HostEmail): Promise<boolean> {
