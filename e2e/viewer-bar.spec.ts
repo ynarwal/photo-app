@@ -99,9 +99,11 @@ test("on desktop the next and previous buttons move between photos", async ({ br
   await page.locator("button.open").first().click();
   await expect(page.locator("#prev")).toBeHidden();
   await expect(page.locator("#next")).toBeVisible();
-  const first = await page.locator("#full").getAttribute("src");
+  const [first, second] = await page.locator("button.open").evaluateAll((buttons) => buttons.map((b) => (b as HTMLElement).dataset.id!));
+  // The viewer swaps the photo's source only once the new one is decoded, so wait for it.
+  await expect(page.locator("#full")).toHaveAttribute("src", new RegExp(`/photos/${first}/`));
   await page.locator("#next").click();
-  expect(await page.locator("#full").getAttribute("src")).not.toBe(first);
+  await expect(page.locator("#full")).toHaveAttribute("src", new RegExp(`/photos/${second}/`));
   await expect(page.locator("#next")).toBeHidden();
   await expect(page.locator("#prev")).toBeVisible();
 });
