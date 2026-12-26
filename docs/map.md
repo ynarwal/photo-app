@@ -576,7 +576,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/pages/event-fan.ts`: a pack of events as cards in a fan, on the landing page and the organisers page.
 - `src/pages/event-fan-styles.ts`: the fan's styles, which place each card from its number and how many there are.
 - `src/pages/landing-copy.ts`: the landing page's words, and each kind of event's own: its page's title and lead, a lede for each section and two questions.
-- `src/pages/pricing.ts`: the `/pricing` page: the six sizes to pick from with their prices in the visitor's currency, what's included, packs, gifts and the pricing questions.
+- `src/pages/pricing.ts`: the `/pricing` page: the four sizes to pick from with their prices in the visitor's currency, what's included, packs, gifts and the pricing questions.
 - `src/pages/pricing-copy.ts`: the `/pricing` page's words, and what each size costs, holds and is kept for.
 - `src/pages/pricing-styles.ts`: the `/pricing` page's styles.
 - `src/pages/landing-hero-styles.ts`: the styles of the landing page's first screen.

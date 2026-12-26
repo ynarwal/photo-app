@@ -213,6 +213,10 @@ export function formatCount(n: number): string {
   return COUNT_FORMAT.format(n);
 }
 
+export function capitalised(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
 export function photoCount(n: number): string {
   return `${formatCount(n)} ${n === 1 ? "photo" : "photos"}`;
 }

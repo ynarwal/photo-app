@@ -17,7 +17,7 @@ describe("the pack picker", () => {
   });
 
   it("reads the count and its discount aloud, not the slider's position", () => {
-    expect(sliderText(15, 25)).toBe("15 events, 25% off");
+    expect(sliderText(15, 45)).toBe("15 events, 45% off");
   });
 
   it("shows the price of whichever count and size is checked, with no script", () => {

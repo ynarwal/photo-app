@@ -1,6 +1,6 @@
 import { FREE_KEPT_DAYS, PAID_KEPT_DAYS } from "../core/kept-days";
-import { photoCount } from "../core/html";
-import { FREE_LIMIT, PACK_RANGE, priceList, type Currency } from "../features/plans";
+import { capitalised } from "../core/html";
+import { FREE_LIMIT, guestRange, MOST_PHOTOS, namedPhotos, PACK_RANGE, priceList, type Currency } from "../features/plans";
 import { PRICING_TEXT, REFUND_QUESTION, UPLOADS_QUESTION } from "./landing-copy";
 
 export const PRICING_PAGE_TEXT = `${PRICING_TEXT} Guests never pay.`;
@@ -15,7 +15,9 @@ export function priceSizes(currency: Currency): PriceSize[] {
   return priceList(currency).map(({ guests, label, photos }) => {
     const isFree = guests === FREE_LIMIT;
     const keptDays = isFree ? FREE_KEPT_DAYS : PAID_KEPT_DAYS;
-    return { guests, label, isFree, facts: [`Up to ${guests} guests add photos, and just looking is free.`, `Room for ${photoCount(photos)}, kept for ${keptDays} days.`] };
+    const named = namedPhotos(photos);
+    const room = named ? `Room for ${named}` : MOST_PHOTOS;
+    return { guests, label, isFree, facts: [`${capitalised(guestRange(guests))} add photos, and just looking is free.`, `${room}, kept for ${keptDays} days.`] };
   });
 }
 

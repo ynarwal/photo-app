@@ -1,5 +1,6 @@
+import { capitalised } from "../../core/html";
 import { PACK_COUNTS, PACK_DISCOUNTS, packCost, percentOff, type Pack, type PackCount } from "./packs";
-import { PAID_TIERS, price, type Currency, type Tier } from "./tiers";
+import { guestCount, guestRange, PAID_TIERS, price, type Currency, type Tier } from "./tiers";
 
 type PackPickerProps = { currency: Currency; start: Pack; isSignedIn: boolean };
 
@@ -84,8 +85,8 @@ function SizeChoices({ start }: { start: Tier }) {
       <div class="choices">
         {PAID_TIERS.map((tier) => (
           <label>
-            <input type="radio" name="tier" value={tier.plan} checked={tier.plan === start.plan} aria-label={`Up to ${tier.guests} guests`} />
-            {tier.guests}
+            <input type="radio" name="tier" value={tier.plan} checked={tier.plan === start.plan} aria-label={capitalised(guestRange(tier.guests))} />
+            {guestCount(tier.guests)}
           </label>
         ))}
       </div>

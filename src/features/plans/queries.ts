@@ -1,6 +1,6 @@
 import { expiryMovesSql, keptUntilSql, type Plan } from "../../core/event";
 import type { GiftPurchase, PackPurchase, Payment } from "./stripe";
-import { FREE_LIMIT, GUEST_LIMITS, NEAR_FREE_LIMIT, PAID_TIERS, paidTier, parsePlan, type PackCredit, type Tier, type UnusedGift } from "./tiers";
+import { FREE_LIMIT, GUEST_LIMITS, NEAR_FREE_LIMIT, PAID_TIERS, currentTier, parsePlan, plansSoldAs, type PackCredit, type Tier, type UnusedGift } from "./tiers";
 
 // A guest counts once, the first time they add a photo or a guestbook note. The host never counts.
 export function countGuest(env: Env, eventId: number, guestId: string): D1PreparedStatement {
@@ -224,7 +224,7 @@ export async function findUnusedGifts(env: Env, tokenHash: string): Promise<Unus
     .bind(tokenHash, Date.now())
     .all();
   return results.flatMap((row) => {
-    const tier = paidTier(Object(row).plan);
+    const tier = currentTier(Object(row).plan);
     const fromName: unknown = Object(row).from_name;
     return tier && typeof fromName === "string" ? [{ fromName, tier }] : [];
   });
@@ -241,37 +241,43 @@ export function packCreditsStatement(env: Env, tokenHash: string, boughtSession:
   ).bind(tokenHash, boughtSession, Date.now());
 }
 
+export function sumOf(rows: Record<string, unknown>[], column: string): number {
+  return rows.reduce((sum, row) => sum + Number(row[column]), 0);
+}
+
 // Smallest tier first.
 export function packCredits(result: D1Result): PackCredits {
   const rows: Record<string, unknown>[] = result.results.map(Object);
   const sizes = PAID_TIERS.flatMap((tier) => {
-    const row = rows.find(({ plan }) => plan === tier.plan);
-    return row ? [{ tier, total: Number(row.total), left: Number(row.unused) }] : [];
+    const held = rows.filter(({ plan }) => currentTier(plan) === tier);
+    return held.length ? [{ tier, total: sumOf(held, "total"), left: sumOf(held, "unused") }] : [];
   });
-  return { sizes, arrived: rows.reduce((sum, row) => sum + Number(row.arrived), 0) };
+  return { sizes, arrived: sumOf(rows, "arrived") };
 }
 
 export async function findPackCredits(env: Env, tokenHash: string, boughtSession: string | null = null): Promise<PackCredits> {
   return packCredits(await packCreditsStatement(env, tokenHash, boughtSession).all());
 }
 
-const HAS_CREDIT = "EXISTS (SELECT 1 FROM pack_credits WHERE event_id = ?1 AND plan = ?2)";
+// A credit for a size no longer sold buys the biggest one.
+const HAS_CREDIT = "EXISTS (SELECT 1 FROM pack_credits WHERE event_id = ?1 AND (plan = ?2 OR (?2 = 'guests_500' AND plan IN ('guests_100', 'guests_250'))))";
 
 // Claims the host's oldest credit at the tier, a gift before a pack's, and upgrades the event with it in one transaction, so a credit is never spent
 // without an upgrade. Once the event is at the tier nothing is claimed, so a second tap can't spend another.
 export async function spendPackCredit(env: Env, eventId: number, hostEmail: string, tier: Tier): Promise<"used-gift" | "used-pack" | "none-left"> {
+  const soldAs = JSON.stringify(plansSoldAs(tier));
   const results = await env.DB.batch<Record<string, unknown>>([
     env.DB.prepare(
       `UPDATE pack_credits SET event_id = ?1, used_at = ?2
-        WHERE id = (SELECT id FROM pack_credits WHERE buyer_email = ?3 AND plan = ?4 AND used_at IS NULL ORDER BY EXISTS (SELECT 1 FROM gifts WHERE gifts.stripe_session_id = pack_credits.stripe_session_id) DESC, id LIMIT 1)
+        WHERE id = (SELECT id FROM pack_credits WHERE buyer_email = ?3 AND plan IN (SELECT value FROM json_each(?4)) AND used_at IS NULL ORDER BY EXISTS (SELECT 1 FROM gifts WHERE gifts.stripe_session_id = pack_credits.stripe_session_id) DESC, id LIMIT 1)
           AND EXISTS (SELECT 1 FROM events WHERE id = ?1 AND plan IN (SELECT value FROM json_each(?5)))`,
-    ).bind(eventId, Date.now(), hostEmail, tier.plan, plansBelow(tier)),
+    ).bind(eventId, Date.now(), hostEmail, soldAs, plansBelow(tier)),
     ...upgradeStatements(env, eventId, tier, HAS_CREDIT),
     env.DB.prepare(
       `SELECT plan, EXISTS (SELECT 1 FROM pack_credits JOIN gifts ON gifts.stripe_session_id = pack_credits.stripe_session_id
-                             WHERE pack_credits.event_id = events.id AND pack_credits.plan = ?2) AS gifted
+                             WHERE pack_credits.event_id = events.id AND pack_credits.plan IN (SELECT value FROM json_each(?2))) AS gifted
         FROM events WHERE id = ?1`,
-    ).bind(eventId, tier.plan),
+    ).bind(eventId, soldAs),
   ]);
   const row = results.at(-1)?.results[0];
   if (row?.plan !== tier.plan) return "none-left";

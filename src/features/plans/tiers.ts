@@ -1,4 +1,4 @@
-import { formatCount } from "../../core/html";
+import { formatCount, photoCount } from "../../core/html";
 import type { Plan } from "../../core/event";
 
 export const FREE_LIMIT = 10;
@@ -9,15 +9,35 @@ export const GUEST_LIMITS: Record<Plan, number | null> = {
   free: FREE_LIMIT,
   guests_25: 25,
   guests_50: 50,
-  guests_100: 100,
-  guests_250: 250,
+  guests_100: 500,
+  guests_250: 500,
   guests_500: 500,
 };
 
+// The biggest size is sold as over this many guests. Its own limit is on no price list.
+const BIG_STARTS_OVER = 50;
+
+// "25", or "Over 50" for the biggest size.
+export function guestCount(guests: number): string {
+  return guests > BIG_STARTS_OVER ? `Over ${BIG_STARTS_OVER}` : String(guests);
+}
+
+// "25 guests", or "over 50 guests" for the biggest size.
+export function guestRoom(guests: number): string {
+  return `${guestCount(guests).toLowerCase()} guests`;
+}
+
+// "up to 25 guests", or "over 50 guests" for the biggest size.
+export function guestRange(guests: number): string {
+  return guests > BIG_STARTS_OVER ? guestRoom(guests) : `up to ${guestRoom(guests)}`;
+}
+
 // Null for events made before pricing, which have no plan.
 export function planName(plan: Plan): string | null {
-  if (plan === "before_pricing") return null;
-  return plan === "free" ? "Free" : `${GUEST_LIMITS[plan]}-guest plan`;
+  const limit = GUEST_LIMITS[plan];
+  if (limit === null) return null;
+  if (plan === "free") return "Free";
+  return limit > BIG_STARTS_OVER ? `${guestCount(limit)} guests` : `${limit}-guest plan`;
 }
 
 // Photos an event can hold. Null means no limit.
@@ -26,14 +46,14 @@ export const PHOTO_LIMITS: Record<Exclude<Plan, "before_pricing">, number> & { b
   free: 2_000,
   guests_25: 2_500,
   guests_50: 5_000,
-  guests_100: 10_000,
-  guests_250: 25_000,
+  guests_100: 50_000,
+  guests_250: 50_000,
   guests_500: 50_000,
 };
-const NEAR_PHOTO_LIMIT_SHARE = 0.8;
+const NEAR_LIMIT_SHARE = 0.8;
 
 export function nearPhotoLimit(limit: number): number {
-  return limit * NEAR_PHOTO_LIMIT_SHARE;
+  return limit * NEAR_LIMIT_SHARE;
 }
 
 // The fewest and most photos a paid event can hold, by tier.
@@ -48,16 +68,16 @@ export type Currency = "usd" | "gbp" | "eur" | "aud";
 export type Prices = Record<Currency, number>;
 export type Tier = { plan: PaidPlan; guests: number; prices: Prices };
 
-export const TIER_100: Tier = { plan: "guests_100", guests: 100, prices: { usd: 1749, gbp: 1399, eur: 1499, aud: 2699 } };
-export const TIER_250: Tier = { plan: "guests_250", guests: 250, prices: { usd: 4499, gbp: 3499, eur: 3899, aud: 6999 } };
+export const BIG_TIER: Tier = { plan: "guests_500", guests: 500, prices: { usd: 2299, gbp: 1799, eur: 1999, aud: 3499 } };
 
 export const PAID_TIERS: Tier[] = [
   { plan: "guests_25", guests: 25, prices: { usd: 249, gbp: 199, eur: 229, aud: 399 } },
   { plan: "guests_50", guests: 50, prices: { usd: 749, gbp: 599, eur: 649, aud: 1149 } },
-  TIER_100,
-  TIER_250,
-  { plan: "guests_500", guests: 500, prices: { usd: 6999, gbp: 5499, eur: 5999, aud: 10799 } },
+  BIG_TIER,
 ];
+
+// No longer sold. An event, credit or gift stored with one counts as the biggest size.
+const LEGACY_PLANS: Plan[] = ["guests_100", "guests_250"];
 
 export const CURRENCIES: Currency[] = ["usd", "gbp", "eur", "aud"];
 
@@ -94,15 +114,22 @@ export function priceList(currency: Currency): { guests: number; label: string; 
   return [free, ...PAID_TIERS.map((tier) => ({ guests: tier.guests, label: price(tier.prices[currency], currency), photos: PHOTO_LIMITS[tier.plan] }))];
 }
 
-// "5 prepaid events left, for up to 100 guests", or how many of each size when there are several.
+export const MOST_PHOTOS = "The most room for photos";
+
+// How many photos a size on sale holds. The biggest names no number, like its guests.
+export function namedPhotos(photos: number): string | null {
+  return photos === PHOTO_LIMITS[BIG_TIER.plan] ? null : photoCount(photos);
+}
+
+// "5 prepaid events left, for up to 50 guests", or how many of each size when there are several.
 export function prepaidLine(sizes: { guests: number; left: number }[]): string | null {
   const held = sizes.filter(({ left }) => left > 0);
   const [first] = held;
   if (!first) return null;
   const total = held.reduce((sum, { left }) => sum + left, 0);
   const events = `${total} prepaid ${total === 1 ? "event" : "events"} left`;
-  if (held.length === 1) return `${events}, for up to ${first.guests} guests`;
-  return `${events}: ${held.map(({ guests, left }) => `${left} for up to ${guests} guests`).join(", ")}`;
+  if (held.length === 1) return `${events}, for ${guestRange(first.guests)}`;
+  return `${events}: ${held.map(({ guests, left }) => `${left} for ${guestRange(guests)}`).join(", ")}`;
 }
 
 export type UnusedGift = { fromName: string; tier: Tier };
@@ -114,17 +141,29 @@ export type RefundablePack = { sessionId: string; tier: Tier; events: number; da
 // A host's pack events of one size, bought and still unused.
 export type PackCredit = { tier: Tier; total: number; left: number };
 
-export function paidTier(plan: unknown): Tier | null {
+// A size a host can buy, read from a form or from Checkout's metadata.
+export function soldTier(plan: unknown): Tier | null {
   return PAID_TIERS.find((tier) => tier.plan === plan) ?? null;
+}
+
+// The size on sale that a stored plan counts as.
+export function currentTier(plan: unknown): Tier | null {
+  const isLegacy = LEGACY_PLANS.some((legacy) => legacy === plan);
+  return isLegacy ? BIG_TIER : soldTier(plan);
+}
+
+// Every stored plan that counts as this size.
+export function plansSoldAs(tier: Tier): Plan[] {
+  return tier.plan === BIG_TIER.plan ? [tier.plan, ...LEGACY_PLANS] : [tier.plan];
 }
 
 type Offer = Tier & { due: Prices };
 
-// The tiers above the event's plan, each priced at the difference from what the host already paid.
-// Events made before pricing keep everything free, so they get no offers.
+// The tiers above the event's plan, each priced at the difference from what the event's tier costs.
+// Events made before pricing keep everything free, so there is nothing to offer them.
 export function upgradeOffers(plan: Plan): Offer[] {
   if (plan === "before_pricing") return [];
-  const current = PAID_TIERS.find((tier) => tier.plan === plan);
+  const current = currentTier(plan);
   const currentGuests = current?.guests ?? 0;
   const due = (tier: Tier) => eachCurrency((currency) => tier.prices[currency] - (current?.prices[currency] ?? 0));
   return PAID_TIERS.filter((tier) => tier.guests > currentGuests).map((tier) => ({ ...tier, due: due(tier) }));
@@ -135,22 +174,30 @@ export type CheckoutReturn = { kind: "confirming" } | { kind: "upgraded" | "prep
 // What to tell a host coming back from Checkout, whose link names the tier they bought. Stripe usually confirms before
 // sending them back. A delayed payment, such as a bank debit, can take days.
 export function checkoutReturn(plan: Plan, params: URLSearchParams): CheckoutReturn | null {
-  const current = paidTier(plan);
+  const current = currentTier(plan);
   const returned = params.get("checkout");
   if (returned === "prepaid" && current) return { kind: "prepaid", guests: current.guests };
   if (returned === "gift" && current) return { kind: "gift", guests: current.guests };
   if (returned !== "done") return null;
-  const bought = paidTier(params.get("tier"));
+  const bought = soldTier(params.get("tier"));
   const isUpgraded = bought !== null && current !== null && current.guests >= bought.guests;
   return isUpgraded ? { kind: "upgraded", guests: current.guests } : { kind: "confirming" };
 }
 
-// "Free · 3 of 10 guests". Events made before pricing have no limit, so they keep the plain count.
-export function planLine(plan: Plan, counted: number, plainCount: string): string {
+// The limit to show beside the guest count. The biggest size has none to show until an event gets close to it.
+export function shownGuestLimit(plan: Plan, counted: number): number | null {
   const limit = GUEST_LIMITS[plan];
-  if (limit === null) return `Made before pricing · ${plainCount}`;
+  const isFarFromBigLimit = limit !== null && limit > BIG_STARTS_OVER && counted < limit * NEAR_LIMIT_SHARE;
+  return isFarFromBigLimit ? null : limit;
+}
+
+// "Free · 3 of 10 guests", or "Paid · 120 guests" with no limit to show.
+export function planLine(plan: Plan, counted: number, plainCount: string): string {
+  if (plan === "before_pricing") return `Made before pricing · ${plainCount}`;
   const label = plan === "free" ? "Free" : "Paid";
-  return `${label} · ${formatCount(counted)} of ${formatCount(limit)} guests`;
+  const limit = shownGuestLimit(plan, counted);
+  if (limit !== null) return `${label} · ${formatCount(counted)} of ${formatCount(limit)} guests`;
+  return `${label} · ${formatCount(counted)} ${counted === 1 ? "guest" : "guests"}`;
 }
 
 const MOST_TICKS = 50;
@@ -172,6 +219,6 @@ export function planComesFirst(plan: Plan, counted: number, checkout: CheckoutRe
 }
 
 export function parsePlan(value: unknown): Plan | null {
-  const names: Plan[] = ["before_pricing", "free", ...PAID_TIERS.map((tier) => tier.plan)];
+  const names: Plan[] = ["before_pricing", "free", ...PAID_TIERS.map((tier) => tier.plan), ...LEGACY_PLANS];
   return names.find((plan) => plan === value) ?? null;
 }

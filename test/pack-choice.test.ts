@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { hashToken } from "../src/core/host-session";
 
 const ORIGIN = "https://example.com";
-const CHOICE = "/host/packs?events=15&tier=guests_250";
+const CHOICE = "/host/packs?events=15&tier=guests_500";
 const HOST = "session=pack-choice-session";
 
 afterEach(() => vi.restoreAllMocks());
@@ -45,7 +45,7 @@ describe("picking a pack before signing in", () => {
     expect(res.status).toBe(302);
     expect(res.headers.get("location")).toBe(`${ORIGIN}/login?next=${encodeURIComponent(CHOICE)}`);
     const login = await (await visit(`/login?next=${encodeURIComponent(CHOICE)}`)).text();
-    expect(login).toContain('name="next" value="/host/packs?events=15&#38;tier=guests_250"');
+    expect(login).toContain('name="next" value="/host/packs?events=15&#38;tier=guests_500"');
     expect(login).toContain("Sign in to buy your event pack. We’ll email you a link, and keep what you picked.");
   });
 
@@ -63,24 +63,24 @@ describe("picking a pack before signing in", () => {
   it("shows the packs page with that pack picked, ready to buy", async () => {
     const page = await pageAs(await signIn(), CHOICE);
     expect(picked(page, "events")).toBe("15");
-    expect(picked(page, "tier")).toBe("guests_250");
+    expect(picked(page, "tier")).toBe("guests_500");
     expect(page).toContain('<output for="pack-count">15</output>');
-    expect(page).toContain('data-from="10" data-percent="25" aria-pressed="true"');
+    expect(page).toContain('data-from="10" data-percent="45" aria-pressed="true"');
     expect(page).toContain('<form method="post" action="/host/packs" class="picker">');
   });
 
   it("starts from the usual pack when the address names one we don't sell", async () => {
     const host = await signIn();
-    for (const query of ["?events=11&tier=guests_100", "?events=15&tier=guests_10", "?events=15", ""]) {
+    for (const query of ["?events=11&tier=guests_500", "?events=15&tier=guests_100", "?events=15&tier=guests_10", "?events=15", ""]) {
       const page = await pageAs(host, `/host/packs${query}`);
-      expect([picked(page, "events"), picked(page, "tier")], query).toEqual(["5", "guests_100"]);
+      expect([picked(page, "events"), picked(page, "tier")], query).toEqual(["5", "guests_500"]);
       const signedOut = await visit(`/host/packs${query}`);
       expect(signedOut.headers.get("location"), query).toBe(`${ORIGIN}/login?next=${encodeURIComponent("/host/packs")}`);
     }
   });
 
   it("lets nothing else into the address it goes back to", async () => {
-    for (const next of ["/host/packs?events=15&tier=guests_250&to=https://evil.example", "/host/packs?to=//evil.example", "/host/packs?events=15&tier=guests_250//evil.example", "https://evil.example/host/packs?events=15&tier=guests_250", "//evil.example/host/packs"]) {
+    for (const next of ["/host/packs?events=15&tier=guests_500&to=https://evil.example", "/host/packs?to=//evil.example", "/host/packs?events=15&tier=guests_500//evil.example", "https://evil.example/host/packs?events=15&tier=guests_500", "//evil.example/host/packs"]) {
       const login = await (await visit(`/login?next=${encodeURIComponent(next)}`)).text();
       expect(login, next).not.toContain("evil.example");
       expect((await visit(`/login?next=${encodeURIComponent(next)}`, await signIn())).headers.get("location"), next).toBe(`${ORIGIN}/host`);

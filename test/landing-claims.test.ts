@@ -71,7 +71,7 @@ describe("landing claims match pricing", () => {
 
   it("mentions the 30-day keep for free events and the 90-day keep for paid ones", async () => {
     const page = await landing();
-    expect(await pricingPage()).toMatch(/Room for 2,000 photos, kept for 30 days\..*Room for 50,000 photos, kept for 90 days\./s);
+    expect(await pricingPage()).toMatch(/Room for 2,000 photos, kept for 30 days\..*The most room for photos, kept for 90 days\./s);
     const { free, paid } = await pricingLists();
     expect(free).toContain("Kept for at least 30 days");
     expect(paid).toContain("Kept for 90 days: Three times as long as a free event.");

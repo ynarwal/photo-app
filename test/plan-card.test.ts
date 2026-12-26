@@ -19,7 +19,7 @@ async function addEvent(plan: string, guests: number, settings: { siteId?: numbe
   return event!.id;
 }
 
-type Card = { heading: string; count: string; marks: string; note: string; kept: string; button: string | null };
+type Card = { heading: string; count: string; marks: string | null; note: string; kept: string; button: string | null };
 
 const words = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
 
@@ -31,12 +31,12 @@ async function planCard(id: number, search = "", country = "US"): Promise<Card> 
   const [, card] = (await sharePage(id, search, country)).split('<div class="sharecard upgrade-card">');
   if (card === undefined) throw new Error("The Share page has no plan card");
   const part = (pattern: RegExp) => words(pattern.exec(card)?.[1] ?? "");
-  const marks = /<div class="ticks" aria-hidden="true">(.*?)<\/div>/s.exec(card)![1]!;
+  const marks = /<div class="ticks" aria-hidden="true">(.*?)<\/div>/s.exec(card)?.[1];
   const button = /<button[^>]*id="upgrade" data-sheet="upgrade-sheet">(.*?)<\/button>/s.exec(card)?.[1];
   return {
     heading: part(/<h2[^>]*>(.*?)<\/h2>/s),
     count: part(/<p class="count">(.*?)<\/p>/s),
-    marks: `${marks.split('<i class="on">').length - 1} of ${marks.split("<i").length - 1}`,
+    marks: marks === undefined ? null : `${marks.split('<i class="on">').length - 1} of ${marks.split("<i").length - 1}`,
     note: part(/<p class="plan-note"[^>]*>(.*?)<\/p>/s),
     kept: part(/<p class="plan-note kept">(.*?)<\/p>/s),
     button: button === undefined ? null : words(button),
@@ -64,18 +64,25 @@ describe("the plan card on the Share page", () => {
 
   it.each([
     ["guests_25", "7 of 25 guests", "7 of 25", "Add more guests From $5.00"],
-    ["guests_50", "7 of 50 guests", "7 of 50", "Add more guests From $10.00"],
-    ["guests_100", "7 of 100 guests", "3 of 50", "Add more guests From $27.50"],
-    ["guests_250", "7 of 250 guests", "1 of 50", "Add more guests From $25.00"],
+    ["guests_50", "7 of 50 guests", "7 of 50", "Add more guests From $15.50"],
   ])("tells the host of a %s event it is paid for, and what more guests cost", async (plan, count, marks, button) => {
     expect(await planCard(await addEvent(plan, 7))).toEqual({ heading: "Paid plan", count, marks, note: PAID_NOTE, kept: KEPT, button });
   });
 
-  it("offers nothing more on the biggest plan", async () => {
-    const id = await addEvent("guests_500", 250);
+  it.each(["guests_100", "guests_250", "guests_500"])("offers nothing more on the biggest plan, sold as %s, and names no limit", async (plan) => {
+    const id = await addEvent(plan, 250);
     const note = "Every paid feature is included, and this is the biggest plan.";
-    expect(await planCard(id)).toEqual({ heading: "Paid plan", count: "250 of 500 guests", marks: "25 of 50", note, kept: KEPT, button: null });
+    expect(await planCard(id)).toEqual({ heading: "Paid plan", count: "250 guests", marks: null, note, kept: KEPT, button: null });
+    expect((await planCard(await addEvent(plan, 1))).count).toBe("1 guest");
     expect(await sharePage(id)).not.toContain('data-sheet="upgrade-sheet"');
+  });
+
+  it("shows the biggest plan's limit once an event gets close to it", async () => {
+    expect(await planCard(await addEvent("guests_500", 399))).toMatchObject({ count: "399 guests", marks: null });
+    expect(await planCard(await addEvent("guests_500", 400))).toMatchObject({ count: "400 of 500 guests", marks: "40 of 50" });
+    expect(await sharePage(await addEvent("guests_100", 120))).toContain("Paid · 120 guests");
+    expect(await sharePage(await addEvent("guests_500", 1))).toContain("Paid · 1 guest<");
+    expect(await sharePage(await addEvent("guests_250", 400))).toContain("Paid · 400 of 500 guests");
   });
 
   it("prices more guests in the host's currency", async () => {
@@ -106,9 +113,9 @@ describe("the plan card on the Share page", () => {
   });
 
   it("thanks a host back from paying in place of the note, and still says how long photos are kept", async () => {
-    const id = await addEvent("guests_250", 0);
-    const thanks = "Your event now has room for 250 guests.";
-    expect(await planCard(id, "?checkout=done&tier=guests_250")).toMatchObject({ heading: "Paid plan", note: `Thanks, your payment went through. ${thanks}`, kept: KEPT });
+    const id = await addEvent("guests_500", 0);
+    const thanks = "Your event now has room for over 50 guests.";
+    expect(await planCard(id, "?checkout=done&tier=guests_500")).toMatchObject({ heading: "Paid plan", note: `Thanks, your payment went through. ${thanks}`, kept: KEPT });
     expect((await planCard(id, "?checkout=prepaid")).note).toBe(`You used a prepaid event. ${thanks}`);
     expect((await planCard(id, "?checkout=gift")).note).toBe(`You used your gifted event. Enjoy it! ${thanks}`);
   });
@@ -123,7 +130,7 @@ describe("the plan card on the Share page", () => {
   it("shows a company's event like any other", async () => {
     const site = await env.DB.prepare("INSERT INTO sites (name, created_at) VALUES ('Acme', 1) RETURNING id").first<{ id: number }>();
     await env.DB.prepare("INSERT INTO site_members (site_id, email, created_at) VALUES (?, ?, 1)").bind(site!.id, HOST).run();
-    expect(await planCard(await addEvent("guests_100", 40, { siteId: site!.id }))).toMatchObject({ heading: "Paid plan", count: "40 of 100 guests", marks: "20 of 50", kept: KEPT });
+    expect(await planCard(await addEvent("guests_100", 40, { siteId: site!.id }))).toMatchObject({ heading: "Paid plan", count: "40 guests", marks: null, kept: KEPT });
   });
 
   it("names its sheet after the button that opens it", async () => {

@@ -1,9 +1,8 @@
 import { EXTENSION_DAYS, FREE_KEPT_DAYS, PAID_KEPT_DAYS } from "../core/kept-days";
 import { formatCount } from "../core/html";
 import type { SampleKind } from "../features/demo";
-import { FREE_LIMIT, PACK_RANGE, PACK_REFUND_DAYS, paidPhotoLimits, PHOTO_LIMITS, priceList, type Currency } from "../features/plans";
+import { BIG_TIER, FREE_LIMIT, guestRoom, PACK_RANGE, PACK_REFUND_DAYS, paidPhotoLimits, PHOTO_LIMITS, priceList, type Currency } from "../features/plans";
 
-export const LARGEST_EVENT = Math.max(...priceList("usd").map((tier) => tier.guests));
 
 export const HERO_TITLE = "Everyone’s photos,\nall in one place.";
 
@@ -105,7 +104,7 @@ export const KIND_PAGES: Record<SampleKind, KindPage> = {
     gift: { from: "The speakers", note: "So you can see the day you made for everyone. Thank you." },
     questions: [
       ["Can we word the signs ourselves?", "Yes: the cards, table tents and welcome sign in the print kit all carry a line you write."],
-      ["Will it cope with a few hundred people?", `Yes: one paid event takes up to ${LARGEST_EVENT} people who add photos, and people who only look never count.`],
+      ["Will it cope with a few hundred people?", `Yes: the biggest size is for ${guestRoom(BIG_TIER.guests)}, and people who only look never count.`],
     ],
   },
   trip: {

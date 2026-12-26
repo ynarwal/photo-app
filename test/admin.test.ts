@@ -314,4 +314,12 @@ describe("a company's events", () => {
     expect(text).toContain("3 events, 2 paid");
     expect(text).not.toContain(TOKEN);
   });
+
+  it("name the biggest size the same for events that bought a size no longer sold", async () => {
+    const id = await newSite("Big events", "photos.big-events.test");
+    const insert = env.DB.prepare("INSERT INTO events (host_email, name, event_date, share_token, created_at, site_id, plan) VALUES (?, 'Gala', '2026-06-01', ?, 0, ?, ?)");
+    await env.DB.batch(["guests_100", "guests_250", "guests_500"].map((plan) => insert.bind(HOST, crypto.randomUUID().replaceAll("-", ""), id, plan)));
+    const { text } = await open(`/admin/sites/${id}`);
+    expect(text.match(/Over 50 guests · 0 photos/g)).toHaveLength(3);
+  });
 });

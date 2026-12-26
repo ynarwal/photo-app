@@ -1,6 +1,9 @@
 export const GIFT_DRAFT = "gift-draft";
 export const PAID_GIFT = "gift-paid";
 
+// The size's own words, such as "up to 25 guests".
+const GUEST_RANGE = /^(up to|over) \d+ guests$/;
+
 export type GiftDraft = { name: string; note: string; guests: string };
 
 export function draftText(draft: GiftDraft): string {
@@ -12,7 +15,7 @@ export function parseDraft(stored: string | null): GiftDraft | null {
   if (!stored) return null;
   try {
     const { name, note, guests }: Partial<Record<keyof GiftDraft, unknown>> = JSON.parse(stored);
-    const isDraft = typeof name === "string" && name !== "" && typeof note === "string" && typeof guests === "string" && /^\d+$/.test(guests);
+    const isDraft = typeof name === "string" && name !== "" && typeof note === "string" && typeof guests === "string" && GUEST_RANGE.test(guests);
     return isDraft ? { name, note, guests } : null;
   } catch {
     return null;

@@ -4,7 +4,7 @@ import { confettiStyles } from "../src/client/_confetti";
 import { draftText, parseDraft, unpaidDraft } from "../src/features/gift/client/_gift-draft";
 import { letterIntro, tidyName } from "../src/features/gift/gift-words";
 import { KIND_PATHS, SAMPLE_KINDS } from "../src/features/demo";
-import { PAID_TIERS } from "../src/features/plans";
+import { guestRange, PAID_TIERS } from "../src/features/plans";
 import { KIND_PAGES } from "../src/pages/landing-copy";
 import { PRESENT_CSS } from "../src/pages/present-styles";
 
@@ -56,7 +56,7 @@ describe("the present", () => {
       const { from, note } = KIND_PAGES[kind].gift;
       const present = await presentAt(KIND_PATHS[kind]);
       const words = text(present);
-      expect(words, kind).toContain(`${from} gave you a photo event for up to 100 guests`);
+      expect(words, kind).toContain(`${from} gave you a photo event for over 50 guests`);
       expect(words, kind).toContain(note);
       const photos = kind === "wedding" ? "/e/demo/photos/" : `/e/demo/${kind}/photos/`;
       expect(present.match(new RegExp(`src="${photos}`, "g"))?.length, kind).toBeGreaterThanOrEqual(8);
@@ -70,7 +70,7 @@ describe("the gift page's letter", () => {
   it("says what the gift is before anyone types a name, for the size picked", async () => {
     const present = await presentAt("/gift");
     expect(present).toContain('<span class="letter-who">A photo event</span>');
-    for (const { plan, guests } of PAID_TIERS) expect(present).toContain(`<span class="guests-of of-${plan}">for up to ${guests} guests</span>`);
+    for (const { plan, guests } of PAID_TIERS) expect(present).toContain(`<span class="guests-of of-${plan}">for ${guestRange(guests)}</span>`);
     expect(present).toContain("From <b>you</b>");
   });
 
@@ -89,7 +89,7 @@ describe("the gift page's letter", () => {
 });
 
 describe("the gift kept for the thank-you page", () => {
-  const draft = { name: "Aunt Jo", note: "Have the best day", guests: "100" };
+  const draft = { name: "Aunt Jo", note: "Have the best day", guests: "over 50 guests" };
 
   it("comes back as it was typed, without an email address", () => {
     expect(parseDraft(draftText(draft))).toEqual(draft);
@@ -97,7 +97,7 @@ describe("the gift kept for the thank-you page", () => {
   });
 
   it("counts as nothing when it is missing, broken or half filled", () => {
-    const broken = [null, "", "{", "null", "[]", '"Aunt Jo"', JSON.stringify({ ...draft, name: "" }), JSON.stringify({ ...draft, guests: "lots" }), JSON.stringify({ ...draft, note: 4 })];
+    const broken = [null, "", "{", "null", "[]", '"Aunt Jo"', JSON.stringify({ ...draft, name: "" }), JSON.stringify({ ...draft, guests: "lots" }), JSON.stringify({ ...draft, guests: "100" }), JSON.stringify({ ...draft, note: 4 })];
     for (const stored of broken) expect(parseDraft(stored), String(stored)).toBeNull();
   });
 

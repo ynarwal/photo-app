@@ -3,7 +3,7 @@ import { parseTiers, priceView } from "../src/features/demo/client/_price-demo";
 import { FREE_LIMIT, priceList } from "../src/features/plans/tiers";
 import { landingPage } from "../src/pages/landing";
 import { LANDING_DEMO_CSS } from "../src/pages/landing-demo-styles";
-import { guestStops } from "../src/pages/landing-price";
+import { guestStops, sliderStops } from "../src/pages/landing-price";
 
 const PRICE_LIST = priceList("usd");
 const LIMITS = PRICE_LIST.map((tier) => tier.guests);
@@ -42,6 +42,9 @@ describe("the price for a number of guests", () => {
   it("speaks the count and the price together", () => {
     expect(viewAt(1).spoken).toBe("1 guest, free");
     expect(viewAt(26).spoken).toBe("26 guests, $7.49 once");
+    expect(viewAt(51)).toMatchObject({ count: "50+", spoken: "over 50 guests, $22.99 once", heldGuests: 41 });
+    expect(viewAt(50).count).toBe("50");
+    expect(viewAt(51).door).toBe("Stay on free, and guests 11 and up still get in. Their photos wait for you. Pay $22.99 once and everyone sees them.");
   });
 
   it("refuses an empty price list", () => {
@@ -60,10 +63,14 @@ describe("the slider's stops", () => {
     expect(stops.every(Number.isInteger)).toBe(true);
   });
 
+  it("ends on the first guest past the last size with a limit, since the biggest has one price", () => {
+    expect(sliderStops(LIMITS)).toEqual([...guestStops([10, 25, 50]), 51]);
+  });
+
   it("is what the page's slider carries, starting at eight guests", () => {
     const [, max, value, stops] = /max="(\d+)" value="(\d+)" aria-valuetext="8 guests, free" data-stops="([\d,]+)"/.exec(pricing()) ?? [];
     const carried = (stops ?? "").split(",").map(Number);
-    expect(carried).toEqual(guestStops(LIMITS));
+    expect(carried).toEqual(sliderStops(LIMITS));
     expect(Number(max)).toBe(carried.length - 1);
     expect(carried[Number(value)]).toBe(8);
   });
