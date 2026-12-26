@@ -121,7 +121,7 @@ test("a page downloads the code for videos only once a video is picked", async (
 
 test("a free event offers photos only, and turns away a video that is added anyway", async ({ page }) => {
   const token = randomBytes(16).toString("hex");
-  runSql(`INSERT INTO events (host_email, name, event_date, share_token, created_at, plan) VALUES ('clips@example.com', 'Free clips', '2027-01-15', '${token}', ${Date.now()}, 'free')`);
+  runSql(`INSERT INTO events (host_email, name, event_date, share_token, created_at, plan) VALUES ('clips@example.com', 'Free clips', date('now'), '${token}', ${Date.now()}, 'free')`);
   await page.goto(`/e/${token}`);
   await joinAs(page, "Cleo");
   await expect(page.locator("#pick")).toHaveAttribute("accept", "image/*");

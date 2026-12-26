@@ -7,7 +7,7 @@ import { SHARED_CSS } from "../src/pages/styles";
 const TOKEN = "5b".repeat(16);
 
 beforeAll(async () => {
-  await env.DB.prepare("INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('phone-bars@example.com', 'Phone bars', '2027-01-15', ?, ?)")
+  await env.DB.prepare("INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('phone-bars@example.com', 'Phone bars', date('now'), ?, ?)")
     .bind(TOKEN, Date.now())
     .run();
 });
@@ -42,4 +42,9 @@ it("leaves room above the Download button for where the zip goes, hidden until t
 
 it("keeps the bottom bar as tall as its round buttons when there is no Add button in it", () => {
   expect(BAR_CSS).toContain("body.event #bar { grid-template-rows: 72px auto; row-gap: 3px;");
+});
+
+it("keeps the words for an event that hasn't started clear of the buttons in the bar's corners", () => {
+  const words = /#before-start \{ ([^}]*)\}/.exec(BAR_CSS)?.[1];
+  expect(words).toContain("grid-column: 1 / -1; grid-row: 1; place-self: center; max-width: min(17rem, calc(100% - 128px));");
 });

@@ -19,7 +19,7 @@ type Event = { id: number; token: string };
 
 async function makeEvent(changes: Record<string, string | number> = {}): Promise<Event> {
   const token = crypto.randomUUID().replace(/-/g, "");
-  const row = await env.DB.prepare("INSERT INTO events (host_email, name, event_date, share_token, created_at, plan) VALUES (?, 'Ana’s wedding', '2099-01-01', ?, ?, 'free') RETURNING id")
+  const row = await env.DB.prepare("INSERT INTO events (host_email, name, event_date, share_token, created_at, plan) VALUES (?, 'Ana’s wedding', date('now'), ?, ?, 'free') RETURNING id")
     .bind(HOST, token, Date.now() - 600 * MINUTE)
     .first<{ id: number }>();
   const event = { id: row!.id, token };

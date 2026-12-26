@@ -337,6 +337,26 @@ describe("what each tool does", () => {
     expect([await column(id, "event_date"), await column(id, "end_date")]).toEqual(["2027-04-01", "2027-04-03"]);
   });
 
+  it("can rename an event with more than 100 photos, but not change its dates, and is told so", async () => {
+    const { id, agent } = await makeEvent();
+    const add = env.DB.prepare("INSERT INTO photos (id, event_id, guest_name, content_type, created_at) VALUES (?, ?, 'Maya', 'image/jpeg', 1)");
+    const addPhotos = (count: number) => env.DB.batch(Array.from({ length: count }, () => add.bind(crypto.randomUUID(), id)));
+    await addPhotos(100);
+    await runAll(agent, "set_details", { date: "2027-03-15" });
+    expect(await column(id, "event_date")).toBe("2027-03-15");
+
+    await addPhotos(1);
+    for (const change of [{ date: "2027-03-14" }, { end_date: "2027-03-16" }]) {
+      expect(await problemFor(agent, "set_details", change)).toBe("This event has more than 100 photos, so its dates are fixed.");
+    }
+    await runAll(agent, "set_details", { name: "Beach weekend" });
+    expect([await column(id, "name"), await column(id, "event_date")]).toEqual(["Beach weekend", "2027-03-15"]);
+
+    const { aiEnv, model } = withModel(says("Done"));
+    await ask(agent, aiEnv);
+    expect(JSON.stringify(model.mock.calls[0])).toContain("so its dates are fixed. They can't be changed.");
+  });
+
   it("writes the welcome note and keeps the signature and the cover photo", async () => {
     const { id, agent } = await makeEvent({ welcome_signature: "Maya" });
     const cover = crypto.randomUUID();

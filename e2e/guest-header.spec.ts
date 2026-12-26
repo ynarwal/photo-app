@@ -2,7 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { expect, test } from "./test";
 import { addPhotosToEvent } from "./host-event";
 import { joinAs } from "./join";
-import { BASE_URL, runSql } from "./worker";
+import { BASE_URL, runSql, TODAY, TODAY_IN_WORDS } from "./worker";
 
 const RUN = randomBytes(3).toString("hex");
 const VIEWPORT = { width: 360, height: 740 };
@@ -23,7 +23,7 @@ test("guest header keeps photos above the fold and lets guests change their name
   const host = await context.newPage();
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(`Header party ${RUN}`);
-  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByLabel("Date").fill(TODAY);
   await host.getByRole("button", { name: "Create event" }).click();
   const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
 
@@ -33,7 +33,7 @@ test("guest header keeps photos above the fold and lets guests change their name
   await expect(page.locator("button.open")).toHaveCount(1);
 
   await expect(page.locator("#counter")).toHaveText("001");
-  await expect(page.locator("#dateline")).toHaveText("Fri 15 Jan 2027");
+  await expect(page.locator("#dateline")).toHaveText(TODAY_IN_WORDS);
   await expect(page.getByText("Expires")).toHaveCount(0);
   await expect(page.locator("#admin-bar")).toHaveCount(0);
   const tile = await page.locator("button.open").first().boundingBox();
@@ -49,7 +49,7 @@ test("guest header keeps photos above the fold and lets guests change their name
   await host.goto(new URL(link).pathname);
   await expect(host.locator("#admin-bar")).toBeVisible();
   await expect(host.locator("#me")).toBeVisible();
-  await expect(host.locator("#dateline")).toContainText("Fri 15 Jan 2027 · ");
+  await expect(host.locator("#dateline")).toContainText(`${TODAY_IN_WORDS} · `);
 });
 
 test("the band shows a long name in full, collapses to one short row on scroll and expands at the top", async ({ browser, page }) => {
@@ -62,7 +62,7 @@ test("the band shows a long name in full, collapses to one short row on scroll a
   const host = await context.newPage();
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(`John & Sam's Wedding Reception at the Old Boathouse ${RUN}`);
-  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByLabel("Date").fill(TODAY);
   await host.getByRole("button", { name: "Create event" }).click();
   const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
 
@@ -103,7 +103,7 @@ test.describe("reduced motion", () => {
     const host = await context.newPage();
     await host.goto("/host/new");
     await host.getByLabel("Event name").fill(`Reduced ${RUN}`);
-    await host.getByLabel("Date").fill("2027-01-15");
+    await host.getByLabel("Date").fill(TODAY);
     await host.getByRole("button", { name: "Create event" }).click();
     const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
     const { pathname } = new URL(link);

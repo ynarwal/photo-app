@@ -58,6 +58,7 @@ describe("open event", () => {
       host_email: "host@example.com",
       name: "Party",
       event_date: "2026-06-01",
+      photos_so_far: 0,
       end_date: null,
       share_token: "a".repeat(32),
       expires_at: 0,

@@ -1,9 +1,10 @@
 import { hasPaidFeatures } from "../../core/event";
+import { areDatesFixed, DATES_FIXED_MESSAGE } from "../../core/event-start";
 import { EMAIL_PATTERN } from "../../core/email";
 import type { OwnedEvent } from "../../core/host-session";
 import { CHALLENGES_MAX, CHALLENGE_NAME_MAX, type HostChallenge } from "../challenges";
 import { CHECKLIST_ITEMS, WELCOME_NOTE_MAX, WELCOME_SIGNATURE_MAX } from "../host-event-page";
-import { EVENT_NAME_MAX, isRealDate, parseEventDates } from "../host-home";
+import { EVENT_NAME_MAX, isRealDate, parseNewDates } from "../host-home";
 import { KIT_LINE_MAX } from "../print-kit";
 import { SCREENS, screenStep } from "./screens";
 import { SWITCHES, SWITCH_NAMES, type Switch } from "./switches";
@@ -34,7 +35,9 @@ export function eventTools(event: OwnedEvent, challenges: HostChallenge[]): Tool
     },
     {
       name: "set_details",
-      description: "Change the event's name, its date or the day it ends.",
+      description: areDatesFixed(event)
+        ? `Change the event's name. ${DATES_FIXED_MESSAGE} They can't be changed.`
+        : "Change the event's name, its date or the day it ends. Guests can add photos from the day before the date, so changing it to today lets them start now.",
       properties: {
         name: textSchema("The new name. Leave it out to keep the current one.", EVENT_NAME_MAX),
         date: { type: "string", description: "The new date, as YYYY-MM-DD. Leave it out to keep the current one." },
@@ -49,7 +52,7 @@ export function eventTools(event: OwnedEvent, challenges: HostChallenge[]): Tool
         const newEndDate = textArg(args, "end_date");
         const isMovedWithoutEnd = event.end_date !== null && date !== event.event_date && newEndDate === null;
         if (isMovedWithoutEnd) return problem(`Nothing was changed. The event runs from ${event.event_date} to ${event.end_date}. Give the new end_date too, and ask the host if they haven't said.`);
-        const dates = parseEventDates(date, newEndDate ?? event.end_date ?? "");
+        const dates = parseNewDates(event, date, newEndDate ?? event.end_date ?? "");
         if ("error" in dates) return problem(dates.error);
         return { steps: [save("Update the name and date", `${base}/details`, { name, date, end_date: dates.endDate ?? "" })] };
       },

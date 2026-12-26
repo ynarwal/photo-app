@@ -26,7 +26,7 @@ type Setup = { isLocked?: boolean; isInviteOnly?: boolean; expiresAt?: number };
 let photosMade = 0;
 
 async function makeEvent(token: string, { isLocked = false, isInviteOnly = false, expiresAt = Date.now() + 86_400_000 }: Setup): Promise<number> {
-  const row = await env.DB.prepare("INSERT INTO events (host_email, name, event_date, share_token, created_at, expires_at, plan, invite_only) VALUES (?, ?, '2027-01-16', ?, ?, ?, 'guests_25', ?) RETURNING id")
+  const row = await env.DB.prepare("INSERT INTO events (host_email, name, event_date, share_token, created_at, expires_at, plan, invite_only) VALUES (?, ?, date('now'), ?, ?, ?, 'guests_25', ?) RETURNING id")
     .bind(HOST, EVENT_NAME, token, Date.now(), expiresAt, isInviteOnly ? 1 : 0)
     .first<{ id: number }>();
   const id = row!.id;

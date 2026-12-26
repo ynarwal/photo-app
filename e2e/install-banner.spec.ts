@@ -11,7 +11,7 @@ function chromeMayShowItsBar(page: Page): Promise<boolean> {
 
 test("Chrome's install bar never covers the buttons at the bottom of an event", async ({ page }) => {
   const token = randomBytes(16).toString("hex");
-  runSql(`INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('banner-${RUN}@example.com', 'Banner ${RUN}', '2027-01-15', '${token}', ${Date.now()})`);
+  runSql(`INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('banner-${RUN}@example.com', 'Banner ${RUN}', date('now'), '${token}', ${Date.now()})`);
 
   await page.goto(`/e/${token}`);
 

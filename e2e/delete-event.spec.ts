@@ -2,7 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { expect, test } from "./test";
 import { hostEvent } from "./host-event";
 import { goToHostPage } from "./host-pages";
-import { BASE_URL, runSql } from "./worker";
+import { BASE_URL, runSql, TODAY } from "./worker";
 
 const RUN = randomBytes(3).toString("hex");
 
@@ -16,7 +16,7 @@ test("a host deletes an event after confirming, and its link stops working", asy
   const name = `Delete party ${RUN}`;
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(name);
-  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByLabel("Date").fill(TODAY);
   await host.getByRole("button", { name: "Create event" }).click();
   await expect(host).toHaveURL(/\/host\/events\/\d+$/);
   const link = await host.locator("section.event .copy").getAttribute("data-link");

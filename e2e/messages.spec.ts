@@ -15,7 +15,7 @@ const CANT_SAVE = "Couldn’t save. Check your signal and try again.";
 async function createParty(name: string): Promise<{ path: string; id: number }> {
   const token = randomBytes(16).toString("hex");
   runSql(
-    `INSERT INTO events (host_email, name, event_date, share_token, created_at, plan) VALUES ('messages-${RUN}@example.com', '${name} ${RUN}', '2027-01-15', '${token}', ${Date.now()}, 'guests_25');
+    `INSERT INTO events (host_email, name, event_date, share_token, created_at, plan) VALUES ('messages-${RUN}@example.com', '${name} ${RUN}', date('now'), '${token}', ${Date.now()}, 'guests_25');
      INSERT INTO photos (id, event_id, guest_name, content_type, created_at)
      SELECT '${randomBytes(4).toString("hex")}-0000-4000-8000-000000000001', id, 'Dan', 'image/jpeg', 1000 FROM events WHERE share_token = '${token}'`,
   );

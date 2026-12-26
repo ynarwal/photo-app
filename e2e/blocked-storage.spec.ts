@@ -21,7 +21,7 @@ function leaveStorageHanging(): void {
 for (const [answer, breakStorage] of [["is refused", refuseStorage], ["never answers", leaveStorageHanging]] as const) {
   test(`photos are still sent when the phone's storage ${answer}`, async ({ page }) => {
     const token = randomBytes(16).toString("hex");
-    runSql(`INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('storage@example.com', 'Storage', '2027-01-15', '${token}', ${Date.now()})`);
+    runSql(`INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('storage@example.com', 'Storage', date('now'), '${token}', ${Date.now()})`);
     await page.addInitScript(breakStorage);
     await page.goto(`/e/${token}`);
     await joinAs(page, "Cleo");
@@ -46,7 +46,7 @@ function refuseSiteData(): void {
 
 function blockedEvent(): string {
   const token = randomBytes(16).toString("hex");
-  runSql(`INSERT INTO events (host_email, name, event_date, share_token, created_at, plan, welcome_note) VALUES ('storage@example.com', 'Blocked', '2027-01-15', '${token}', ${Date.now()}, 'guests_25', 'Hello all')`);
+  runSql(`INSERT INTO events (host_email, name, event_date, share_token, created_at, plan, welcome_note) VALUES ('storage@example.com', 'Blocked', date('now'), '${token}', ${Date.now()}, 'guests_25', 'Hello all')`);
   runSql(`INSERT INTO guestbook (id, event_id, guest_name, audio_type, duration_s, created_at) SELECT 'blocked-${token}', id, 'Eli', 'audio/webm', 30, ${Date.now()} FROM events WHERE share_token = '${token}'`);
   return `/e/${token}`;
 }

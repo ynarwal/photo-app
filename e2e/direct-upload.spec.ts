@@ -14,7 +14,7 @@ const PHOTO_ID = "dddddddd-1111-2222-3333-444444444444";
 async function openWithDirectUploads(page: Page, name: string, bucketStatus: number) {
   const token = randomBytes(16).toString("hex");
   runSql(
-    `INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('direct-${RUN}@example.com', '${name} ${RUN}', '2027-01-15', '${token}', ${Date.now()})`,
+    `INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('direct-${RUN}@example.com', '${name} ${RUN}', date('now'), '${token}', ${Date.now()})`,
   );
   const sent: string[] = [];
   const link = (kind: string, type: string) => ({ url: `${BASE_URL}/stand-in-bucket/${kind}`, headers: { "content-type": type, "if-none-match": "*" } });

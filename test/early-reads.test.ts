@@ -10,7 +10,7 @@ let eventId = 0;
 
 beforeEach(async () => {
   token = crypto.randomUUID().replaceAll("-", "");
-  const id = await env.DB.prepare("INSERT INTO events (host_email, name, event_date, share_token, created_at, plan) VALUES ('h@example.com', 'Party', '2099-06-01', ?, ?, 'guests_100') RETURNING id").bind(token, Date.now()).first<number>("id");
+  const id = await env.DB.prepare("INSERT INTO events (host_email, name, event_date, share_token, created_at, plan) VALUES ('h@example.com', 'Party', date('now'), ?, ?, 'guests_100') RETURNING id").bind(token, Date.now()).first<number>("id");
   eventId = id!;
   await env.DB.batch([addPhoto("Ann", ANN), addPhoto("Bob", BOB), addNote("Hello from Ann")]);
 });

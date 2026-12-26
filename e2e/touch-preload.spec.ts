@@ -11,7 +11,7 @@ const PNG = Buffer.from(
 test("a finger landing on a tile starts loading its display copy before the click", async ({ page }) => {
   const token = randomBytes(16).toString("hex");
   runSql(
-    `INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('touch-${RUN}@example.com', 'Touch ${RUN}', '2027-01-15', '${token}', ${Date.now()})`,
+    `INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('touch-${RUN}@example.com', 'Touch ${RUN}', date('now'), '${token}', ${Date.now()})`,
   );
   const found = JSON.parse(runSql(`SELECT id FROM events WHERE name = 'Touch ${RUN}'`));
   const eventId = found[0].results[0].id as number;

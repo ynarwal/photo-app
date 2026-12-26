@@ -2,7 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { expect, test } from "./test";
 import { joinAs } from "./join";
 import { goToHostPage } from "./host-pages";
-import { BASE_URL, distinct, runSql } from "./worker";
+import { BASE_URL, distinct, runSql, TODAY } from "./worker";
 
 const RUN = randomBytes(3).toString("hex");
 const PNG = Buffer.from(
@@ -20,7 +20,7 @@ test("on a 1280px screen the grid has six columns and the shutter floats bottom 
   const page = await context.newPage();
   await page.goto("/host/new");
   await page.getByLabel("Event name").fill(`Wide ${RUN}`);
-  await page.getByLabel("Date").fill("2027-01-15");
+  await page.getByLabel("Date").fill(TODAY);
   await page.getByRole("button", { name: "Create event" }).click();
   const link = await page.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
 
@@ -93,7 +93,7 @@ test("on a 1600px screen the shutter floats inside the grid's bottom right corne
   const page = await context.newPage();
   await page.goto("/host/new");
   await page.getByLabel("Event name").fill(`Huge ${RUN}`);
-  await page.getByLabel("Date").fill("2027-01-15");
+  await page.getByLabel("Date").fill(TODAY);
   await page.getByRole("button", { name: "Create event" }).click();
   const link = await page.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
 

@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test, type Page } from "./test";
 import { joinAs } from "./join";
-import { BASE_URL, distinct, runSql } from "./worker";
+import { BASE_URL, distinct, runSql, TODAY, TODAY_IN_WORDS } from "./worker";
 
 const RUN = randomBytes(3).toString("hex");
 const VIEWPORT = { width: 360, height: 740 };
@@ -12,6 +12,20 @@ const PNG = Buffer.from(
 const DYNAMIC = ["time", ".when", ".link", ".qr", ".slideshow-qr", ".slideshow-url", "img", ".who", ".kept"];
 
 test.use({ viewport: VIEWPORT });
+
+const PICTURED_DATE = "Fri 15 Jan 2027";
+
+// The event is dated today so the guest can add photos, but the pictures show the same date every day.
+async function showPicturedDate(page: Page) {
+  await expect(page.locator("body")).toContainText(TODAY_IN_WORDS);
+  await page.evaluate(([today, pictured]) => {
+    const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    while (texts.nextNode()) {
+      const words = texts.currentNode.textContent!;
+      if (words.includes(today!)) texts.currentNode.textContent = words.replace(today!, pictured!);
+    }
+  }, [TODAY_IN_WORDS, PICTURED_DATE]);
+}
 
 function shot(page: Page, name: string, scheme: string, masked = DYNAMIC) {
   return expect(page).toHaveScreenshot(`${name}-${scheme}.png`, {
@@ -67,11 +81,13 @@ for (const scheme of ["light", "dark"] as const) {
     await host.goto("/host/new");
     await shot(host, "host-new", scheme);
     await host.getByLabel("Event name").fill("Snapshot party");
-    await host.getByLabel("Date").fill("2027-01-15");
+    await host.getByLabel("Date").fill(TODAY);
     await host.getByRole("button", { name: "Create event" }).click();
     const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
+    await showPicturedDate(host);
     await shot(host, "host-event", scheme);
     await host.goto("/host");
+    await showPicturedDate(host);
     await shot(host, "host-events", scheme);
 
     const guestContext = await browser.newContext({ viewport: VIEWPORT, colorScheme: scheme });
@@ -79,6 +95,7 @@ for (const scheme of ["light", "dark"] as const) {
     await guest.goto(new URL(link).pathname);
     await joinAs(guest, "Cleo");
     await guest.getByRole("button", { name: "Add photos" }).waitFor();
+    await showPicturedDate(guest);
     await shot(guest, "guest-empty", scheme);
 
     await guest.locator("#pick").setInputFiles([
@@ -89,6 +106,7 @@ for (const scheme of ["light", "dark"] as const) {
     await expect(guest.locator("#status")).toHaveText("All 2 uploaded");
     await guest.reload();
     await expect(guest.locator("button.open")).toHaveCount(2);
+    await showPicturedDate(guest);
     await shot(guest, "guest-photos", scheme);
 
     await guest.locator("button.open").first().click();

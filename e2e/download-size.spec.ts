@@ -9,7 +9,7 @@ const MB = 1024 * 1024;
 function eventWithSizes(label: string, sizes: number[]): string {
   const token = randomBytes(16).toString("hex");
   runSql(
-    `INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('size-${label}-${RUN}@example.com', 'Size ${label} ${RUN}', '2027-01-15', '${token}', ${Date.now()})`,
+    `INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('size-${label}-${RUN}@example.com', 'Size ${label} ${RUN}', date('now'), '${token}', ${Date.now()})`,
   );
   const found = JSON.parse(runSql(`SELECT id FROM events WHERE share_token = '${token}'`));
   const eventId = found[0].results[0].id as number;

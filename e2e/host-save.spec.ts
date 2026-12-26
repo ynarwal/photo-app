@@ -2,7 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { expect, test, type Page } from "./test";
 import { hostEvent } from "./host-event";
 import { goToHostPage } from "./host-pages";
-import { BASE_URL, runSql } from "./worker";
+import { BASE_URL, runSql, TODAY } from "./worker";
 
 const RUN = randomBytes(3).toString("hex");
 const VIEWPORT = { width: 360, height: 740 };
@@ -27,7 +27,7 @@ test("saving a setting keeps the page, the scroll position and shows Saved", asy
   await host.clock.install();
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(`Save party ${RUN}`);
-  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByLabel("Date").fill(TODAY);
   await host.getByRole("button", { name: "Create event" }).click();
   await expect(host).toHaveURL(/\/host\/events\/\d+$/);
   await withPaidPlan(host);
@@ -93,7 +93,7 @@ test("a setting switch is disabled with a spinner while saving and flips back on
   const host = await context.newPage();
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(`Spin party ${RUN}`);
-  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByLabel("Date").fill(TODAY);
   await host.getByRole("button", { name: "Create event" }).click();
   await expect(host).toHaveURL(/\/host\/events\/\d+$/);
   await withPaidPlan(host);
@@ -123,7 +123,7 @@ test("a failed password save leaves the protect switch alone", async ({ browser 
   const host = await context.newPage();
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(`Pw party ${RUN}`);
-  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByLabel("Date").fill(TODAY);
   await host.getByRole("button", { name: "Create event" }).click();
   await expect(host).toHaveURL(/\/host\/events\/\d+$/);
   await withPaidPlan(host);
@@ -153,7 +153,7 @@ test("a save button is disabled and busy while its request runs", async ({ brows
   const host = await context.newPage();
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(`Busy party ${RUN}`);
-  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByLabel("Date").fill(TODAY);
   await host.getByRole("button", { name: "Create event" }).click();
   await expect(host).toHaveURL(/\/host\/events\/\d+$/);
 
@@ -184,7 +184,7 @@ test("a new event shows a confirmation toast that goes away", async ({ browser }
   await host.clock.install();
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(`Toast party ${RUN}`);
-  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByLabel("Date").fill(TODAY);
   await host.getByRole("button", { name: "Create event" }).click();
   const toast = host.locator("#toast");
   await expect(toast).toHaveText("Event created. Share the link or print the kit.");

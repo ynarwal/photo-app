@@ -32,7 +32,7 @@ async function openSettings(page: Page): Promise<string[]> {
   const token = randomBytes(32).toString("hex");
   const shareToken = randomBytes(16).toString("hex");
   runSql(`INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${createHash("sha256").update(token).digest("hex")}', '${email}', ${Date.now() + 3600_000})`);
-  runSql(`INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('${email}', 'Push party', '2099-01-01', '${shareToken}', ${Date.now()})`);
+  runSql(`INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('${email}', 'Push party', date('now'), '${shareToken}', ${Date.now()})`);
   await page.context().addCookies([{ name: "session", value: token, url: BASE_URL }]);
   const sent = await standInForPush(page);
   await page.goto("/host");
@@ -61,7 +61,7 @@ test("a host turns photo notifications on and off for this device", async ({ pag
 
 test("a guest turns photo notifications on and off under Your name", async ({ page }) => {
   const shareToken = randomBytes(16).toString("hex");
-  runSql(`INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('guest-push-${RUN}@example.com', 'Push party', '2099-01-01', '${shareToken}', ${Date.now()})`);
+  runSql(`INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('guest-push-${RUN}@example.com', 'Push party', date('now'), '${shareToken}', ${Date.now()})`);
   const sent = await standInForPush(page);
   await page.goto(`/e/${shareToken}`);
   await joinAs(page, "Dee");

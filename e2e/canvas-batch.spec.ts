@@ -42,7 +42,7 @@ function grayPng(width: number, height: number): Buffer {
 test("20 photos picked at once all upload", async ({ page }) => {
   const token = randomBytes(16).toString("hex");
   runSql(
-    `INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('batch-${RUN}@example.com', 'Batch ${RUN}', '2027-01-15', '${token}', ${Date.now()})`,
+    `INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('batch-${RUN}@example.com', 'Batch ${RUN}', date('now'), '${token}', ${Date.now()})`,
   );
 
   await page.goto(`/e/${token}`);

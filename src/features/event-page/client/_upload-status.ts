@@ -1,7 +1,7 @@
 // The upload progress line and its screen reader announcements.
 // The page elements come in through Elements so this can be tested without a browser.
 
-export type Counts = { total: number; finished: number; failed: number; blocked: number; waitingOnLimit: boolean; isEventFull?: boolean; slow?: boolean; waitingForSignal?: number; videos?: number; preparing?: number };
+export type Counts = { total: number; finished: number; failed: number; blocked: number; waitingOnLimit: boolean; isEventFull?: boolean; whyNotStarted?: string | undefined; slow?: boolean; waitingForSignal?: number; videos?: number; preparing?: number };
 type Line = { hidden: boolean | string; textContent: string | null };
 export type Elements = {
   status: Line & { replaceChildren(button: unknown): void };
@@ -29,7 +29,8 @@ function slowMessage(batch: Batch): string {
 }
 
 function retryWords(counts: Counts): string {
-  const { failed, waitingOnLimit, isEventFull } = counts;
+  const { failed, waitingOnLimit, isEventFull, whyNotStarted } = counts;
+  if (whyNotStarted) return `${failed} ${filesIn(counts, failed)} ${failed === 1 ? "wasn’t" : "weren’t"} added. ${whyNotStarted} Then tap to send ${failed === 1 ? "it" : "them"}`;
   if (isEventFull) return `This event is full, so ${failed} ${filesIn(counts, failed)} ${failed === 1 ? "wasn’t" : "weren’t"} added. Once the host makes room, tap to send ${failed === 1 ? "it" : "them"}`;
   if (waitingOnLimit) return `${failed} ${filesIn(counts, failed)} waiting. You’ve added the most allowed in an hour, so ${failed === 1 ? "it’ll be sent by itself" : "they’ll be sent by themselves"} later.`;
   return failed + " didn’t upload, tap to retry";

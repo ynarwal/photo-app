@@ -2,7 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { expect, test } from "./test";
 import { hostEvent } from "./host-event";
 import { sendStripeEvent } from "./stripe";
-import { BASE_URL, runSql } from "./worker";
+import { BASE_URL, runSql, TODAY } from "./worker";
 
 const RUN = randomBytes(3).toString("hex");
 const VIEWPORT = { width: 360, height: 740 };
@@ -18,7 +18,7 @@ test("the host of a free event sees the Upgrade button and every paid tier", asy
   const host = await context.newPage();
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(`Upgrade party ${RUN}`);
-  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByLabel("Date").fill(TODAY);
   await host.getByRole("button", { name: "Create event" }).click();
   await expect(host).toHaveURL(/\/host\/events\/\d+$/);
 
@@ -45,7 +45,7 @@ test("the link in the limit emails signs the host in and opens the tier list, an
   const name = `Email upgrade party ${RUN}`;
   const shareToken = randomBytes(16).toString("hex");
   runSql(
-    `INSERT INTO events (host_email, name, event_date, share_token, created_at, expires_at, plan) VALUES ('${email}', '${name}', '2027-01-15', '${shareToken}', ${Date.now()}, ${Date.now() + 90 * 86400_000}, 'free')`,
+    `INSERT INTO events (host_email, name, event_date, share_token, created_at, expires_at, plan) VALUES ('${email}', '${name}', date('now'), '${shareToken}', ${Date.now()}, ${Date.now() + 90 * 86400_000}, 'free')`,
   );
   const id = runSql(`SELECT id FROM events WHERE share_token = '${shareToken}'`).match(/"id":\s*(\d+)/)![1];
   const upgradePath = `/host/events/${id}/upgrade`;
@@ -80,7 +80,7 @@ test("the hosts of a 25-guest and a 50-guest event see only bigger tiers, priced
   const host = await context.newPage();
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(`Paid upgrade party ${RUN}`);
-  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByLabel("Date").fill(TODAY);
   await host.getByRole("button", { name: "Create event" }).click();
   await expect(host).toHaveURL(/\/host\/events\/\d+$/);
   const id = new URL(host.url()).pathname.split("/").pop();

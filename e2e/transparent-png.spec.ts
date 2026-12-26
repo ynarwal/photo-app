@@ -43,7 +43,7 @@ function clearPng(width: number, height: number): Buffer {
 test("a transparent PNG gets a white thumbnail, not a black one", async ({ page }) => {
   const token = randomBytes(16).toString("hex");
   runSql(
-    `INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('clear-${RUN}@example.com', 'Clear ${RUN}', '2027-01-15', '${token}', ${Date.now()})`,
+    `INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('clear-${RUN}@example.com', 'Clear ${RUN}', date('now'), '${token}', ${Date.now()})`,
   );
 
   await page.goto(`/e/${token}`);

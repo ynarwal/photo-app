@@ -43,7 +43,7 @@ function grayPng(width: number, height: number): Buffer {
 test("a 6000x4000 photo is decoded at 1600px and never as a wider bitmap", async ({ page }) => {
   const token = randomBytes(16).toString("hex");
   runSql(
-    `INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('decode-${RUN}@example.com', 'Decode ${RUN}', '2027-01-15', '${token}', ${Date.now()})`,
+    `INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('decode-${RUN}@example.com', 'Decode ${RUN}', date('now'), '${token}', ${Date.now()})`,
   );
   await page.addInitScript(() => {
     // The worker path decodes off-page, so this spy checks the main-thread fallback.

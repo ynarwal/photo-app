@@ -12,7 +12,7 @@ const TRIES_AT_ONCE = 3;
 
 function createEvent(): string {
   const token = randomBytes(16).toString("hex");
-  runSql(`INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('tiles@example.com', 'Tiles', '2027-01-15', '${token}', ${Date.now()})`);
+  runSql(`INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('tiles@example.com', 'Tiles', date('now'), '${token}', ${Date.now()})`);
   return token;
 }
 

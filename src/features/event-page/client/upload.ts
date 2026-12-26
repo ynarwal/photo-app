@@ -76,7 +76,7 @@ function showStatus(): void {
     pending: total - finished - failed - blocked,
     restartable: unsent.filter(startsAgain).length,
   });
-  renderStatus({ total, finished, failed, blocked, waitingOnLimit, isEventFull, slow: isStalled, waitingForSignal: waiting, videos, preparing: unsent.filter(isPreparing).length });
+  renderStatus({ total, finished, failed, blocked, waitingOnLimit, isEventFull, whyNotStarted: unsent.find((i) => i.state === "failed" && i.notStarted)?.reason, slow: isStalled, waitingForSignal: waiting, videos, preparing: unsent.filter(isPreparing).length });
 }
 
 const prepare = createPreparer(prepareWorkerUrl, heicUrl);
@@ -188,7 +188,7 @@ async function upload(item: Item, filesSent: () => void): Promise<void> {
 }
 
 function handleFailure(item: Item, err: UploadError): void {
-  const refusal = { limited: Boolean(err.limited), full: Boolean(err.full), refused: Boolean(err.permanent) };
+  const refusal = { limited: Boolean(err.limited), full: Boolean(err.full), notStarted: Boolean(err.notStarted), refused: Boolean(err.permanent) };
   Object.assign(item, NOT_READY, refusal);
   if (err.noAnswer) isConnectionLost = true;
   const canRetry = !err.permanent && !err.limited && item.attempts < MAX_AUTO_RETRIES;

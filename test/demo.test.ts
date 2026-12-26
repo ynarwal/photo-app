@@ -57,6 +57,13 @@ describe("the sample event", () => {
     for (const name of ["guest", "viewer", "upload"]) expect(config).toContain(clientScriptUrl(name));
   });
 
+  it("has already started, so anyone can try adding a photo", async () => {
+    const page = await (await get("/demo")).text();
+    expect(page).toMatch(/<button[^>]* id="add"[^>]*>/);
+    expect(page).not.toMatch(/<button[^>]* id="add"[^>]* hidden/);
+    expect(page).not.toContain('id="before-start"');
+  });
+
   it("never asks for an email or offers to keep the sample on a phone", async () => {
     const page = await (await get("/demo")).text();
     for (const id of ["digest", "install-sheet", "invite-someone"]) expect(page, id).not.toContain(`id="${id}"`);
@@ -64,7 +71,7 @@ describe("the sample event", () => {
 
   it("leaves a real event's page without the sample's script, and still offers it the emails and the home screen", async () => {
     const token = "5a".repeat(16);
-    await env.DB.prepare("INSERT INTO events (host_email, name, event_date, share_token, created_at, expires_at) VALUES ('h@example.com', 'Real', '2030-01-01', ?, 0, 9999999999999)").bind(token).run();
+    await env.DB.prepare("INSERT INTO events (host_email, name, event_date, share_token, created_at, expires_at) VALUES ('h@example.com', 'Real', date('now'), ?, 0, 9999999999999)").bind(token).run();
     const page = await (await get(`/e/${token}`)).text();
     const scripts = [...page.matchAll(/<script type="module" src="([^"]+)"/g)].map((match) => match[1]);
     expect(scripts).toEqual(expect.arrayContaining(["guest", "viewer", "upload"].map(clientScriptUrl)));

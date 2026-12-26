@@ -8,7 +8,7 @@ import { ownedEventGate, sessionEmail, type OwnedEvent } from "../../core/host-s
 import { backToHostPage, parseHostPage, type HostPage } from "../../core/host-pages";
 import { PASSWORD_MAX, PASSWORD_MIN, hasPaidFeatures, hashPassword, newShareToken, paidPlanOnly, randomToken } from "../../core/event";
 import { downloadLink } from "../expiry";
-import { EVENT_NAME_MAX, parseEventDates } from "../host-home";
+import { EVENT_NAME_MAX, parseNewDates } from "../host-home";
 import { eventStats, type EventCounts } from "../stats";
 import { CHECKLIST_ITEMS } from "./settings";
 import { WELCOME_NOTE_MAX, WELCOME_SIGNATURE_MAX } from "./settings-forms";
@@ -155,7 +155,7 @@ async function setDetails(request: Request, env: Env, event: OwnedEvent): Promis
   const form = await request.formData().catch(() => null);
   if (!form) return badRequest("Invalid form.");
   const name = String(form.get("name") ?? "").trim();
-  const dates = parseEventDates(String(form.get("date") ?? "").trim(), String(form.get("end_date") ?? "").trim());
+  const dates = parseNewDates(event, String(form.get("date") ?? "").trim(), String(form.get("end_date") ?? "").trim());
   if (!name) return badRequest("Please enter an event name.");
   if (name.length > EVENT_NAME_MAX) return badRequest(`The event name must be ${EVENT_NAME_MAX} characters or fewer.`);
   if ("error" in dates) return badRequest(dates.error);

@@ -14,7 +14,7 @@ test.use({ viewport: { width: 375, height: 667 } });
 test("the name pill counts the guest's own photos as uploads finish", async ({ page }) => {
   const token = randomBytes(16).toString("hex");
   runSql(
-    `INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('pill-${RUN}@example.com', 'Pill ${RUN}', '2027-01-15', '${token}', ${Date.now()})`,
+    `INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('pill-${RUN}@example.com', 'Pill ${RUN}', date('now'), '${token}', ${Date.now()})`,
   );
 
   await page.goto(`/e/${token}`);

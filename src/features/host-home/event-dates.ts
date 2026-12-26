@@ -1,4 +1,6 @@
 import { DAY_MS } from "../../core/event";
+import { areDatesFixed, DATES_FIXED_MESSAGE } from "../../core/event-start";
+import type { OwnedEvent } from "../../core/host-session";
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 export const END_DATE_MAX_DAYS_AFTER = 14;
@@ -21,4 +23,13 @@ export function parseEventDates(date: string, endDate: string): EventDates | Dat
   if (daysAfter < 0) return { field: "end_date", error: "The event can’t end before it starts." };
   if (daysAfter > END_DATE_MAX_DAYS_AFTER) return { field: "end_date", error: `The event can end up to ${END_DATE_MAX_DAYS_AFTER} days after it starts.` };
   return { date, endDate };
+}
+
+// The dates to move an event to, unless it holds so many photos that they are fixed.
+export function parseNewDates(event: OwnedEvent, date: string, endDate: string): EventDates | DateProblem {
+  const dates = parseEventDates(date, endDate);
+  if ("error" in dates) return dates;
+  const isMoved = dates.date !== event.event_date || dates.endDate !== event.end_date;
+  if (isMoved && areDatesFixed(event)) return { field: "date", error: DATES_FIXED_MESSAGE };
+  return dates;
 }

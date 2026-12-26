@@ -28,7 +28,7 @@ type TripEvent = { id: number; path: string };
 function createEvent(savesLocations: boolean): TripEvent {
   const token = randomBytes(16).toString("hex");
   const inserted = runSql(
-    `INSERT INTO events (host_email, name, event_date, share_token, created_at, plan, photo_map) VALUES ('trip-${RUN}@example.com', 'Trip ${RUN}', '2027-01-15', '${token}', ${Date.now()}, 'guests_25', ${savesLocations ? 1 : 0}) RETURNING id`,
+    `INSERT INTO events (host_email, name, event_date, share_token, created_at, plan, photo_map) VALUES ('trip-${RUN}@example.com', 'Trip ${RUN}', date('now'), '${token}', ${Date.now()}, 'guests_25', ${savesLocations ? 1 : 0}) RETURNING id`,
   );
   return { id: JSON.parse(inserted)[0].results[0].id, path: `/e/${token}` };
 }

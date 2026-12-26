@@ -56,7 +56,7 @@ test("paying keeps an event for 90 days, and its host can extend it by 30 days o
 });
 
 test("an event paid for when that bought a year keeps its year when its date changes", async ({ browser }) => {
-  const { host, id } = await hostEvent(browser, { name: "Year party", settings: `expires_at = ${Date.now() + 365 * DAY}` });
+  const { host, id } = await hostEvent(browser, { name: "Year party", settings: `event_date = date('now', '+20 days'), expires_at = ${Date.now() + 365 * DAY}` });
   await host.goto(`/host/events/${id}`);
   await expect(daysLeft(host)).toContainText(/(364|365) days left/);
 

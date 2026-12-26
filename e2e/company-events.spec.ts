@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test, type Browser, type Page } from "./test";
-import { BASE_URL, runSql } from "./worker";
+import { BASE_URL, runSql, TODAY } from "./worker";
 
 const RUN = randomBytes(3).toString("hex");
 const COMPANY = `Acme ${RUN}`;
@@ -31,7 +31,7 @@ function addCompany() {
 async function fillNewEvent(host: Page, name: string) {
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(name);
-  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByLabel("Date").fill(TODAY);
 }
 
 test("a company member picks the company or a personal event, and other members manage only the company's", async ({ browser }) => {
@@ -84,7 +84,7 @@ test("a paid company event's guest page and manifest use the company's app icon"
     `INSERT INTO site_hostnames (hostname, site_id, is_primary) VALUES ('photos-${RUN}.initech.test', ${siteId}, 1);
      INSERT INTO site_members (site_id, email, created_at) VALUES (${siteId}, '${ANN}', 0);
      INSERT INTO site_themes (site_id, version, theme, created_at) VALUES (${siteId}, 1, '${JSON.stringify(theme)}', 0);
-     INSERT INTO events (host_email, name, event_date, share_token, created_at, plan, site_id) VALUES ('${ANN}', 'Initech launch', '2027-01-15', '${token}', ${Date.now()}, 'guests_50', ${siteId})`,
+     INSERT INTO events (host_email, name, event_date, share_token, created_at, plan, site_id) VALUES ('${ANN}', 'Initech launch', date('now'), '${token}', ${Date.now()}, 'guests_50', ${siteId})`,
   );
   // A member previews the guest page on our address, which the company's address would show its guests.
   const ann = await signedInHost(browser, ANN);
@@ -118,7 +118,7 @@ test("a paid company event's link preview shows the company's image from its own
     `INSERT INTO site_hostnames (hostname, site_id, is_primary) VALUES ('${hostname}', ${siteId}, 1);
      INSERT INTO site_members (site_id, email, created_at) VALUES (${siteId}, '${ANN}', 0);
      INSERT INTO site_themes (site_id, version, theme, created_at) VALUES (${siteId}, 1, '${JSON.stringify(theme)}', 0);
-     INSERT INTO events (host_email, name, event_date, share_token, created_at, plan, site_id) VALUES ('${ANN}', 'Vandelay launch', '2027-01-15', '${token}', ${Date.now()}, 'guests_50', ${siteId})`,
+     INSERT INTO events (host_email, name, event_date, share_token, created_at, plan, site_id) VALUES ('${ANN}', 'Vandelay launch', date('now'), '${token}', ${Date.now()}, 'guests_50', ${siteId})`,
   );
   // A member previews the guest page on our address, which the company's address would show its guests.
   const ann = await signedInHost(browser, ANN);

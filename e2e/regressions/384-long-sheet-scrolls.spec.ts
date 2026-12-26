@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "../test";
 import { BASE_URL, RUN, runSqlForEvent, signedInHost } from "./helpers";
+import { TODAY } from "../worker";
 
 const UPLOADERS = 30;
 
@@ -10,7 +11,7 @@ test("a long filter sheet fits a 360x640 phone and scrolls to its last choice", 
   await host.goto("/host/new");
   const name = `Long sheet ${RUN}`;
   await host.getByLabel("Event name").fill(name);
-  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByLabel("Date").fill(TODAY);
   await host.getByRole("button", { name: "Create event" }).click();
   const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   runSqlForEvent(name, (id) =>
@@ -50,7 +51,7 @@ async function openLongSheet(host: Page, variant: string) {
   await host.goto("/host/new");
   const name = `Swipe sheet ${RUN} ${variant}`;
   await host.getByLabel("Event name").fill(name);
-  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByLabel("Date").fill(TODAY);
   await host.getByRole("button", { name: "Create event" }).click();
   const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   runSqlForEvent(name, (id) =>

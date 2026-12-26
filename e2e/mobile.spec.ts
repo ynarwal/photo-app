@@ -3,7 +3,7 @@ import { expect, test, type Page } from "./test";
 import { joinAs } from "./join";
 import { goToHostPage } from "./host-pages";
 import { expectInsideContainer, saveScreenshot } from "./layout";
-import { BASE_URL, distinct, runSql } from "./worker";
+import { BASE_URL, distinct, runSql, TODAY } from "./worker";
 
 const RUN = randomBytes(3).toString("hex");
 const VIEWPORT = { width: 360, height: 740 };
@@ -29,7 +29,7 @@ test("login, host and event pages fit a 360px screen with tappable controls", as
   const name = `Mobile party ${RUN}`;
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(name);
-  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByLabel("Date").fill(TODAY);
   await host.getByRole("button", { name: "Create event" }).click();
   const card = host.locator("section.event");
   const link = await card.locator(".copy").evaluate((el) => (el as HTMLElement).dataset.link!);
@@ -73,7 +73,7 @@ test("event page is dark with an accent Add photos button", async ({ browser }) 
   const name = `Theme party ${RUN}`;
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(name);
-  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByLabel("Date").fill(TODAY);
   await host.getByRole("button", { name: "Create event" }).click();
   const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
 
@@ -99,7 +99,7 @@ test("guest taps a round floating Add photos button and uploaded photos appear",
   const name = `Upload party ${RUN}`;
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(name);
-  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByLabel("Date").fill(TODAY);
   await host.getByRole("button", { name: "Create event" }).click();
   const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
 
@@ -156,7 +156,7 @@ for (const scheme of ["light", "dark"] as const) {
     await expectInsideContainer(host);
     await saveScreenshot(host, "host-new", scheme);
     await host.getByLabel("Event name").fill(`Layout ${scheme} ${RUN}`);
-    await host.getByLabel("Date").fill("2027-01-15");
+    await host.getByLabel("Date").fill(TODAY);
     await host.getByRole("button", { name: "Create event" }).click();
     const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
     await expectInsideContainer(host);

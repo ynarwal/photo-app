@@ -9,7 +9,7 @@ This file steers the factory. It wins over every other input. Only the owner cha
 - Guests should get from scanning the QR code to uploading in under 30 seconds.
 - The event link is the permission. Anyone with it can view and upload; nobody without it can see anything. A host can optionally add a password, and then guests need both the link and the password. A host can instead make the event invite-only, and then only invited guests get in, each through their own link.
 - Photos belong to the event's people. Never make them visible outside the event.
-- A guest is never turned away at the party. Limits fall on the host, never on a guest holding a phone at the reception.
+- A guest is never turned away at the party. Limits fall on the host, never on a guest holding a phone at the reception. The one exception is an event that has not started: guests can add photos from the day before its date.
 - Keep hosting under $50 a month in total, not counting payment fees.
 
 ## Pricing
@@ -46,6 +46,8 @@ Payments go through Stripe's hosted Checkout page, so the app never sees a card 
 Hosts sign in with an email magic link, create an event (name and date), and get a link and a printable QR code. They can delete any photo or the whole event, and revoke the link to issue a new one.
 
 An event can run for several days, such as a wedding weekend or a trip: the host sets an end date, up to 14 days after the event date. The morning-after email then comes the morning after the last day.
+
+An event starts the day before its date, which covers time zones and the evening before. A host who wants to start sooner changes the date to today. Until then guests see when it starts and can look but not add photos, and the host can add up to 10 photos to try it out. Once an event holds more than 100 photos, its dates are fixed and can't be changed. Uploads stay open until the event expires.
 
 Guests open the link, type their name once, upload several photos at once from their camera roll, and browse everyone's photos in a grid, newest first. Anyone in the event can open a photo full size and download it.
 

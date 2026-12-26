@@ -58,6 +58,8 @@ html { scroll-padding-top: calc(72px + env(safe-area-inset-top)); }
 .hour-axis span:nth-child(even)::before { content: ""; display: inline-block; width: 1px; }
 #checklist, body.host .card, body.host .sharecard, body.host .card.stats { margin: 0 0 var(--space-md); padding: 20px; border: 0; border-radius: var(--radius-control); background: var(--raised); box-shadow: var(--shadow-1); }
 body.host .sharecard > .section-label, body.host .card > .section-label { margin: 0 0 var(--space-md); }
+#not-started .lead { margin: 0; color: var(--fg); font: 600 15px/1.4 var(--font); }
+#not-started .note { margin: var(--space-xs) 0 0; padding: 0; color: var(--muted); }
 .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 0; margin: -8px -20px var(--space-md); overflow: hidden; }
 .tiles .tile { display: flex; flex-direction: column; gap: 6px; margin: -1px 0 0 -1px; padding: 16px 12px 16px 20px; border: 0; border-left: 1px solid var(--hairline); border-top: 1px solid var(--hairline); }
 .tile-number { font: 500 24px/1 var(--mono); letter-spacing: normal; font-variant-numeric: tabular-nums; color: var(--fg); }

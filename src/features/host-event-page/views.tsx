@@ -11,6 +11,7 @@ import type { HostEventPageParts, HostEventPageSpots } from "../../core/feature"
 import { Toast } from "../../core/toast";
 import { StatsCard, type EventCounts, type EventStats } from "../stats";
 import { canExtend, hasPaidFeatures } from "../../core/event";
+import { hasStarted, startWords, TRY_OUT_PHOTOS } from "../../core/event-start";
 import { EXTENSION_DAYS } from "../../core/kept-days";
 import { AppBar, BACK_TO_EVENTS, HOST_THEME_COLOUR, HostMain } from "../../core/host-layout";
 import { HOST_EVENT_CSS } from "./styles";
@@ -83,6 +84,18 @@ function EventHeader({ event, counts, parts }: { event: OwnedEvent; counts: Even
     <div class="event-header">
       {isClose && !event.extended ? <KeepLongerButton event={event} /> : null}
       <span class="guest-count">{guestCount}</span>
+    </div>
+  );
+}
+
+function NotStartedCard({ event }: { event: OwnedEvent }) {
+  if (hasStarted(event)) return null;
+  const note = event.just_me === 1 ? `Until the day before, you can add up to ${TRY_OUT_PHOTOS} photos to try it out.` : `Guests can add photos from the day before. Until then only you can, up to ${TRY_OUT_PHOTOS} to try it out.`;
+  return (
+    <div class="sharecard" id="not-started">
+      <h2 class="section-label">Not started yet</h2>
+      <p class="lead">{startWords(event)}</p>
+      <p class="note">{note}</p>
     </div>
   );
 }
@@ -247,6 +260,7 @@ function PageContent({ event, page, counts, stats, hasPhotos, url, country, part
       {parts.map((part) => part.cardAfterHeader?.(event, url, country, counts.counted, spots))}
       <ShareGroup event={event} parts={parts} />
       {spots.map((spot) => spot.cardAfterShare)}
+      <NotStartedCard event={event} />
       <Checklist event={event} hasPhotos={hasPhotos} />
       {parts.map((part) => part.cardAfterChecklist?.(event, url, country, counts.counted, spots))}
     </>

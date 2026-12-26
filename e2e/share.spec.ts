@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test } from "./test";
-import { BASE_URL, runSql } from "./worker";
+import { BASE_URL, runSql, TODAY } from "./worker";
 
 const RUN = randomBytes(3).toString("hex");
 const WIDTH = 200;
@@ -18,7 +18,7 @@ test("host sees Share only when the browser can share, and the QR fits the scree
   const name = `Share party ${RUN}`;
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(name);
-  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByLabel("Date").fill(TODAY);
   await host.getByRole("button", { name: "Create event" }).click();
   const card = host.locator("section.event");
   await expect(card.getByRole("button", { name: "Copy link" })).toBeVisible();
@@ -50,7 +50,7 @@ test("host downloads the event's QR code as an SVG", async ({ browser }) => {
   const host = await context.newPage();
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(`QR file ${RUN}`);
-  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByLabel("Date").fill(TODAY);
   await host.getByRole("button", { name: "Create event" }).click();
   await host.getByRole("button", { name: "Show QR code" }).click();
   const downloadStarted = host.waitForEvent("download");
@@ -68,7 +68,7 @@ test("host downloads the event's QR code as a PNG named after the event", async 
   const host = await context.newPage();
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(`Anna and Ben ${RUN}`);
-  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByLabel("Date").fill(TODAY);
   await host.getByRole("button", { name: "Create event" }).click();
   await host.getByRole("button", { name: "Show QR code" }).click();
   const downloadStarted = host.waitForEvent("download");
@@ -86,7 +86,7 @@ test("tapping the short link shows the full link, and tapping again shortens it"
   const host = await context.newPage();
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(`Expand ${RUN}`);
-  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByLabel("Date").fill(TODAY);
   await host.getByRole("button", { name: "Create event" }).click();
   await host.getByRole("button", { name: "Show QR code" }).click();
   const linkText = host.locator("#qr-sheet .link");
@@ -111,7 +111,7 @@ for (const scheme of ["light", "dark"] as const) {
     const host = await context.newPage();
     await host.goto("/host/new");
     await host.getByLabel("Event name").fill(`Tile ${scheme} ${RUN}`);
-    await host.getByLabel("Date").fill("2027-01-15");
+    await host.getByLabel("Date").fill(TODAY);
     await host.getByRole("button", { name: "Create event" }).click();
     const card = host.locator("section.event");
     await card.getByRole("button", { name: "Show QR code" }).click();
@@ -134,7 +134,7 @@ test("the share card leaves the QR code and the address to the QR code sheet, on
   const host = await context.newPage();
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(`Card party ${RUN}`);
-  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByLabel("Date").fill(TODAY);
   await host.getByRole("button", { name: "Create event" }).click();
 
   const card = host.locator("#share");

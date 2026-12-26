@@ -8,7 +8,7 @@ const TOKEN = "ce".repeat(16);
 const YEAR_S = 365 * 24 * 60 * 60;
 
 beforeAll(async () => {
-  await env.DB.prepare("INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('h@example.com', 'Party', '2099-01-01', ?, ?)").bind(TOKEN, Date.now()).run();
+  await env.DB.prepare("INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('h@example.com', 'Party', date('now'), ?, ?)").bind(TOKEN, Date.now()).run();
 });
 
 async function nameCookies(path: string, cookie: string): Promise<string[]> {

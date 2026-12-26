@@ -56,6 +56,8 @@ export type PageProps = {
   eventDate: string;
   welcome: { note: string | null; signature: string | null; cover: string | null };
   viewOnly: boolean;
+  // When the event starts, for someone who can't add photos until then, else null.
+  waitsForStart: string | null;
   sendsDirect: boolean;
   takesClips: boolean;
   asksForLocation: boolean;

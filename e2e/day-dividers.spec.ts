@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test } from "./test";
-import { BASE_URL, runSql } from "./worker";
+import { BASE_URL, runSql, TODAY } from "./worker";
 
 const RUN = randomBytes(3).toString("hex");
 const NOON = Date.UTC(2027, 5, 14, 12, 0, 0);
@@ -15,7 +15,7 @@ async function eventWithPhotos(browser: import("@playwright/test").Browser, labe
   const host = await context.newPage();
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(`Days ${label} ${RUN}`);
-  await host.getByLabel("Date").fill("2027-06-14");
+  await host.getByLabel("Date").fill(TODAY);
   await host.getByRole("button", { name: "Create event" }).click();
   const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   const found = JSON.parse(runSql(`SELECT id FROM events WHERE name = 'Days ${label} ${RUN}'`));

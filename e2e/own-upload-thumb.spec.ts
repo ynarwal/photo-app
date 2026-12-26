@@ -9,7 +9,7 @@ const THUMB = /\/photos\/[0-9a-f-]+\/thumb(\?|$)/;
 test("a guest's just-uploaded photo stays in the grid while its thumbnail fails, until the thumbnail loads", async ({ page }) => {
   test.setTimeout(90_000);
   const token = randomBytes(16).toString("hex");
-  runSql(`INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('own-${RUN}@example.com', 'Own ${RUN}', '2027-01-15', '${token}', ${Date.now()})`);
+  runSql(`INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('own-${RUN}@example.com', 'Own ${RUN}', date('now'), '${token}', ${Date.now()})`);
 
   let failing = true;
   let thumbRequests = 0;

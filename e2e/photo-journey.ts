@@ -22,7 +22,7 @@ export type Shot = { name: string; mimeType: string; buffer: Buffer };
 export function createEvent(server: TestServer): string {
   const token = randomBytes(16).toString("hex");
   runSql(
-    `INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('phones@example.com', 'Phones', '2027-01-15', '${token}', ${Date.now()})`,
+    `INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('phones@example.com', 'Phones', date('now'), '${token}', ${Date.now()})`,
     server.index,
   );
   return `/e/${token}`;

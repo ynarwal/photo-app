@@ -1,4 +1,5 @@
 import { guestId } from "../../core/event";
+import { hasStarted, notStartedMessage, triedOutMessage, TRY_OUT_PHOTOS } from "../../core/event-start";
 import { guestIdSetCookie, signedGuestId } from "../../core/guest-id";
 import type { OpenEvent } from "../../core/queries";
 import { eventHost, actingName } from "../../core/host-session";
@@ -43,6 +44,7 @@ export type Sender = { isHost: boolean; name: string; existingGuestId: string | 
 export async function parseSender(request: Request, env: Env, event: OpenEvent): Promise<Sender | Response> {
   const isHost = (await eventHost(request, env, event)) !== null;
   if (event.just_me === 1 && !isHost) return badRequest("Only the host can add photos to this event.", 403);
+  if (!isHost && !hasStarted(event)) return badRequest(notStartedMessage(event), 403);
   const name = await actingName(request, env, event);
   if (!name) return badRequest("Enter your name first.", 403);
   // The host never counts as a guest, so their id needn't be signed.
@@ -64,20 +66,27 @@ export function refuseOverLimit(checks: UploadChecks, needed = 1): Response | nu
   return badRequest(`You’ve added ${UPLOAD_LIMIT} photos in the last hour. Please wait a little and try again.`, 429);
 }
 
+function noRoomMessage(event: OpenEvent, photoCount: number): string | null {
+  if (hasStarted(event)) return fullEventMessage(event.plan, photoCount);
+  return photoCount < TRY_OUT_PHOTOS ? null : triedOutMessage(event);
+}
+
 // A photo the event already has takes no more room, so it still goes in.
 export function refuseFullEvent(checks: UploadChecks, event: OpenEvent): Response | null {
   if (checks.copy) return null;
-  const message = fullEventMessage(event.plan, checks.recent.eventPhotos);
+  const message = noRoomMessage(event, checks.recent.eventPhotos);
   return message === null ? null : badRequest(message, 403);
 }
 
 // For a photo that passed the check above, but found the last room taken when it was saved.
 export function refuseLateArrival(event: OpenEvent): Response {
-  return badRequest(fullEventMessage(event.plan, Infinity) ?? "This event is full.", 403);
+  return badRequest(noRoomMessage(event, Infinity) ?? "This event is full.", 403);
 }
 
+// The inserts hold to this limit, so photos sent together can't slip past the few that try an event out and start it early.
 export function roomFor(event: OpenEvent): Room {
-  return { limit: PHOTO_LIMITS[event.plan], since: Date.now() - UPLOAD_LIMIT_WINDOW_MS };
+  const limit = hasStarted(event) ? PHOTO_LIMITS[event.plan] : TRY_OUT_PHOTOS;
+  return { limit, since: Date.now() - UPLOAD_LIMIT_WINDOW_MS };
 }
 
 export function refuseOtherEventsAlbum(checks: UploadChecks, event: OpenEvent): Response | null {

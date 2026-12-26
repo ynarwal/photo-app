@@ -18,7 +18,7 @@ test.use({ viewport: { width: 375, height: 667 } });
 function newEvent(label: string): string {
   const token = randomBytes(16).toString("hex");
   runSql(
-    `INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('install-${RUN}@example.com', '${label} ${RUN}', '2027-01-15', '${token}', ${Date.now()})`,
+    `INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('install-${RUN}@example.com', '${label} ${RUN}', date('now'), '${token}', ${Date.now()})`,
   );
   return token;
 }

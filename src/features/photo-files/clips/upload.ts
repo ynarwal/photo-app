@@ -1,6 +1,7 @@
 import { guestIdSetCookie } from "../../../core/guest-id";
 import type { OpenEvent } from "../../../core/queries";
 import { badRequest, notFound } from "../../../core/html";
+import { hasStarted, noTryOutRoomForClipMessage, TRY_OUT_PHOTOS } from "../../../core/event-start";
 import { CLIP_ROOM, downloadName } from "../../../core/photos";
 import { savesLocations } from "../../photo-map";
 import { noRoomForClipMessage } from "../../plans";
@@ -104,8 +105,13 @@ export async function startClip(request: Request, env: Env, event: OpenEvent, re
   return started;
 }
 
+function noRoomMessage(event: OpenEvent, photoCount: number): string | null {
+  if (hasStarted(event)) return noRoomForClipMessage(event.plan, photoCount);
+  return photoCount + CLIP_ROOM <= TRY_OUT_PHOTOS ? null : noTryOutRoomForClipMessage(event);
+}
+
 function refuseNoRoom(event: OpenEvent, photoCount: number): Response | null {
-  const message = noRoomForClipMessage(event.plan, photoCount);
+  const message = noRoomMessage(event, photoCount);
   return message === null ? null : badRequest(message, 403);
 }
 

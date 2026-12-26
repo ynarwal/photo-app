@@ -11,7 +11,7 @@ const PNG = Buffer.from(
 // Safari forgets a name the page saved after 7 days, but the phone can keep the photos longer.
 async function comeBackWithoutAName(page: Page): Promise<{ refusals: number[] }> {
   const token = randomBytes(16).toString("hex");
-  runSql(`INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('kept@example.com', 'Kept', '2027-01-15', '${token}', ${Date.now()})`);
+  runSql(`INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('kept@example.com', 'Kept', date('now'), '${token}', ${Date.now()})`);
   const isUpload = `**/e/${token}/photos`;
   await page.route(isUpload, (route) => route.abort());
   await page.goto(`/e/${token}`);

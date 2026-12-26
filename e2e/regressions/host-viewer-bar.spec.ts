@@ -1,13 +1,14 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "../test";
 import { BASE_URL, RUN, runSqlForEvent, signedInHost } from "./helpers";
+import { TODAY } from "../worker";
 
 test("the host's viewer bar fits at 360px with a long uploader name", async ({ browser }) => {
   const host = await signedInHost(browser, "viewer-bar");
   await host.goto("/host/new");
   const name = `Viewer bar ${RUN}`;
   await host.getByLabel("Event name").fill(name);
-  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByLabel("Date").fill(TODAY);
   await host.getByRole("button", { name: "Create event" }).click();
   const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   runSqlForEvent(name, (id) => [

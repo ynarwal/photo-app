@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test } from "./test";
 import { goToHostPage } from "./host-pages";
-import { BASE_URL, runSql } from "./worker";
+import { BASE_URL, runSql, TODAY } from "./worker";
 
 const RUN = randomBytes(3).toString("hex");
 const PNG = Buffer.from(
@@ -19,7 +19,7 @@ test("a Just me event lets the host add photos but shows viewers no upload contr
   const host = await context.newPage();
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(`Hike ${RUN}`);
-  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByLabel("Date").fill(TODAY);
   await host.getByLabel("Just me").check();
   await host.getByRole("button", { name: "Create event" }).click();
   const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
@@ -47,7 +47,7 @@ test("a viewer of a Just me event gives a name on their first like, then likes a
   const host = await context.newPage();
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(`Walk ${RUN}`);
-  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByLabel("Date").fill(TODAY);
   await host.getByLabel("Just me").check();
   await host.getByRole("button", { name: "Create event" }).click();
   const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
@@ -84,7 +84,7 @@ test("the host page of a Just me event hides print, approval, faces and upload s
   async function createEvent(name: string, mode: "Just me" | "Everyone can add photos") {
     await host.goto("/host/new");
     await host.getByLabel("Event name").fill(name);
-    await host.getByLabel("Date").fill("2027-01-15");
+    await host.getByLabel("Date").fill(TODAY);
     await host.getByLabel(mode).check();
     await host.getByRole("button", { name: "Create event" }).click();
     await expect(host).toHaveURL(/\/host\/events\/\d+$/);

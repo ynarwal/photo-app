@@ -5,7 +5,7 @@ import { BASE_URL, runSql } from "./worker";
 const RUN = randomBytes(3).toString("hex");
 
 function seed(token: string, daysLeft: number) {
-  const sql = `INSERT INTO events (host_email, name, event_date, share_token, created_at, expires_at) VALUES ('exp-${RUN}@example.com', 'Expiry ${RUN}', '2027-01-15', '${token}', ${Date.now()}, ${Date.now() + daysLeft * 86400_000})`;
+  const sql = `INSERT INTO events (host_email, name, event_date, share_token, created_at, expires_at) VALUES ('exp-${RUN}@example.com', 'Expiry ${RUN}', date('now'), '${token}', ${Date.now()}, ${Date.now() + daysLeft * 86400_000})`;
   runSql(sql);
 }
 

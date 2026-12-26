@@ -64,7 +64,7 @@ function makeEvent(kind: EventKind, { host, guest }: People, server: TestServer)
   const now = Date.now();
   const thisEvent = `(SELECT id FROM events WHERE share_token = '${token}')`;
   const statements = [
-    `INSERT INTO events (host_email, name, event_date, share_token, created_at, expires_at, plan) VALUES ('${host}', '${name}', '2027-01-15', '${token}', ${now}, ${now + 300 * DAY_MS}, '${plan}')`,
+    `INSERT INTO events (host_email, name, event_date, share_token, created_at, expires_at, plan) VALUES ('${host}', '${name}', date('now'), '${token}', ${now}, ${now + 300 * DAY_MS}, '${plan}')`,
     ...(settings ? [`UPDATE events SET ${settings} WHERE share_token = '${token}'`] : []),
     ...challenges.map((prompt, i) => `INSERT INTO albums (event_id, name, created_at, challenge_position) VALUES (${thisEvent}, '${prompt}', ${now}, ${i + 1})`),
     ...albums.map((album) => `INSERT INTO albums (event_id, name, created_at) VALUES (${thisEvent}, '${album}', ${now})`),
@@ -108,7 +108,7 @@ function makeCompany(host: string, server: TestServer): Place {
     `INSERT INTO sites (name, created_at) VALUES ('${name}', 0)`,
     `INSERT INTO site_hostnames (hostname, site_id, is_primary) VALUES ('photos-${run}.${LONG_WORD.toLowerCase()}.test', ${thisSite}, 1), ('spare-${run}.${LONG_WORD.toLowerCase()}.test', ${thisSite}, 0)`,
     `INSERT INTO site_members (site_id, email, created_at) VALUES (${thisSite}, '${host}', 0)`,
-    `INSERT INTO events (host_email, name, event_date, share_token, created_at, expires_at, plan, site_id) VALUES ('${host}', '${LONG_WORD}', '2027-01-15', '${randomBytes(16).toString("hex")}', 0, 1, 'guests_50', ${thisSite})`,
+    `INSERT INTO events (host_email, name, event_date, share_token, created_at, expires_at, plan, site_id) VALUES ('${host}', '${LONG_WORD}', date('now'), '${randomBytes(16).toString("hex")}', 0, 1, 'guests_50', ${thisSite})`,
   ];
   runSql(statements.join(";"), server.index);
   const [found] = JSON.parse(runSql(`SELECT id FROM sites WHERE name = '${name}'`, server.index)) as { results: { id: number }[] }[];

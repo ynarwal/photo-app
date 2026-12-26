@@ -29,7 +29,7 @@ test("a host makes an event that runs for several days, and a guest sees both da
 });
 
 test("a host adds a last day to an event and takes it away again", async ({ browser }) => {
-  const { host, id, path } = await hostEvent(browser, { name: "Long party" });
+  const { host, id, path } = await hostEvent(browser, { name: "Long party", settings: "event_date = '2027-01-15'" });
   const guest = await (await browser.newContext()).newPage();
   await host.goto(`/host/events/${id}`);
   await goToHostPage(host, "Settings");

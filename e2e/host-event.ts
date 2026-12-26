@@ -30,7 +30,7 @@ export function addPhotosToEvent(path: string, count: number): void {
 export async function hostEvent(browser: Browser, { name, photos = 0, settings = "name = name", viewport }: Wanted): Promise<HostEvent> {
   const token = randomBytes(16).toString("hex");
   const email = `${token}@example.com`;
-  runSql(`INSERT INTO events (host_email, name, event_date, share_token, created_at, plan) VALUES ('${email}', '${name}', '2027-01-15', '${token}', ${Date.now()}, 'guests_25')`);
+  runSql(`INSERT INTO events (host_email, name, event_date, share_token, created_at, plan) VALUES ('${email}', '${name}', date('now'), '${token}', ${Date.now()}, 'guests_25')`);
   const [found] = JSON.parse(runSql(`SELECT id FROM events WHERE share_token = '${token}'`)) as { results: { id: number }[] }[];
   const id = found?.results[0]?.id;
   if (id === undefined) throw new Error(`The event ${name} wasn't saved`);

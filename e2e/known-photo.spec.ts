@@ -15,7 +15,7 @@ const PNG = Buffer.from(
 test("picking a photo the event already has sends no file", async ({ page }) => {
   const token = randomBytes(16).toString("hex");
   runSql(
-    `INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('known-${RUN}@example.com', 'Known ${RUN}', '2027-01-15', '${token}', ${Date.now()})`,
+    `INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('known-${RUN}@example.com', 'Known ${RUN}', date('now'), '${token}', ${Date.now()})`,
   );
   const path = join(mkdtempSync(join(tmpdir(), "known-")), "same.png");
   writeFileSync(path, PNG);

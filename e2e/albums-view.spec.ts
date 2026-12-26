@@ -17,7 +17,7 @@ async function addPhotos(page: Page, count: number): Promise<void> {
 test("the Albums tab shows every album and person, and a card opens just its photos", async ({ browser, page }) => {
   const token = randomBytes(16).toString("hex");
   runSql(
-    `INSERT INTO events (host_email, name, event_date, share_token, created_at, expires_at, reveal_mode) VALUES ('shelf-${token}@example.com', 'Shelf party', '2027-01-15', '${token}', ${Date.now()}, ${Date.now() + 86_400_000}, 'now')`,
+    `INSERT INTO events (host_email, name, event_date, share_token, created_at, expires_at, reveal_mode) VALUES ('shelf-${token}@example.com', 'Shelf party', date('now'), '${token}', ${Date.now()}, ${Date.now() + 86_400_000}, 'now')`,
   );
   runSql(`INSERT INTO albums (event_id, name, created_at) SELECT id, 'Ceremony', 0 FROM events WHERE share_token = '${token}'`);
   const ben = await (await browser.newContext()).newPage();
@@ -62,7 +62,7 @@ test("the Albums tab shows every album and person, and a card opens just its pho
 test("the address keeps #albums while the albums view brings back the whole event, so a reload then reopens it", async ({ page }) => {
   const token = randomBytes(16).toString("hex");
   runSql(
-    `INSERT INTO events (host_email, name, event_date, share_token, created_at, expires_at, reveal_mode) VALUES ('hash-${token}@example.com', 'Hash party', '2027-01-15', '${token}', ${Date.now()}, ${Date.now() + 86_400_000}, 'now')`,
+    `INSERT INTO events (host_email, name, event_date, share_token, created_at, expires_at, reveal_mode) VALUES ('hash-${token}@example.com', 'Hash party', date('now'), '${token}', ${Date.now()}, ${Date.now() + 86_400_000}, 'now')`,
   );
   runSql(`INSERT INTO albums (event_id, name, created_at) SELECT id, 'Ceremony', 0 FROM events WHERE share_token = '${token}'`);
   runSql(
@@ -96,7 +96,7 @@ test("the address keeps #albums while the albums view brings back the whole even
 test("the app makes an album from the event's photos, and a photo in it opens full screen", async ({ page }) => {
   const token = randomBytes(16).toString("hex");
   runSql(
-    `INSERT INTO events (host_email, name, event_date, share_token, created_at, expires_at, reveal_mode) VALUES ('book-${token}@example.com', 'Book party', '2027-01-15', '${token}', ${Date.now()}, ${Date.now() + 86_400_000}, 'now')`,
+    `INSERT INTO events (host_email, name, event_date, share_token, created_at, expires_at, reveal_mode) VALUES ('book-${token}@example.com', 'Book party', date('now'), '${token}', ${Date.now()}, ${Date.now() + 86_400_000}, 'now')`,
   );
   runSql(
     `WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 12) INSERT INTO photos (id, event_id, guest_name, guest_id, content_type, created_at, taken_at, width, height) SELECT lower(hex(randomblob(4))) || '-0000-4000-8000-' || lower(hex(randomblob(6))), (SELECT id FROM events WHERE share_token = '${token}'), 'Guest ' || (i % 3), 'g' || (i % 3), 'image/jpeg', i, ${Date.UTC(2027, 0, 15, 14)} + i * 60000 + (i > 6) * 7200000, 1200, 900 FROM n`,

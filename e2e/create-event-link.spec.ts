@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test } from "./test";
 import { joinAs } from "./join";
-import { BASE_URL, runSql } from "./worker";
+import { BASE_URL, runSql, TODAY } from "./worker";
 
 const RUN = randomBytes(3).toString("hex");
 const VIEWPORT = { width: 390, height: 844 };
@@ -21,7 +21,7 @@ test("a guest who has added a photo can go on to create their own event", async 
   const host = await hostContext.newPage();
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(`Link party ${RUN}`);
-  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByLabel("Date").fill(TODAY);
   await host.getByRole("button", { name: "Create event" }).click();
 
   const nav = host.getByRole("navigation", { name: "Event pages" });

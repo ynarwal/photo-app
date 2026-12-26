@@ -42,7 +42,7 @@ function grayPng(width: number, height: number): Buffer {
 async function uploadedDisplaySize(page: import("@playwright/test").Page, label: string, width: number, height: number) {
   const token = randomBytes(16).toString("hex");
   runSql(
-    `INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('display-${label}-${RUN}@example.com', 'Display ${label} ${RUN}', '2027-01-15', '${token}', ${Date.now()})`,
+    `INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('display-${label}-${RUN}@example.com', 'Display ${label} ${RUN}', date('now'), '${token}', ${Date.now()})`,
   );
   await page.goto(`/e/${token}`);
   await joinAs(page, `Dee ${RUN}`);
