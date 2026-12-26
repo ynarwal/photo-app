@@ -93,6 +93,23 @@ describe("a photo two guests added, deleted by the one who added it first", () =
     expect(await state()).toEqual({ guest_id: late.id, held: 1 });
   });
 
+  it("is never held on the biggest plan, even when the next guest is past its 500th", async () => {
+    const token = await makeEvent("now");
+    await env.DB.prepare("UPDATE events SET plan = 'guests_500' WHERE share_token = ?").bind(token).run();
+    const first = await guest(token, "First");
+    const shared = await upload(token, first, FILE);
+    await env.DB.batch(
+      Array.from({ length: 500 }, (_, i) =>
+        env.DB.prepare("INSERT INTO event_guests (event_id, guest_id, counted_at) SELECT id, ?, ? FROM events WHERE share_token = ?").bind(`seeded-${i}`, Date.now(), token),
+      ),
+    );
+    const late = await guest(token, "Late");
+    await upload(token, late, FILE);
+
+    expect(await remove(token, first, shared)).toBe(204);
+    expect(await env.DB.prepare("SELECT guest_id, held FROM photos WHERE id = ?").bind(shared).first()).toEqual({ guest_id: late.id, held: 0 });
+  });
+
   it("is out of the first guest's reach before the reveal", async () => {
     const token = await makeEvent("never");
     const [ann, bob] = [await guest(token, "Ann"), await guest(token, "Bob")];

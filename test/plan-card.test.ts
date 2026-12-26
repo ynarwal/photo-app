@@ -77,12 +77,12 @@ describe("the plan card on the Share page", () => {
     expect(await sharePage(id)).not.toContain('data-sheet="upgrade-sheet"');
   });
 
-  it("shows the biggest plan's limit once an event gets close to it", async () => {
+  it("shows no limit on the biggest plan, however many guests come", async () => {
     expect(await planCard(await addEvent("guests_500", 399))).toMatchObject({ count: "399 guests", marks: null });
-    expect(await planCard(await addEvent("guests_500", 400))).toMatchObject({ count: "400 of 500 guests", marks: "40 of 50" });
+    expect(await planCard(await addEvent("guests_500", 400))).toMatchObject({ count: "400 guests", marks: null });
     expect(await sharePage(await addEvent("guests_100", 120))).toContain("Paid · 120 guests");
     expect(await sharePage(await addEvent("guests_500", 1))).toContain("Paid · 1 guest<");
-    expect(await sharePage(await addEvent("guests_250", 400))).toContain("Paid · 400 of 500 guests");
+    expect(await sharePage(await addEvent("guests_250", 400))).toContain("Paid · 400 guests");
   });
 
   it("prices more guests in the host's currency", async () => {
@@ -101,7 +101,7 @@ describe("the plan card on the Share page", () => {
       button: "Upgrade From $2.49",
     });
     expect((await planCard(await addEvent("guests_25", 26))).note).toBe("Photos from guests past the 25th are held for you. Add more guests and everyone sees them.");
-    expect(await planCard(await addEvent("guests_500", 501))).toMatchObject({ note: "Photos from guests past the 500th are held for you, so only you see them.", button: null });
+    expect(await planCard(await addEvent("guests_500", 501))).toMatchObject({ count: "501 guests", note: "Every paid feature is included, and this is the biggest plan.", button: null });
     expect((await planCard(await addEvent("free", 10))).note, "a full event holds nobody's photos yet").not.toContain("held");
   });
 
