@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test, type Page } from "./test";
-import { BASE_URL, runSql } from "./worker";
+import { BASE_URL, runSql, TODAY } from "./worker";
 
 const RUN = randomBytes(3).toString("hex");
 const PNG = Buffer.from(
@@ -19,7 +19,7 @@ test("the host uploads to their own event without typing a name", async ({ brows
   const page = await context.newPage();
   await page.goto("/host/new");
   await page.getByLabel("Event name").fill(`Host upload ${RUN}`);
-  await page.getByLabel("Date").fill("2027-01-15");
+  await page.getByLabel("Date").fill(TODAY);
   await page.getByRole("button", { name: "Create event" }).click();
   const link = await page.locator(".link").evaluate((el) => (el as HTMLElement).dataset.link!);
 

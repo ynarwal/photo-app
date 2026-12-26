@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test } from "./test";
 import { joinAs } from "./join";
-import { BASE_URL, distinct, runSql } from "./worker";
+import { BASE_URL, distinct, runSql, TODAY } from "./worker";
 
 const RUN = randomBytes(3).toString("hex");
 const PNG = Buffer.from(
@@ -19,7 +19,7 @@ test("the viewer placeholder has the photo's shape before the display copy loads
   const name = `Shape party ${RUN}`;
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(name);
-  await host.getByLabel("Date").fill("2027-01-18");
+  await host.getByLabel("Date").fill(TODAY);
   await host.getByRole("button", { name: "Create event" }).click();
   const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
 

@@ -2,7 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { expect, test, type Browser } from "./test";
 import { addPhotosToEvent } from "./host-event";
 import { joinAs } from "./join";
-import { BASE_URL, distinct, runSql } from "./worker";
+import { BASE_URL, distinct, runSql, TODAY } from "./worker";
 
 const RUN = randomBytes(3).toString("hex");
 const VIEWPORT = { width: 360, height: 740 };
@@ -26,7 +26,7 @@ async function newEventLink(browser: Browser, label: string): Promise<string> {
   const host = await context.newPage();
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(`Band ${label} ${RUN}`);
-  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByLabel("Date").fill(TODAY);
   await host.getByRole("button", { name: "Create event" }).click();
   const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   await context.close();
@@ -69,7 +69,7 @@ test("a long event name is cut to two lines at the top and one line when compact
   await host.goto("/host/new");
   const name = `A very long event name that keeps going so we can see how the header copes on a small phone ${RUN}`;
   await host.getByLabel("Event name").fill(name);
-  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByLabel("Date").fill(TODAY);
   await host.getByRole("button", { name: "Create event" }).click();
   const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   await context.close();
@@ -102,7 +102,7 @@ test("a 60 character name wraps to two lines at most at 320px and the counter st
   await host.goto("/host/new");
   const name = `Wide Wonderful Mmmm Weekend Wedding Mmmm Wwww ${RUN}`.padEnd(60, "M").slice(0, 60);
   await host.getByLabel("Event name").fill(name);
-  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByLabel("Date").fill(TODAY);
   await host.getByRole("button", { name: "Create event" }).click();
   const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   await context.close();

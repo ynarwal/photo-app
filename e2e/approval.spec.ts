@@ -2,7 +2,7 @@ import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { expect, test } from "./test";
 import { joinAs } from "./join";
 import { goToHostPage } from "./host-pages";
-import { BASE_URL, runSql } from "./worker";
+import { BASE_URL, runSql, TODAY } from "./worker";
 
 const RUN = randomBytes(3).toString("hex");
 const PNG = Buffer.from(
@@ -20,7 +20,7 @@ test("a pending photo is hidden from other guests until the host approves it", a
   const host = await hostContext.newPage();
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(`Approval party ${RUN}`);
-  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByLabel("Date").fill(TODAY);
   await host.getByRole("button", { name: "Create event" }).click();
   const hostPage = host.url();
   const path = new URL(await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!)).pathname;
@@ -76,7 +76,7 @@ test("the host of a paid event turns the AI photo check on, and it stays on", as
   const email = `ai-check-${RUN}@example.com`;
   const shareToken = randomBytes(16).toString("hex");
   runSql(`INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', '${email}', ${Date.now() + 3600_000})`);
-  runSql(`INSERT INTO events (host_email, name, event_date, share_token, created_at, plan) VALUES ('${email}', 'AI check party ${RUN}', '2027-01-15', '${shareToken}', ${Date.now()}, 'guests_25')`);
+  runSql(`INSERT INTO events (host_email, name, event_date, share_token, created_at, plan) VALUES ('${email}', 'AI check party ${RUN}', date('now'), '${shareToken}', ${Date.now()}, 'guests_25')`);
   const context = await browser.newContext();
   await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
   const host = await context.newPage();
@@ -99,7 +99,7 @@ test("the host's event list shows how many photos are waiting", async ({ browser
   const email = `waiting-${RUN}@example.com`;
   runSql(`INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', '${email}', ${Date.now() + 3600_000})`);
   const shareToken = randomBytes(16).toString("hex");
-  runSql(`INSERT INTO events (host_email, name, event_date, share_token, created_at, approval_required) VALUES ('${email}', 'Waiting party ${RUN}', '2027-01-15', '${shareToken}', ${Date.now()}, 1)`);
+  runSql(`INSERT INTO events (host_email, name, event_date, share_token, created_at, approval_required) VALUES ('${email}', 'Waiting party ${RUN}', date('now'), '${shareToken}', ${Date.now()}, 1)`);
   runSql(`INSERT INTO photos (id, event_id, guest_name, content_type, created_at, approved) SELECT '${randomUUID()}', id, 'Cleo', 'image/png', ${Date.now()}, 0 FROM events WHERE share_token = '${shareToken}'`);
   const context = await browser.newContext();
   await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
@@ -117,7 +117,7 @@ test("a free event shows approval, password, invite-only and reveal as part of a
   const host = await context.newPage();
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(`Free controls ${RUN}`);
-  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByLabel("Date").fill(TODAY);
   await host.getByRole("button", { name: "Create event" }).click();
   await expect(host).toHaveURL(/\/host\/events\/\d+$/);
   const path = new URL(await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!)).pathname;

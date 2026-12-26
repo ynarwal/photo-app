@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test, type Browser } from "./test";
-import { BASE_URL, runSql } from "./worker";
+import { BASE_URL, runSql, TODAY } from "./worker";
 import { hostEvent } from "./host-event";
 import { joinAs } from "./join";
 
@@ -25,7 +25,7 @@ async function newEventLink(browser: Browser, label: string): Promise<string> {
   const host = await context.newPage();
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(`Sheets ${label} ${RUN}`);
-  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByLabel("Date").fill(TODAY);
   await host.getByRole("button", { name: "Create event" }).click();
   const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   await context.close();

@@ -8,7 +8,7 @@ const RUN = randomBytes(3).toString("hex");
 test("thumbnails are drawn in Display P3 where the browser supports it", async ({ page }) => {
   const token = randomBytes(16).toString("hex");
   runSql(
-    `INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('p3-${RUN}@example.com', 'P3 ${RUN}', '2027-01-15', '${token}', ${Date.now()})`,
+    `INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('p3-${RUN}@example.com', 'P3 ${RUN}', date('now'), '${token}', ${Date.now()})`,
   );
 
   await page.goto(`/e/${token}`);

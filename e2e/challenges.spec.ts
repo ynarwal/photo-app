@@ -2,7 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { expect, test } from "./test";
 import { joinAs } from "./join";
 import { goToHostPage } from "./host-pages";
-import { BASE_URL, distinct, runSql } from "./worker";
+import { BASE_URL, distinct, runSql, TODAY } from "./worker";
 
 const RUN = randomBytes(3).toString("hex");
 const PNG = Buffer.from(
@@ -19,7 +19,7 @@ test("host adds a suggested challenge and a guest's photo from it lands in its a
   const host = await context.newPage();
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(`Challenges ${RUN}`);
-  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByLabel("Date").fill(TODAY);
   await host.getByRole("button", { name: "Create event" }).click();
   const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   const path = new URL(link).pathname;
@@ -59,7 +59,7 @@ test("host adds a suggested challenge and a guest's photo from it lands in its a
 
 test("a photo picked for a challenge goes to it even when the challenge's photos don't load", async ({ page }) => {
   const token = randomBytes(16).toString("hex");
-  runSql(`INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('weak-${RUN}@example.com', 'Weak ${RUN}', '2027-01-15', '${token}', ${Date.now()})`);
+  runSql(`INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('weak-${RUN}@example.com', 'Weak ${RUN}', date('now'), '${token}', ${Date.now()})`);
   runSql(`INSERT INTO albums (event_id, name, created_at, challenge_position) SELECT id, 'The cake', ${Date.now()}, 1 FROM events WHERE share_token = '${token}'`);
   let dropSignal = () => {};
   const signalDropped = new Promise<void>((resolve) => (dropSignal = resolve));
@@ -96,7 +96,7 @@ test("viewers of a Just me event see no challenges", async ({ browser, page }) =
   const host = await context.newPage();
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(`Solo ${RUN}`);
-  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByLabel("Date").fill(TODAY);
   await host.getByRole("button", { name: "Create event" }).click();
   const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   await goToHostPage(host, "Look");
@@ -118,7 +118,7 @@ test("viewers of a Just me event see no challenges", async ({ browser, page }) =
 
 test("a photo already added counts for the challenge it is picked for, and still does after a reload", async ({ page }) => {
   const token = randomBytes(16).toString("hex");
-  runSql(`INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('again-${RUN}@example.com', 'Again ${RUN}', '2027-01-15', '${token}', ${Date.now()})`);
+  runSql(`INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('again-${RUN}@example.com', 'Again ${RUN}', date('now'), '${token}', ${Date.now()})`);
   runSql(`INSERT INTO albums (event_id, name, created_at, challenge_position) SELECT id, 'The cake', ${Date.now()}, 1 FROM events WHERE share_token = '${token}'`);
   const photo = [{ name: "cake.png", mimeType: "image/png", buffer: distinct(PNG) }];
 
@@ -144,7 +144,7 @@ test("a photo already added counts for the challenge it is picked for, and still
 
 test("a photo already in one challenge isn't ticked for another it stays out of", async ({ page }) => {
   const token = randomBytes(16).toString("hex");
-  runSql(`INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('two-${RUN}@example.com', 'Two ${RUN}', '2027-01-15', '${token}', ${Date.now()})`);
+  runSql(`INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('two-${RUN}@example.com', 'Two ${RUN}', date('now'), '${token}', ${Date.now()})`);
   for (const [i, name] of ["The cake", "The first dance"].entries()) {
     runSql(`INSERT INTO albums (event_id, name, created_at, challenge_position) SELECT id, '${name}', ${Date.now()}, ${i + 1} FROM events WHERE share_token = '${token}'`);
   }

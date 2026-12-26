@@ -1,12 +1,13 @@
 import { expect, test } from "../test";
 import { BASE_URL, PNG, RUN, signedInHost } from "./helpers";
 import { joinAs } from "../join";
+import { TODAY } from "../worker";
 
 test("#118 the comment input fills the row and the Post button stays compact", async ({ browser, page }) => {
   const host = await signedInHost(browser, "reg118");
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(`Reg 118 ${RUN}`);
-  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByLabel("Date").fill(TODAY);
   await host.getByRole("button", { name: "Create event" }).click();
   const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
 

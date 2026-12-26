@@ -33,7 +33,7 @@ async function expectPressedTabInView(page: Page, name: string) {
 
 function eventWithChallenges(hostEmail: string): string {
   const token = randomBytes(16).toString("hex");
-  runSql(`INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('${hostEmail}', 'Empty tab', '2027-01-15', '${token}', ${Date.now()})`, SAFARI_SERVER.index);
+  runSql(`INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('${hostEmail}', 'Empty tab', date('now'), '${token}', ${Date.now()})`, SAFARI_SERVER.index);
   for (const [i, prompt] of PROMPTS.entries()) {
     runSql(`INSERT INTO albums (event_id, name, created_at, challenge_position) SELECT id, '${prompt}', ${Date.now()}, ${i + 1} FROM events WHERE share_token = '${token}'`, SAFARI_SERVER.index);
   }

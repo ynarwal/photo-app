@@ -13,7 +13,7 @@ const PNG = Buffer.from(
 test.use({ viewport: { width: 360, height: 740 } });
 
 test("a guest can ask for new-photo emails after uploading", async ({ page }) => {
-  const sql = `INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('digest-${RUN}@example.com', 'Digest ${RUN}', '2027-01-15', '${TOKEN}', ${Date.now()})`;
+  const sql = `INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('digest-${RUN}@example.com', 'Digest ${RUN}', date('now'), '${TOKEN}', ${Date.now()})`;
   runSql(sql);
   await page.goto(`/e/${TOKEN}`);
   await joinAs(page, "Dee");
@@ -39,7 +39,7 @@ test("a guest can ask for new-photo emails after uploading", async ({ page }) =>
 
 test("asking for new-photo emails says what went wrong, and blames the address only when it is the address", async ({ page }) => {
   const token = randomBytes(16).toString("hex");
-  runSql(`INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('digest-${RUN}@example.com', 'Digest signal', '2027-01-15', '${token}', ${Date.now()})`);
+  runSql(`INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('digest-${RUN}@example.com', 'Digest signal', date('now'), '${token}', ${Date.now()})`);
   await page.goto(`/e/${token}`);
   await joinAs(page, "Dee");
   await page.locator("#pick").setInputFiles([{ name: "a.png", mimeType: "image/png", buffer: PNG }]);

@@ -14,7 +14,7 @@ test.use({ viewport: { width: 375, height: 667 } });
 test("the counter is right after uploads, a tab switch and a delete", async ({ page }) => {
   const token = randomBytes(16).toString("hex");
   runSql(
-    `INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('count-${RUN}@example.com', 'Count ${RUN}', '2027-01-15', '${token}', ${Date.now()})`,
+    `INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('count-${RUN}@example.com', 'Count ${RUN}', date('now'), '${token}', ${Date.now()})`,
   );
   const eventId = runSql(`SELECT id FROM events WHERE share_token = '${token}'`).match(/"id":\s*(\d+)/)![1];
   runSql(

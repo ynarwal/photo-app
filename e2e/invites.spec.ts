@@ -2,7 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { expect, test, type Browser, type Page } from "./test";
 import { joinAs } from "./join";
 import { goToHostPage } from "./host-pages";
-import { BASE_URL, runSql } from "./worker";
+import { BASE_URL, runSql, TODAY } from "./worker";
 
 const RUN = randomBytes(3).toString("hex");
 
@@ -24,7 +24,7 @@ test("an invite-only event opens only through a guest's personal link", async ({
   const host = await signedInHost(browser, `invite-host-${RUN}@example.com`);
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(name);
-  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByLabel("Date").fill(TODAY);
   await host.getByRole("button", { name: "Create event" }).click();
   const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   const eventPath = new URL(link).pathname;
@@ -59,7 +59,7 @@ test("an invite-only event opens only through a guest's personal link", async ({
 
 test("a visitor who opens the slideshow or album of an invite-only event is asked for their email", async ({ page }) => {
   const token = randomBytes(16).toString("hex");
-  sql(`INSERT INTO events (host_email, name, event_date, share_token, created_at, expires_at, plan, invite_only) VALUES ('invite-doors-${RUN}@example.com', 'Quiet party ${RUN}', '2027-01-15', '${token}', ${Date.now()}, ${Date.now() + 86_400_000}, 'guests_25', 1)`);
+  sql(`INSERT INTO events (host_email, name, event_date, share_token, created_at, expires_at, plan, invite_only) VALUES ('invite-doors-${RUN}@example.com', 'Quiet party ${RUN}', date('now'), '${token}', ${Date.now()}, ${Date.now() + 86_400_000}, 'guests_25', 1)`);
   for (const path of ["slideshow", "album"]) {
     await page.goto(`/e/${token}/${path}`);
     await expect(page.getByLabel("Email", { exact: true })).toBeVisible();
@@ -76,7 +76,7 @@ test("the share card and slideshow sheet say who gets in as soon as a save on th
   const email = `invite-notes-${RUN}@example.com`;
   const host = await signedInHost(browser, email);
   const token = randomBytes(16).toString("hex");
-  sql(`INSERT INTO events (host_email, name, event_date, share_token, created_at, expires_at, plan) VALUES ('${email}', 'Notes party ${RUN}', '2027-01-15', '${token}', ${Date.now()}, ${Date.now() + 86_400_000}, 'guests_25')`);
+  sql(`INSERT INTO events (host_email, name, event_date, share_token, created_at, expires_at, plan) VALUES ('${email}', 'Notes party ${RUN}', date('now'), '${token}', ${Date.now()}, ${Date.now() + 86_400_000}, 'guests_25')`);
   await host.goto("/host");
   await host.getByRole("link", { name: `Manage Notes party ${RUN}` }).click();
   const invitedOnly = host.getByText("Only guests you’ve invited can get in");
@@ -101,7 +101,7 @@ test("a host pastes a list of addresses, and each guest gets their own row", asy
   const email = `invite-paste-${RUN}@example.com`;
   const host = await signedInHost(browser, email);
   const token = randomBytes(16).toString("hex");
-  sql(`INSERT INTO events (host_email, name, event_date, share_token, created_at, expires_at, plan, invite_only) VALUES ('${email}', 'Pasted party ${RUN}', '2027-01-15', '${token}', ${Date.now()}, ${Date.now() + 86_400_000}, 'guests_25', 1)`);
+  sql(`INSERT INTO events (host_email, name, event_date, share_token, created_at, expires_at, plan, invite_only) VALUES ('${email}', 'Pasted party ${RUN}', date('now'), '${token}', ${Date.now()}, ${Date.now() + 86_400_000}, 'guests_25', 1)`);
   const id = JSON.parse(sql(`SELECT id FROM events WHERE share_token = '${token}'`))[0].results[0].id;
   await host.goto(`/host/events/${id}/settings`);
   await host.getByRole("button", { name: /^Who can join/ }).click();
@@ -125,7 +125,7 @@ test("a host is told when the guest list is full, and can send an invitation aga
   const email = `invite-limits-${RUN}@example.com`;
   const host = await signedInHost(browser, email);
   const token = randomBytes(16).toString("hex");
-  sql(`INSERT INTO events (host_email, name, event_date, share_token, created_at, expires_at, plan, invite_only) VALUES ('${email}', 'Full party ${RUN}', '2027-01-15', '${token}', ${Date.now()}, ${Date.now() + 86_400_000}, 'guests_25', 1)`);
+  sql(`INSERT INTO events (host_email, name, event_date, share_token, created_at, expires_at, plan, invite_only) VALUES ('${email}', 'Full party ${RUN}', date('now'), '${token}', ${Date.now()}, ${Date.now() + 86_400_000}, 'guests_25', 1)`);
   const invited = Array.from({ length: 25 }, (_, i) => `((SELECT id FROM events WHERE share_token = '${token}'), 'full-${i}-${RUN}@example.com', '${randomBytes(16).toString("hex")}', ${Date.now() + i})`);
   sql(`INSERT INTO invites (event_id, email, token, created_at) VALUES ${invited.join(", ")}`);
   const id = JSON.parse(sql(`SELECT id FROM events WHERE share_token = '${token}'`))[0].results[0].id;

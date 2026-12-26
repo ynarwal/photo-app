@@ -3,6 +3,7 @@ import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { signedGuestCookie } from "./guest-cookie";
 import { imageOfSize } from "./fake-images";
+import { TODAY } from "./today";
 
 const ORIGIN = "https://example.com";
 const WEBM = new Uint8Array([0x1a, 0x45, 0xdf, 0xa3, 1, 2, 3, 4]);
@@ -27,7 +28,7 @@ async function createFreeEvent(email: string) {
     method: "POST",
     redirect: "manual",
     headers: { cookie: host, "content-type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({ name: "Free party", date: "2099-08-01" }),
+    body: new URLSearchParams({ name: "Free party", date: TODAY }),
   });
   expect(created.status).toBe(303);
   const row = await env.DB.prepare("SELECT id, share_token, plan FROM events WHERE host_email = ?").bind(email).first<{ id: number; share_token: string; plan: string }>();
@@ -39,7 +40,7 @@ async function createOldEvent(email: string) {
   const host = await signIn(email);
   const token = crypto.randomUUID().replace(/-/g, "");
   const row = await env.DB.prepare(
-    "INSERT INTO events (host_email, name, event_date, share_token, created_at, expires_at) VALUES (?, 'Old party', '2099-06-01', ?, ?, ?) RETURNING id, plan",
+    "INSERT INTO events (host_email, name, event_date, share_token, created_at, expires_at) VALUES (?, 'Old party', date('now'), ?, ?, ?) RETURNING id, plan",
   )
     .bind(email, token, Date.now(), Date.now() + 86400_000)
     .first<{ id: number; plan: string }>();

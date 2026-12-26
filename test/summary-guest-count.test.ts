@@ -8,7 +8,7 @@ import { signedGuestCookie } from "./guest-cookie";
 const DAY = 24 * 60 * 60 * 1000;
 const ORIGIN = "https://example.com";
 const HOST = "summary-count@example.com";
-const EVENT_DATE = new Date(Date.now() + 2 * DAY).toISOString().slice(0, 10);
+const EVENT_DATE = new Date(Date.now() + DAY).toISOString().slice(0, 10);
 const MORNING_AFTER = Date.parse(EVENT_DATE) + 1.5 * DAY;
 
 type Mail = { subject: string; text: string };

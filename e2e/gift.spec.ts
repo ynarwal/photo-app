@@ -1,6 +1,6 @@
 import { createHash, createHmac, randomBytes } from "node:crypto";
 import { expect, test, type Page } from "./test";
-import { BASE_URL, runSql, STRIPE_WEBHOOK_SECRET } from "./worker";
+import { BASE_URL, runSql, STRIPE_WEBHOOK_SECRET, TODAY } from "./worker";
 
 const RUN = randomBytes(4).toString("hex");
 const VIEWPORT = { width: 360, height: 740 };
@@ -157,7 +157,7 @@ test("a signed gift webhook gives the recipient an event they use from the upgra
 
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(`Gift party ${RUN}`);
-  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByLabel("Date").fill(TODAY);
   await host.getByRole("button", { name: "Create event" }).click();
   await expect(host).toHaveURL(/\/host\/events\/\d+$/);
   await host.getByRole("button", { name: /^Upgrade/ }).click();

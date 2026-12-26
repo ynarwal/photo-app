@@ -31,7 +31,7 @@ const live = (page: Page) => page.evaluate(() => (window as unknown as WithMicro
 
 async function openNoteSheet(page: Page) {
   const token = randomBytes(16).toString("hex");
-  runSql(`INSERT INTO events (host_email, name, event_date, share_token, created_at, plan) VALUES ('mic@example.com', 'Microphone', '2027-01-15', '${token}', ${Date.now()}, 'guests_25')`);
+  runSql(`INSERT INTO events (host_email, name, event_date, share_token, created_at, plan) VALUES ('mic@example.com', 'Microphone', date('now'), '${token}', ${Date.now()}, 'guests_25')`);
   await page.addInitScript(standInMicrophone);
   await page.goto(`/e/${token}`);
   await joinAs(page, "Cleo");

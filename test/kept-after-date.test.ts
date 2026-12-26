@@ -56,7 +56,7 @@ describe("how long an event is kept for its date", () => {
     }
   });
 
-  it("moves the expiry out, never in, when the host changes the date", async () => {
+  it("moves the expiry with the date, out or in, and warns again before the new one", async () => {
     const cookie = await signIn();
     const id = await create(cookie, dayFromNow(10));
     await env.DB.prepare("UPDATE events SET warned_60_at = 1, warned_80_at = 1 WHERE id = ?").bind(id).run();
@@ -66,8 +66,9 @@ describe("how long an event is kept for its date", () => {
     expect(await kept(id)).toMatchObject({ expires_at: thirtyDaysAfter(later), warned_60_at: null, warned_80_at: null });
 
     await env.DB.prepare("UPDATE events SET warned_60_at = 2 WHERE id = ?").bind(id).run();
-    await post(`/host/events/${id}/details`, cookie, { name: "Wedding", date: dayFromNow(5) });
-    expect(await kept(id)).toMatchObject({ expires_at: thirtyDaysAfter(later), warned_60_at: 2 });
+    const sooner = dayFromNow(5);
+    await post(`/host/events/${id}/details`, cookie, { name: "Wedding", date: sooner });
+    expect(await kept(id)).toMatchObject({ expires_at: thirtyDaysAfter(sooner), warned_60_at: null });
   });
 
   it("adds the full 30 days when the host extends an event kept for its date", async () => {
@@ -107,7 +108,7 @@ describe("how long an event is kept for its date", () => {
     const cookie = await signIn();
     const id = await create(cookie, dayFromNow(10));
     const page = await (await exports.default.fetch(`${ORIGIN}/host/events/${id}/settings`, { headers: { cookie } })).text();
-    expect(page).toContain("The expiry date only changes if the event would expire less than 30 days after its new last day.");
+    expect(page).toContain("The expiry date moves with the event’s last day, earlier or later. It is never brought forward to less than 30 days from today.");
   });
 
   it("says so on the home page, the pricing page and the privacy page", async () => {

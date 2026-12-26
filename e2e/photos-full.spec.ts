@@ -17,7 +17,7 @@ test.use({ viewport: VIEWPORT });
 function makeEvent(email: string, plan: string, photos: number): string {
   const shareToken = randomBytes(16).toString("hex");
   runSql(
-    `INSERT INTO events (host_email, name, event_date, share_token, created_at, expires_at, plan) VALUES ('${email}', 'Full party ${RUN}', '2027-01-15', '${shareToken}', ${Date.now()}, ${Date.now() + 90 * 86400_000}, '${plan}')`,
+    `INSERT INTO events (host_email, name, event_date, share_token, created_at, expires_at, plan) VALUES ('${email}', 'Full party ${RUN}', date('now'), '${shareToken}', ${Date.now()}, ${Date.now() + 90 * 86400_000}, '${plan}')`,
   );
   const id = runSql(`SELECT id FROM events WHERE share_token = '${shareToken}'`).match(/"id":\s*(\d+)/)![1]!;
   runSql(

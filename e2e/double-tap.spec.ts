@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { expect, test } from "./test";
 import { signedInPage } from "./host-event";
-import { runSql } from "./worker";
+import { runSql, TODAY } from "./worker";
 
 // A service worker's requests skip the test's own routes.
 test.use({ serviceWorkers: "block" });
@@ -11,7 +11,7 @@ test("tapping Create event twice on a slow connection makes one event", async ({
   const host = await signedInPage(browser, email);
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill("Tapped twice");
-  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByLabel("Date").fill(TODAY);
   let sent = 0;
   await host.route("**/host", async (route) => {
     if (route.request().method() !== "POST") return route.continue();

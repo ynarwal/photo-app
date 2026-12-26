@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { noTryOutRoomForClipMessage, triedOutMessage } from "../src/core/event-start";
 import { heldBack } from "../src/features/event-page/client/_queue-stop";
 import { responseOutcome } from "../src/features/event-page/client/_send-photo";
 import { createUploadStatus } from "../src/features/event-page/client/_upload-status";
@@ -31,6 +32,10 @@ describe("after a refusal", () => {
     expect(heldBack({ full: true }, queue()).map((p) => p.name)).toEqual(["next", "after a drop", "last"]);
   });
 
+  it("stops the photos still waiting when the event hasn't started", () => {
+    expect(heldBack({ notStarted: true }, queue()).map((p) => p.name)).toEqual(["next", "after a drop", "last"]);
+  });
+
   it("keeps sending the rest after a dropped connection, a busy server or another refusal", () => {
     expect(heldBack({ limited: false, full: false }, queue())).toEqual([]);
     expect(heldBack({}, queue())).toEqual([]);
@@ -42,6 +47,15 @@ describe("what the server's refusal means", () => {
     const message = fullEventMessage("free", 2_000)!;
     expect(responseOutcome(403, message)).toEqual({ kind: "full", message });
     expect(responseOutcome(403, "Enter your name first.").kind).toBe("turned-down");
+  });
+
+  it("reads the server's words for an event that hasn't started, but lets photos follow a clip that had no room", () => {
+    const event = { event_date: "2031-01-02", end_date: null };
+    for (const isHost of [true, false]) {
+      const message = triedOutMessage(event, isHost);
+      expect(responseOutcome(403, message)).toEqual({ kind: "not-started", message });
+      expect(responseOutcome(403, noTryOutRoomForClipMessage(event, isHost)).kind).toBe("turned-down");
+    }
   });
 
   it("says try again at most once for the hourly limit", async () => {
@@ -63,4 +77,15 @@ it("shows one line for every photo the full event turned away, saying what happe
   expect(button.textContent).toBe("This event is full, so 5 photos weren’t added. Once the host makes room, tap to send them");
   show({ total: 2, finished: 1, failed: 1, blocked: 0, waitingOnLimit: false, isEventFull: true });
   expect(button.textContent).toBe("This event is full, so 1 photo wasn’t added. Once the host makes room, tap to send it");
+});
+
+it("says why photos weren't added to an event that hasn't started", () => {
+  const button = { hidden: false, textContent: "", type: "", addEventListener() {} };
+  const status = { hidden: true, textContent: "", replaceChildren() {} };
+  const show = createUploadStatus({ status, announcer: { hidden: true, textContent: "" }, makeRetryButton: () => button, retryAll: () => {} });
+  const whyNotStarted = "This event hasn’t started.";
+  show({ total: 3, finished: 1, failed: 2, blocked: 0, waitingOnLimit: false, whyNotStarted });
+  expect(button.textContent).toBe("2 photos weren’t added. This event hasn’t started. Then tap to send them");
+  show({ total: 1, finished: 0, failed: 1, blocked: 0, waitingOnLimit: false, whyNotStarted });
+  expect(button.textContent).toBe("1 photo wasn’t added. This event hasn’t started. Then tap to send it");
 });

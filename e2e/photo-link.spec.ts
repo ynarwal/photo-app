@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test } from "./test";
 import { joinAs } from "./join";
-import { BASE_URL, distinct, runSql } from "./worker";
+import { BASE_URL, distinct, runSql, TODAY } from "./worker";
 
 const RUN = randomBytes(3).toString("hex");
 const PNG = Buffer.from(
@@ -18,7 +18,7 @@ test("a photo link opens the viewer on that photo", async ({ browser, page }) =>
   const host = await context.newPage();
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(`Photo link ${RUN}`);
-  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByLabel("Date").fill(TODAY);
   await host.getByRole("button", { name: "Create event" }).click();
   const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   const path = new URL(link).pathname;
@@ -48,7 +48,7 @@ test("a photo link opens the viewer on that photo", async ({ browser, page }) =>
 
 test("a photo link still lets a guest who has used the tabs before move to the next photo", async ({ browser, page }) => {
   const token = randomBytes(16).toString("hex");
-  runSql(`INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('plink-tabs-${RUN}@example.com', 'Link tabs ${RUN}', '2027-01-15', '${token}', ${Date.now()})`);
+  runSql(`INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('plink-tabs-${RUN}@example.com', 'Link tabs ${RUN}', date('now'), '${token}', ${Date.now()})`);
   const path = `/e/${token}`;
   const other = await browser.newPage();
   for (const [guest, name] of [[page, "Cleo"], [other, "Dan"]] as const) {

@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { expect, type Browser, type Page } from "./test";
-import { BASE_URL, runSql } from "./worker";
+import { BASE_URL, runSql, TODAY } from "./worker";
 
 // Three seconds of a yellow square crossing a blue ground, in VP9 since Playwright's Chromium has no H.264.
 const VIDEO = readFileSync("e2e/videos/upright.webm").toString("base64");
@@ -21,7 +21,7 @@ export async function signedInHost(browser: Browser, email: string): Promise<Pag
 export async function createPaidEvent(host: Page, name: string): Promise<string> {
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(name);
-  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByLabel("Date").fill(TODAY);
   await host.getByRole("button", { name: "Create event" }).click();
   const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   const path = new URL(link).pathname;

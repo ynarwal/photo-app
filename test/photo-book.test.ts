@@ -95,7 +95,7 @@ describe("GET /e/:token/album", () => {
   const photoId = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 
   async function makeEvent(token: string, reveal: string, from: number): Promise<void> {
-    const event = await env.DB.prepare("INSERT INTO events (host_email, name, event_date, share_token, created_at, expires_at, reveal_mode) VALUES ('host@example.com', 'Book <party>', '2027-01-16', ?, 0, 9999999999999, ?) RETURNING id")
+    const event = await env.DB.prepare("INSERT INTO events (host_email, name, event_date, share_token, created_at, expires_at, reveal_mode) VALUES ('host@example.com', 'Book <party>', date('now'), ?, 0, 9999999999999, ?) RETURNING id")
       .bind(token, reveal)
       .first<{ id: number }>();
     for (let i = 0; i < 12; i++) {
@@ -151,7 +151,7 @@ describe("GET /e/:token/album", () => {
 
   it("says there are no photos yet instead of counting to nought", async () => {
     const token = "b00f".repeat(8);
-    await env.DB.prepare("INSERT INTO events (host_email, name, event_date, share_token, created_at, expires_at) VALUES ('host@example.com', 'Empty party', '2027-01-16', ?, 0, 9999999999999)").bind(token).run();
+    await env.DB.prepare("INSERT INTO events (host_email, name, event_date, share_token, created_at, expires_at) VALUES ('host@example.com', 'Empty party', date('now'), ?, 0, 9999999999999)").bind(token).run();
     const open = await album(token);
     expect(open).toContain("No photos yet");
     expect(open).toContain("from everyone’s photos once there are 8");
@@ -183,6 +183,18 @@ describe("GET /e/:token/album", () => {
     expect(text).toContain("The host is keeping these photos private.");
     expect(text).not.toMatch(/add (a few|photos)/i);
   });
+
+  it("doesn't ask a guest to add photos to an event that has used the 10 it takes before it starts", async () => {
+    const token = "b011".repeat(8);
+    await makeEvent(token, "now", 500);
+    await env.DB.prepare("DELETE FROM photos WHERE id >= ?").bind(photoId(503)).run();
+    expect(await album(token)).toContain("Add a few more and the app makes the album for you.");
+    await env.DB.prepare("UPDATE events SET event_date = date('now', '+5 days') WHERE share_token = ?").bind(token).run();
+    expect(await album(token)).toContain("Add a few more and the app makes the album for you.");
+    await env.DB.prepare("UPDATE photos SET duration_ms = 9000 WHERE id = ?").bind(photoId(500)).run();
+    await env.DB.prepare("DELETE FROM photos WHERE id > ? AND id < ?").bind(photoId(500), photoId(600)).run();
+    expect(await album(token)).not.toMatch(/add (a few|photos)/i);
+  });
 });
 
 describe("the made album's pages", () => {
@@ -193,7 +205,7 @@ describe("the made album's pages", () => {
 
   async function albumOf(shots: Shot[], { likes: likesOn = 1, comments: commentsOn = 1, cover = null }: { likes?: number; comments?: number; cover?: number | null } = {}): Promise<string> {
     const token = crypto.randomUUID().replaceAll("-", "");
-    const event = await env.DB.prepare("INSERT INTO events (host_email, name, event_date, share_token, created_at, expires_at, likes_enabled, comments_enabled) VALUES ('host@example.com', 'Book', '2027-01-16', ?, 0, 9999999999999, ?, ?) RETURNING id").bind(token, likesOn, commentsOn).first<{ id: number }>();
+    const event = await env.DB.prepare("INSERT INTO events (host_email, name, event_date, share_token, created_at, expires_at, likes_enabled, comments_enabled) VALUES ('host@example.com', 'Book', date('now'), ?, 0, 9999999999999, ?, ?) RETURNING id").bind(token, likesOn, commentsOn).first<{ id: number }>();
     for (const [i, { guest, at, comments = 0, likes = 0 }] of shots.entries()) {
       const id = crypto.randomUUID();
       if (i === cover) await env.DB.prepare("UPDATE events SET cover_photo_id = ? WHERE id = ?").bind(id, event!.id).run();
@@ -242,7 +254,7 @@ describe("the made album's pages", () => {
   });
 
   it("are made from photos in the order they were taken, ignoring likes and comments the host has turned off", async () => {
-    const event = await env.DB.prepare("INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('host@example.com', 'Order', '2027-01-16', ?, 0) RETURNING id").bind(crypto.randomUUID().replaceAll("-", "")).first<{ id: number }>();
+    const event = await env.DB.prepare("INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('host@example.com', 'Order', date('now'), ?, 0) RETURNING id").bind(crypto.randomUUID().replaceAll("-", "")).first<{ id: number }>();
     for (const [id, uploadedAt, takenAt] of [["order-late", 1, 300], ["order-untimed", 200, null], ["order-early", 3, 100]] as const) {
       await env.DB.prepare("INSERT INTO photos (id, event_id, guest_name, content_type, created_at, taken_at) VALUES (?, ?, 'Ann', 'image/jpeg', ?, ?)").bind(id, event!.id, uploadedAt, takenAt).run();
     }

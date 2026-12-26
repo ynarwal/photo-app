@@ -4,7 +4,7 @@ import { BASE_URL, runSql } from "./worker";
 
 function addEvent(token: string, photos: number): void {
   runSql(
-    `INSERT INTO events (host_email, name, event_date, share_token, created_at, expires_at) VALUES ('made-${token}@example.com', 'Album party', '2027-01-15', '${token}', ${Date.now()}, ${Date.now() + 86_400_000})`,
+    `INSERT INTO events (host_email, name, event_date, share_token, created_at, expires_at) VALUES ('made-${token}@example.com', 'Album party', date('now'), '${token}', ${Date.now()}, ${Date.now() + 86_400_000})`,
   );
   runSql(
     `WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < ${photos}) INSERT INTO photos (id, event_id, guest_name, guest_id, content_type, created_at, taken_at, width, height) SELECT lower(hex(randomblob(4))) || '-0000-4000-8000-' || lower(hex(randomblob(6))), e.id, 'Ben', 'g1', 'image/jpeg', i, 1800000000000 + i * 300000, 1200, 900 FROM n, events e WHERE e.share_token = '${token}'`,

@@ -108,12 +108,11 @@ describe("changing the days of an event", () => {
     expect(await datesOf(id)).toEqual({ event_date: "2031-03-12", end_date: "2031-03-14" });
   });
 
-  it("leaves the expiry where it was", async () => {
+  it("moves the expiry to count from the new last day", async () => {
     const { id } = await makeEvent({ date: dateIn(100), endDate: null });
     const expiry = () => env.DB.prepare("SELECT expires_at FROM events WHERE id = ?").bind(id).first("expires_at");
-    const before = await expiry();
     await post(`/host/events/${id}/details`, { name: "Lake trip", date: dateIn(100), end_date: dateIn(110) });
-    expect(await expiry()).toBe(before);
+    expect(await expiry()).toBe(Date.parse(dateIn(110)) + 90 * DAY);
   });
 });
 

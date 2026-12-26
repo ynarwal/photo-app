@@ -4,7 +4,7 @@ import { addClip, createPaidEvent } from "./clips";
 import { joinAs } from "./join";
 import { goToHostPage } from "./host-pages";
 import { standInFaceWorker } from "./face-stand-in";
-import { BASE_URL, distinct, runSql } from "./worker";
+import { BASE_URL, distinct, runSql, TODAY } from "./worker";
 
 const RUN = randomBytes(3).toString("hex");
 
@@ -22,7 +22,7 @@ async function signedInHost(browser: Browser, email: string): Promise<Page> {
 async function createEvent(host: Page, name: string): Promise<string> {
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(name);
-  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByLabel("Date").fill(TODAY);
   await host.getByRole("button", { name: "Create event" }).click();
   const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   return new URL(link).pathname;
@@ -339,7 +339,7 @@ test("a slideshow shows only its own event's photos", async ({ browser, page, re
 test("before the reveal, a guest's Photos I'm in tab never shows or fetches someone else's photo", async ({ browser, page, context }) => {
   const token = randomBytes(16).toString("hex");
   const path = `/e/${token}`;
-  runSql(`INSERT INTO events (host_email, name, event_date, share_token, created_at, faces_enabled, reveal_mode) VALUES ('faces-reveal-${RUN}@example.com', 'Reveal faces ${RUN}', '2027-01-15', '${token}', ${Date.now()}, 1, 'never')`);
+  runSql(`INSERT INTO events (host_email, name, event_date, share_token, created_at, faces_enabled, reveal_mode) VALUES ('faces-reveal-${RUN}@example.com', 'Reveal faces ${RUN}', date('now'), '${token}', ${Date.now()}, 1, 'never')`);
 
   const other = await (await browser.newContext()).newPage();
   await other.goto(path);
@@ -387,7 +387,7 @@ function addCompanyEvent(name: string, origin: string, member: string, eventName
   runSql(
     `INSERT INTO site_hostnames (hostname, site_id, is_primary) VALUES ('${new URL(origin).hostname}', ${siteId}, 1);
      INSERT INTO site_members (site_id, email, created_at) VALUES (${siteId}, '${member}', 0);
-     INSERT INTO events (host_email, name, event_date, share_token, created_at, plan, site_id) VALUES ('${member}', '${eventName}', '2027-01-15', '${token}', ${Date.now()}, 'guests_50', ${siteId})`,
+     INSERT INTO events (host_email, name, event_date, share_token, created_at, plan, site_id) VALUES ('${member}', '${eventName}', date('now'), '${token}', ${Date.now()}, 'guests_50', ${siteId})`,
   );
   return { token, eventId: idOf(`SELECT id FROM events WHERE share_token = '${token}'`) };
 }
@@ -402,7 +402,7 @@ test("a company's address and members never reach another company's event or a p
   const globexEvent = addCompanyEvent(`Globex ${RUN}`, globex, `co-ben-${RUN}@example.com`, globexParty);
   const personalToken = randomBytes(16).toString("hex");
   runSql(
-    `INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('co-cleo-${RUN}@example.com', '${birthday}', '2027-01-15', '${personalToken}', ${Date.now()})`,
+    `INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('co-cleo-${RUN}@example.com', '${birthday}', date('now'), '${personalToken}', ${Date.now()})`,
   );
 
   await page.goto(`${acme}/e/${acmeEvent.token}`);

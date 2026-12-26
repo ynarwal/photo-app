@@ -14,7 +14,7 @@ const EXIF_ORIENTATION_6 = Buffer.from(
 test("a photo with EXIF orientation 6 gets a portrait thumbnail", async ({ page }) => {
   const token = randomBytes(16).toString("hex");
   runSql(
-    `INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('orient-${RUN}@example.com', 'Orient ${RUN}', '2027-01-15', '${token}', ${Date.now()})`,
+    `INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('orient-${RUN}@example.com', 'Orient ${RUN}', date('now'), '${token}', ${Date.now()})`,
   );
 
   await page.goto(`/e/${token}`);

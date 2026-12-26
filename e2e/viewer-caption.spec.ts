@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { type Browser, expect, type Page, test } from "./test";
 import { BASE_URL, RUN, runSqlForEvent, signedInHost } from "./regressions/helpers";
 import { chooseFromMore } from "./viewer-more";
+import { TODAY } from "./worker";
 
 const PAST_BAR_HIDE_MS = 4_000;
 
@@ -12,7 +13,7 @@ async function openPhoto(browser: Browser, label: string, width = 900, height = 
   await host.goto("/host/new");
   const name = `${label} ${RUN}`;
   await host.getByLabel("Event name").fill(name);
-  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByLabel("Date").fill(TODAY);
   await host.getByRole("button", { name: "Create event" }).click();
   const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   runSqlForEvent(name, (id) => [

@@ -15,7 +15,7 @@ test.use({ viewport: { width: 390, height: 800 } });
 function makeEvent(name: string, faces: boolean): { id: number; path: string } {
   const token = randomBytes(16).toString("hex");
   const out = runSql(
-    `INSERT INTO events (host_email, name, event_date, share_token, created_at, faces_enabled) VALUES ('pim-${RUN}@example.com', '${name} ${RUN}', '2027-01-15', '${token}', ${Date.now()}, ${faces ? 1 : 0}) RETURNING id`,
+    `INSERT INTO events (host_email, name, event_date, share_token, created_at, faces_enabled) VALUES ('pim-${RUN}@example.com', '${name} ${RUN}', date('now'), '${token}', ${Date.now()}, ${faces ? 1 : 0}) RETURNING id`,
   );
   return { id: JSON.parse(out)[0].results[0].id, path: `/e/${token}` };
 }

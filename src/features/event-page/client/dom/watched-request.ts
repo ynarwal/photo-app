@@ -1,6 +1,6 @@
 import { CONNECTION_DROPPED, isStalled, stallTiming, type SendFailure } from "../_send-photo";
 
-export type UploadError = Error & { permanent?: boolean; final?: boolean; limited?: boolean; full?: boolean; noAnswer?: boolean };
+export type UploadError = Error & { permanent?: boolean; final?: boolean; limited?: boolean; full?: boolean; notStarted?: boolean; noAnswer?: boolean };
 
 export function permanent(message: string, final = false): UploadError {
   const err: UploadError = new Error(message);
@@ -12,6 +12,7 @@ export function permanent(message: string, final = false): UploadError {
 export function errorFor(failure: SendFailure): UploadError {
   if (failure.kind === "turned-down") return permanent(failure.message);
   if (failure.kind === "full") return Object.assign(permanent(failure.message), { full: true });
+  if (failure.kind === "not-started") return Object.assign(permanent(failure.message), { notStarted: true });
   if (failure.kind === "shut-out") return permanent(failure.message, true);
   const err: UploadError = new Error(failure.message);
   if (failure.kind === "limited") err.limited = true;

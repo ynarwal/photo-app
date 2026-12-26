@@ -14,7 +14,7 @@ test.use({ viewport: { width: 375, height: 667 } });
 test("a guest's first upload shows a message that fades, and the second does not", async ({ page }) => {
   const token = randomBytes(16).toString("hex");
   runSql(
-    `INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('first-${RUN}@example.com', 'First ${RUN}', '2027-01-15', '${token}', ${Date.now()})`,
+    `INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('first-${RUN}@example.com', 'First ${RUN}', date('now'), '${token}', ${Date.now()})`,
   );
 
   await page.clock.install();
@@ -35,7 +35,7 @@ test("a guest's first upload shows a message that fades, and the second does not
 test("on an event where the host approves photos first, the first upload says it waits for the host", async ({ page }) => {
   const token = randomBytes(16).toString("hex");
   runSql(
-    `INSERT INTO events (host_email, name, event_date, share_token, created_at, approval_required) VALUES ('approve-first-${RUN}@example.com', 'Approve first ${RUN}', '2027-01-15', '${token}', ${Date.now()}, 1)`,
+    `INSERT INTO events (host_email, name, event_date, share_token, created_at, approval_required) VALUES ('approve-first-${RUN}@example.com', 'Approve first ${RUN}', date('now'), '${token}', ${Date.now()}, 1)`,
   );
 
   await page.goto(`/e/${token}`);
@@ -48,7 +48,7 @@ test("on an event where the host approves photos first, the first upload says it
 test("a guest whose first upload is several photos is told about all of them", async ({ page }) => {
   const token = randomBytes(16).toString("hex");
   runSql(
-    `INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('several-${RUN}@example.com', 'Several ${RUN}', '2027-01-15', '${token}', ${Date.now()})`,
+    `INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('several-${RUN}@example.com', 'Several ${RUN}', date('now'), '${token}', ${Date.now()})`,
   );
   await page.goto(`/e/${token}`);
   await joinAs(page, `Fay ${RUN}`);
@@ -69,7 +69,7 @@ test("a guest holding an id from before ids were signed keeps uploading as the s
   const token = randomBytes(16).toString("hex");
   const guest = randomUUID();
   const rows = JSON.parse(
-    runSql(`INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('signed-${RUN}@example.com', 'Signed ${RUN}', '2027-01-15', '${token}', ${Date.now()}) RETURNING id`),
+    runSql(`INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('signed-${RUN}@example.com', 'Signed ${RUN}', date('now'), '${token}', ${Date.now()}) RETURNING id`),
   );
   const eventId = rows[0].results[0].id;
   runSql(

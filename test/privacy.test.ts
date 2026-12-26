@@ -21,6 +21,7 @@ describe("privacy page", () => {
     expect(words).toContain(`deleted for good ${FREE_KEPT_DAYS} days after its last day, and a paid event ${PAID_KEPT_DAYS} days after.`);
     expect(words).toContain(`A host can extend a paid event once, by ${EXTENSION_DAYS} days.`);
     expect(words).toContain("Events made or paid for before we shortened these times keep the later date they were given.");
+    expect(words).toContain("If the host changes an event’s date, the day it is deleted moves with it, earlier or later.");
   });
 
   it("says what we keep for a gift, what Stripe gets, and that Stripe holds the giver's email and card", async () => {

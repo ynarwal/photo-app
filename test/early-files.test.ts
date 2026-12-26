@@ -10,7 +10,7 @@ let eventId = 0;
 beforeEach(async () => {
   vi.restoreAllMocks();
   token = crypto.randomUUID().replaceAll("-", "");
-  const id = await env.DB.prepare("INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('h@example.com', 'Party', '2099-06-01', ?, ?) RETURNING id").bind(token, Date.now()).first<number>("id");
+  const id = await env.DB.prepare("INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('h@example.com', 'Party', date('now'), ?, ?) RETURNING id").bind(token, Date.now()).first<number>("id");
   eventId = id!;
   await env.DB.prepare("DELETE FROM photos WHERE id = ?").bind(PHOTO).run();
 });

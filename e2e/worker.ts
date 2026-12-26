@@ -30,6 +30,11 @@ export function visitFrom(country: string): Record<string, string> {
   return { "MF-CF-Blob": JSON.stringify({ country, clientAcceptEncoding: "gzip" }) };
 }
 
+// Guests can add photos from the day before an event's date, so an event that takes photos is dated today.
+export const TODAY = new Date().toISOString().slice(0, 10);
+// As the pages write it, like "Fri 15 Jan".
+export const TODAY_IN_WORDS = new Date(TODAY).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).replace(",", "");
+
 // Who may open /admin on every test server.
 export const ADMIN_EMAIL = "admin@example.com";
 

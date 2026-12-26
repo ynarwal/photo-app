@@ -10,7 +10,7 @@ const EMAIL = `sheet-controls-${RUN}@example.com`;
 function makeEvent(): { id: number; path: string } {
   const token = randomBytes(16).toString("hex");
   const out = runSql(
-    `INSERT INTO events (host_email, name, event_date, share_token, created_at, faces_enabled, plan) VALUES ('${EMAIL}', 'Sheet controls', '2027-01-15', '${token}', ${Date.now()}, 1, 'guests_25') RETURNING id`,
+    `INSERT INTO events (host_email, name, event_date, share_token, created_at, faces_enabled, plan) VALUES ('${EMAIL}', 'Sheet controls', date('now'), '${token}', ${Date.now()}, 1, 'guests_25') RETURNING id`,
   );
   return { id: JSON.parse(out)[0].results[0].id, path: `/e/${token}` };
 }

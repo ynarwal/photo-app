@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { imageOfSize } from "./fake-images";
 import { PAID_TIERS, PHOTO_LIMITS } from "../src/features/plans/tiers";
 import { signedGuestCookie } from "./guest-cookie";
+import { TODAY } from "./today";
 
 const ORIGIN = "https://example.com";
 const CHECKOUT_URL = "https://checkout.stripe.com/c/pay/cs_test_123";
@@ -28,7 +29,7 @@ async function createFreeEvent(email: string) {
     method: "POST",
     redirect: "manual",
     headers: { cookie: host, "content-type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({ name: "Checkout party", date: "2099-08-01" }),
+    body: new URLSearchParams({ name: "Checkout party", date: TODAY }),
   });
   expect(created.status).toBe(303);
   const row = await env.DB.prepare("SELECT id, share_token FROM events WHERE host_email = ?").bind(email).first<{ id: number; share_token: string }>();

@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { type Browser, expect, type Locator, type Page, test } from "./test";
-import { BASE_URL, runSql } from "./worker";
+import { BASE_URL, runSql, TODAY } from "./worker";
 
 const RUN = randomBytes(3).toString("hex");
 const CREATE = "/login?next=/host/new";
@@ -112,7 +112,7 @@ test("on a phone an empty date field says what to do, until a date is picked", a
   const date = page.getByLabel("Date");
   expect(await hintOver(date)).toContain(HINT);
 
-  await date.fill("2027-01-15");
+  await date.fill(TODAY);
   expect(await hintOver(date)).not.toContain(HINT);
 });
 

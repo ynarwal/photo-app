@@ -29,7 +29,7 @@ const storageDown: Env = Object.create(env, {
 
 async function eventWithPhoto() {
   const token = crypto.randomUUID().replaceAll("-", "");
-  const { id: eventId } = (await env.DB.prepare("INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES (?, 'Party', '2099-01-01', ?, ?) RETURNING id").bind(`${token}@example.com`, token, Date.now()).first<{ id: number }>())!;
+  const { id: eventId } = (await env.DB.prepare("INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES (?, 'Party', date('now'), ?, ?) RETURNING id").bind(`${token}@example.com`, token, Date.now()).first<{ id: number }>())!;
   const id = crypto.randomUUID();
   await env.DB.prepare("INSERT INTO photos (id, event_id, guest_name, guest_id, content_type, created_at) VALUES (?, ?, 'Sam', ?, 'image/jpeg', ?)").bind(id, eventId, OWNER, Date.now()).run();
   const files = ["original", "thumb", "display"].map((kind) => `events/${eventId}/${id}/${kind}`);

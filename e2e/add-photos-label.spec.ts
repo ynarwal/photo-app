@@ -14,7 +14,7 @@ const LONGER_THAN_ANY_HINT_MS = 60_000;
 function createEvent(name: string, photoCount: number, justMe = 0): string {
   const token = randomBytes(16).toString("hex");
   runSql(
-    `INSERT INTO events (host_email, name, event_date, share_token, created_at, just_me) VALUES ('label-${RUN}@example.com', '${name} ${RUN}', '2027-01-15', '${token}', ${Date.now()}, ${justMe});
+    `INSERT INTO events (host_email, name, event_date, share_token, created_at, just_me) VALUES ('label-${RUN}@example.com', '${name} ${RUN}', date('now'), '${token}', ${Date.now()}, ${justMe});
      WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < ${photoCount})
      INSERT INTO photos (id, event_id, guest_name, content_type, created_at)
      SELECT '${randomBytes(4).toString("hex")}-0000-4000-8000-' || printf('%012x', i), (SELECT id FROM events WHERE share_token = '${token}'), 'Dan', 'image/jpeg', 1000 + i FROM n`,

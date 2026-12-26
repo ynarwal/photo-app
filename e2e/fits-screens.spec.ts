@@ -16,7 +16,7 @@ const PORTRAIT_PHONE_WITH_KEYBOARD = { width: 412, height: 380 };
 function createEvent(name: string): string {
   const token = randomBytes(16).toString("hex");
   runSql(
-    `INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('fits-${RUN}@example.com', '${name} ${RUN}', '2027-01-15', '${token}', ${Date.now()})`,
+    `INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('fits-${RUN}@example.com', '${name} ${RUN}', date('now'), '${token}', ${Date.now()})`,
   );
   return `/e/${token}`;
 }

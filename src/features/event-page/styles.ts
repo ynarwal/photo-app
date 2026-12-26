@@ -128,7 +128,7 @@ body.event #top.compact { padding-bottom: var(--space-sm); border-bottom-color: 
 body.event #top.compact h1 { -webkit-line-clamp: 1; line-clamp: 1; font-size: 15px; }
 body.event #top.compact #dateline { display: none; }
 body.event #grid figure { min-height: 0; }
-.event > main > :is(#toolbar, #chips, #empty, #highlights-note) { margin-inline: max(var(--space-md), calc((100% - var(--photos)) / 2)); width: auto; }
+.event > main > :is(#toolbar, #chips, #empty, #highlights-note, #try-out) { margin-inline: max(var(--space-md), calc((100% - var(--photos)) / 2)); width: auto; }
 body.event #toolbar #tabs[hidden] { display: none; }
 body.event #filter-btn { width: 44px; height: 44px; min-height: 44px; margin: 0; padding: 0; display: inline-flex; align-items: center; justify-content: center; background: transparent; color: var(--muted); border: 0; }
 body.event #filter-btn svg { width: 22px; height: 22px; }

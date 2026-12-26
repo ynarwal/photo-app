@@ -9,7 +9,7 @@ This file steers the factory. It wins over every other input. Only the owner cha
 - Guests should get from scanning the QR code to uploading in under 30 seconds.
 - The event link is the permission. Anyone with it can view and upload; nobody without it can see anything. A host can optionally add a password, and then guests need both the link and the password. A host can instead make the event invite-only, and then only invited guests get in, each through their own link.
 - Photos belong to the event's people. Never make them visible outside the event.
-- A guest is never turned away at the party. Limits fall on the host, never on a guest holding a phone at the reception.
+- A guest is never turned away at the party. Limits fall on the host, never on a guest holding a phone at the reception. The one exception is an event that has not started: it takes only 10 photos until the day before its date.
 - Keep hosting under $50 a month in total, not counting payment fees.
 
 ## Pricing
@@ -47,13 +47,15 @@ Hosts sign in with an email magic link, create an event (name and date), and get
 
 An event can run for several days, such as a wedding weekend or a trip: the host sets an end date, up to 14 days after the event date. The morning-after email then comes the morning after the last day.
 
+An event starts the day before its date, which covers time zones and the evening before. A host who wants to start sooner changes the date to today. Until then guests see when it starts, and the event takes up to 10 photos from anyone, to try it out. Once an event holds more than 100 photos, its dates are fixed and can't be changed. Uploads stay open until the event expires.
+
 Guests open the link, type their name once, upload several photos at once from their camera roll, and browse everyone's photos in a grid, newest first. Anyone in the event can open a photo full size and download it.
 
 Uploads are resized into thumbnails so the grid loads quickly on poor wifi.
 
 Hosts can start a slideshow for a screen at the venue. It shows the event's photos as they arrive, with the event name and its QR code in a corner so guests in the room can join.
 
-A free event is kept for 30 days and a paid event for 90, counted from the event's last day, or from the day it was created if that is later or the event is dated more than two years ahead. A host can extend a paid event once, by 30 days, but not a free one, and gets warning emails 30 and 10 days before a paid event expires, or 7 and 2 days before a free one does. Events made or paid for before this rule keep the expiry date they had, so an event paid for back then keeps its year. Expired events and their photos are deleted for good.
+A free event is kept for 30 days and a paid event for 90, counted from the event's last day, or from the day it was created if that is later or the event is dated more than two years ahead. A host can extend a paid event once, by 30 days, but not a free one, and gets warning emails 30 and 10 days before a paid event expires, or 7 and 2 days before a free one does. Events made or paid for before this rule keep the expiry date they had until their date is changed, so an event paid for back then keeps its year. Changing an event's date moves its expiry with it, earlier or later, but never to less than its usual 30 or 90 days from that day. Expired events and their photos are deleted for good.
 
 ## Roadmap
 

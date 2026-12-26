@@ -17,7 +17,7 @@ async function expectNoSelection(page: Page, buttons: string[]): Promise<void> {
 test("holding a button on the event page or an open photo selects no text", async ({ page }) => {
   const token = randomBytes(16).toString("hex");
   runSql(
-    `INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('hold-${RUN}@example.com', 'Hold ${RUN}', '2027-01-15', '${token}', ${Date.now()});
+    `INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('hold-${RUN}@example.com', 'Hold ${RUN}', date('now'), '${token}', ${Date.now()});
      INSERT INTO photos (id, event_id, guest_name, content_type, created_at) SELECT '${randomBytes(4).toString("hex")}-0000-4000-8000-000000000001', id, 'Dan', 'image/jpeg', 1000 FROM events WHERE share_token = '${token}'`,
   );
   await page.goto(`/e/${token}`);

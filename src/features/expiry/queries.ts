@@ -1,5 +1,5 @@
 import type { EventsRow, PhotosRow } from "../../core/db-rows.generated";
-import { newShareToken, randomToken, ATTEMPT_WINDOW_MS, DAY_MS, EVENT_COLUMNS, EVENT_SITE_THEME, eventSiteOrigin, eventSiteTheme, expiryMovesSql, FALLBACK_LIFETIME_MS, KEPT_FOR_DATE_SQL, keptUntilSql, type EventRow, type Plan } from "../../core/event";
+import { newShareToken, randomToken, ATTEMPT_WINDOW_MS, DAY_MS, EVENT_COLUMNS, EVENT_SITE_THEME, eventSiteOrigin, eventSiteTheme, expiryForNewDatesSql, FALLBACK_LIFETIME_MS, KEPT_FOR_DATE_SQL, type EventRow, type Plan } from "../../core/event";
 import { EXTENSION_DAYS } from "../../core/kept-days";
 import { originFor } from "../../core/site";
 import { PHOTO_TABLES } from "../../core/photos";
@@ -61,9 +61,13 @@ export function keepForDate(env: Env): D1PreparedStatement {
   ).bind(FALLBACK_LIFETIME_MS);
 }
 
-// Moves the expiry out, never in, once the event's dates have changed.
-export function keepForNewDates(env: Env, eventId: number): D1PreparedStatement {
-  return env.DB.prepare(`UPDATE events SET expires_at = ${keptUntilSql("plan")}, warned_60_at = NULL, warned_80_at = NULL WHERE id = ? AND ${expiryMovesSql("plan")}`).bind(eventId);
+// Moves the expiry with the event's dates. Run it before they are saved, because it does nothing when they stay the same.
+export function keepForNewDates(env: Env, eventId: number, { date, endDate }: { date: string; endDate: string | null }): D1PreparedStatement {
+  return env.DB.prepare(
+    `UPDATE events SET expires_at = moved.expires_at, warned_60_at = NULL, warned_80_at = NULL
+      FROM (SELECT ${expiryForNewDatesSql("?4")} AS expires_at FROM (SELECT plan, created_at, expires_at, extended, ?2 AS event_date, ?3 AS end_date FROM events WHERE id = ?1)) AS moved
+      WHERE events.id = ?1 AND (events.event_date IS NOT ?2 OR events.end_date IS NOT ?3) AND events.expires_at IS NOT moved.expires_at`,
+  ).bind(eventId, date, endDate, Date.now());
 }
 
 export async function downloadLink(env: Env, event: Pick<EventRow, "id" | "site_origin">): Promise<string> {

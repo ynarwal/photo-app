@@ -1,4 +1,4 @@
-import { FREE_KEPT_DAYS, PAID_KEPT_DAYS } from "./kept-days";
+import { EXTENSION_DAYS, FREE_KEPT_DAYS, PAID_KEPT_DAYS } from "./kept-days";
 
 export type EventRow = { id: number; host_email: string; name: string; event_date: string; end_date: string | null; share_token: string; expires_at: number; site_id: number | null; site_origin: string | null };
 
@@ -36,17 +36,27 @@ export function keptDays(plan: Plan): number {
   return UNPAID_PLANS.includes(plan) ? FREE_KEPT_DAYS : PAID_KEPT_DAYS;
 }
 
+function keptMsSql(plan: string): string {
+  const unpaidPlans = UNPAID_PLANS.map((unpaid) => `'${unpaid}'`).join(", ");
+  return `CASE WHEN ${plan} IN (${unpaidPlans}) THEN ${FREE_KEPT_DAYS * DAY_MS} ELSE ${PAID_KEPT_DAYS * DAY_MS} END`;
+}
+
 // When an event should expire: its plan's days after its last day, or after it was created if that is later, and never earlier than it already does.
 // `plan` is SQL: the column, or the parameter holding the plan an upgrade moves to.
 export function keptUntilSql(plan: string): string {
-  const unpaidPlans = UNPAID_PLANS.map((unpaid) => `'${unpaid}'`).join(", ");
-  const keptMs = `CASE WHEN ${plan} IN (${unpaidPlans}) THEN ${FREE_KEPT_DAYS * DAY_MS} ELSE ${PAID_KEPT_DAYS * DAY_MS} END`;
-  return `MAX(${EXPIRES_AT_SQL}, MAX(created_at, ${LAST_DAY_SQL}) + ${keptMs})`;
+  return `MAX(${EXPIRES_AT_SQL}, MAX(created_at, ${LAST_DAY_SQL}) + ${keptMsSql(plan)})`;
 }
 
 // True in SQL when that rule moves the expiry, so the warnings have to go out again before the new one.
 export function expiryMovesSql(plan: string): string {
   return `${keptUntilSql(plan)} > ${EXPIRES_AT_SQL}`;
+}
+
+// When an event should expire once its host changes its dates: by the same rule, earlier or later. It is never brought forward to less than its plan's days from `now`.
+export function expiryForNewDatesSql(now: string): string {
+  const keptMs = keptMsSql("plan");
+  const usualExpiry = `MAX(created_at, ${LAST_DAY_SQL}) + ${keptMs} + extended * ${EXTENSION_DAYS * DAY_MS}`;
+  return `MAX(${usualExpiry}, MIN(${EXPIRES_AT_SQL}, ${now} + ${keptMs}))`;
 }
 
 // Hosts extend a paid event once. An event made before pricing keeps that too.

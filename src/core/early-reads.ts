@@ -1,7 +1,7 @@
 import type { EventRow, Plan } from "./event";
 
 // An event as an earlier request saw it. It says what to start reading, never who may see it: that is checked on every request.
-export type SeenEvent = EventRow & { plan: Plan; reveal_mode: string; reveal_at: number | null; just_me: number; likes_enabled: number; comments_enabled: number };
+export type SeenEvent = EventRow & { plan: Plan; reveal_mode: string; reveal_at: number | null; just_me: number; likes_enabled: number; comments_enabled: number; photos_so_far: number | null };
 
 const SEEN_EVENTS = new Map<string, SeenEvent>();
 const REMEMBERED_EVENTS = 1000;

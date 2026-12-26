@@ -17,7 +17,7 @@ function makeEvent(name: string, approval: boolean): { token: string; hostEmail:
   const token = randomBytes(16).toString("hex");
   const hostEmail = `${name}-${RUN}@example.com`;
   runSql(
-    `INSERT INTO events (host_email, name, event_date, share_token, created_at, plan, approval_required) VALUES ('${hostEmail}', '${name} ${RUN}', '2027-01-15', '${token}', ${Date.now()}, 'guests_25', ${approval ? 1 : 0})`,
+    `INSERT INTO events (host_email, name, event_date, share_token, created_at, plan, approval_required) VALUES ('${hostEmail}', '${name} ${RUN}', date('now'), '${token}', ${Date.now()}, 'guests_25', ${approval ? 1 : 0})`,
   );
   return { token, hostEmail };
 }

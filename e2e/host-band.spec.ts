@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test } from "./test";
-import { BASE_URL, runSql } from "./worker";
+import { BASE_URL, runSql, TODAY } from "./worker";
 
 const RUN = randomBytes(3).toString("hex");
 const VIEWPORT = { width: 360, height: 740 };
@@ -36,7 +36,7 @@ test("host creates an event from a sheet and sees it under the band, expired eve
   await expect(sheet).toBeVisible();
   await expect(host).toHaveURL(/\/host$/);
   await sheet.getByLabel("Event name").fill(`Sheet party ${RUN}`);
-  await sheet.getByLabel("Date").fill("2027-01-15");
+  await sheet.getByLabel("Date").fill(TODAY);
   await sheet.getByRole("button", { name: "Create event" }).click();
   await expect(host).toHaveURL(/\/host\/events\/\d+$/);
   await expect(host.locator(".appbar")).toHaveCSS("background-color", MATERIAL);
@@ -88,7 +88,7 @@ test("on desktop the list has a labelled New event button, the email sits in the
   await expect(sheet).toBeVisible();
   await expect(sheet).toContainText("link and a QR code");
   await sheet.getByLabel("Event name").fill(`Desk ${RUN}`);
-  await sheet.getByLabel("Date").fill("2027-01-15");
+  await sheet.getByLabel("Date").fill(TODAY);
   await sheet.getByRole("button", { name: "Create event" }).click();
   await expect(host).toHaveURL(/\/host\/events\/\d+$/);
 

@@ -1,4 +1,4 @@
-import { distinct } from "../worker";
+import { distinct, TODAY } from "../worker";
 import { expect, test } from "../test";
 import { BASE_URL, PNG, RUN, signedInHost } from "./helpers";
 import { joinAs } from "../join";
@@ -13,7 +13,7 @@ test("#146 toolbar, photo grid and cover picker lay out cleanly", async ({ brows
   const host = await signedInHost(browser, "reg146");
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(`Reg 146 ${RUN}`);
-  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByLabel("Date").fill(TODAY);
   await host.getByRole("button", { name: "Create event" }).click();
   const eventPath = new URL(host.url()).pathname;
   const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);

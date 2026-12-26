@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test } from "./test";
-import { BASE_URL, runSql } from "./worker";
+import { BASE_URL, runSql, TODAY } from "./worker";
 
 const RUN = randomBytes(3).toString("hex");
 
@@ -20,7 +20,7 @@ test("the host moves between the list, event settings and the event", async ({ b
   await page.getByRole("link", { name: "Create an event" }).click();
   await expect(page.locator("#new-sheet")).toBeVisible();
   await page.getByLabel("Event name").fill(`Nav ${RUN}`);
-  await page.getByLabel("Date").fill("2027-01-15");
+  await page.getByLabel("Date").fill(TODAY);
   await page.getByRole("button", { name: "Create event" }).click();
   const link = await page.locator(".link").evaluate((el) => (el as HTMLElement).dataset.link!);
 

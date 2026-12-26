@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { expect, test } from "./test";
 import { hostEvent } from "./host-event";
 import { joinAs } from "./join";
-import { BASE_URL, distinct, runSql } from "./worker";
+import { BASE_URL, distinct, runSql, TODAY } from "./worker";
 
 const RUN = randomBytes(3).toString("hex");
 const PNG = Buffer.from(
@@ -20,7 +20,7 @@ test("holding a photo for half a second starts selecting it; a tap still opens i
   const host = await context.newPage();
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(`Hold party ${RUN}`);
-  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByLabel("Date").fill(TODAY);
   await host.getByRole("button", { name: "Create event" }).click();
   const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
 
@@ -63,7 +63,7 @@ test("guests select two photos and download them as a zip",async ({ browser, pag
   const host = await context.newPage();
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(`Select party ${RUN}`);
-  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByLabel("Date").fill(TODAY);
   await host.getByRole("button", { name: "Create event" }).click();
   const link = await host.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
 
@@ -138,7 +138,7 @@ test("the host selects three photos and deletes them after one confirmation", as
   const page = await context.newPage();
   await page.goto("/host/new");
   await page.getByLabel("Event name").fill(`Bulk delete ${RUN}`);
-  await page.getByLabel("Date").fill("2027-01-15");
+  await page.getByLabel("Date").fill(TODAY);
   await page.getByRole("button", { name: "Create event" }).click();
   const link = await page.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
 
@@ -167,7 +167,7 @@ test("the host selects three photos and deletes them after one confirmation", as
 test("the message that some photos couldn't be deleted goes once a later delete works", async ({ browser }) => {
   const shareToken = randomBytes(16).toString("hex");
   const ids = [1, 2, 3].map(() => randomUUID());
-  runSql(`INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('partdel-${RUN}@example.com', 'Part delete ${RUN}', '2027-01-15', '${shareToken}', ${Date.now()})`);
+  runSql(`INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('partdel-${RUN}@example.com', 'Part delete ${RUN}', date('now'), '${shareToken}', ${Date.now()})`);
   for (const id of ids) runSql(`INSERT INTO photos (id, event_id, guest_name, content_type, created_at) SELECT '${id}', id, 'Dan', 'image/jpeg', 1000 FROM events WHERE share_token = '${shareToken}'`);
   const token = randomBytes(32).toString("hex");
   const tokenHash = createHash("sha256").update(token).digest("hex");
@@ -225,7 +225,7 @@ for (const width of [320, 390]) {
     const email = `rows-${width}-${RUN}@example.com`;
     runSql(
       `INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', '${email}', ${Date.now() + 3600_000});
-       INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('${email}', 'Rows ${RUN}', '2027-01-15', '${share}', ${Date.now()});
+       INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('${email}', 'Rows ${RUN}', date('now'), '${share}', ${Date.now()});
        INSERT INTO photos (id, event_id, guest_name, content_type, created_at) SELECT '${randomUUID()}', id, 'Dan', 'image/jpeg', 1000 FROM events WHERE share_token = '${share}'`,
     );
     const context = await browser.newContext({ viewport: { width, height: 700 } });

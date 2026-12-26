@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test } from "./test";
 import { expectInsideContainer } from "./layout";
-import { BASE_URL, runSql } from "./worker";
+import { BASE_URL, runSql, TODAY } from "./worker";
 
 test("expectInsideContainer passes when inputs fit the card", async ({ page }) => {
   await page.setContent(
@@ -32,7 +32,7 @@ test("300 grid tiles keep their square size and the scroll position while scroll
   const page = await context.newPage();
   await page.goto("/host/new");
   await page.getByLabel("Event name").fill(`Tiles ${run}`);
-  await page.getByLabel("Date").fill("2027-01-15");
+  await page.getByLabel("Date").fill(TODAY);
   await page.getByRole("button", { name: "Create event" }).click();
   const link = await page.locator("section.event .copy").evaluate((el) => (el as HTMLElement).dataset.link!);
   const eventId = JSON.parse(runSql(`SELECT id FROM events WHERE name = 'Tiles ${run}'`))[0].results[0].id as number;

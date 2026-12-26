@@ -9,7 +9,7 @@ test.use({ viewport: { width: 375, height: 667 } });
 test("the name screen is the event's own page with the input above the fold", async ({ page }) => {
   const token = randomBytes(16).toString("hex");
   runSql(
-    `INSERT INTO events (host_email, name, event_date, share_token, created_at, welcome_note) VALUES ('join-${RUN}@example.com', 'Join party ${RUN}', '2027-01-15', '${token}', ${Date.now()}, 'Find us by the roses ${RUN}')`,
+    `INSERT INTO events (host_email, name, event_date, share_token, created_at, welcome_note) VALUES ('join-${RUN}@example.com', 'Join party ${RUN}', date('now'), '${token}', ${Date.now()}, 'Find us by the roses ${RUN}')`,
   );
   await page.goto(`/e/${token}`);
   await page.evaluate((path) => {
@@ -44,7 +44,7 @@ test("the Join button stays visible at 360x640 with the privacy line", async ({ 
   await page.setViewportSize({ width: 360, height: 640 });
   const token = randomBytes(16).toString("hex");
   runSql(
-    `INSERT INTO events (host_email, name, event_date, share_token, created_at, welcome_note) VALUES ('join2-${RUN}@example.com', 'Small party ${RUN}', '2027-01-15', '${token}', ${Date.now()}, 'Find us by the roses ${RUN}')`,
+    `INSERT INTO events (host_email, name, event_date, share_token, created_at, welcome_note) VALUES ('join2-${RUN}@example.com', 'Small party ${RUN}', date('now'), '${token}', ${Date.now()}, 'Find us by the roses ${RUN}')`,
   );
   await page.goto(`/e/${token}`);
   await page.evaluate((path) => {
@@ -67,7 +67,7 @@ test("the Join button stays visible at 360x640 with the privacy line", async ({ 
 test("a missing name shows the error under the field and the privacy line under a full-width Join button", async ({ page }) => {
   const token = randomBytes(16).toString("hex");
   runSql(
-    `INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('join3-${RUN}@example.com', 'Studio party ${RUN}', '2027-01-15', '${token}', ${Date.now()})`,
+    `INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('join3-${RUN}@example.com', 'Studio party ${RUN}', date('now'), '${token}', ${Date.now()})`,
   );
   await page.goto(`/e/${token}`);
   await page.evaluate((path) => {

@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { sendStripeEvent } from "./stripe";
 import { expect, test } from "./test";
-import { BASE_URL, runSql } from "./worker";
+import { BASE_URL, runSql, TODAY } from "./worker";
 
 const RUN = randomBytes(4).toString("hex");
 
@@ -13,7 +13,7 @@ test("a host sees their prepaid events, what a pack costs, and uses one on an ev
   const context = await browser.newContext({ viewport: { width: 360, height: 740 } });
   await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
   const host = await context.newPage();
-  runSql(`INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('${email}', 'Pack ${RUN}', '2027-01-15', '${randomBytes(16).toString("hex")}', ${Date.now()})`);
+  runSql(`INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('${email}', 'Pack ${RUN}', date('now'), '${randomBytes(16).toString("hex")}', ${Date.now()})`);
   await host.goto("/host");
   await host.setViewportSize({ width: 1280, height: 800 });
   const prepaidBox = (await host.getByRole("link", { name: "2 prepaid events left" }).boundingBox())!;
@@ -29,7 +29,7 @@ test("a host sees their prepaid events, what a pack costs, and uses one on an ev
 
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(`Pack party ${RUN}`);
-  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByLabel("Date").fill(TODAY);
   await host.getByRole("button", { name: "Create event" }).click();
   await expect(host).toHaveURL(/\/host\/events\/\d+$/);
   await host.getByRole("button", { name: /^Upgrade/ }).click();
@@ -55,7 +55,7 @@ test("a host whose pack was refunded in Stripe is no longer offered its events",
   const host = await context.newPage();
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(`Refunded party ${RUN}`);
-  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByLabel("Date").fill(TODAY);
   await host.getByRole("button", { name: "Create event" }).click();
   await expect(host).toHaveURL(/\/host\/events\/\d+$/);
   const eventUrl = host.url();
@@ -221,7 +221,7 @@ test("a host buys 5 events at the price shown and uses one of them", async ({ br
 
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(`Bought party ${RUN}`);
-  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByLabel("Date").fill(TODAY);
   await host.getByRole("button", { name: "Create event" }).click();
   await expect(host).toHaveURL(/\/host\/events\/\d+$/);
   await host.getByRole("button", { name: /^Upgrade/ }).click();
@@ -253,7 +253,7 @@ test("a host with two sizes of prepaid events spends the one that matches the si
 
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(`Sizes ${RUN}`);
-  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByLabel("Date").fill(TODAY);
   await host.getByRole("button", { name: "Create event" }).click();
   await expect(host).toHaveURL(/\/host\/events\/\d+$/);
   await expect(host.getByText(`You have ${left}.`)).toBeVisible();

@@ -1,5 +1,6 @@
 import type { OwnedEvent } from "../../core/host-session";
 import { PASSWORD_MAX, PASSWORD_MIN, DAY_MS, keptDays } from "../../core/event";
+import { areDatesFixed, DATES_FIXED_MESSAGE } from "../../core/event-start";
 import { EXTENSION_DAYS } from "../../core/kept-days";
 import { formatEventDate, raw } from "../../core/html";
 import { SHOW_PASSWORD_BUTTON } from "../../core/show-password";
@@ -60,18 +61,24 @@ export function WelcomeForm({ event, cover }: { event: OwnedEvent; cover: CoverR
 }
 
 export function DetailsForm({ event }: { event: OwnedEvent }) {
+  const isFixed = areDatesFixed(event);
+  const describedBy = isFixed ? "dates-fixed" : undefined;
   return (
     <form method="post" action={`/host/events/${event.id}/details`} class="details">
       <label>
         Event name <input type="text" name="name" autocomplete="off" value={event.name} autocapitalize="words" maxlength={EVENT_NAME_MAX} required />
       </label>
       <label>
-        Date <input type="date" name="date" value={event.event_date} autocomplete="off" required />
+        Date <input type="date" name="date" value={event.event_date} autocomplete="off" required readonly={isFixed} aria-describedby={describedBy} />
       </label>
       <label>
-        Ends on (optional) <input type="date" name="end_date" value={event.end_date ?? ""} autocomplete="off" />
+        Ends on (optional) <input type="date" name="end_date" value={event.end_date ?? ""} autocomplete="off" readonly={isFixed} aria-describedby={describedBy} />
       </label>
-      <p class="note">Guests, emails and the print kit use the new name. The expiry date only changes if the event would expire less than {keptDays(event.plan)} days after its new last day.</p>
+      {isFixed ? <p class="note" id="dates-fixed">{DATES_FIXED_MESSAGE}</p> : null}
+      <p class="note">
+        Guests, emails and the print kit use the new name.
+        {isFixed ? null : ` The expiry date moves with the event’s last day, earlier or later. It is never brought forward to less than ${keptDays(event.plan)} days from today.`}
+      </p>
       <button type="submit">Save</button>
     </form>
   );

@@ -1,3 +1,4 @@
+import { MOVABLE_PHOTOS, photosUpToSql, TRY_OUT_PHOTOS } from "./event-start";
 import { EVENT_COLUMNS, EVENT_SITE_ORIGIN, EVENT_SITE_THEME, INVITE_COOKIE, getCookie, guestId, type EventRow, type Plan } from "./event";
 import type { EventsRow, SessionsRow } from "./db-rows.generated";
 import { dropEarlyFile, startEarlyFile } from "./early-files/queries";
@@ -10,7 +11,7 @@ const SHARE_TOKEN_PATTERN = /^[0-9a-f]{32}$/;
 declare const OPEN: unique symbol;
 
 // Only this file builds an OpenEvent, so a handler holding one got it through the event link.
-export type OpenEvent = EventRow & { readonly [OPEN]: true; reveal_mode: string; reveal_at: number | null; just_me: number; approval_required: number; flag_photos: number; photo_map: number; likes_enabled: number; comments_enabled: number; plan: Plan; site_theme: SiteTheme | null };
+export type OpenEvent = EventRow & { readonly [OPEN]: true; reveal_mode: string; reveal_at: number | null; just_me: number; approval_required: number; flag_photos: number; photo_map: number; likes_enabled: number; comments_enabled: number; photos_so_far: number | null; plan: Plan; site_theme: SiteTheme | null };
 
 type OpenEventRow = Omit<OpenEvent, "site_theme"> & { site_theme: string | null };
 
@@ -59,7 +60,7 @@ async function loadVisit(env: Env, token: string, { hostname, gid, inviteToken, 
   // Without a guest id there is no co-uploader to look for.
   const isCoUploader = gid ? "EXISTS (SELECT 1 FROM photo_uploaders WHERE photo_id = photos.id AND guest_id = ?4)" : "0";
   const row = await env.DB.prepare(
-    `SELECT ${EVENT_COLUMNS}, reveal_mode, reveal_at, just_me, approval_required, flag_photos, photo_map, likes_enabled, comments_enabled, plan, ${EVENT_SITE_THEME},
+    `SELECT ${EVENT_COLUMNS}, reveal_mode, reveal_at, just_me, approval_required, flag_photos, photo_map, likes_enabled, comments_enabled, plan, ${EVENT_SITE_THEME}, CASE WHEN event_date > ?6 THEN ${photosUpToSql(TRY_OUT_PHOTOS)} END AS photos_so_far,
        (SELECT site_id FROM site_hostnames WHERE hostname = ?2) AS request_site_id, invite_only AS is_invite_only, password_hash, password_salt, password_version,
        invite_only = 1 AND EXISTS (SELECT 1 FROM invites WHERE event_id = events.id AND token = ?3) AS is_invited,
        (SELECT json_object('approved', approved, 'held', held, 'guest_id', guest_id, 'content_type', content_type, 'awaiting_original', awaiting_original,
@@ -67,7 +68,7 @@ async function loadVisit(env: Env, token: string, { hostname, gid, inviteToken, 
        (SELECT secret FROM signing_keys WHERE name = 'guest_id') AS guest_id_secret
      FROM events WHERE share_token = ?1`,
   )
-    .bind(token, hostname, inviteToken, gid, photoId)
+    .bind(token, hostname, inviteToken, gid, photoId, new Date().toISOString().slice(0, 10))
     .first<VisitRow>();
   if (!row) return { token, placement: null, live: null, locked: null, inviteOnly: null, photo: null, photoId, wasTaken: false };
   const { request_site_id, is_invite_only, is_invited, password_hash, password_salt, password_version, photo, guest_id_secret, ...columns } = row;
@@ -185,6 +186,7 @@ declare const OWNED: unique symbol;
 
 // Only ownedEvent in host-session.ts asks for one, so handlers that take an OwnedEvent never check ownership again.
 export type OwnedEvent = EventRow & {
+  photos_so_far: number;
   readonly [OWNED]: true;
   extended: number;
   kit_line: string | null;
@@ -208,7 +210,6 @@ export type OwnedEvent = EventRow & {
   site_theme: SiteTheme | null;
 };
 
-
 export type HostSession = Pick<SessionsRow, "email" | "expires_at">;
 
 export type SignedInHost = { session: HostSession; event: OwnedEvent | null };
@@ -220,7 +221,7 @@ type SignedInHostRow = Omit<OwnedEvent, "site_theme" | "id"> & { site_theme: str
 export async function findSignedInHost(env: Env, tokenHash: string, eventId: string): Promise<SignedInHost | null> {
   const row = await env.DB.prepare(
     `WITH session AS (SELECT email AS signed_in_email, expires_at AS session_expires_at FROM sessions WHERE token_hash = ? AND expires_at > ?)
-     SELECT ${EVENT_COLUMNS}, extended, kit_line, faces_enabled, password_hash IS NOT NULL AS protected, cover_photo_id, welcome_note, welcome_signature, checklist_done, approval_required, flag_photos, photo_map, invite_only, just_me, likes_enabled, comments_enabled, reveal_mode, reveal_at, plan, signed_in_email, session_expires_at, ${EVENT_SITE_THEME}
+     SELECT ${EVENT_COLUMNS}, extended, kit_line, faces_enabled, password_hash IS NOT NULL AS protected, cover_photo_id, welcome_note, welcome_signature, checklist_done, approval_required, flag_photos, photo_map, invite_only, just_me, likes_enabled, comments_enabled, reveal_mode, reveal_at, ${photosUpToSql(MOVABLE_PHOTOS)} AS photos_so_far, plan, signed_in_email, session_expires_at, ${EVENT_SITE_THEME}
      FROM session LEFT JOIN events ON events.id = ? AND (site_id IS NULL AND host_email = signed_in_email OR site_id IN (SELECT site_id FROM site_members WHERE email = signed_in_email))`,
   )
     .bind(tokenHash, Date.now(), eventId)

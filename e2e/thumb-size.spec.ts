@@ -42,7 +42,7 @@ function grayPng(width: number, height: number): Buffer {
 test("a 4000x3000 photo gets a 533x400 thumbnail", async ({ page }) => {
   const token = randomBytes(16).toString("hex");
   runSql(
-    `INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('thumb-${RUN}@example.com', 'Thumb ${RUN}', '2027-01-15', '${token}', ${Date.now()})`,
+    `INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('thumb-${RUN}@example.com', 'Thumb ${RUN}', date('now'), '${token}', ${Date.now()})`,
   );
 
   await page.goto(`/e/${token}`);

@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test, type Page } from "./test";
-import { BASE_URL, runSql } from "./worker";
+import { BASE_URL, runSql, TODAY } from "./worker";
 
 test.use({ viewport: { width: 360, height: 740 }, hasTouch: true });
 
@@ -72,7 +72,7 @@ test("the name is waiting in the new event form after sign-in, and no request ca
   await expect(sheet).toBeHidden();
   await page.getByRole("link", { name: "Create an event" }).click();
   await expect(page.getByLabel("Event name")).toHaveValue(NAME);
-  await page.getByLabel("Date").fill("2027-01-15");
+  await page.getByLabel("Date").fill(TODAY);
   await page.getByRole("button", { name: "Create event" }).click();
   await expect(page).toHaveURL(/\/host\/events\/\d+$/);
   await page.goto("/host/new");

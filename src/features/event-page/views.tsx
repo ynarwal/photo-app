@@ -4,6 +4,7 @@ import { CreateEventInvitation } from "./invitation";
 import { NameForm, Sheets } from "./sheets";
 import { clientScriptUrl } from "../../core/client-scripts";
 import { PAGE_TRANSITION, trusted, qrSvg, raw, safeHtml, styleText } from "../../core/html";
+import { TRY_OUT_PHOTOS } from "../../core/event-start";
 import { originFor } from "../../core/site";
 import type { Child } from "hono/jsx";
 import { Layout, SheetHeader, guestHead, guestIcon, guestTitle, type StyleDelivery } from "../../core/layout";
@@ -103,7 +104,8 @@ export function EventDocument({ p, css, scripts }: { p: PageProps; css: PartsCss
 export function EventBody({ p, scripts = PAGE_SCRIPTS }: { p: PageProps; scripts?: string[] }) {
   const { event, isHost, photos, takesClips } = p;
   const hasPhotos = photos.length > 0 || p.mine || p.by !== "";
-  const isWaiting = !isHost && !p.viewOnly && (p.hasHiddenPhotos || p.hasPendingOthers);
+  const canAdd = !p.viewOnly && p.beforeStart?.stage !== "waiting";
+  const isWaiting = !isHost && canAdd && (p.hasHiddenPhotos || p.hasPendingOthers);
   return (
     <>
       {raw(ICON_SPRITE)}
@@ -114,6 +116,11 @@ export function EventBody({ p, scripts = PAGE_SCRIPTS }: { p: PageProps; scripts
       <main>
         {p.strips}
         <Toolbar p={p} hasPhotos={hasPhotos} />
+        {p.beforeStart === null ? null : (
+          <p id="try-out" hidden={!canAdd}>
+            <strong>{p.beforeStart.words}</strong> Until the day before, it takes up to {TRY_OUT_PHOTOS} photos, to try it out.
+          </p>
+        )}
         <p id="highlights-note" class="hint" hidden>
           Highlights are photos picked by the host.
         </p>
@@ -140,7 +147,7 @@ export function EventBody({ p, scripts = PAGE_SCRIPTS }: { p: PageProps; scripts
         ) : (
           <div id="empty" hidden={photos.length > 0 || p.mine}>
             <h2>No photos yet</h2>
-            <p>{p.viewOnly ? "Photos will appear here." : "Tap the + button to add the first one."}</p>
+            <p>{canAdd ? "Tap the + button to add the first one." : "Photos will appear here."}</p>
             {isHost ? <HostShareActions link={`${originFor(event)}/e/${event.share_token}`} name={event.name} /> : null}
           </div>
         )}
@@ -191,13 +198,18 @@ export function EventBody({ p, scripts = PAGE_SCRIPTS }: { p: PageProps; scripts
           <p id="upload-announce" role="status"></p>
         </div>
         <input type="file" id="pick" accept={takesClips ? "image/*,video/*" : "image/*"} multiple hidden data-token={event.share_token} data-max-bytes={PHOTO_MAX_BYTES} data-heic-url={clientScriptUrl("heic")} data-prepare-worker-url={clientScriptUrl("prepare-worker")} data-clips={takesClips ? "1" : undefined} data-clip-max-bytes={takesClips ? CLIP_MAX_BYTES : undefined} data-clip-worker-url={takesClips ? clientScriptUrl("clip-worker") : undefined} data-direct={p.sendsDirect ? "1" : undefined} data-saves-location={p.asksForLocation ? "1" : undefined} />
-        <button type="button" id="add" aria-label={takesClips ? "Add photos or videos" : "Add photos"} hidden={p.viewOnly || p.isPreview}>
+        <button type="button" id="add" aria-label={takesClips ? "Add photos or videos" : "Add photos"} hidden={!canAdd || p.isPreview}>
           {raw(PLUS_ICON)}
           <span class="add-label">Add photos</span>
         </button>
-        <button type="button" id="camera" aria-label="Take a photo" hidden={p.viewOnly || p.isPreview}>
+        <button type="button" id="camera" aria-label="Take a photo" hidden={!canAdd || p.isPreview}>
           {raw(CAMERA_ICON)}
         </button>
+        {p.beforeStart === null ? null : (
+          <p id="before-start" hidden={canAdd} data-live={p.isPreview ? undefined : ""}>
+            <strong>{p.beforeStart.words}</strong> You can add photos from the day before.
+          </p>
+        )}
       </div>
       <div id="page-config" hidden data-config={JSON.stringify(pageConfig(p))}></div>
       <template id="name-form-template">

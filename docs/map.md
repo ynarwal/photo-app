@@ -17,8 +17,9 @@ Each line starts with the file's path in backticks, then a colon. A line may nam
 
 What every feature shares. Core never imports a feature: `docs/architecture.md` has the rules.
 
-- `src/core/event.ts`: what every feature knows about an event: `EventRow`, `EVENT_COLUMNS`, `keptUntilSql`, which decides when an event expires, its plan and whether it has the paid features, whether likes and comments are on, the share token, the guest's cookie and id, and hashing event passwords.
+- `src/core/event.ts`: what every feature knows about an event: `EventRow`, `EVENT_COLUMNS`, `keptUntilSql` and `expiryForNewDatesSql`, which decide when an event expires, its plan and whether it has the paid features, whether likes and comments are on, the share token, the guest's cookie and id, and hashing event passwords.
 - `src/core/early-reads.ts`: lets a feature start a read beside the access check, from the event as an earlier request saw it, and use it only when nothing differs.
+- `src/core/event-start.ts`: when an event starts, how many photos it takes before that, how many fix its dates, and the words for each.
 - `src/core/guest-id.ts`: signs the guest id cookie and checks it, so uploads and guestbook notes count only guests the event page let in.
 - `src/core/guest-id/queries.ts`: reads the key that signs guest ids, for when no event was loaded with it.
 - `src/core/early-files/queries.ts`: starts fetching a photo from R2 while the database checks who may see it, and drops it when the answer is no.
@@ -270,7 +271,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/host-event-page/client/dom/settling.ts`: fades back in the buttons of photos that have just moved, and ignores taps on them until then.
 - `src/features/host-event-page/client/dom/review-sheet.ts`: the sheets where the host looks at a photo or plays a video waiting for review, and confirms deleting it.
 - `src/features/host-home/index.ts`: the host home feature: its routes at `/host`, its styles for the site's stylesheet, and the event name limit and date checks the host event page reuses.
-- `src/features/host-home/event-dates.ts`: checks the day an event starts and its optional last day, up to 14 days later.
+- `src/features/host-home/event-dates.ts`: checks the day an event starts and its optional last day, up to 14 days later, and that the dates of an event with more than 100 photos don't change.
 - `src/features/host-home/routes.ts`: the host's home page, the new event form and creating an event, for one of the host's companies or as a personal event.
 - `src/features/host-home/queries.ts`: the D1 insert for a new event, and the companies the host is a member of.
 - `src/features/host-home/views.tsx`: the host's home page listing upcoming and past events and any unused prepaid events and gifts, with its styles.
@@ -464,6 +465,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/event-page/client/dom/watched-request.ts`: a request that reports its progress and gives up when nothing moves, and the errors a failed upload ends in.
 - `src/features/event-page/client/dom/fetch-original.ts`: reading an original to save or share, straight from R2 when that is switched on.
 - `src/features/event-page/client/_direct-rest.ts`: how long photos go through the server after sending straight to R2 failed.
+- `src/features/event-page/client/dom/live-check.ts`: asks for the photos newer than one, and shows or hides the Add photos and camera buttons as the event fills its try-out photos and starts.
 - `src/features/event-page/client/dom/given-up.ts`: telling the server which uploads straight to R2 this page gave up on.
 - `src/features/event-page/client/_direct-upload.ts`: reading the server's answers to an upload straight to R2, and how much of its files has been sent.
 - `src/features/event-page/client/dom/unsent-store.ts`: keeps photos and videos not yet sent in IndexedDB, so uploads are never lost.

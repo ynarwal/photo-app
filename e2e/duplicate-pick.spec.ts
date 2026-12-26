@@ -15,7 +15,7 @@ const PNG = Buffer.from(
 test("the same photo picked twice gets one tile and one upload", async ({ page }) => {
   const token = randomBytes(16).toString("hex");
   runSql(
-    `INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('dup-${RUN}@example.com', 'Dup ${RUN}', '2027-01-15', '${token}', ${Date.now()})`,
+    `INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('dup-${RUN}@example.com', 'Dup ${RUN}', date('now'), '${token}', ${Date.now()})`,
   );
   const path = join(mkdtempSync(join(tmpdir(), "dup-")), "same.png");
   writeFileSync(path, PNG);

@@ -24,7 +24,7 @@ export async function openReview(page: Page, server: TestServer, { waiting = 0, 
   runSql(
     [
       `INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${createHash("sha256").update(session).digest("hex")}', '${email}', ${Date.now() + 3600_000})`,
-      `INSERT INTO events (host_email, name, event_date, share_token, created_at, plan, approval_required) VALUES ('${email}', 'Review party', '2027-01-15', '${token}', ${Date.now()}, 'guests_25', 1)`,
+      `INSERT INTO events (host_email, name, event_date, share_token, created_at, plan, approval_required) VALUES ('${email}', 'Review party', date('now'), '${token}', ${Date.now()}, 'guests_25', 1)`,
       ...lists.waiting.map(({ guest, id }, i) => `INSERT INTO photos (id, event_id, guest_name, content_type, created_at, approved, flag) VALUES ('${id}', ${event}, '${guest}', 'image/png', ${1000 + i}, 0, ${flagged.includes(i + 1) ? "'nudity'" : "NULL"})`),
       ...lists.reported.flatMap(({ guest, id }, i) => [
         `INSERT INTO photos (id, event_id, guest_name, content_type, created_at) VALUES ('${id}', ${event}, '${guest}', 'image/png', ${500 + i})`,

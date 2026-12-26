@@ -42,7 +42,7 @@ function grayPng(width: number, height: number): Buffer {
 test("copies are made in a worker and the main thread has no long task meanwhile", async ({ page }) => {
   const token = randomBytes(16).toString("hex");
   runSql(
-    `INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('worker-${RUN}@example.com', 'Worker ${RUN}', '2027-01-15', '${token}', ${Date.now()})`,
+    `INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('worker-${RUN}@example.com', 'Worker ${RUN}', date('now'), '${token}', ${Date.now()})`,
   );
   await page.addInitScript(() => {
     const state = { workers: [] as string[], longTasks: [] as { start: number; duration: number }[], pickedAt: 0 };

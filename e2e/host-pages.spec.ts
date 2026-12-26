@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test } from "./test";
-import { BASE_URL, runSql } from "./worker";
+import { BASE_URL, runSql, TODAY } from "./worker";
 
 const RUN = randomBytes(3).toString("hex");
 
@@ -13,7 +13,7 @@ test("each page of the host's event shows only its own part, and a save stays on
   const page = await context.newPage();
   await page.goto("/host/new");
   await page.getByLabel("Event name").fill(`Pages ${RUN}`);
-  await page.getByLabel("Date").fill("2027-01-15");
+  await page.getByLabel("Date").fill(TODAY);
   await page.getByRole("button", { name: "Create event" }).click();
   await expect(page).toHaveURL(/\/host\/events\/\d+$/);
   const eventUrl = page.url();
