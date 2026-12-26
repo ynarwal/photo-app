@@ -6,7 +6,7 @@ import { SheetHeader } from "../../core/layout";
 import { PAID_KEPT_DAYS } from "../../core/kept-days";
 import type { OwnedEvent } from "../../core/host-session";
 import { expiryDate } from "../expiry";
-import { GUEST_LIMITS, guestRange, guestRoom, guestTicks, MOST_PHOTOS, namedPhotos, PHOTO_LIMITS, prepaidLine, price, shownGuestLimit, upgradeOffers, type CheckoutReturn, type Currency } from "./tiers";
+import { guestRange, HELD_PAST,guestRoom, guestTicks, MOST_PHOTOS, namedPhotos, PHOTO_LIMITS, prepaidLine, price, upgradeOffers, type CheckoutReturn, type Currency } from "./tiers";
 
 export const UPGRADE_CSS = `
 #upgrade-sheet form { margin: 0; }
@@ -58,13 +58,12 @@ function CheckoutNote({ checkout }: { checkout: CheckoutReturn }) {
   );
 }
 
-type PlanState = { plan: OwnedEvent["plan"]; counted: number; limit: number; canUpgrade: boolean };
+type PlanState = { plan: OwnedEvent["plan"]; counted: number; limit: number | null; canUpgrade: boolean };
 
 function planNote({ plan, counted, limit, canUpgrade }: PlanState): string {
   const isFree = plan === "free";
-  const heldGuests = `Photos from guests past the ${limit}th are held for you`;
-  if (counted > limit && !canUpgrade) return `${heldGuests}, so only you see them.`;
-  if (counted > limit) return `${heldGuests}. ${isFree ? "Upgrade" : "Add more guests"} and everyone sees them.`;
+  const isPastLimit = limit !== null && counted > limit;
+  if (isPastLimit) return `Photos from guests past the ${limit}th are held for you. ${isFree ? "Upgrade" : "Add more guests"} and everyone sees them.`;
   if (isFree) return `Upgrade for more guests, every feature and photos kept for ${PAID_KEPT_DAYS} days after the event.`;
   if (!canUpgrade) return "Every paid feature is included, and this is the biggest plan.";
   return "Every paid feature is included. There’s nothing more to pay unless you want room for more guests.";
@@ -83,9 +82,8 @@ function GuestTicks({ counted, limit }: { counted: number; limit: number }) {
 type UpgradeCardProps = { event: OwnedEvent; counted: number; currency: Currency; checkout: CheckoutReturn | null; prepaid: PrepaidEvents[] };
 
 export function UpgradeCard({ event, counted, currency, checkout, prepaid }: UpgradeCardProps) {
-  const limit = GUEST_LIMITS[event.plan];
-  if (limit === null) return null;
-  const shownLimit = shownGuestLimit(event.plan, counted);
+  if (event.plan === "before_pricing") return null;
+  const limit = HELD_PAST[event.plan];
   const isFree = event.plan === "free";
   const nextOffer = upgradeOffers(event.plan)[0];
   const packsLeft = prepaidLine(prepaid.map(({ guests, packs }) => ({ guests, left: packs })));
@@ -93,9 +91,9 @@ export function UpgradeCard({ event, counted, currency, checkout, prepaid }: Upg
     <div class="sharecard upgrade-card">
       <h2 class="section-label">{isFree ? "Free plan" : "Paid plan"}</h2>
       <p class="count">
-        <b>{formatCount(counted)}</b> {shownLimit === null ? (counted === 1 ? "guest" : "guests") : `of ${formatCount(shownLimit)} guests`}
+        <b>{formatCount(counted)}</b> {limit === null ? (counted === 1 ? "guest" : "guests") : `of ${formatCount(limit)} guests`}
       </p>
-      {shownLimit === null ? null : <GuestTicks counted={counted} limit={shownLimit} />}
+      {limit === null ? null : <GuestTicks counted={counted} limit={limit} />}
       {checkout ? <CheckoutNote checkout={checkout} /> : <p class="plan-note">{planNote({ plan: event.plan, counted, limit, canUpgrade: nextOffer !== undefined })}</p>}
       <p class="plan-note kept">Photos are kept until {formatEventDate(expiryDate(event))}.</p>
       {packsLeft ? <p class="plan-note prepaid-left">You have {packsLeft}.</p> : null}

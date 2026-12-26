@@ -1,6 +1,6 @@
 import { expiryMovesSql, keptUntilSql, type Plan } from "../../core/event";
 import type { GiftPurchase, PackPurchase, Payment } from "./stripe";
-import { FREE_LIMIT, GUEST_LIMITS, NEAR_FREE_LIMIT, PAID_TIERS, currentTier, parsePlan, plansSoldAs, type PackCredit, type Tier, type UnusedGift } from "./tiers";
+import { BIG_TIER, FREE_LIMIT, HELD_PAST, NEAR_FREE_LIMIT, PAID_TIERS, currentTier, parsePlan, plansSoldAs, type PackCredit, type Tier, type UnusedGift } from "./tiers";
 
 // A guest counts once, the first time they add a photo or a guestbook note. The host never counts.
 export function countGuest(env: Env, eventId: number, guestId: string): D1PreparedStatement {
@@ -37,15 +37,16 @@ function claimLimitEmail(env: Env, eventId: number, column: "near_limit_emailed_
 export type TierLimitEvent = LimitEvent & { guests: number; plan: Plan; site_id: number | null; site_origin: string | null; site_theme: string | null };
 
 // Remembers which tier was emailed, so the host hears once per tier and again only after moving up and outgrowing that one.
+// The biggest size holds nobody's photos, so it has no limit to email about.
 function claimTierLimitEmail(env: Env, eventId: number) {
   return env.DB.prepare(
     `UPDATE events SET tier_limit_emailed_plan = plan WHERE id = ?1
       AND tier_limit_emailed_plan IS NOT plan
       AND (SELECT COUNT(*) FROM event_guests WHERE event_id = ?1)
-        > CASE plan WHEN 'guests_25' THEN ?2 WHEN 'guests_50' THEN ?3 WHEN 'guests_100' THEN ?4 WHEN 'guests_250' THEN ?5 WHEN 'guests_500' THEN ?6 END
+        > CASE plan WHEN 'guests_25' THEN ?2 WHEN 'guests_50' THEN ?3 END
       RETURNING id, name, plan, site_id, (SELECT 'https://' || hostname FROM site_hostnames WHERE site_hostnames.site_id = events.site_id AND is_primary = 1) AS site_origin, CASE WHEN plan = 'free' OR site_id IS NULL THEN NULL ELSE (SELECT theme FROM site_themes WHERE site_themes.site_id = events.site_id ORDER BY version DESC LIMIT 1) END AS site_theme,
-        CASE plan WHEN 'guests_25' THEN ?2 WHEN 'guests_50' THEN ?3 WHEN 'guests_100' THEN ?4 WHEN 'guests_250' THEN ?5 WHEN 'guests_500' THEN ?6 END AS guests`,
-  ).bind(eventId, GUEST_LIMITS.guests_25, GUEST_LIMITS.guests_50, GUEST_LIMITS.guests_100, GUEST_LIMITS.guests_250, GUEST_LIMITS.guests_500);
+        CASE plan WHEN 'guests_25' THEN ?2 WHEN 'guests_50' THEN ?3 END AS guests`,
+  ).bind(eventId, HELD_PAST.guests_25, HELD_PAST.guests_50);
 }
 
 export async function claimLimitEmails(env: Env, eventId: number): Promise<{ near: LimitEvent[]; past: LimitEvent[]; pastTier: TierLimitEvent[] }> {
@@ -68,6 +69,14 @@ function plansBelow(tier: Tier): string {
   return JSON.stringify(lower);
 }
 
+// Shows everyone the photos held on events at the biggest size from when it still held them past 500 guests.
+export async function showHeldPhotosOnBiggestEvents(env: Env): Promise<void> {
+  await env.DB.prepare(
+    `UPDATE photos SET held = 0, shared_at = unixepoch() * 1000 WHERE held = 1
+      AND event_id IN (SELECT id FROM events WHERE plan IN (SELECT value FROM json_each(?)))`,
+  ).bind(JSON.stringify(plansSoldAs(BIG_TIER))).run();
+}
+
 // Moves the event up to the tier, keeps it as long as a paid event, and shows the held photos of guests who now fit inside it.
 // Only ever moves up. The condition is SQL that must also hold, where ?1 is the event and ?2 the tier.
 function upgradeStatements(env: Env, eventId: number, tier: Tier, condition = "TRUE"): D1PreparedStatement[] {
@@ -84,9 +93,9 @@ function upgradeStatements(env: Env, eventId: number, tier: Tier, condition = "T
           AND (SELECT COUNT(*) FROM event_guests WHERE event_id = ?1 AND rowid < counted.rowid) < ?3)
         UPDATE photos SET held = 0, shared_at = unixepoch() * 1000 WHERE event_id = ?1 AND held = 1
           AND EXISTS (SELECT 1 FROM events WHERE id = ?1 AND plan = ?2)
-          AND (guest_id IN (SELECT guest_id FROM fitting)
+          AND (?3 IS NULL OR guest_id IN (SELECT guest_id FROM fitting)
             OR id IN (SELECT photo_id FROM photo_uploaders WHERE guest_id IN (SELECT guest_id FROM fitting)))`,
-    ).bind(eventId, tier.plan, tier.guests),
+    ).bind(eventId, tier.plan, HELD_PAST[tier.plan]),
   ];
 }
 

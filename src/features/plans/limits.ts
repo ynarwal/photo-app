@@ -9,7 +9,7 @@ import { formatCount, SHARE_ORIGIN } from "../../core/html";
 import { claimLimitEmails, countAndRankGuest, type LimitEvent, type TierLimitEvent } from "./queries";
 import { releaseLimitEmail, releasePhotoLimitEmail, takeFailedLimitEmails, type LimitEmailClaim } from "./limit-retry/queries";
 import { claimPhotoLimitEmail } from "./photo-limit/queries";
-import { FREE_LIMIT, GUEST_LIMITS, NEAR_FREE_LIMIT, nearPhotoLimit, PHOTO_LIMITS, upgradeOffers } from "./tiers";
+import { FREE_LIMIT, HELD_PAST, NEAR_FREE_LIMIT, nearPhotoLimit, PHOTO_LIMITS, upgradeOffers } from "./tiers";
 
 // Counts a guest adding a photo, and says whether their photos are held for the host because the plan's limit was
 // already reached when they were first counted. The first guests up to the limit are never held.
@@ -18,7 +18,7 @@ import { FREE_LIMIT, GUEST_LIMITS, NEAR_FREE_LIMIT, nearPhotoLimit, PHOTO_LIMITS
 export async function countUploader(env: Env, eventId: number, guestId: string): Promise<{ visibility: "shown" | "held"; canTripLimitEmail: boolean }> {
   const row = await countAndRankGuest(env, eventId, guestId);
   if (!row) return { visibility: "shown", canTripLimitEmail: false };
-  const limit = GUEST_LIMITS[row.plan] ?? null;
+  const limit = HELD_PAST[row.plan];
   const canTripLimitEmail = row.isNew && limit !== null;
   const isPastLimit = limit !== null && row.ahead >= limit;
   return { visibility: isPastLimit ? "held" : "shown", canTripLimitEmail };
