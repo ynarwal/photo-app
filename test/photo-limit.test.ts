@@ -2,6 +2,7 @@ import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:
 import { exports } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { app } from "../src/index";
+import { plans } from "../src/features/plans";
 import { questions } from "../src/pages/landing-copy";
 import { signedGuestCookie } from "./guest-cookie";
 import { imageBytes, imageOfSize } from "./fake-images";
@@ -202,6 +203,50 @@ describe("the email about running out of room", () => {
     sent.mockImplementation(async () => new Response("{}"));
     expect((await upload()).status).toBe(201);
     expect(roomEmails()).toHaveLength(1);
+  });
+
+  async function failFirstSend() {
+    await addEvent("free", 1_700);
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    sent.mockImplementation(async () => new Response("no", { status: 500 }));
+    expect((await upload()).status).toBe(201);
+    sent.mockClear();
+    sent.mockImplementation(async () => new Response("{}"));
+  }
+
+  it("goes from the five-minute job when the first send failed and no more photos arrive, exactly once", async () => {
+    await failFirstSend();
+    await plans.everyFiveMinutes!(env);
+    expect(roomEmails()).toHaveLength(1);
+    expect(roomEmails()[0]!.text).toContain("your plan holds 2,000");
+    await plans.everyFiveMinutes!(env);
+    expect((await upload()).status).toBe(201);
+    expect(roomEmails()).toHaveLength(1);
+  });
+
+  it("keeps trying from the five-minute job while the send keeps failing", async () => {
+    await failFirstSend();
+    sent.mockImplementationOnce(async () => new Response("no", { status: 500 }));
+    await plans.everyFiveMinutes!(env);
+    expect(roomEmails()).toHaveLength(1);
+    await plans.everyFiveMinutes!(env);
+    expect(roomEmails()).toHaveLength(2);
+    await plans.everyFiveMinutes!(env);
+    expect(roomEmails()).toHaveLength(2);
+  });
+
+  it("isn't sent twice when a photo arrives before the five-minute job", async () => {
+    await failFirstSend();
+    expect((await upload()).status).toBe(201);
+    await plans.everyFiveMinutes!(env);
+    expect(roomEmails()).toHaveLength(1);
+  });
+
+  it("isn't sent about the old plan when the event moved to a bigger one before the five-minute job", async () => {
+    await failFirstSend();
+    await setPlan("guests_25");
+    await plans.everyFiveMinutes!(env);
+    expect(roomEmails()).toHaveLength(0);
   });
 });
 
