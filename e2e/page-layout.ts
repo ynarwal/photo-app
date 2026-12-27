@@ -127,7 +127,7 @@ export function layoutProblems(): string[] {
     // The last number of "rgba(0, 0, 0, 0.5)" or "color(srgb 0 0 0 / 0.5)".
     const seeThrough = /(?:\/|^rgba\(.*,)\s*([\d.]+)\)$/.exec(backgroundColor);
     const alpha = seeThrough ? Number(seeThrough[1]) : 1;
-    return alpha > 0.8 || backgroundImage !== "none" || (backdropFilter ?? "none") !== "none" || el.matches("img, video, canvas");
+    return alpha > 0.8 || backgroundImage !== "none" || (backdropFilter ?? "none") !== "none" || el.matches("img, canvas");
   };
   // Both can be read at a point when nothing solid lies between them there.
   const areBothSeenAt = (a: Element, b: Element, x: number, y: number): boolean => {

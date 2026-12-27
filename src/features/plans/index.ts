@@ -11,7 +11,7 @@ export { GIFT_LINES_CSS, GiftLines } from "./gift-lines";
 export { GIFT_EMAIL_MAX, GIFT_NAME_MAX, GIFT_NOTE_MAX, type GiftField, type GiftValues } from "./gift";
 export { openGiftCheckout } from "./gift-checkout";
 export type { UnusedGift } from "./tiers";
-export { countUploader, emailHostAtLimits, emailHostNearPhotoLimit, fullEventMessage, isNearPhotoLimit, noRoomForClipMessage } from "./limits";
+export { countUploader, emailHostAtLimits, emailHostNearPhotoLimit, fullEventMessage, isNearPhotoLimit } from "./limits";
 export { BIG_TIER, currencyFor, FREE_LIMIT, GUEST_LIMITS, guestCount, HELD_PAST, guestRange, guestRoom, MOST_PHOTOS, namedPhotos, PACK_REFUND_DAYS, PAID_TIERS, paidPhotoLimits, PHOTO_LIMITS, planName, prepaidLine, price, priceList, upgradeOffers, type Currency } from "./tiers";
 export { PackPicker } from "./pack-picker";
 export { PACK_PICKER_CSS, SIZE_PICKER_CSS } from "./pack-picker-styles";

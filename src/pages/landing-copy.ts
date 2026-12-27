@@ -260,8 +260,8 @@ export function questions(currency: Currency): string[][] {
     ["How long are photos kept?", `A free event and its photos are deleted ${FREE_KEPT_DAYS} days after its last day, and a paid event after ${PAID_KEPT_DAYS} days. The host gets warning emails first, with a link to download every photo as a zip, and can extend a paid event once by ${EXTENSION_DAYS} days.`],
     ["What if wifi is bad?", "Photos wait on the guest’s phone and try again when the signal comes back, so nothing is lost. Guests can keep taking photos meanwhile."],
     ["Do I need a photographer?", "This doesn’t replace one. It gathers the photos guests take from their seats, the moments a photographer can’t be at."],
-    ["Does it take videos?", "Yes, on a paid event: guests can add clips of up to 30 seconds from their camera roll, next to their photos. A free event takes photos only."],
-    [UPLOADS_QUESTION, `Each photo can be up to 25 MB, and each video up to 100 MB and 30 seconds. An event holds up to ${formatCount(PHOTO_LIMITS.free)} photos if it’s free or ${formatCount(fewest)} to ${formatCount(most)} if it’s paid, depending on its plan, and one guest can add up to 500 photos an hour, with a video counting as 10.`],
+    ["Does it take videos?", "No, photos only."],
+    [UPLOADS_QUESTION, `Each photo can be up to 25 MB. An event holds up to ${formatCount(PHOTO_LIMITS.free)} photos if it’s free or ${formatCount(fewest)} to ${formatCount(most)} if it’s paid, depending on its plan, and one guest can add up to 500 photos an hour.`],
     ["Can guests delete their photos?", "Yes. Guests can delete their own photos, and the host can delete any photo."],
   ];
 }

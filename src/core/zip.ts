@@ -1,5 +1,5 @@
 import { crc32 as nativeCrc32 } from "node:zlib";
-import { countedMedia } from "./clip-words";
+import { countedPhotos } from "./counted-photos";
 import { zipChunks, zipLength, type ZipEntry } from "./zip-format";
 
 export { zipLength, type ZipEntry } from "./zip-format";
@@ -37,6 +37,6 @@ export function formatBytes(bytes: number): string {
   return `${(mb / 1024).toFixed(1)} GB`;
 }
 
-export function downloadSummary(count: number, bytes: number, clips = 0): string {
-  return `${countedMedia({ photos: count - clips, clips })}, about ${formatBytes(bytes)}`;
+export function downloadSummary(count: number, bytes: number): string {
+  return `${countedPhotos(count)}, about ${formatBytes(bytes)}`;
 }

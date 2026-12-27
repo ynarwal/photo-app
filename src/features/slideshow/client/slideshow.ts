@@ -2,11 +2,9 @@ import { readStored, writeStored } from "../../../client/_stored";
 import { byId } from "../../../client/dom/find";
 import { reloadWhenKept } from "../../../client/dom/kept-page";
 import { keyAction } from "./_keys";
-import { clipIn, releaseClips, type SlideMedia } from "./dom/clip-slide";
 import { setUpBigScreen } from "./dom/keep-awake";
 import { setUpFrameCounter } from "./dom/frame-counter";
 import { setUpSlideLoader } from "./dom/slide-loader";
-import { createSlideTimer } from "./dom/slide-timer";
 
 reloadWhenKept();
 
@@ -21,7 +19,7 @@ speedSelect.onchange = () => {
   slideMs = Number(speedSelect.value) * 1000;
   writeStored(() => localStorage, SPEED_KEY, speedSelect.value);
   document.documentElement.style.setProperty("--slide-s", slideMs / 1000 + "s");
-  if (started) slideTimer.waitForNext(slideMs);
+  if (started) waitForNext(slideMs);
   showControls();
 };
 const POLL_MS = 20000;
@@ -48,7 +46,6 @@ const albumSelect = document.getElementById("album") as HTMLSelectElement | null
 const ALBUM_KEY = "slideshow-album-" + document.documentElement.dataset.base;
 const albumOf = new Map<string, string>();
 const portraitOf = new Map<string, boolean>();
-const clipIds = new Set<string>();
 let albumFilter = "";
 if (albumSelect) {
   const saved = readStored(() => localStorage, ALBUM_KEY) ?? "";
@@ -73,9 +70,10 @@ let pos = 0;
 let front = 0;
 let generation = 0;
 let paused = false;
+let timer: ReturnType<typeof setTimeout> | undefined;
 let hideTimer: ReturnType<typeof setTimeout> | undefined;
 let started = false;
-let upcoming: Promise<SlideMedia[]> | undefined;
+let upcoming: Promise<HTMLImageElement[]> | undefined;
 
 const setFrameCounter = setUpFrameCounter();
 
@@ -87,12 +85,11 @@ async function poll() {
     const query = isFull ? "" : "?after=" + encodeURIComponent(newest);
     const res = await fetch(BASE + "/slideshow/photos" + query, { cache: "no-cache" });
     if (!res.ok) return;
-    const feed = (await res.json()) as { ids: string[]; starred: string[]; photos: { id: string; name: string; album: string; w?: number; h?: number; ms?: number }[]; revealed: boolean };
+    const feed = (await res.json()) as { ids: string[]; starred: string[]; photos: { id: string; name: string; album: string; w?: number; h?: number }[]; revealed: boolean };
     if (!feed.revealed) return location.reload();
     for (const p of feed.photos) {
       firstNames.set(p.id, p.name.trim().split(/\s+/)[0] ?? "");
       albumOf.set(p.id, p.album);
-      if (p.ms !== undefined) clipIds.add(p.id);
       if (p.w && p.h) portraitOf.set(p.id, p.h > p.w);
     }
     pollCount++;
@@ -152,7 +149,6 @@ function nextId(): string | undefined {
 const loadSlide = setUpSlideLoader({
   BASE,
   portraitOf,
-  clipIds,
   nextId,
   putBack: (id) => {
     leftover = id;
@@ -164,53 +160,49 @@ const cardEvery = Number(new URLSearchParams(location.search).get("card-every"))
 const card = byId("card");
 let shownSinceCard = 0;
 
-const slideTimer = createSlideTimer(() => void advance());
+function waitForNext(ms: number) {
+  clearTimeout(timer);
+  if (!paused) timer = setTimeout(advance, ms);
+}
 
 async function advance() {
-  slideTimer.stop();
+  clearTimeout(timer);
   if (!card.hidden) card.hidden = true;
   else if (shownSinceCard >= cardEvery) {
     shownSinceCard = 0;
     card.hidden = false;
-    slideTimer.show(null, slideMs);
-    slideTimer.waitForNext(CARD_MS);
+    waitForNext(CARD_MS);
     return;
   }
   const mine = ++generation;
   const preloaded = upcoming;
   upcoming = undefined;
-  const loaded = preloaded ? await preloaded : [];
-  let photos = loaded.filter((img) => known.has(img.dataset.id!));
-  if (!photos.length || mine !== generation) releaseClips(loaded);
+  let photos = preloaded ? (await preloaded).filter((img) => known.has(img.dataset.id!)) : [];
   if (mine !== generation) return;
   if (!photos.length) photos = await loadSlide();
-  if (mine !== generation) return releaseClips(photos);
+  if (mine !== generation) return;
   if (photos.length) {
     const back = slides[1 - front]!;
-    releaseClips(back.children);
     back.replaceChildren(...photos);
-    const clip = clipIn(photos);
     onScreen = new Set(photos.map((img) => img.dataset.id!));
     shownSinceCard += photos.length;
     updateCredit();
     back.classList.remove("zoom");
     back.offsetWidth;
-    back.classList.toggle("zoom", clip === null);
-    slideTimer.show(clip, slideMs);
+    back.classList.add("zoom");
     for (const img of slides[front]!.children) img.classList.remove("on");
     for (const img of photos) img.classList.add("on");
     front = 1 - front;
     upcoming = loadSlide();
   }
   if (!photos.length && !loop.length) {
-    slideTimer.show(null, slideMs);
     for (const img of slides[front]!.children) img.classList.remove("on");
     onScreen = new Set();
     updateCredit();
     emptyNote.hidden = false;
   }
   if (photos.length) emptyNote.hidden = true;
-  slideTimer.waitForNext(photos.length ? slideMs : RETRY_MS);
+  waitForNext(photos.length ? slideMs : RETRY_MS);
 }
 
 function updateCredit() {
@@ -254,9 +246,8 @@ function showControls() {
 function togglePause() {
   paused = !paused;
   pauseButton.textContent = paused ? "Play" : "Pause";
-  if (paused) return slideTimer.pause();
-  slideTimer.resume(slideMs);
-  if (started) slideTimer.waitForNext(slideMs);
+  if (paused) clearTimeout(timer);
+  else if (started) waitForNext(slideMs);
 }
 
 function showControlsUnlessOnThem(e: Event) {

@@ -4,7 +4,7 @@
 type Size = { width: number; height: number };
 export type Prepared = { original: Blob; originalName: string; thumb: Blob; display: Blob; width: number; height: number };
 type Bitmap = { width: number; height: number; close(): void };
-export type Canvas = {
+type Canvas = {
   width: number;
   height: number;
   getContext(kind: "2d", options?: { colorSpace: "display-p3" }): { imageSmoothingQuality?: string; fillStyle?: any; fillRect(x: number, y: number, width: number, height: number): void; drawImage(source: any, x: number, y: number, width: number, height: number): void } | null;
@@ -94,7 +94,7 @@ async function readImage(tools: Tools, file: File): Promise<{ bitmap: Bitmap; si
 }
 
 // Makes the display copy and the thumbnail of one decoded picture.
-export async function drawCopies(tools: Pick<Tools, "createCanvas">, bitmap: Bitmap | Canvas): Promise<{ thumb: Blob; display: Blob }> {
+async function drawCopies(tools: Tools, bitmap: Bitmap): Promise<{ thumb: Blob; display: Blob }> {
   const { canvas, blob: display } = await drawJpeg(tools, bitmap, displayLongSide(bitmap), 0.85, Infinity, true);
   try {
     // The thumbnail is shrunk from the display-size canvas, never from the full photo.

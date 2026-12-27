@@ -1,7 +1,8 @@
 // The upload progress line and its screen reader announcements.
 // The page elements come in through Elements so this can be tested without a browser.
+import { countedPhotos } from "../../../core/counted-photos";
 
-export type Counts = { total: number; finished: number; failed: number; blocked: number; waitingOnLimit: boolean; isEventFull?: boolean; whyNotStarted?: string | undefined; slow?: boolean; waitingForSignal?: number; videos?: number; preparing?: number };
+export type Counts = { total: number; finished: number; failed: number; blocked: number; waitingOnLimit: boolean; isEventFull?: boolean; whyNotStarted?: string | undefined; slow?: boolean; waitingForSignal?: number };
 type Line = { hidden: boolean | string; textContent: string | null };
 export type Elements = {
   status: Line & { replaceChildren(button: unknown): void };
@@ -15,24 +16,12 @@ export type Elements = {
 const SUCCESS_STATUS_MS = 8000;
 const ANNOUNCE_STEPS = 4;
 
-type Batch = Pick<Counts, "total" | "videos">;
+const SLOW_MESSAGE = "Slow connection. Your photos will keep trying.";
 
-// What this batch is made of, for a count of its files: "1 photo", "2 videos" or "3 photos and videos".
-function filesIn({ total, videos = 0 }: Batch, count: number): string {
-  if (videos === 0) return count === 1 ? "photo" : "photos";
-  if (videos === total) return count === 1 ? "video" : "videos";
-  return count === 1 ? "photo or video" : "photos and videos";
-}
-
-function slowMessage(batch: Batch): string {
-  return `Slow connection. Your ${filesIn(batch, 2)} will keep trying.`;
-}
-
-function retryWords(counts: Counts): string {
-  const { failed, waitingOnLimit, isEventFull, whyNotStarted } = counts;
-  if (whyNotStarted) return `${failed} ${filesIn(counts, failed)} ${failed === 1 ? "wasn’t" : "weren’t"} added. ${whyNotStarted} Then tap to send ${failed === 1 ? "it" : "them"}`;
-  if (isEventFull) return `This event is full, so ${failed} ${filesIn(counts, failed)} ${failed === 1 ? "wasn’t" : "weren’t"} added. Once the host makes room, tap to send ${failed === 1 ? "it" : "them"}`;
-  if (waitingOnLimit) return `${failed} ${filesIn(counts, failed)} waiting. You’ve added the most allowed in an hour, so ${failed === 1 ? "it’ll be sent by itself" : "they’ll be sent by themselves"} later.`;
+function retryWords({ failed, waitingOnLimit, isEventFull, whyNotStarted }: Counts): string {
+  if (whyNotStarted) return `${countedPhotos(failed)} ${failed === 1 ? "wasn’t" : "weren’t"} added. ${whyNotStarted} Then tap to send ${failed === 1 ? "it" : "them"}`;
+  if (isEventFull) return `This event is full, so ${countedPhotos(failed)} ${failed === 1 ? "wasn’t" : "weren’t"} added. Once the host makes room, tap to send ${failed === 1 ? "it" : "them"}`;
+  if (waitingOnLimit) return `${countedPhotos(failed)} waiting. You’ve added the most allowed in an hour, so ${failed === 1 ? "it’ll be sent by itself" : "they’ll be sent by themselves"} later.`;
   return failed + " didn’t upload, tap to retry";
 }
 
@@ -63,23 +52,18 @@ export function createUploadStatus({ status, announcer, makeRetryButton, retryAl
   }
 
   return function show(counts: Counts): void {
-    const { total, finished, failed, blocked, slow, waitingForSignal = 0, preparing = 0 } = counts;
+    const { total, finished, failed, blocked, slow, waitingForSignal = 0 } = counts;
     clearTimeout(hideTimer);
     bar?.style.setProperty("--sent", String(sentShare(counts)));
     status.hidden = total === 0;
     const isUploading = finished + failed + blocked < total;
     (globalThis as { onbeforeunload?: unknown }).onbeforeunload = isUploading ? warnBeforeLeaving : null;
     if (waitingForSignal > 0) {
-      showTrouble(`${waitingForSignal} ${filesIn(counts, waitingForSignal)} waiting for signal`);
+      showTrouble(`${countedPhotos(waitingForSignal)} waiting for signal`);
       return;
     }
     if (isUploading && slow) {
-      showTrouble(slowMessage(counts));
-      return;
-    }
-    const isOnlyPreparing = preparing > 0 && preparing === total - finished - failed - blocked;
-    if (isOnlyPreparing) {
-      showTrouble(preparing === 1 ? "Getting your video ready" : `Getting ${preparing} videos ready`);
+      showTrouble(SLOW_MESSAGE);
       return;
     }
     if (isUploading) {
@@ -91,7 +75,7 @@ export function createUploadStatus({ status, announcer, makeRetryButton, retryAl
       return;
     }
     if (!failed && !blocked) {
-      status.textContent = total === 1 ? (counts.videos ? "Video uploaded" : "Photo uploaded") : "All " + total + " uploaded";
+      status.textContent = total === 1 ? "Photo uploaded" : "All " + total + " uploaded";
       announce(status.textContent);
       onAllUploaded?.();
       hideTimer = setTimeout(() => {
@@ -100,7 +84,7 @@ export function createUploadStatus({ status, announcer, makeRetryButton, retryAl
       return;
     }
     if (!failed) {
-      status.textContent = `${blocked} ${filesIn(counts, blocked)} can’t be uploaded. Tap ${blocked === 1 ? "it" : "one"} to see why.`;
+      status.textContent = `${countedPhotos(blocked)} can’t be uploaded. Tap ${blocked === 1 ? "it" : "one"} to see why.`;
       announce(status.textContent);
       return;
     }

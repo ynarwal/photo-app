@@ -8,16 +8,14 @@ type PullHost = {
   reducedMotion: MediaQueryList;
   restingBox(): Rect;
   isBlocked(): boolean;
-  onStart(): void;
   onTap(): void;
-  onBack(): void;
   close(release: Point): void;
 };
 
 type Pull = { start: Point; box: Rect; isActive: boolean; samples: Sample[] };
 
-// Pulling the photo or video down moves it with the finger, and letting go closes it or lets it spring back.
-export function setUpPullDown({ areas, flight, reducedMotion, restingBox, isBlocked, onStart, onTap, onBack, close }: PullHost) {
+// Pulling the photo down moves it with the finger, and letting go closes it or lets it spring back.
+export function setUpPullDown({ areas, flight, reducedMotion, restingBox, isBlocked, onTap, close }: PullHost) {
   let pull: Pull | null = null;
   let hasJustPulled = false;
 
@@ -34,7 +32,6 @@ export function setUpPullDown({ areas, flight, reducedMotion, restingBox, isBloc
     if (!pull.isActive && startsPull(moved)) {
       pull.isActive = true;
       this.setPointerCapture(e.pointerId);
-      onStart();
       if (!reducedMotion.matches) flight.pickUp();
     }
     if (!pull.isActive || reducedMotion.matches) return;
@@ -42,9 +39,8 @@ export function setUpPullDown({ areas, flight, reducedMotion, restingBox, isBloc
     flight.follow(pull.box, pull.start, moved);
   }
 
-  async function springBack(release: Point): Promise<void> {
-    if (!reducedMotion.matches) await flight.settleBack(release);
-    onBack();
+  function springBack(release: Point): void {
+    if (!reducedMotion.matches) void flight.settleBack(release);
   }
 
   function end(e: PointerEvent): void {
@@ -59,7 +55,7 @@ export function setUpPullDown({ areas, flight, reducedMotion, restingBox, isBloc
     const isLetGo = e.type === "pointerup";
     const release = fling(isLetGo ? [...samples, { x: e.clientX, y: e.clientY, t: e.timeStamp }] : samples);
     if (isLetGo && closesOnRelease({ pulledBy: e.clientY - start.y, speed: release.y })) close(release);
-    else void springBack(release);
+    else springBack(release);
   }
   for (const area of areas) {
     area.addEventListener("pointerdown", begin);
@@ -74,7 +70,7 @@ export function setUpPullDown({ areas, flight, reducedMotion, restingBox, isBloc
       pull = null;
       if (!isUnderWay) return;
       hasJustPulled = true;
-      void springBack({ x: 0, y: 0 });
+      springBack({ x: 0, y: 0 });
     },
     // A mouse button let go after a pull also clicks.
     hasJustPulled: () => hasJustPulled,

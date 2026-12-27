@@ -196,6 +196,7 @@ function isPhotoDeleted(results: D1Result[]): boolean {
   return (results.at(-1)?.meta.changes ?? 0) > 0;
 }
 
+// Only a video from when events took them has a `clip` file.
 async function clearFiles(env: Env, eventId: number, photoId: string): Promise<void> {
   await env.PHOTOS.delete([`events/${eventId}/${photoId}/original`, `events/${eventId}/${photoId}/thumb`, `events/${eventId}/${photoId}/display`, `events/${eventId}/${photoId}/clip`]);
   await env.DB.prepare("DELETE FROM pending_uploads WHERE id = ?").bind(photoId).run();

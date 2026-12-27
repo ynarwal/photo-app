@@ -135,17 +135,3 @@ describe("a photo sent straight to storage", () => {
     expect(await storedNothing()).toBe(true);
   });
 });
-
-describe("a video clip", () => {
-  function details(still: File) {
-    const form = new FormData();
-    const fields = { type: "video/mp4", original_bytes: "100", clip_bytes: "0", duration_ms: "12000", album: "", thumb: JPEG, display: still };
-    for (const [name, value] of Object.entries(fields)) form.append(name, value);
-    return form;
-  }
-
-  it("is refused when its picture isn't really a JPEG", async () => {
-    expect((await call("/clips", details(JPEG))).status).toBe(201);
-    expect((await call("/clips", details(file(HTML, "image/jpeg")))).status).toBe(415);
-  });
-});

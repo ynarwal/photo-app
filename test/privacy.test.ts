@@ -37,20 +37,16 @@ describe("privacy page", () => {
     expect(page).toContain("A guest’s email address, if the host invites them by email or they ask to be emailed about new photos.");
   });
 
-  it("lists the videos guests add, their playback copy and their still among what we store", async () => {
+  it("lists the photos guests add and their thumbnails among what we store", async () => {
     const page = await (await exports.default.fetch("https://example.com/privacy")).text();
     const whatWeStore = page.split("<h2>What we store</h2>")[1]?.split("</ul>")[0];
     expect(whatWeStore).toContain("The photos guests upload, and the thumbnails we make from them.");
-    expect(whatWeStore).toContain(
-      "The videos guests add, kept as they were taken, with the smaller copy their phone makes for playback and the still picture shown in the grid.",
-    );
   });
 
   it("warns that an original photo can carry where it was taken", async () => {
     const page = await (await exports.default.fetch("https://example.com/privacy")).text();
     expect(page).toContain("when and where it was taken");
     expect(page).toContain("remove the location from the photo before you add it");
-    expect(page).toContain("The same goes for a video.");
   });
 
   it("says what the phone keeps for Photos I'm in, and when it is deleted", async () => {

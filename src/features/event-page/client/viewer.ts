@@ -1,4 +1,4 @@
-// The guest page's viewer for photos and videos: opening and closing, the swipe strip, comments, likes, highlights, download and delete.
+// The guest page's photo viewer: opening and closing, the swipe strip, comments, likes, highlights, download and delete.
 // The inline page script talks to this module in two ways:
 //   window.viewerHost        (in)  what the page knows: who the guest is, the grid's paging state, a few callbacks
 //   "open-photo"             (in)  on document, a tile's button.open was tapped; detail is the button
@@ -10,7 +10,7 @@ import { recentTime } from "../../../core/comment-format";
 import { setUpStrip } from "../../../client/dom/strip";
 import { loadUntil, neighbour } from "../../../client/dom/tile-order";
 import { containRect, type Point, type Rect } from "./_flight";
-import { ANNOUNCE_WAIT_MS, announcement, kindOf } from "./_media-words";
+import { ANNOUNCE_WAIT_MS, announcement } from "./_photo-words";
 import { photoAddresses } from "./dom/photo-addresses";
 import { setUpPhotoLink } from "./dom/photo-link";
 import { setUpAlbumPick } from "./dom/viewer-album-pick";
@@ -20,7 +20,6 @@ import { removeTiles, setUpDelete } from "./dom/viewer-delete";
 import { bringTileIntoView, setUpFlight, tileOnScreen } from "./dom/viewer-flight";
 import { setUpPullDown } from "./dom/viewer-pull";
 import { setUpReport } from "./dom/viewer-report";
-import { setUpVideo } from "./dom/viewer-video";
 import { placeInGrid } from "./dom/viewer-order";
 import { setUpComments } from "./dom/viewer-comments";
 import { showPlaceholder } from "./dom/placeholder";
@@ -96,7 +95,7 @@ function swapFullWhenDecoded(fetch: PhotoFetch, retriesLeft: number) {
     if (slideFull.classList.contains("loading")) full.src = displayUrl(fetch.id);
     slideFull.classList.remove("loading");
     const screen = { isCoarsePointer: matchMedia("(pointer: coarse)").matches, width: stage.clientWidth, height: stage.clientHeight, pixelRatio: devicePixelRatio };
-    if (canZoom() && needsFullSize(screen)) loadFullSize();
+    if (needsFullSize(screen)) loadFullSize();
   };
   const retry = () => {
     const next = retryAfterFailure(retriesLeft);
@@ -148,9 +147,7 @@ function show(button: HTMLElement | null, step: -1 | 0 | 1 = 0) {
   if (step === 0) ({ place, total: totalShown } = placeInGrid(figure, host.unloaded()));
   else place += step;
   byId("position").textContent = place > 0 ? `${place} of ${totalShown}` : "";
-  const kind = kindOf(button);
-  announceSoon(announcement({ name, clipMs: kind === "video" ? Number(button.dataset.clip) : null, place, total: totalShown }));
-  showKind(kind);
+  announceSoon(announcement({ name, place, total: totalShown }));
   byId("delete").hidden = !host.isHost && figure.dataset.mine !== "1";
   const isMineWaiting = figure.dataset.mine === "1" && figure.dataset.pending === "1";
   byId("waiting-note").hidden = !isMineWaiting;
@@ -162,7 +159,6 @@ function show(button: HTMLElement | null, step: -1 | 0 | 1 = 0) {
   const beyondAfter = after && neighbour(figureOf(after), "nextElementSibling");
   if (!before) showSlide("prev", null);
   if (!after) showSlide("next", null);
-  video.show(button, isGoingBack ? { ahead: before, behind: after } : { ahead: after, behind: before });
   startFetches(photosToFetch({ centre: id, before: idOf(before), after: idOf(after), beyondBefore: idOf(beyondBefore), beyondAfter: idOf(beyondAfter), isGoingBack }), { prev: before, next: after });
   if (!beyondAfter && host.unloaded() > 0) {
     loadUntil(() => current !== button || neighbour(figure, "nextElementSibling") !== null, host).then(() => {
@@ -170,7 +166,6 @@ function show(button: HTMLElement | null, step: -1 | 0 | 1 = 0) {
       const found = neighbour(figure, "nextElementSibling");
       const id = idOf(found);
       showSlide("next", found && id ? { fetch: slideFetch("next", id), button: found } : null);
-      if (!isGoingBack) video.lookAhead(found);
     });
   }
   if (viewer.open) centerStage();
@@ -181,23 +176,7 @@ function show(button: HTMLElement | null, step: -1 | 0 | 1 = 0) {
   if (commentsOpen() || wide.matches) loadComments();
 }
 
-function canZoom(): boolean {
-  return current?.dataset.clip === undefined;
-}
-
-// A host on a phone finds some of the bar's buttons in the More sheet instead.
-function buttonsFor(action: string) {
-  return viewer.querySelectorAll(`#${action}, [data-action="${action}"]`);
-}
-
-function showKind(kind: "photo" | "video") {
-  viewer.setAttribute("aria-label", kind === "photo" ? "Photo" : "Video");
-  for (const button of buttonsFor("use-as-cover")) button.toggleAttribute("hidden", kind === "video");
-  for (const button of buttonsFor("delete")) button.setAttribute("aria-label", `Delete ${kind}`);
-  for (const button of buttonsFor("copy-link")) button.setAttribute("aria-label", `Copy link to ${kind}`);
-}
-
-// ---- The photo or video flying between its grid tile and the stage
+// ---- The photo flying between its grid tile and the stage
 
 const slideFull = byId("slide-full");
 let isClosing = false;
@@ -222,12 +201,10 @@ function zoomedPhoto(): Rect {
   return { x: box.x + (box.width - width) / 2 + zoom.x, y: box.y + (box.height - height) / 2 + zoom.y, width, height };
 }
 
-function shownPicture(): HTMLImageElement | HTMLVideoElement {
+function shownPicture(): HTMLImageElement {
   const isFullShown = !slideFull.classList.contains("loading") && full.currentSrc !== "";
-  return video.picture() ?? (isFullShown ? full : find(current!, "img", HTMLImageElement));
+  return isFullShown ? full : find(current!, "img", HTMLImageElement);
 }
-
-const video = setUpVideo({ slide: slideFull, photoUrl, reducedMotion, shape: aspectOf, onGone: (id) => current?.dataset.id === id && leaveGone(current) });
 
 const flight = setUpFlight({ viewer, tile: () => current, restingBox: restingPhoto, shownBox: zoomedPhoto, shownPicture });
 
@@ -239,11 +216,9 @@ function fullShown(): Promise<void> {
 function openViewer(button: HTMLElement) {
   const tile = reducedMotion.matches ? null : tileOnScreen(button);
   const from = tile?.getBoundingClientRect();
-  video.unlock();
   show(button);
   history.pushState({ viewer: true }, "");
   viewer.showModal();
-  if (button.dataset.clip) video.focusPlay();
   centerStage();
   revealBar();
   if (tile && from) void flight.flyIn(tile, from, fullShown());
@@ -251,7 +226,6 @@ function openViewer(button: HTMLElement) {
 
 async function closeViewer(release: Point = { x: 0, y: 0 }) {
   if (!viewer.open || isClosing) return;
-  video.suspend();
   if (reducedMotion.matches) {
     viewer.close();
     return;
@@ -296,7 +270,6 @@ viewer.addEventListener("close", () => {
 });
 viewer.addEventListener("close", () => {
   flight.land();
-  video.stop();
   viewer.style.removeProperty("--fade");
   for (const img of [full, byId("prev-img"), byId("next-img")]) img.removeAttribute("src");
   stopHiding();
@@ -326,11 +299,7 @@ full.addEventListener("load", () => byId("slide-full").classList.remove("loading
 const arrows = [byId("prev"), byId("next")];
 arrows.forEach((arrow, i) => arrow.addEventListener("click", (e) => (e.detail > 0 && pull.hasJustPulled()) || stepTo(i === 0 ? -1 : 1)));
 byId("close").addEventListener("click", () => closeViewer());
-stage.addEventListener("click", (e) => {
-  revealBar();
-  const isOnControl = e.target instanceof Element && e.target.closest("button, a") !== null;
-  if (!isOnControl && !pull.hasJustPulled()) video.tap();
-});
+stage.addEventListener("click", () => revealBar());
 
 // ---- The swipe strip and drag-down-to-close
 
@@ -352,7 +321,6 @@ const { zoomNow, resetZoom, loadFullSize } = setUpZoom({
   full,
   reducedMotion,
   current: () => current,
-  canZoom,
   photoSize: restingPhoto,
   originalUrl,
   cancelDrag: () => pull.cancel(),
@@ -364,15 +332,13 @@ const pull = setUpPullDown({
   reducedMotion,
   restingBox: restingPhoto,
   isBlocked: () => zoomNow().scale > 1 || flight.isMoving() || isClosing,
-  onStart: video.suspend,
   onTap: revealBar,
-  onBack: () => viewer.open && !isClosing && video.resume(),
   close: (release) => void closeViewer(release),
 });
 
 const { syncLike, syncStar } = setUpReactions({ host, photoUrl, current: () => current });
 
-const { showSave } = setUpSave({ photoUrl, originalUrl, zipUrl: (id) => `/e/${host.token}/photos.zip?ids=${id}`, current: () => current });
+const { showSave } = setUpSave({ photoUrl, originalUrl, current: () => current });
 
 setUpPhotoLink({ host, grid, viewer, current: () => current, openViewer });
 

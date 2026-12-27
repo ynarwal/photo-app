@@ -54,14 +54,13 @@ test("a host deletes an event after confirming, and its link stops working", asy
   await context.close();
 });
 
-test("the question before deleting says how many photos and videos go", async ({ browser }) => {
+test("the question before deleting says how many photos go", async ({ browser }) => {
   const { host, id } = await hostEvent(browser, { name: "Counted", photos: 3 });
-  runSql(`INSERT INTO photos (id, event_id, guest_name, content_type, created_at) VALUES ('clip-${RUN}', ${id}, 'Cleo', 'video/mp4', ${Date.now()})`);
   await host.goto(`/host/events/${id}/settings`);
   await host.getByRole("button", { name: "Delete event" }).click();
   const sheet = host.locator("#delete-event-sheet");
-  await expect(sheet.locator("#delete-event-count")).toHaveText("3 photos and 1 video will be deleted for good.");
-  await expect(sheet).toHaveAccessibleDescription(/^3 photos and 1 video will be deleted for good\./);
+  await expect(sheet.locator("#delete-event-count")).toHaveText("3 photos will be deleted for good.");
+  await expect(sheet).toHaveAccessibleDescription(/^3 photos will be deleted for good\./);
   await expect(sheet.getByRole("button", { name: "Delete event and photos" })).toBeDisabled();
 });
 

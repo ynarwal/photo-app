@@ -1,4 +1,5 @@
 import type { PendingUploadsRow } from "../../../core/db-rows.generated";
+import { IS_PHOTO_SQL } from "../../../core/photos";
 import { OPENING_BYTES } from "../image-bytes";
 import { checkStatements, photoKeys, readChecks, type Room, type UploadChecks } from "../queries";
 
@@ -14,8 +15,8 @@ export async function holdRoom(env: Env, upload: PendingUpload, { room, guestId,
   const hold = env.DB.prepare(
     `INSERT INTO pending_uploads (id, event_id, guest_id, content_type, album_id, width, height, taken_at, latitude, longitude, created_at)
       SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11
-      WHERE (?12 IS NULL OR (SELECT COUNT(*) + 9 * COUNT(duration_ms) FROM photos WHERE event_id = ?2) + (SELECT COUNT(*) + 9 * COUNT(duration_ms) FROM pending_uploads WHERE event_id = ?2 AND created_at > ?13 AND room_freed_at IS NULL) + 1 <= ?12)
-        AND (SELECT COUNT(*) + 9 * COUNT(duration_ms) FROM photos WHERE event_id = ?2 AND guest_id = ?14 AND created_at > ?13) + (SELECT COUNT(*) + 9 * COUNT(duration_ms) FROM pending_uploads WHERE event_id = ?2 AND guest_id = ?14 AND created_at > ?13) + 1 <= ?15
+      WHERE (?12 IS NULL OR (SELECT COUNT(*) FROM photos WHERE event_id = ?2 AND ${IS_PHOTO_SQL}) + (SELECT COUNT(*) FROM pending_uploads WHERE event_id = ?2 AND created_at > ?13 AND room_freed_at IS NULL) + 1 <= ?12)
+        AND (SELECT COUNT(*) FROM photos WHERE event_id = ?2 AND guest_id = ?14 AND created_at > ?13) + (SELECT COUNT(*) FROM pending_uploads WHERE event_id = ?2 AND guest_id = ?14 AND created_at > ?13) + 1 <= ?15
         AND NOT EXISTS (SELECT 1 FROM albums WHERE id = ?5 AND event_id <> ?2)`,
   ).bind(upload.id, upload.event_id, upload.guest_id, upload.content_type, upload.album_id, upload.width, upload.height, upload.taken_at, upload.latitude, upload.longitude, Date.now(), room.limit, room.since, guestId, perHour);
   const results = await env.DB.batch([...statements, hold]);
@@ -60,16 +61,6 @@ export async function dropPendingUpload(env: Env, eventId: number, id: string): 
   await env.DB.prepare("DELETE FROM pending_uploads WHERE id = ? AND event_id = ?").bind(id, eventId).run();
 }
 
-// Throws away the parts of a clip that never finished. R2 refuses when it already has, or when the clip did finish.
-async function abandonParts(env: Env, row: Record<string, unknown>): Promise<void> {
-  const keys = photoKeys(Number(row.event_id), String(row.id));
-  const unfinished: [string, unknown][] = [[keys.original, row.original_upload_id], [keys.clip, row.clip_upload_id]];
-  for (const [key, uploadId] of unfinished) {
-    if (typeof uploadId !== "string") continue;
-    await env.PHOTOS.resumeMultipartUpload(key, uploadId).abort().catch((error: unknown) => console.warn(`could not abandon the parts of ${key}: ${String(error)}`));
-  }
-}
-
 // R2 deletes at most 1,000 files in one call, and each upload may have four.
 const CLEARED_AT_ONCE = 250;
 
@@ -78,7 +69,6 @@ export async function clearPendingUploads(env: Env, before: number): Promise<voi
     const rows = await env.DB.prepare("SELECT * FROM pending_uploads WHERE created_at <= ? LIMIT ?").bind(before, CLEARED_AT_ONCE).all();
     const stale = rows.results.map(parsePendingUpload);
     if (stale.length === 0) return;
-    await Promise.all(rows.results.map((row) => abandonParts(env, row)));
     await env.PHOTOS.delete(stale.flatMap((upload) => Object.values(photoKeys(upload.event_id, upload.id))));
     await env.DB.prepare("DELETE FROM pending_uploads WHERE id IN (SELECT value FROM json_each(?))").bind(JSON.stringify(stale.map((upload) => upload.id))).run();
   }

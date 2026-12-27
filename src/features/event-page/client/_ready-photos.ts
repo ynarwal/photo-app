@@ -8,7 +8,7 @@ export type Readiness = {
   knownCheck: "not asked" | "asking" | "answered";
   known: Saved | null;
 };
-type Queued = Readiness & { state: string; clip?: object | null };
+type Queued = Readiness & { state: string };
 
 export const NOT_READY: Readiness = { prepared: null, prepareFailure: null, knownCheck: "not asked", known: null };
 
@@ -28,9 +28,8 @@ export function isReady(item: Readiness): boolean {
   return item.prepareFailure !== null || (item.prepared !== null && item.knownCheck === "answered");
 }
 
-// Videos wait in the same list but get ready in their own lane.
-function isQueued({ state, clip }: Queued): boolean {
-  return !clip && state === "waiting";
+function isQueued({ state }: Queued): boolean {
+  return state === "waiting";
 }
 
 export function createReadyPhotos<Item extends Queued>({ unsent, makeCopies, findKnown, onPrepared, onUnreadable, isOnline, onChange }: Options<Item>): () => void {

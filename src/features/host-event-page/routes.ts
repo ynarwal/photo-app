@@ -14,7 +14,6 @@ import { CHECKLIST_ITEMS } from "./settings";
 import { WELCOME_NOTE_MAX, WELCOME_SIGNATURE_MAX } from "./settings-forms";
 import { HostEventPage } from "./views";
 import { EditEvent } from "./edit-event";
-import type { StoredFiles } from "./settings-sheets";
 import {
   clearPassword,
   coverPhotoChoices,
@@ -51,22 +50,22 @@ routes.post("/download-link", ownedEventGate(), (c) => emailDownloadLink(c.env, 
 routes.post("/password", ownedEventGate(), (c) => setPassword(c.req.raw, c.env, c.var.event));
 routes.post("/revoke", ownedEventGate(), (c) => revokeLink(c.req.raw, c.env, c.var.event));
 
-async function loadSpots(env: Env, event: OwnedEvent, parts: HostEventPageParts[]): Promise<{ lastPhotoAt: number | null; counts: EventCounts; stored: StoredFiles; spots: HostEventPageSpots[] }> {
+async function loadSpots(env: Env, event: OwnedEvent, parts: HostEventPageParts[]): Promise<{ lastPhotoAt: number | null; counts: EventCounts; storedPhotos: number; spots: HostEventPageSpots[] }> {
   const loads = parts.flatMap((part) => part.load?.(env, event) ?? []);
-  const { lastPhotoAt, counts, stored, partResults } = await loadPageData(env, event, loads.map((load) => load.statement));
+  const { lastPhotoAt, counts, storedPhotos, partResults } = await loadPageData(env, event, loads.map((load) => load.statement));
   const spots = loads.map((load, index) => {
     const result = partResults[index];
     if (!result) throw new Error("D1 batch returned fewer results than statements");
     return load.render(result);
   });
-  return { lastPhotoAt, counts, stored, spots };
+  return { lastPhotoAt, counts, storedPhotos, spots };
 }
 
 // Only a piece of a page, so a host who opens the address itself goes to the event.
 async function editEvent(request: Request, env: Env, event: OwnedEvent, parts: HostEventPageParts[]): Promise<Response> {
   if (request.headers.get("sec-fetch-dest") === "document") return new Response(null, { status: 303, headers: { location: `/e/${event.share_token}` } });
-  const { lastPhotoAt, stored, spots } = await loadSpots(env, event, parts);
-  return renderPage(EditEvent({ event, hasPhotos: lastPhotoAt !== null, stored, url: new URL(request.url), country: requestCountry(request), parts, spots }));
+  const { lastPhotoAt, storedPhotos, spots } = await loadSpots(env, event, parts);
+  return renderPage(EditEvent({ event, hasPhotos: lastPhotoAt !== null, storedPhotos, url: new URL(request.url), country: requestCountry(request), parts, spots }));
 }
 
 export async function renderHostEventPage(
@@ -77,7 +76,7 @@ export async function renderHostEventPage(
   assistantCards: AssistantCards[] = [],
   page: HostPage = "share",
 ): Promise<Response> {
-  const [{ lastPhotoAt, counts, stored, spots }, stats] = await Promise.all([loadSpots(env, event, parts), page === "stats" ? eventStats(env, event.id) : null]);
+  const [{ lastPhotoAt, counts, storedPhotos, spots }, stats] = await Promise.all([loadSpots(env, event, parts), page === "stats" ? eventStats(env, event.id) : null]);
   const url = new URL(request.url);
   // Parts read the URL and country themselves, as plans does for the upgrade link, the return from Checkout and the currency.
   return renderPage(
@@ -85,7 +84,7 @@ export async function renderHostEventPage(
       event,
       page,
       counts,
-      stored,
+      storedPhotos,
       stats,
       hasPhotos: lastPhotoAt !== null,
       lastPhotoAt,

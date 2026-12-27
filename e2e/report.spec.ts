@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test } from "./test";
-import { addClip, createPaidEvent, signedInHost } from "./clips";
+import { hostEvent, signedInPage } from "./host-event";
 import { joinAs } from "./join";
 import { BASE_URL, distinct, runSql, TODAY } from "./worker";
 
@@ -76,7 +76,7 @@ test("a guest reports a photo and the host deletes it", async ({ browser }) => {
 });
 
 test("the host sees how many guests reported a photo and can keep it", async ({ browser }) => {
-  const host = await signedInHost(browser, `report-count-${RUN}@example.com`);
+  const host = await signedInPage(browser, `report-count-${RUN}@example.com`);
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(`Report count ${RUN}`);
   await host.getByLabel("Date").fill(TODAY);
@@ -116,36 +116,31 @@ test("the host sees how many guests reported a photo and can keep it", async ({ 
   await expect(host.getByRole("heading", { name: /Reported by guests/ })).toHaveCount(0);
 });
 
-test("a guest without a name reports a video once they have given one, and the host sees it", async ({ browser }) => {
-  const host = await signedInHost(browser, `report-video-${RUN}@example.com`);
-  const path = await createPaidEvent(host, `Report video ${RUN}`);
-  const hostPage = host.url();
+test("a guest without a name reports a photo once they have given one, and the host sees it", async ({ browser }) => {
+  const { host, id, path } = await hostEvent(browser, { name: `Report nameless ${RUN}` });
   const cleo = await (await browser.newContext()).newPage();
   await cleo.goto(path);
   await joinAs(cleo, "Cleo");
-  await addClip(cleo, path);
+  await cleo.locator("#pick").setInputFiles([{ name: "a.png", mimeType: "image/png", buffer: distinct(PNG) }]);
+  await expect(cleo.locator("#grid figure:not(.uploading)")).toHaveCount(1);
 
   const dan = await (await browser.newContext()).newPage();
   await dan.goto(path);
   await dan.locator("#grid button.open").click();
   await dan.getByRole("button", { name: "Report to host" }).click();
-  const ask = dan.getByRole("dialog", { name: "Report this video?" });
+  const ask = dan.getByRole("dialog", { name: "Report this photo?" });
   await ask.getByRole("button", { name: "Report", exact: true }).click();
   await dan.locator("#name-sheet").getByRole("textbox").fill("Dan");
   await dan.locator("#name-form button[type=submit]").click();
   await expect(ask).toBeHidden();
   await expect(dan.getByRole("button", { name: "Reported" })).toBeDisabled();
 
-  await host.goto(hostPage);
+  await host.goto(`/host/events/${id}`);
   await expect(host.getByRole("heading", { name: "Reported by guests (1)" })).toBeVisible();
-  await host.getByRole("button", { name: "View video by Cleo" }).click();
+  await host.getByRole("button", { name: "View photo by Cleo" }).click();
   const sheet = host.locator("#review-sheet");
-  await expect(sheet.getByRole("heading", { name: "Reported video" })).toBeVisible();
-  const player = host.locator("#review-clip");
-  await expect(player).toBeVisible();
-  await expect(host.locator("#review-photo")).toBeHidden();
-  await player.evaluate((el) => (el as HTMLVideoElement).play());
-  await expect.poll(() => player.evaluate((el) => (el as HTMLVideoElement).currentTime)).toBeGreaterThan(0);
+  await expect(sheet.getByRole("heading", { name: "Reported photo" })).toBeVisible();
+  await expect(host.locator("#review-photo")).toBeVisible();
   await sheet.getByRole("button", { name: "Keep" }).click();
   await expect(sheet).toBeHidden();
   await expect(host.getByRole("heading", { name: /Reported by guests/ })).toHaveCount(0);

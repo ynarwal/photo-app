@@ -6,7 +6,7 @@ import { earlyRead, type EarlyStart, type SeenEvent } from "../../core/early-rea
 import { findEvent, type OpenEvent } from "../../core/queries";
 import { guestHead, guestIcon, guestTitle, renderPage, streamPage, type StyleDelivery } from "../../core/layout";
 import { stylesheet } from "../../pages/stylesheet";
-import { getCookie, GUEST_NAME_MAX, eventGuestId, eventGuestIdSetCookie, guestId, guestName, guestNameSetCookie, hasPaidFeatures, keepGuestName, reactionsOf } from "../../core/event";
+import { getCookie, GUEST_NAME_MAX, eventGuestId, eventGuestIdSetCookie, guestId, guestName, guestNameSetCookie, keepGuestName, reactionsOf } from "../../core/event";
 import { startStage, startWords } from "../../core/event-start";
 import { guestIdSetCookie, signedGuestId } from "../../core/guest-id";
 import { SESSION_COOKIE, eventHost, actingName } from "../../core/host-session";
@@ -128,7 +128,6 @@ async function eventBody(env: Env, { event, parts, isHost, isPreview, revealed, 
     mine: view.mine,
     photos: data.photos,
     total: data.meta.total,
-    clips: data.meta.clips,
     ownCount: data.ownCount,
     hasHighlights: data.meta.highlights === 1,
     cursor: nextCursor(view.sort, data.photos, PAGE_SIZE),
@@ -154,7 +153,6 @@ async function eventBody(env: Env, { event, parts, isHost, isPreview, revealed, 
     sections: [...parts.map((part) => part.section?.(event, isHost)), ...spots.flatMap((spot) => spot.section ?? [])],
     sheetsAfterYourName: parts.map((part) => part.sheetAfterYourName?.(event)),
     sendsDirect: directStorage(env) !== null,
-    takesClips: hasPaidFeatures(event.plan),
     asksForLocation: asksForLocation(env, event, isHost),
   };
   return <EventBody p={props} />;

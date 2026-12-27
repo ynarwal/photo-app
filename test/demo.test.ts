@@ -179,17 +179,16 @@ describe("the landing page", () => {
     const page = await (await get("/")).text();
     expect(page).toContain(`<p class="lead">Make a page for your wedding, party or trip, and guests add photos from their phones by scanning a code, with no app to install.</p>`);
     expect(page).not.toContain('class="promises"');
-    expect(await (await get("/pricing")).text()).toContain("Each photo can be up to 25 MB, and each video up to 100 MB and 30 seconds.");
+    expect(await (await get("/pricing")).text()).toContain("Each photo can be up to 25 MB.");
     expect(page).toContain("Nothing is sent to analytics or ad services.");
     expect(page).toContain("A free event and its photos are deleted 30 days after its last day, and a paid event after 90 days.");
-    expect(page).toContain("Yes, on a paid event: guests can add clips of up to 30 seconds from their camera roll, next to their photos. A free event takes photos only.");
+    expect(page).toContain("No, photos only.");
     for (const shipped of ["guestbook", "print kit"]) {
       expect(page.toLowerCase()).toContain(shipped);
     }
     const pricing = (await (await get("/pricing")).text()).toLowerCase();
     for (const shipped of ["photo challenges", "surprise reveal"]) expect(pricing).toContain(shipped);
-    const aboutVideos = ["does it take videos?", "yes, on a paid event: guests can add clips of up to 30 seconds", "each video up to 100 mb and 30 seconds", "with a video counting as 10"];
-    const rest = aboutVideos.reduce((text, words) => text.replaceAll(words, ""), page.toLowerCase());
+    const rest = page.toLowerCase().replaceAll("does it take videos?", "");
     for (const unshipped of ["video", "rating", "testimonial"]) {
       expect(rest).not.toContain(unshipped);
     }

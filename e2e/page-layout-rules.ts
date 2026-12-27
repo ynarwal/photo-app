@@ -119,7 +119,7 @@ export const ROUTES_WITHOUT_PAGE: RoutesWithoutPage[] = [
   { reason: "Read by phones, crawlers and monitors.", routes: ["GET /manifest.webmanifest", `${EVENT}/manifest.webmanifest`, "GET /robots.txt", "GET /sitemap.xml", "GET /health"] },
   {
     reason: "Photos, recordings and zips.",
-    routes: [`${EVENT}/photos/:id{[0-9a-f-]{36}}/:kind{thumb|display|original}`, `${EVENT}/photos/:id{[0-9a-f-]{36}}/clip`, `${EVENT}/guestbook/:id{[0-9a-f-]{36}}/audio`, `${EVENT}/photos.zip`, `${EVENT}/guestbook.zip`, "GET /download/:file{[0-9a-f]{32}\\.zip}"],
+    routes: [`${EVENT}/photos/:id{[0-9a-f-]{36}}/:kind{thumb|display|original}`, `${EVENT}/guestbook/:id{[0-9a-f-]{36}}/audio`, `${EVENT}/photos.zip`, `${EVENT}/guestbook.zip`, "GET /download/:file{[0-9a-f]{32}\\.zip}"],
   },
   {
     reason: "Fetched by a script on a page that is checked.",

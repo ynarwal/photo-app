@@ -1,3 +1,4 @@
+import { IS_PHOTO_SQL } from "../../core/photos";
 import { gridVisibleSql, ownPhotoSql } from "../../core/reveal";
 import type { Challenge, HostChallenge } from "./views";
 
@@ -11,7 +12,7 @@ export function challengesStatement(env: Env, eventId: number, gid: string, ever
     `SELECT albums.id, albums.name, COALESCE(filed.photos, 0) AS photos, COALESCE(filed.done, 0) AS done
     FROM albums LEFT JOIN (
       SELECT album_id, SUM(${gridVisibleSql("?3", "?1")}) AS photos, MAX(${ownPhotoSql("?1")}) AS done
-      FROM photos WHERE event_id = ?2 AND album_id IS NOT NULL AND EXISTS (SELECT 1 FROM albums WHERE event_id = ?2 AND challenge_position IS NOT NULL)
+      FROM photos WHERE event_id = ?2 AND album_id IS NOT NULL AND ${IS_PHOTO_SQL} AND EXISTS (SELECT 1 FROM albums WHERE event_id = ?2 AND challenge_position IS NOT NULL)
       GROUP BY album_id
     ) AS filed ON filed.album_id = albums.id
     WHERE albums.event_id = ?2 AND albums.challenge_position IS NOT NULL ORDER BY albums.challenge_position`,

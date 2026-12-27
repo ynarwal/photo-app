@@ -32,7 +32,6 @@ export const PRICING_PAID_EVENTS = {
   title: "Paid events also get",
   features: [
     { name: "Slideshow", text: "Put new photos on a big screen as they arrive." },
-    { name: "Short videos", text: "Guests add clips of up to 30 seconds." },
     { name: "Guestbook", text: "Guests leave a note or a voice message." },
     { name: "You see it first", text: "Approve photos yourself, or have AI check them." },
     { name: "Private", text: "Add a password, or let in only the people you invite." },

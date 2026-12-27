@@ -1,15 +1,11 @@
-// The guest page's upload queue: picks, resizing, retries and the IndexedDB stores of unsent photos and videos.
+// The guest page's upload queue: picks, resizing, retries and the IndexedDB store of unsent photos.
 // It talks to the inline page script through the "photo-uploaded" and "unsent-removed" events on document, and reads the target album from the input, or else from document.body.dataset.uploadAlbum.
 import { byId } from "../../../client/dom/find";
 import { createPreparer } from "./dom/preparer";
 import { cantOpenMessage, refusalMessage } from "./_refusal";
 import { createReadyPhotos, isReady, NOT_READY } from "./_ready-photos";
-import { clipRefusal } from "./_clip-file";
-import { isPreparing } from "./_clip-lane";
 import { setUpPickFiles } from "./dom/pick-files";
 import type { UploadState } from "./_tile-state";
-import { createClipJobs } from "./dom/clip-jobs";
-import { createClipLane } from "./dom/clip-lane";
 import { createKeptFiles } from "./dom/kept-files";
 import { readPhotoDetails } from "./_exif";
 import { createWakeLock } from "./_wake-lock";
@@ -34,7 +30,6 @@ const token = pick.dataset.token!;
 const maxBytes = Number(pick.dataset.maxBytes);
 const heicUrl = pick.dataset.heicUrl!;
 const prepareWorkerUrl = pick.dataset.prepareWorkerUrl!;
-const clipRules = { isAllowed: pick.dataset.clips === "1", maxBytes: Number(pick.dataset.clipMaxBytes) };
 const grid = byId("grid");
 const status = byId("status");
 const uploadAnnounce = byId("upload-announce");
@@ -42,7 +37,6 @@ const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
 const unsent: Item[] = [];
 let total = 0;
-let videos = 0;
 let finished = 0;
 let failed = 0;
 let blocked = 0;
@@ -76,7 +70,7 @@ function showStatus(): void {
     pending: total - finished - failed - blocked,
     restartable: unsent.filter(startsAgain).length,
   });
-  renderStatus({ total, finished, failed, blocked, waitingOnLimit, isEventFull, whyNotStarted: unsent.find((i) => i.state === "failed" && i.notStarted)?.reason, slow: isStalled, waitingForSignal: waiting, videos, preparing: unsent.filter(isPreparing).length });
+  renderStatus({ total, finished, failed, blocked, waitingOnLimit, isEventFull, whyNotStarted: unsent.find((i) => i.state === "failed" && i.notStarted)?.reason, slow: isStalled, waitingForSignal: waiting });
 }
 
 const prepare = createPreparer(prepareWorkerUrl, heicUrl);
@@ -88,7 +82,6 @@ function addUnsent(picked: Picked): Item {
   item.open.addEventListener("click", () => unsentSheet.open(item));
   unsent.push(item);
   total++;
-  if (item.clip) videos++;
   setState(item, "waiting");
   grid.prepend(item.tile);
   return item;
@@ -117,27 +110,8 @@ function connectionMoved(): void {
   isConnectionLost = false;
 }
 
-const clipLane = createClipLane<Item>({
-  token,
-  unsent,
-  jobs: createClipJobs(pick.dataset.clipWorkerUrl ?? ""),
-  meter: slots.meter,
-  photosSending: slots.inFlight,
-  show: (item, state) => {
-    setState(item, state);
-    showStatus();
-  },
-  progress: showProgress,
-  onChecked: showThumb,
-  onReady: kept.keepCopies,
-  onSent: finishUnsent,
-  onFailed: handleFailure,
-  onMove: connectionMoved,
-  onChange: () => pump(),
-});
-
 function isSending(): boolean {
-  return slots.inFlight() > 0 || clipLane.isSending();
+  return slots.inFlight() > 0;
 }
 
 const holdScreenAwake = createWakeLock(navigator, document);
@@ -146,9 +120,8 @@ function pump(): void {
   holdScreenAwake(unsent.some((i) => i.state !== "failed"));
   getNextReady();
   if (!isSending()) lastProgressAt = Date.now();
-  clipLane.pump();
   if (!slots.canStart(uploadRoute()) || !navigator.onLine) return;
-  const item = unsent.find((i) => !i.clip && i.state === "waiting" && isReady(i));
+  const item = unsent.find((i) => i.state === "waiting" && isReady(i));
   if (!item) return;
   const slot = slots.take();
   setState(item, "uploading");
@@ -217,7 +190,6 @@ function giveUp(item: Item, reason: string, final: boolean | undefined): void {
   item.reason = reason;
   item.final = Boolean(final);
   setState(item, "failed");
-  if (item.clip && item.final) kept.forget(item);
   if (item.final) blocked++;
   else failed++;
   showStatus();
@@ -280,7 +252,6 @@ function retryByHand(item: Item): void {
     return;
   }
   item.isReported = false;
-  if (item.clip) Object.assign(item.clip, { upload: null, timesLost: 0 });
   retryItem(item);
 }
 
@@ -290,7 +261,6 @@ const unsentSheet = createUnsentSheet<Item>({
     if (item.final) blocked--;
     else failed--;
     total--;
-    if (item.clip) videos--;
     dropUnsent(item);
     item.tile.remove();
     document.dispatchEvent(new Event("unsent-removed"));
@@ -322,16 +292,13 @@ document.addEventListener("visibilitychange", () => {
 function addPicked(files: File[], album: string): void {
   if (finished === total) {
     total = 0;
-    videos = 0;
     finished = 0;
     failed = 0;
     blocked = 0;
   }
   for (const file of files) {
     const item = addUnsent({ file, album, sharesLocation: pick.dataset.savesLocation === "1", id: undefined });
-    const refusal = item.clip ? clipRefusal(file, clipRules) : null;
-    if (refusal) handleFailure(item, permanent(refusal, true));
-    else void kept.keep(item);
+    void kept.keep(item);
   }
   showStatus();
   pump();
@@ -346,7 +313,6 @@ async function restoreUnsent(): Promise<void> {
   for (const entry of mine) {
     const item = addUnsent(entry);
     if (entry.prepared) item.prepared = entry.prepared;
-    if (item.clip && entry.clip) Object.assign(item.clip, entry.clip, { isCopyDone: true });
     showThumb(item);
     if (isNameLost) holdForName(item);
     else setState(item, "waiting");

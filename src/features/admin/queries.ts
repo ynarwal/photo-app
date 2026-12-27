@@ -1,3 +1,4 @@
+import { IS_PHOTO_SQL } from "../../core/photos";
 import type { Theme } from "../../core/theme";
 import type { NewFile, SavedTheme, SiteCard, SiteDetails, SiteEvent, SiteHostname } from "./site-details";
 
@@ -68,7 +69,7 @@ export async function findSite(env: Env, id: number): Promise<SiteDetails | null
     env.DB.prepare("SELECT email FROM site_members WHERE site_id = ? ORDER BY email").bind(id).all(),
     env.DB.prepare("SELECT version, theme, created_at FROM site_themes WHERE site_id = ? ORDER BY version DESC").bind(id).all(),
     env.DB.prepare(
-      "SELECT id, name, event_date, host_email, plan, expires_at, (SELECT COUNT(*) FROM photos WHERE event_id = events.id) AS photos FROM events WHERE site_id = ? ORDER BY event_date DESC, id DESC",
+      `SELECT id, name, event_date, host_email, plan, expires_at, (SELECT COUNT(*) FROM photos WHERE event_id = events.id AND ${IS_PHOTO_SQL}) AS photos FROM events WHERE site_id = ? ORDER BY event_date DESC, id DESC`,
     )
       .bind(id)
       .all(),

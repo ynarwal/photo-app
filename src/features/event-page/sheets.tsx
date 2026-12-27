@@ -78,9 +78,9 @@ export function Sheets({ p, hasPhotos }: { p: PageProps; hasPhotos: boolean }) {
       </dialog>
       {p.sheetsAfterYourName}
       <dialog id="download-sheet" class="sheet" aria-labelledby="download-title" data-count={p.download.n}>
-        <h2 id="download-title">Download all {p.download.clips === 0 ? "photos" : "photos and videos"}</h2>
+        <h2 id="download-title">Download all photos</h2>
         <p class="hint" id="download-summary" aria-live="polite">
-          {downloadSummary(p.download.n, p.download.bytes, p.download.clips)}
+          {downloadSummary(p.download.n, p.download.bytes)}
         </p>
         <p class="hint" id="download-wifi" hidden={p.download.bytes <= WIFI_SUGGESTED_BYTES}>
           That’s a big download. Wi-Fi is best, so it doesn’t use up your mobile data.

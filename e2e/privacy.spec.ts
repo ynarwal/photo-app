@@ -1,6 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test, type Browser, type Page } from "./test";
-import { addClip, createPaidEvent } from "./clips";
 import { joinAs } from "./join";
 import { goToHostPage } from "./host-pages";
 import { standInFaceWorker } from "./face-stand-in";
@@ -440,22 +439,22 @@ test("a company's address and members never reach another company's event or a p
   expect((await ben.request.get(`/host/events/${globexEvent.eventId}`)).status()).toBe(200);
 });
 
-test("another event's link never plays a video or lists it", async ({ browser, page, request }) => {
-  const ana = await signedInHost(browser, `clip-ana-${RUN}@example.com`);
-  const ben = await signedInHost(browser, `clip-ben-${RUN}@example.com`);
-  const anaPath = await createPaidEvent(ana, `Clip A ${RUN}`);
-  const benPath = await createPaidEvent(ben, `Clip B ${RUN}`);
+test("another event's link never opens any of a photo's files or lists it", async ({ browser, page, request }) => {
+  const ana = await signedInHost(browser, `files-ana-${RUN}@example.com`);
+  const ben = await signedInHost(browser, `files-ben-${RUN}@example.com`);
+  const anaPath = await createEvent(ana, `Files A ${RUN}`);
+  const benPath = await createEvent(ben, `Files B ${RUN}`);
   await page.goto(anaPath);
   await joinAs(page, "Alma");
-  const id = await addClip(page, anaPath);
+  await page.locator("#pick").setInputFiles({ name: "a.png", mimeType: "image/png", buffer: distinct(PNG) });
+  await expect(page.locator("#grid figure:not(.uploading) button.open")).toHaveCount(1);
+  const id = (await page.locator("#grid button.open").getAttribute("data-id"))!;
 
-  expect((await request.get(`${anaPath}/photos/${id}/clip`)).status()).toBe(200);
-  expect((await request.get(`${benPath}/photos/${id}/clip`)).status()).toBe(404);
   for (const file of ["thumb", "display", "original"]) {
     expect((await request.get(`${anaPath}/photos/${id}/${file}`)).status(), file).toBe(200);
     expect((await request.get(`${benPath}/photos/${id}/${file}`)).status(), file).toBe(404);
+    expect((await request.get(`/e/${randomBytes(16).toString("hex")}/photos/${id}/${file}`)).status(), file).toBe(404);
   }
   expect(await (await request.get(anaPath)).text()).toContain(id);
   expect(await (await request.get(benPath)).text()).not.toContain(id);
-  expect((await request.get(`/e/${randomBytes(16).toString("hex")}/photos/${id}/clip`)).status()).toBe(404);
 });

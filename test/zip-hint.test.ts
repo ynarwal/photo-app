@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { zipHint } from "../src/features/event-page/client/_save-way";
+import { zipHint } from "../src/features/event-page/client/_zip-hint";
 
 const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_2 like Mac OS X) Version/17.2 Mobile/15E148 Safari/604.1";
 const ANDROID = "Mozilla/5.0 (Linux; Android 14; Pixel 7) Chrome/120.0.0.0 Mobile Safari/537.36";

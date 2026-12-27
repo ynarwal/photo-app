@@ -1,18 +1,15 @@
 import type { Prepared } from "../_prepare";
-import { parseUnsent, UNSENT_VERSION, type StoredClip, type UnsentEntry } from "../_unsent";
+import { parseUnsent, UNSENT_VERSION, type UnsentEntry } from "../_unsent";
 
 const UNSENT_STORE = "unsent";
 
-// Writes to one database wait for each other, so videos have their own and storing a big one never holds up a photo.
-export type UnsentDatabase = "photo-app-unsent" | "photo-app-unsent-clips";
-
-function openUnsentDb(name: UnsentDatabase): Promise<IDBDatabase | null> {
+function openUnsentDb(): Promise<IDBDatabase | null> {
   const opened = new Promise<IDBDatabase | null>((resolve, reject) => {
     if (!window.indexedDB) {
       resolve(null);
       return;
     }
-    const req = indexedDB.open(name, 1);
+    const req = indexedDB.open("photo-app-unsent", 1);
     req.onupgradeneeded = () => req.result.createObjectStore(UNSENT_STORE, { keyPath: "id", autoIncrement: true });
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
@@ -28,8 +25,8 @@ function isReadable(file: Blob): Promise<boolean> {
   return file.slice(0, 1).arrayBuffer().then(() => true, () => false);
 }
 
-export function createUnsentStore(token: string, name: UnsentDatabase) {
-  const unsentDb = openUnsentDb(name);
+export function createUnsentStore(token: string) {
+  const unsentDb = openUnsentDb();
 
   async function unsentRequest<T>(mode: IDBTransactionMode, act: (store: IDBObjectStore) => IDBRequest<T>): Promise<T | undefined> {
     const db = await unsentDb;
@@ -52,11 +49,11 @@ export function createUnsentStore(token: string, name: UnsentDatabase) {
   }
 
   // Keeps the copies with the file's record so a reload doesn't make them again. A removed record stays removed.
-  function saveCopies(id: IDBValidKey, copies: { prepared: Prepared } | { clip: StoredClip }): void {
+  function saveCopies(id: IDBValidKey, prepared: Prepared): void {
     void unsentRequest("readwrite", (s) => {
       const read = s.get(id);
       read.onsuccess = () => {
-        if (read.result) s.put({ ...read.result, v: UNSENT_VERSION, ...copies });
+        if (read.result) s.put({ ...read.result, v: UNSENT_VERSION, prepared });
       };
       return read;
     });
@@ -71,12 +68,6 @@ export function createUnsentStore(token: string, name: UnsentDatabase) {
     return (await isReadable(prepared.original)) ? prepared : null;
   }
 
-  // A video whose stored copy went bad is prepared again from its file.
-  async function withReadableCopy(entry: UnsentEntry): Promise<UnsentEntry> {
-    const { clip, ...rest } = entry;
-    return !clip?.copy || (await isReadable(clip.copy)) ? entry : rest;
-  }
-
   function forgetUnsent(id: IDBValidKey | undefined): void {
     if (id === undefined) return;
     void unsentRequest("readwrite", (s) => s.delete(id));
@@ -84,8 +75,7 @@ export function createUnsentStore(token: string, name: UnsentDatabase) {
 
   async function readUnsent(): Promise<UnsentEntry[]> {
     const stored = (await unsentRequest<unknown[]>("readonly", (s) => s.getAll())) ?? [];
-    const entries = stored.map(parseUnsent).filter((entry) => entry !== null);
-    return Promise.all(entries.map(withReadableCopy));
+    return stored.map(parseUnsent).filter((entry) => entry !== null);
   }
 
   return { saveUnsent, saveCopies, readCopies, forgetUnsent, readUnsent };

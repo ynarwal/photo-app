@@ -185,7 +185,7 @@ export function UpgradeSheet({ event, currency, openOnLoad, prepaid }: { event: 
   const theme = event.site_id === null ? "" : "your company’s theme on every page guests see, ";
   const note =
     event.plan === "free"
-      ? `Pay once for this event. You also get videos of up to 30 seconds, the slideshow, the guestbook, host controls, ${theme}and photos kept for ${PAID_KEPT_DAYS} days after the event. You pay on Stripe.`
+      ? `Pay once for this event. You also get the slideshow, the guestbook, host controls, ${theme}and photos kept for ${PAID_KEPT_DAYS} days after the event. You pay on Stripe.`
       : "Make room for more guests and more photos. You pay only the difference from your current plan, on Stripe.";
   return (
     <dialog id="upgrade-sheet" class="sheet" aria-labelledby="upgrade-title" data-open-on-load={openOnLoad ? "" : undefined}>

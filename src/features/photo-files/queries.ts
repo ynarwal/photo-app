@@ -2,6 +2,7 @@ import type { AlbumsRow, PhotosRow } from "../../core/db-rows.generated";
 import { EVENT_COLUMNS, EVENT_LIVE, guestId, type EventRow } from "../../core/event";
 import { takeEarlyFile } from "../../core/early-files/queries";
 import { eventHost } from "../../core/host-session";
+import { IS_PHOTO_SQL } from "../../core/photos";
 import { takePreloadedPhoto, type OpenEvent, type PreloadedPhoto } from "../../core/queries";
 import { approvedVisibleSql, isRevealed, parseReveal, type RevealColumns } from "../../core/reveal";
 import type { Flag } from "../ai-check";
@@ -29,12 +30,12 @@ export type NewPhoto = {
   height: number | null;
   takenAt: number | null;
   coordinates: Coordinates | null;
-  durationMs: number | null;
 };
 // How many photos the event holds, or null for no limit. Direct uploads started after `since` take up room too.
 export type Room = { limit: number | null; since: number };
 export type PhotoFiles = { original: File; thumb: File; display: File | null };
 
+// Nothing writes `clip` now, but deleting a video from when events took them still has to clear it.
 export function photoKeys(eventId: number, id: string): { original: string; thumb: string; display: string; clip: string } {
   const folder = `events/${eventId}/${id}`;
   return { original: `${folder}/original`, thumb: `${folder}/thumb`, display: `${folder}/display`, clip: `${folder}/clip` };
@@ -42,7 +43,7 @@ export function photoKeys(eventId: number, id: string): { original: string; thum
 
 function findPhotoAccess(env: Env, eventId: number, id: string, guestId: string | null): Promise<(PreloadedPhoto & RevealColumns) | null> {
   return env.DB.prepare(
-    "SELECT photos.approved, photos.held, photos.guest_id, photos.content_type, photos.awaiting_original, events.reveal_mode, events.reveal_at, EXISTS (SELECT 1 FROM photo_uploaders WHERE photo_id = photos.id AND guest_id = ?3) AS is_co_uploader FROM photos JOIN events ON events.id = photos.event_id WHERE photos.id = ?1 AND photos.event_id = ?2",
+    `SELECT photos.approved, photos.held, photos.guest_id, photos.content_type, photos.awaiting_original, events.reveal_mode, events.reveal_at, EXISTS (SELECT 1 FROM photo_uploaders WHERE photo_id = photos.id AND guest_id = ?3) AS is_co_uploader FROM photos JOIN events ON events.id = photos.event_id WHERE photos.id = ?1 AND photos.event_id = ?2 AND ${IS_PHOTO_SQL}`,
   )
     .bind(id, eventId, guestId)
     .first<PreloadedPhoto & RevealColumns>();
@@ -135,8 +136,8 @@ export async function uploadChecks(env: Env, eventId: number, limitGuestId: stri
 export function checkStatements(env: Env, eventId: number, limitGuestId: string | null, since: number, albumId: number | null, contentHash: string | null): D1PreparedStatement[] {
   return [
     env.DB.prepare(
-      `SELECT (SELECT COUNT(*) + 9 * COUNT(duration_ms) FROM photos WHERE event_id = ?1 AND guest_id = ?2 AND created_at > ?3) + (SELECT COUNT(*) + 9 * COUNT(duration_ms) FROM pending_uploads WHERE event_id = ?1 AND guest_id = ?2 AND created_at > ?3) AS n,
-        (SELECT COUNT(*) + 9 * COUNT(duration_ms) FROM photos WHERE event_id = ?1) + (SELECT COUNT(*) + 9 * COUNT(duration_ms) FROM pending_uploads WHERE event_id = ?1 AND created_at > ?3 AND room_freed_at IS NULL) AS eventPhotos`,
+      `SELECT (SELECT COUNT(*) FROM photos WHERE event_id = ?1 AND guest_id = ?2 AND created_at > ?3) + (SELECT COUNT(*) FROM pending_uploads WHERE event_id = ?1 AND guest_id = ?2 AND created_at > ?3) AS n,
+        (SELECT COUNT(*) FROM photos WHERE event_id = ?1 AND ${IS_PHOTO_SQL}) + (SELECT COUNT(*) FROM pending_uploads WHERE event_id = ?1 AND created_at > ?3 AND room_freed_at IS NULL) AS eventPhotos`,
     ).bind(eventId, limitGuestId, since),
     env.DB.prepare("SELECT id, event_id FROM albums WHERE id = ?").bind(albumId),
     copyStatement(env, eventId, contentHash),
@@ -182,10 +183,10 @@ async function insertPhoto(env: Env, photo: NewPhoto, room: Room, source: "just 
     const isApproved = !photo.pending && flag === null;
     const [inserted, , taken] = await env.DB.batch([
       env.DB.prepare(
-        `INSERT OR IGNORE INTO photos (id, event_id, guest_name, content_type, created_at, album_id, guest_id, approved, content_hash, original_bytes, width, height, taken_at, latitude, longitude, held, flag, duration_ms)
-          SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?20 WHERE (?21 = 0 OR EXISTS (SELECT 1 FROM pending_uploads WHERE id = ?1))
-            AND (?18 IS NULL OR EXISTS (SELECT 1 FROM pending_uploads WHERE id = ?1 AND room_freed_at IS NULL) OR (SELECT COUNT(*) + 9 * COUNT(duration_ms) FROM photos WHERE event_id = ?2) + (SELECT COUNT(*) + 9 * COUNT(duration_ms) FROM pending_uploads WHERE event_id = ?2 AND created_at > ?19 AND room_freed_at IS NULL) + CASE WHEN ?20 IS NULL THEN 1 ELSE 10 END <= ?18)`,
-      ).bind(photo.id, photo.eventId, photo.guestName, photo.contentType, Date.now(), photo.albumId, photo.guestId, isApproved ? 1 : 0, photo.contentHash, photo.originalBytes, photo.width, photo.height, photo.takenAt, photo.coordinates?.latitude ?? null, photo.coordinates?.longitude ?? null, isHeld ? 1 : 0, flag, room.limit, room.since, photo.durationMs, source === "pending upload" ? 1 : 0),
+        `INSERT OR IGNORE INTO photos (id, event_id, guest_name, content_type, created_at, album_id, guest_id, approved, content_hash, original_bytes, width, height, taken_at, latitude, longitude, held, flag)
+          SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17 WHERE (?20 = 0 OR EXISTS (SELECT 1 FROM pending_uploads WHERE id = ?1))
+            AND (?18 IS NULL OR EXISTS (SELECT 1 FROM pending_uploads WHERE id = ?1 AND room_freed_at IS NULL) OR (SELECT COUNT(*) FROM photos WHERE event_id = ?2 AND ${IS_PHOTO_SQL}) + (SELECT COUNT(*) FROM pending_uploads WHERE event_id = ?2 AND created_at > ?19 AND room_freed_at IS NULL) + 1 <= ?18)`,
+      ).bind(photo.id, photo.eventId, photo.guestName, photo.contentType, Date.now(), photo.albumId, photo.guestId, isApproved ? 1 : 0, photo.contentHash, photo.originalBytes, photo.width, photo.height, photo.takenAt, photo.coordinates?.latitude ?? null, photo.coordinates?.longitude ?? null, isHeld ? 1 : 0, flag, room.limit, room.since, source === "pending upload" ? 1 : 0),
       uploaderStatement(env, photo.id, photo.eventId, photo.guestId),
       ...(source === "pending upload" ? [env.DB.prepare("DELETE FROM pending_uploads WHERE id = ? RETURNING room_freed_at").bind(photo.id)] : []),
     ]);
@@ -230,14 +231,14 @@ export async function freeRoom(env: Env, eventId: number, guestId: string, ids: 
   await env.DB.prepare("UPDATE pending_uploads SET room_freed_at = ? WHERE event_id = ? AND guest_id = ? AND id IN (SELECT value FROM json_each(?))").bind(Date.now(), eventId, guestId, JSON.stringify(ids)).run();
 }
 
-export async function readCopies(env: Env, eventId: number, id: string, kinds: ("thumb" | "display")[]): Promise<Blob[]> {
+export async function readCopies(env: Env, eventId: number, id: string): Promise<Blob[]> {
   const keys = photoKeys(eventId, id);
   const read = async (kind: "thumb" | "display") => {
     const copy = await env.PHOTOS.get(keys[kind]);
     if (!copy) throw new Error(kind === "thumb" ? "the uploaded thumbnail is gone" : "the uploaded screen-sized copy is gone");
     return copy.blob();
   };
-  return Promise.all(kinds.map(read));
+  return Promise.all([read("thumb"), read("display")]);
 }
 
 // Files a photo added again from an album or a challenge, unless it is already in an album.

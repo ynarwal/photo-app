@@ -6,7 +6,7 @@
 import { copyText } from "../../../client/dom/copy-text";
 import { byId, closest, find } from "../../../client/dom/find";
 import { setUpDigest, setUpFirstUploadCelebration, setUpHomeScreenOffer } from "./dom/after-upload";
-import { countedMedia } from "../../../core/clip-words";
+import { countedPhotos } from "../../../core/counted-photos";
 import { fromServer } from "../../../client/dom/server-html";
 import { answerGridRequests } from "../../../client/dom/show-view";
 import { createHighlightsTab, keepPressedTabInView, leaveTabToOpenSection, pressTab } from "./dom/tab-bar";
@@ -261,7 +261,6 @@ async function setView(changes: Record<string, string>, album = "", isRemembered
   serverLoaded = newGrid.children.length;
   unloaded = Number(newEnd.dataset.total) - serverLoaded;
   gridEnd.dataset.highlights = newEnd.dataset.highlights;
-  gridEnd.dataset.clips = newEnd.dataset.clips;
   gridEnd.dataset.cursor = newEnd.dataset.cursor;
   const waitingIds = new Set(checks.waiting.map((p) => p.id));
   for (const b of newGrid.querySelectorAll<HTMLElement>("button.open")) {
@@ -293,19 +292,15 @@ let unloaded = Number(gridEnd.dataset.total) - serverLoaded;
 startChecksAtNewest();
 
 const byDeleteButton = document.getElementById("by-delete") as HTMLButtonElement | null;
-function countsInView(): { photos: number; clips: number } {
-  const clips = Number(gridEnd.dataset.clips);
-  return { photos: serverLoaded + unloaded - clips, clips };
-}
-const mediaInView = () => countedMedia(countsInView());
+const photosInView = () => serverLoaded + unloaded;
 async function setViewAndSay(changes: Record<string, string>): Promise<void> {
-  if (await setView(changes)) announceOnPage(viewWords({ ...countsInView(), sort: SORT, by: BY, isMine: MINE }));
+  if (await setView(changes)) announceOnPage(viewWords({ photos: photosInView(), sort: SORT, by: BY, isMine: MINE }));
 }
 function syncByDelete(): void {
   if (!byDeleteButton) return;
-  const n = serverLoaded + unloaded;
+  const n = photosInView();
   byDeleteButton.hidden = BY === "" || n === 0 || gridAlbum !== "";
-  byDeleteButton.textContent = `Delete all ${mediaInView()} by ${BY}`;
+  byDeleteButton.textContent = `Delete all ${countedPhotos(n)} by ${BY}`;
 }
 syncByDelete();
 function loadMore(limit?: number): Promise<void> {
@@ -453,7 +448,7 @@ function showError(el: HTMLElement, message: string): void {
 }
 const byDeleteSheet = document.getElementById("by-delete-sheet") as HTMLDialogElement | null;
 function titleByDelete(): void {
-  find(byDeleteSheet!, "#by-delete-title").textContent = `Delete all ${mediaInView()} by ${BY}?`;
+  find(byDeleteSheet!, "#by-delete-title").textContent = `Delete all ${countedPhotos(photosInView())} by ${BY}?`;
 }
 byDeleteButton?.addEventListener("click", () => {
   titleByDelete();
@@ -463,7 +458,7 @@ byDeleteButton?.addEventListener("click", () => {
 document.getElementById("by-delete-cancel")?.addEventListener("click", () => byDeleteSheet!.close());
 document.getElementById("by-delete-confirm")?.addEventListener("click", async (e) => {
   const name = BY;
-  const chosen = mediaInView();
+  const chosen = countedPhotos(photosInView());
   const error = find(byDeleteSheet!, "#by-delete-error");
   const res = await whileBusy(e.currentTarget as HTMLButtonElement, () => fetch(`/e/${TOKEN}/photos/delete-by`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name }) }).catch(() => null));
   if (!res || !res.ok) {

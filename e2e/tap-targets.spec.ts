@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { type Browser, expect, type Page, test } from "./test";
-import { addClip, createPaidEvent, signedInHost } from "./clips";
+import { hostEvent } from "./host-event";
 import { goToHostPage } from "./host-pages";
 import { joinAs } from "./join";
 import { type KnownException, tapProblems } from "./tap-target-rules";
@@ -29,9 +29,8 @@ type Size = (typeof SIZES)[keyof typeof SIZES];
 type Party = { path: string; host: Page; guest: Page; hostPage: string };
 
 async function makeParty(browser: Browser, name: string, size: Size): Promise<Party> {
-  const host = await signedInHost(browser, `taps-${name}-${RUN}@example.com`);
-  const path = await createPaidEvent(host, `Taps ${name} ${RUN}`);
-  const hostPage = new URL(host.url()).pathname;
+  const { host, id, path } = await hostEvent(browser, { name: `Taps ${name} ${RUN}` });
+  const hostPage = `/host/events/${id}`;
   const token = path.split("/").pop()!;
   const inFiveDays = Date.now() + 5 * 86_400_000;
   runSql(`UPDATE events SET welcome_note = 'Add everything you take', welcome_signature = 'Ana', expires_at = ${inFiveDays} WHERE share_token = '${token}'`);
@@ -39,9 +38,7 @@ async function makeParty(browser: Browser, name: string, size: Size): Promise<Pa
   const guest = await (await browser.newContext()).newPage();
   await guest.goto(path);
   await joinAs(guest, "Alma");
-  await addClip(guest, path);
-  await guest.goto(path);
-  await guest.locator("#pick").setInputFiles([{ name: "a.png", mimeType: "image/png", buffer: distinct(PNG) }]);
+  await guest.locator("#pick").setInputFiles(["a.png", "b.png"].map((file) => ({ name: file, mimeType: "image/png", buffer: distinct(PNG) })));
   await expect(guest.locator("#grid figure:not(.uploading) button.open")).toHaveCount(2);
   return { path, hostPage, host: await onDevice(browser, host, size), guest: await onDevice(browser, guest, size) };
 }
@@ -93,7 +90,7 @@ async function walkEventPage(page: Page, path: string, who: string, size: Size):
 
 async function walkViewer(page: Page, path: string, who: string, size: Size): Promise<void> {
   await page.goto(path);
-  await page.locator("#grid button.open:not([data-clip])").click();
+  await page.locator("#grid button.open").first().click();
   await expect(page.locator("#next")).toBeVisible();
   await expectTappable(page, "#viewer", `a photo for ${who}`, size);
   const isPanelBesideThePhoto = size.width >= 900;
@@ -106,19 +103,8 @@ async function walkViewer(page: Page, path: string, who: string, size: Size): Pr
   await expectEverySheetTappable(page, "in the viewer", `a photo for ${who}`, size);
 
   await page.keyboard.press("ArrowRight");
-  await expect(page.locator("#video-stopped")).toBeVisible();
   await expect(page.locator("#prev")).toBeVisible();
-  await expectTappable(page, "#viewer", `a stopped video for ${who}`, size);
-  await page.getByRole("button", { name: "Play", exact: true }).click();
-  await expect(page.locator("#video-stopped")).toBeHidden();
-  await expectTappable(page, "#viewer", `a playing video for ${who}`, size);
-
-  await page.route("**/clip", (route) => route.fulfill({ status: 200, contentType: "video/mp4", body: "not a video" }));
-  await page.goto(path);
-  await page.locator("#grid button.open[data-clip]").click();
-  await expect(page.locator("#video-failed")).toBeVisible();
-  await expectTappable(page, "#viewer", `a video that won't play for ${who}`, size);
-  await page.unroute("**/clip");
+  await expectTappable(page, "#viewer", `the last photo for ${who}`, size);
 }
 
 for (const [device, size] of Object.entries(SIZES)) {

@@ -106,7 +106,7 @@ describe("the photo visibility rule", () => {
   });
 
   it("others' shared photos include a photo with no guest id", async () => {
-    const rows = await env.DB.prepare(`SELECT ${othersSharedSql("?1")} AS shared FROM (SELECT 'x' AS id, NULL AS guest_id, 1 AS approved, 0 AS held)`)
+    const rows = await env.DB.prepare(`SELECT ${othersSharedSql("?1")} AS shared FROM (SELECT 'x' AS id, NULL AS guest_id, 1 AS approved, 0 AS held, NULL AS duration_ms)`)
       .bind(VIEWER_ID)
       .first<{ shared: number }>();
     expect(rows!.shared).toBe(1);

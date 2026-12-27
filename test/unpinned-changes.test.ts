@@ -4,13 +4,13 @@ import { checkUnpinnedChanges, importsOf, isSameCode, testsReaching, type Files,
 const BASE = "abc123";
 const LIMIT_FILE = "src/features/plans/photo-limit/queries.ts";
 const LIMIT_ON_MAIN = 'export const COUNT = "COUNT(*)";\n';
-const LIMIT_ON_BRANCH = 'export const COUNT = "COUNT(*) + 9 * COUNT(duration_ms)";\n';
+const LIMIT_ON_BRANCH = 'export const COUNT = "COUNT(*) + 9 * COUNT(starred_at)";\n';
 
 function fileDiff(path: string, added: string[], options: { isNew?: boolean } = {}): string {
   return [`diff --git a/${path} b/${path}`, options.isNew ? "--- /dev/null" : `--- a/${path}`, `+++ b/${path}`, `@@ -1,1 +1,${added.length} @@`, ...added.map((line) => `+${line}`)].join("\n");
 }
 
-function fakeGit(diff: string, onMain: Record<string, string>, messages = "Count clips as ten photos\n"): Git {
+function fakeGit(diff: string, onMain: Record<string, string>, messages = "Count highlights as ten photos\n"): Git {
   return {
     mergeBase: () => BASE,
     commitMessages: () => messages,

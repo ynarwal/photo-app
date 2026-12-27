@@ -3,10 +3,10 @@ import { whileBusy } from "../../../../client/dom/busy";
 import { announceOnPage } from "./page-announce";
 import { onTapOutside } from "../../../../client/dom/tap-outside";
 import { mapFewAtATime } from "../_few-at-a-time";
-import { MOST_SHARED } from "../_save-way";
+import { MOST_SHARED } from "../_zip-hint";
 import { afterShareFailed, heldFor, shareLabel, type HeldFiles } from "../_share-selection";
 import { fetchOriginal } from "./fetch-original";
-import { countedMedia } from "../../../../core/clip-words";
+import { countedPhotos } from "../../../../core/counted-photos";
 import { hideToast, showError, showToast } from "../../../../client/dom/toast";
 
 const CANT_DELETE = "Couldn’t delete the photos. Try again.";
@@ -42,9 +42,6 @@ export function setUpSelectMode({ grid, TOKEN, IS_HOST, SELECTION_MAX, unloaded,
   function selectedIds(): string[] {
     return [...grid.querySelectorAll<HTMLElement>("figure.selected button.open")].map((b) => b.dataset.id!);
   }
-  function selectedClips(): number {
-    return grid.querySelectorAll("figure.selected button.open[data-clip]").length;
-  }
   function visibleFigures(): HTMLElement[] {
     return [...grid.querySelectorAll<HTMLElement>("figure")].filter((f) => f.offsetParent !== null && f.querySelector("button.open"));
   }
@@ -61,8 +58,7 @@ export function setUpSelectMode({ grid, TOKEN, IS_HOST, SELECTION_MAX, unloaded,
     downloadButton.disabled = n === 0;
     downloadButton.textContent = downloadLabel;
     downloadButton.setAttribute("aria-label", downloadLabel);
-    // Sharing holds every file in memory at once, which a phone has no room for with videos.
-    const canShareSelection = canShareFiles && n > 0 && n <= MOST_SHARED && selectedClips() === 0;
+    const canShareSelection = canShareFiles && n > 0 && n <= MOST_SHARED;
     shareButton.hidden = !canShareSelection;
     heldFiles = heldFor(heldFiles, selectedIds());
     if (!shareButton.disabled) shareButton.textContent = shareLabel(heldFiles);
@@ -117,9 +113,7 @@ export function setUpSelectMode({ grid, TOKEN, IS_HOST, SELECTION_MAX, unloaded,
     a.remove();
   });
   deleteButton.addEventListener("click", () => {
-    const clips = selectedClips();
-    const photos = selectedIds().length - clips;
-    byId("bulk-delete-title").textContent = `Delete ${countedMedia({ photos, clips })}? This can’t be undone.`;
+    byId("bulk-delete-title").textContent = `Delete ${countedPhotos(selectedIds().length)}? This can’t be undone.`;
     bulkDeleteSheet.showModal();
   });
   byId("bulk-delete-cancel").addEventListener("click", () => bulkDeleteSheet.close());
@@ -148,8 +142,7 @@ export function setUpSelectMode({ grid, TOKEN, IS_HOST, SELECTION_MAX, unloaded,
     bulkDeleteSheet.close();
     setSelecting(false);
     photosDeleted(removed, noLongerThere.size);
-    const clips = removed.filter((f) => f.querySelector("button.open[data-clip]")).length;
-    if (removed.length > 0) announceOnPage(`${countedMedia({ photos: removed.length - clips, clips })} deleted`);
+    if (removed.length > 0) announceOnPage(`${countedPhotos(removed.length)} deleted`);
     if (noLongerThere.size < ids.length) showError(CANT_DELETE_SOME);
   });
   shareButton.addEventListener("click", async () => {

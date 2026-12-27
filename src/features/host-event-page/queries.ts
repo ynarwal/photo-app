@@ -3,28 +3,27 @@ import { keepForNewDates } from "../expiry";
 import type { EventDates } from "../host-home";
 import type { PhotosRow } from "../../core/db-rows.generated";
 import { endDownloadLinks } from "../../core/queries";
+import { IS_PHOTO_SQL } from "../../core/photos";
 import { SHARED_SQL } from "../../core/reveal";
 import { eventCounts, eventCountsStatement, type EventCounts } from "../stats";
-import type { StoredFiles } from "./settings-sheets";
 
-export type PageData = { lastPhotoAt: number | null; counts: EventCounts; stored: StoredFiles; partResults: D1Result[] };
+export type PageData = { lastPhotoAt: number | null; counts: EventCounts; storedPhotos: number; partResults: D1Result[] };
 
 export async function loadPageData(env: Env, event: OwnedEvent, partStatements: D1PreparedStatement[]): Promise<PageData> {
   const [latest, counts, stored, ...partResults] = await env.DB.batch([
-    env.DB.prepare("SELECT MAX(created_at) AS at FROM photos WHERE event_id = ? AND approved = 1").bind(event.id),
+    env.DB.prepare(`SELECT MAX(created_at) AS at FROM photos WHERE event_id = ? AND approved = 1 AND ${IS_PHOTO_SQL}`).bind(event.id),
     eventCountsStatement(env, event.id),
-    env.DB.prepare("SELECT COUNT(*) AS files, COALESCE(SUM(content_type LIKE 'video/%'), 0) AS videos FROM photos WHERE event_id = ?").bind(event.id),
+    env.DB.prepare(`SELECT COUNT(*) AS n FROM photos WHERE event_id = ? AND ${IS_PHOTO_SQL}`).bind(event.id),
     ...partStatements,
   ]);
   if (!latest || !counts || !stored) throw new Error("D1 batch returned fewer results than statements");
-  return { lastPhotoAt: lastPhotoAt(latest), counts: eventCounts(counts), stored: storedFiles(stored), partResults };
+  return { lastPhotoAt: lastPhotoAt(latest), counts: eventCounts(counts), storedPhotos: storedPhotos(stored), partResults };
 }
 
-function storedFiles(result: D1Result): StoredFiles {
-  const row = Object(result.results[0]);
-  const isCounted = typeof row.files === "number" && typeof row.videos === "number";
-  if (!isCounted) throw new Error("The count of the event's photos is missing");
-  return { photos: row.files - row.videos, videos: row.videos };
+function storedPhotos(result: D1Result): number {
+  const { n } = Object(result.results[0]);
+  if (typeof n !== "number") throw new Error("The count of the event's photos is missing");
+  return n;
 }
 
 function lastPhotoAt(result: D1Result): number | null {

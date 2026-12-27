@@ -19,8 +19,7 @@ export function setUpSideSlides(displayUrl: (id: string) => string) {
     const img = images[side];
     const slide = byId(`slide-${side}`);
     byId(side).hidden = !photo;
-    byId(side).setAttribute("aria-label", `${side === "prev" ? "Previous" : "Next"} ${photo?.button.dataset.clip ? "video" : "photo"}`);
-    slide.hidden = !photo;
+        slide.hidden = !photo;
     const url = photo && displayUrl(photo.fetch.id);
     if (img.getAttribute("src") === url) return;
     // Without this, a slow photo's slide shows the photo that was there before it.
@@ -37,7 +36,7 @@ export function setUpSideSlides(displayUrl: (id: string) => string) {
     img.decode().then(showSharp, showSharp);
   }
 
-  // A photo swiped to has already loaded beside the photo or video before it, so the centre can show it at once.
+  // A photo swiped to has already loaded beside the photo before it, so the centre can show it at once.
   function isSharp(id: string): boolean {
     const shown = document.querySelectorAll<HTMLImageElement>(`img[src="${displayUrl(id)}"]`);
     return [...shown].some((img) => img.complete && img.naturalWidth > 0);

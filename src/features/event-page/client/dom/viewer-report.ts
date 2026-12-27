@@ -1,6 +1,5 @@
 import { byId, closest, find } from "../../../../client/dom/find";
 import { refocusAfterBusy, whileBusy } from "../../../../client/dom/busy";
-import { kindOf } from "../_media-words";
 
 type ReportHost = {
   host: Window["viewerHost"];
@@ -25,7 +24,6 @@ export function setUpReport({ host, photoUrl, current }: ReportHost): { showRepo
   const sheet = document.getElementById("report-sheet");
   const opener = document.getElementById("report");
   if (!(sheet instanceof HTMLDialogElement) || !opener) return { showReport };
-  const title = find(sheet, "#report-title");
   const confirm = find(sheet, "#report-confirm", HTMLButtonElement);
   const error = find(sheet, "#report-error");
   let reporting: HTMLElement | undefined;
@@ -33,7 +31,6 @@ export function setUpReport({ host, photoUrl, current }: ReportHost): { showRepo
   opener.addEventListener("click", () => {
     reporting = current();
     if (!reporting) return;
-    title.textContent = `Report this ${kindOf(reporting)}?`;
     error.hidden = true;
     // Safari doesn't focus a tapped button, and closing a sheet returns focus to what had it.
     opener.focus();
@@ -48,7 +45,7 @@ export function setUpReport({ host, photoUrl, current }: ReportHost): { showRepo
     error.hidden = true;
     const res = await whileBusy(confirm, () => fetch(`${photoUrl(tile.dataset.id ?? "")}/report`, { method: "POST" }).catch(() => null));
     if (!res?.ok) {
-      error.textContent = `Couldn’t report the ${kindOf(tile)}. Try again.`;
+      error.textContent = "Couldn’t report the photo. Try again.";
       error.hidden = false;
       refocusAfterBusy(confirm);
       return;

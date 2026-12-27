@@ -35,7 +35,7 @@ describe("what a request from the sample's page asks for", () => {
   });
 
   it("refuses anything else about an event, so it is never sent", () => {
-    const paths = ["/demo", "/e/demo", "/e/demo/", "/e/demo/name", "/e/demo/digest", "/e/demo/zip-link", "/e/demo/photos/direct", "/e/demo/clips", `/e/demo/photos/${ID}/cover`, `/e/${"a".repeat(32)}/photos`];
+    const paths = ["/demo", "/e/demo", "/e/demo/", "/e/demo/name", "/e/demo/digest", "/e/demo/zip-link", "/e/demo/photos/direct", `/e/demo/photos/${ID}/cover`, `/e/${"a".repeat(32)}/photos`];
     for (const path of paths) for (const method of ["POST", "PUT", "PATCH", "DELETE"]) expect(ask(method, path), `${method} ${path}`).toEqual({ kind: "refused" });
     expect(ask("GET", "/e/demo/digest")).toEqual({ kind: "refused" });
   });
