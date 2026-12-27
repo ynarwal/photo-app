@@ -138,7 +138,10 @@ test("a host is told when the guest list is full, and can send an invitation aga
   await expect(host.getByText("This event can have 25 invited guests. Remove one to invite someone else.")).toBeVisible();
 
   const sendsTo = (address: string) => JSON.parse(sql(`SELECT COUNT(*) AS n FROM invite_sends WHERE email = '${address}'`))[0].results[0].n;
+  // Reading the database while the resend is still writing can make that write fail as busy.
+  const resent = host.waitForResponse((res) => res.request().method() === "POST" && new URL(res.url()).pathname.endsWith("/invites/resend"));
   await whoCanJoin.getByRole("button", { name: `Resend the invitation to full-0-${RUN}@example.com` }).click();
+  await resent;
   await expect.poll(() => sendsTo(`full-0-${RUN}@example.com`)).toBe(1);
   expect(sendsTo(`one-more-${RUN}@example.com`)).toBe(0);
 });
