@@ -8,7 +8,6 @@ type Candidate = {
   isFailed: boolean;
   isUsed: boolean;
   isKnownLandscape: boolean;
-  isClip?: boolean;
 };
 
 export function isPortrait(width: number, height: number): boolean {
@@ -22,11 +21,10 @@ export function maxAcrossScreen(width: number, height: number): number {
   return isVeryWide ? 3 : 2;
 }
 
-export function beforeLoad({ isFirst, isFailed, isUsed, isKnownLandscape, isClip = false }: Candidate): BeforeLoad {
+export function beforeLoad({ isFirst, isFailed, isUsed, isKnownLandscape }: Candidate): BeforeLoad {
   if (isFailed) return "stop";
   if (isUsed) return "put-back";
-  const needsOwnSlide = isKnownLandscape || isClip;
-  if (!isFirst && needsOwnSlide) return "put-back";
+  if (!isFirst && isKnownLandscape) return "put-back";
   return "load";
 }
 

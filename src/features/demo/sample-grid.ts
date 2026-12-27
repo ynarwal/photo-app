@@ -30,5 +30,5 @@ export function sampleGrid(photos: SamplePhotos, { sort, by, mine, tab }: GridVi
   const byGuest = photos.filter((photo) => !isMineTab && (by === "" || photo.guest === by));
   const inTab = byGuest.filter((photo) => tab === null || (tab === "starred" ? photo.starred : photo.album === tab));
   const rows = inOrder(inTab, sort).map((photo) => photoRow(photo, now - ADDED_AGO_MS));
-  return { photos: rows, meta: { total: rows.length, highlights: byGuest.some((photo) => photo.starred) ? 1 : 0, clips: 0 } };
+  return { photos: rows, meta: { total: rows.length, highlights: byGuest.some((photo) => photo.starred) ? 1 : 0 } };
 }

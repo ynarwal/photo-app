@@ -21,13 +21,13 @@ export function nameHint({ likes, comments }: Reactions): string {
   return "Your name shows next to your photos.";
 }
 
-export type PhotoRow = { pending: number; id: string; seq?: number; guest_name: string; created_at: number; taken_at?: number | null; content_type?: string; album_id: number | null; likes: number; comments: number; liked: number; mine: number; starred: number; width?: number | null; height?: number | null; duration_ms?: number | null; original_bytes?: number | null };
+export type PhotoRow = { pending: number; id: string; seq?: number; guest_name: string; created_at: number; taken_at?: number | null; content_type?: string; album_id: number | null; likes: number; comments: number; liked: number; mine: number; starred: number; width?: number | null; height?: number | null };
 
 export const PAGE_SIZE = 120;
 export const PAGE_SIZE_MAX = 600;
 
 export type PageRow = PhotoRow;
-export type PageMeta = { total: number; highlights: number; clips: number };
+export type PageMeta = { total: number; highlights: number };
 export type AlbumRow = { id: number; name: string };
 
 // The tab whose photos the grid holds: an album's id, Highlights, or null for every photo.
@@ -59,7 +59,6 @@ export type PageProps = {
   // For a guest until the event starts, else null: whether it still has room to try it out, and when it starts.
   beforeStart: { stage: "trying" | "waiting"; words: string } | null;
   sendsDirect: boolean;
-  takesClips: boolean;
   asksForLocation: boolean;
   reactions: Reactions;
   shareable: boolean;
@@ -68,7 +67,7 @@ export type PageProps = {
   offersHomeScreen: boolean;
   hasHiddenPhotos: boolean;
   hasPendingOthers: boolean;
-  download: { n: number; bytes: number; clips: number };
+  download: { n: number; bytes: number };
   logo: Child;
   tabsAfterMine: Child[];
   tabs: Child[];
@@ -77,7 +76,6 @@ export type PageProps = {
   sections: Child[];
   sheetsAfterYourName: Child[];
   total: number;
-  clips: number;
   ownCount: number;
   hasHighlights: boolean;
   cursor: string;

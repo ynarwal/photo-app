@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { noTryOutRoomForClipMessage, triedOutMessage } from "../src/core/event-start";
+import { triedOutMessage } from "../src/core/event-start";
 import { heldBack } from "../src/features/event-page/client/_queue-stop";
 import { responseOutcome } from "../src/features/event-page/client/_send-photo";
 import { createUploadStatus } from "../src/features/event-page/client/_upload-status";
@@ -10,12 +10,11 @@ const CHECKS = { recent: { n: 500, eventPhotos: 0 }, album: undefined, copy: und
 
 function queue() {
   return [
-    { name: "refused", state: "failed", clip: null },
-    { name: "on its way", state: "uploading", clip: null },
-    { name: "next", state: "waiting", clip: null },
-    { name: "after a drop", state: "retrying", clip: null },
-    { name: "last", state: "waiting", clip: null },
-    { name: "video", state: "waiting", clip: {} },
+    { name: "refused", state: "failed" },
+    { name: "on its way", state: "uploading" },
+    { name: "next", state: "waiting" },
+    { name: "after a drop", state: "retrying" },
+    { name: "last", state: "waiting" },
   ];
 }
 
@@ -49,12 +48,11 @@ describe("what the server's refusal means", () => {
     expect(responseOutcome(403, "Enter your name first.").kind).toBe("turned-down");
   });
 
-  it("reads the server's words for an event that hasn't started, but lets photos follow a clip that had no room", () => {
+  it("reads the server's words for an event that hasn't started", () => {
     const event = { event_date: "2031-01-02", end_date: null };
     for (const isHost of [true, false]) {
       const message = triedOutMessage(event, isHost);
       expect(responseOutcome(403, message)).toEqual({ kind: "not-started", message });
-      expect(responseOutcome(403, noTryOutRoomForClipMessage(event, isHost)).kind).toBe("turned-down");
     }
   });
 

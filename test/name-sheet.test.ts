@@ -16,11 +16,6 @@ it("says Save when nothing else opens next", () => {
   expect(nameSubmitLabel("carry-on")).toBe("Save");
 });
 
-it("mentions videos when the picker offers them", () => {
-  expect(nameSubmitLabel("open-photo-picker", true)).toBe("Choose photos or videos");
-  expect(nameSubmitLabel("carry-on", true)).toBe("Save");
-});
-
 it("takes a name's first letter whole, even when it is made of several characters", async () => {
   const { nameInitial } = await import("../src/features/event-page/client/_name-sheet");
   expect(nameInitial("zoë", Intl.Segmenter)).toBe("Z");

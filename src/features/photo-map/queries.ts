@@ -1,3 +1,4 @@
+import { IS_PHOTO_SQL } from "../../core/photos";
 import type { LocatedPhotos } from "./views";
 
 export async function savePhotoMap(env: Env, eventId: number, enabled: boolean): Promise<void> {
@@ -5,7 +6,7 @@ export async function savePhotoMap(env: Env, eventId: number, enabled: boolean):
 }
 
 export function locatedPhotosStatement(env: Env, eventId: number): D1PreparedStatement {
-  return env.DB.prepare("SELECT COUNT(*) AS total, COUNT(latitude) AS located FROM photos WHERE event_id = ?").bind(eventId);
+  return env.DB.prepare(`SELECT COUNT(*) AS total, COUNT(latitude) AS located FROM photos WHERE event_id = ? AND ${IS_PHOTO_SQL}`).bind(eventId);
 }
 
 export function locatedPhotos(result: D1Result): LocatedPhotos {

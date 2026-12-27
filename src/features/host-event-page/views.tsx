@@ -18,7 +18,7 @@ import { HOST_EVENT_CSS } from "./styles";
 import { HOST_PAGES, hostPagePath, type HostPage } from "../../core/host-pages";
 import { Checklist, DangerGroup, LookGroup, SettingsGroup } from "./settings";
 import { eventSettings } from "./settings-list";
-import { SettingsSheets, type StoredFiles } from "./settings-sheets";
+import { SettingsSheets } from "./settings-sheets";
 import { CoverSheet } from "./cover-sheet";
 
 // Keeps the host and the first 4 token characters, then the last 3: photos.example.com/e/0e02…57e
@@ -32,7 +32,7 @@ type HostEventProps = {
   event: OwnedEvent;
   page: HostPage;
   counts: EventCounts;
-  stored: StoredFiles;
+  storedPhotos: number;
   // Only the Stats page loads these.
   stats: EventStats | null;
   hasPhotos: boolean;
@@ -270,7 +270,7 @@ function PageContent({ event, page, counts, stats, hasPhotos, url, country, part
 }
 
 export function HostEventPage(props: HostEventProps) {
-  const { event, page, counts, stored, hasPhotos, lastPhotoAt, url, country, parts, spots } = props;
+  const { event, page, counts, storedPhotos, hasPhotos, lastPhotoAt, url, country, parts, spots } = props;
   const partsCss = parts.map((part) => part.css ?? "").join("");
   return (
     <Layout title={`${PAGE_LABELS[page]} · ${event.name}`} head={raw(installHead(HOST_MANIFEST_PATH, HOST_THEME_COLOUR))} css={HOST_EVENT_CSS + partsCss} bodyClass="host">
@@ -279,7 +279,7 @@ export function HostEventPage(props: HostEventProps) {
         <PageNav eventId={event.id} shareToken={event.share_token} current={page} />
         <section class="event">
           <PageContent {...props} />
-          <SettingsSheets event={event} hasPhotos={hasPhotos} stored={stored} parts={parts} spots={spots} />
+          <SettingsSheets event={event} hasPhotos={hasPhotos} storedPhotos={storedPhotos} parts={parts} spots={spots} />
         </section>
         <Toast />
       </HostMain>

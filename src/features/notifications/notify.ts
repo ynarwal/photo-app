@@ -1,5 +1,5 @@
-import { countedMedia } from "../../core/clip-words";
 import { hostPagePath } from "../../core/host-pages";
+import { countedPhotos } from "../../core/counted-photos";
 import { readPushKey, type PushKey } from "./keys";
 import { sendPush, type PushMessage } from "./push";
 import { dropGuestSubscription, dropSubscription, dueGuestNotifications, dueNotifications, markFailed, markGuestFailed, markGuestNotified, markNotified, type DueGuestNotification, type DueNotification } from "./queries";
@@ -10,11 +10,8 @@ const SETTLE_MS = 60 * 1000;
 const DEVICES_PER_RUN = 40;
 const GUEST_GAP_MS = 60 * 60 * 1000;
 
-// `photos` counts every arrival, videos included.
-const countOf = (photos: number, clips = 0): string => countedMedia({ photos: photos - clips, clips }, "new");
-
-export function photosMessage({ eventId, eventName, photos, clips, waiting }: Pick<DueNotification, "eventId" | "eventName" | "photos" | "waiting"> & { clips?: number }): PushMessage {
-  const arrived = countOf(photos, clips);
+export function photosMessage({ eventId, eventName, photos, waiting }: Pick<DueNotification, "eventId" | "eventName" | "photos" | "waiting">): PushMessage {
+  const arrived = countedPhotos(photos, "new");
   return {
     title: eventName,
     body: waiting > 0 ? `${arrived}, ${waiting} to approve` : arrived,
@@ -39,8 +36,8 @@ async function hostTurns(env: Env, now: number): Promise<Turn[]> {
   return due.map((device) => ({ hasFailed: device.hasFailed, send: () => notifyHost(env, key, device, now) }));
 }
 
-export function guestPhotosMessage({ eventName, shareToken, icon, photos, clips }: Pick<DueGuestNotification, "eventName" | "shareToken" | "icon" | "photos"> & { clips?: number }): PushMessage {
-  return { title: eventName, body: countOf(photos, clips), url: `/e/${shareToken}`, tag: `event-${shareToken}`, icon };
+export function guestPhotosMessage({ eventName, shareToken, icon, photos }: Pick<DueGuestNotification, "eventName" | "shareToken" | "icon" | "photos">): PushMessage {
+  return { title: eventName, body: countedPhotos(photos, "new"), url: `/e/${shareToken}`, tag: `event-${shareToken}`, icon };
 }
 
 async function notifyGuest(env: Env, key: PushKey, due: DueGuestNotification, now: number): Promise<void> {

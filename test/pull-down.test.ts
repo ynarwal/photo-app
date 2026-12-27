@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { closesOnRelease, pullLook, startsPull } from "../src/features/event-page/client/_pull-down";
 
-describe("pulling a photo or video down", () => {
+describe("pulling a photo down", () => {
   it("starts on a downward pull, not on a tap, an upward swipe or a sideways swipe that drifts down", () => {
     expect(startsPull({ x: 5, y: 40 })).toBe(true);
     expect(startsPull({ x: 0, y: 8 })).toBe(false);

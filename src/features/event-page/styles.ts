@@ -4,7 +4,6 @@ import { SCREEN_FIT_CSS } from "./screen-fit-styles";
 import { BOTTOM_BAR_SCREEN, COMPUTER_SCREEN, FLOATING_BAR_SCREEN } from "./short-screen";
 import { VIEWER_PHONE_CSS } from "./viewer-phone-styles";
 import { VIEWER_STAGE_CSS } from "./viewer-stage-styles";
-import { VIEWER_VIDEO_CSS } from "./viewer-video-styles";
 
 export const EVENT_PAGE_CSS = `
 button.open { display: block; width: 100%; min-height: 0; padding: 0; border: 0; border-radius: 0; background: var(--raised); margin: 0; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
@@ -13,8 +12,6 @@ figure[data-pending] { position: relative; }
 figure[data-pending] button.open img { opacity: 0.5; }
 small.pending { position: absolute; bottom: 6px; right: 6px; display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; background: var(--toast-material); color: var(--fg); pointer-events: none; }
 small.pending svg { width: 18px; height: 18px; }
-.clip-mark { position: absolute; bottom: 6px; left: 6px; display: flex; align-items: center; gap: 4px; height: 22px; padding: 0 7px 0 5px; border-radius: var(--radius-button); background: var(--toast-material); color: var(--fg); font: 500 12px/1 var(--mono); font-variant-numeric: tabular-nums; pointer-events: none; }
-.clip-mark svg { width: 12px; height: 12px; fill: currentColor; }
 #album-tools { display: flex; gap: 8px; flex-wrap: wrap; padding-bottom: 8px; }
 #album-tools button { width: auto; margin: 0; min-height: 44px; padding: 4px 14px; font-size: 14px; }
 svg.sprite { position: absolute; }
@@ -291,10 +288,9 @@ body.selecting figure button.like, body.selecting figure button.star { display: 
 @media (prefers-reduced-motion: reduce) { #cover-view, #cover-view img { transition: none; } }
 #viewer { background: color-mix(in srgb, var(--photo-ground) calc(var(--fade, 1) * 100%), transparent); }
 #viewer::backdrop { background: transparent; }
-#flyer { position: fixed; transform-origin: center; pointer-events: none; }
-#flyer > * { display: block; width: 100%; height: 100%; object-fit: cover; }
+#flyer { position: fixed; margin: 0; padding: 0; max-width: none; object-fit: cover; transform-origin: center; pointer-events: none; }
 #viewer.flying #slide-full { opacity: 0; }
 @media (min-width: 600px) and (max-width: 899px) {
   #comments-panel { inset: 0; margin: auto; height: fit-content; width: calc(100% - 2 * var(--space-md)); max-width: 28rem; padding-bottom: var(--space-md); border-radius: var(--radius-sheet); animation: none; }
 }
-${VIEWER_VIDEO_CSS}${VIEWER_PHONE_CSS}${SCREEN_FIT_CSS}`;
+${VIEWER_PHONE_CSS}${SCREEN_FIT_CSS}`;

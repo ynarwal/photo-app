@@ -2,7 +2,7 @@ import { earlyRead } from "../../core/early-reads";
 import type { EventRow } from "../../core/event";
 import { formatEventDates } from "../../core/html";
 import type { JoinDetails } from "../../core/join-screen";
-import { LIKE_COUNT_SQL } from "../../core/photos";
+import { IS_PHOTO_SQL, LIKE_COUNT_SQL } from "../../core/photos";
 import { approvedVisibleSql, gridVisibleSql, isRevealed, loadReveal, othersSharedSql, ownPhotoSql } from "../../core/reveal";
 import { UNKNOWN_PHOTO_BYTES } from "../../core/zip";
 import { PAGE_SIZE, type AlbumRow, type Cursor, type GridView, type PageMeta, type PageRow, type Sort, type Tab, type Viewer } from "./page";
@@ -28,9 +28,9 @@ function tabBinds(tab: Tab): [number | null, number] {
   return [typeof tab === "number" ? tab : null, tab === "starred" ? 1 : 0];
 }
 
-// The total, how many of them are videos, and the highlights flag for a view, without touching likes or comments. Highlights ignore the tab, so its tab stays.
+// The total and the highlights flag for a view, without touching likes or comments. Highlights ignore the tab, so its tab stays.
 function metaStatement(env: Env, event: EventRow, viewer: Viewer, view: GridView): D1PreparedStatement {
-  return env.DB.prepare(`SELECT COALESCE(SUM(${IN_TAB}), 0) AS total, COALESCE(MAX(starred_at IS NOT NULL), 0) AS highlights, COALESCE(SUM(duration_ms IS NOT NULL AND ${IN_TAB}), 0) AS clips ${VISIBLE_PHOTOS}`)
+  return env.DB.prepare(`SELECT COALESCE(SUM(${IN_TAB}), 0) AS total, COALESCE(MAX(starred_at IS NOT NULL), 0) AS highlights ${VISIBLE_PHOTOS}`)
     .bind(...visibleBinds(event, viewer, view), ...tabBinds(view.tab));
 }
 
@@ -50,7 +50,7 @@ const PHOTO_COLUMNS = `id, rowid AS seq, guest_name, created_at, album_id, starr
       ${LIKE_COUNT_SQL} AS likes,
       (SELECT COUNT(*) FROM comments WHERE photo_id = photos.id) AS comments,
       EXISTS (SELECT 1 FROM guest_likes WHERE photo_id = photos.id AND guest_id = ?1) AS liked,
-      COALESCE(${IS_OWN}, 0) AS mine, approved = 0 AS pending, width, height, taken_at, content_type, duration_ms, original_bytes`;
+      COALESCE(${IS_OWN}, 0) AS mine, approved = 0 AS pending, width, height, taken_at, content_type`;
 
 export function photosStatement(env: Env, event: EventRow, viewer: Viewer, view: GridView, after: Cursor | null, limit = PAGE_SIZE): D1PreparedStatement {
   const { sort, tab } = view;
@@ -93,7 +93,7 @@ export type PageData = {
   albums: AlbumRow[];
   hasOthersPhotos: boolean;
   hasPendingOthers: boolean;
-  download: { n: number; bytes: number; clips: number };
+  download: { n: number; bytes: number };
   ownCount: number;
   partResults: D1Result[];
 };
@@ -115,13 +115,13 @@ export async function loadPage(env: Env, event: EventRow, viewer: Viewer, view: 
       `SELECT welcome_note AS note, welcome_signature AS signature, just_me, invite_only = 0 AND password_hash IS NULL AS shareable, (SELECT id FROM photos WHERE id = events.cover_photo_id AND event_id = events.id AND ${approvedVisibleSql("?1", "?2")}) AS cover FROM events WHERE id = ?3`,
     ).bind(everyone ? 1 : 0, gid, event.id),
     env.DB.prepare(`SELECT EXISTS (SELECT 1 FROM photos WHERE event_id = ?1 AND ${othersSharedSql("?2")}) AS others`).bind(event.id, gid),
-    env.DB.prepare("SELECT EXISTS (SELECT 1 FROM photos WHERE event_id = ?1 AND approved = 0 AND guest_id IS NOT ?2 AND id NOT IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?2)) AS pending").bind(event.id, gid),
+    env.DB.prepare(`SELECT EXISTS (SELECT 1 FROM photos WHERE event_id = ?1 AND approved = 0 AND ${IS_PHOTO_SQL} AND guest_id IS NOT ?2 AND id NOT IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?2)) AS pending`).bind(event.id, gid),
     env.DB.prepare(
-      `SELECT COUNT(*) AS n, COALESCE(SUM(COALESCE(original_bytes, ?4)), 0) AS bytes, COUNT(duration_ms) AS clips FROM photos WHERE event_id = ?1 AND awaiting_original = 0 AND ${approvedVisibleSql("?2", "?3")}`,
+      `SELECT COUNT(*) AS n, COALESCE(SUM(COALESCE(original_bytes, ?4)), 0) AS bytes FROM photos WHERE event_id = ?1 AND awaiting_original = 0 AND ${approvedVisibleSql("?2", "?3")}`,
     ).bind(event.id, everyone ? 1 : 0, gid, UNKNOWN_PHOTO_BYTES),
     env.DB.prepare(
-      `SELECT COUNT(*) AS n FROM (SELECT id FROM photos WHERE event_id = ?1 AND guest_id = ?2
-        UNION SELECT photos.id FROM photo_uploaders JOIN photos ON photos.id = photo_uploaders.photo_id WHERE photo_uploaders.guest_id = ?2 AND photos.event_id = ?1)`,
+      `SELECT COUNT(*) AS n FROM (SELECT id FROM photos WHERE event_id = ?1 AND guest_id = ?2 AND ${IS_PHOTO_SQL}
+        UNION SELECT photos.id FROM photo_uploaders JOIN photos ON photos.id = photo_uploaders.photo_id WHERE photo_uploaders.guest_id = ?2 AND photos.event_id = ?1 AND ${IS_PHOTO_SQL})`,
     ).bind(event.id, gid),
     ...partStatements,
   ]);
@@ -136,7 +136,7 @@ export async function loadPage(env: Env, event: EventRow, viewer: Viewer, view: 
     albums: albums.results as AlbumRow[],
     hasOthersPhotos: (others.results[0] as { others: number }).others === 1,
     hasPendingOthers: (pending.results[0] as { pending: number }).pending === 1,
-    download: zipSize!.results[0] as { n: number; bytes: number; clips: number },
+    download: zipSize!.results[0] as { n: number; bytes: number },
     ownCount: (own!.results[0] as { n: number }).n,
     partResults,
   };

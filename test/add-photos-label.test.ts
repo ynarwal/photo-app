@@ -35,7 +35,7 @@ it("keeps the words Add photos with the + for every guest, before and after thei
   for (const cookie of ["", await cookieOf(token, "Ann", ANN), await cookieOf(token, "Bob", BOB)]) {
     const button = await addButton(`/e/${token}`, cookie);
     expect(button).toContain('<span class="add-label">Add photos</span>');
-    expect(button).toMatch(/^<button type="button" id="add" aria-label="Add photos( or videos)?">/);
+    expect(button).toMatch(/^<button type="button" id="add" aria-label="Add photos">/);
   }
 });
 

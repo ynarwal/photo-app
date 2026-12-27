@@ -15,7 +15,7 @@ export function GridFragment({ event, view, photos, meta, cursor, isHost, hasLik
           <Tile event={event} photo={photo} isHost={isHost} hasLikes={hasLikes} index={index} />
         ))}
       </div>
-      <div id="grid-end" data-sort={view.sort} data-total={meta.total} data-highlights={meta.highlights === 1 ? "1" : "0"} data-clips={meta.clips} data-cursor={cursor}></div>
+      <div id="grid-end" data-sort={view.sort} data-total={meta.total} data-highlights={meta.highlights === 1 ? "1" : "0"} data-cursor={cursor}></div>
     </>
   );
 }

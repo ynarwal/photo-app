@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { expect, test } from "./test";
-import { drag } from "./viewer-video";
+import { drag } from "./viewer-gestures";
 import { runSql } from "./worker";
 
 const RUN = randomBytes(4).toString("hex");

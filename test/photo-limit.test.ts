@@ -40,10 +40,6 @@ async function addPhotos(photos: number) {
   ).bind(photos, eventId).run();
 }
 
-function addClip() {
-  return env.DB.prepare("INSERT INTO photos (id, event_id, guest_name, content_type, created_at, duration_ms) VALUES (?, ?, 'Old', 'video/mp4', 1, 12000)").bind(crypto.randomUUID(), eventId).run();
-}
-
 async function send(path: string, body: FormData | null, cookie: string, workerEnv: Env = env) {
   const ctx = createExecutionContext();
   const response = await app.fetch(new Request(`${ORIGIN}/e/${token}${path}`, { method: "POST", body, headers: { cookie } }), workerEnv, ctx);
@@ -150,11 +146,10 @@ describe("how many photos an event can hold", () => {
   });
 });
 
-it("tells the host the event is full when clips took the last of the room", async () => {
-  await addEvent("guests_25", 2489);
+it("tells the host the event is full only when the last of the room is taken", async () => {
+  await addEvent("guests_25", 2_499);
   const cookie = await hostCookie();
   const hostPage = async () => (await exports.default.fetch(new Request(`https://example.com/host/events/${eventId}`, { headers: { cookie } }))).text();
-  await addClip();
   expect(await hostPage()).not.toContain('id="photos-full"');
   await addPhotos(1);
   expect(await hostPage()).toContain('id="photos-full"');
@@ -177,13 +172,6 @@ describe("the email about running out of room", () => {
     expect((await upload()).status).toBe(201);
     expect(roomEmails()).toHaveLength(2);
     expect(roomEmails()[1]!.text).toContain("your plan holds 2,500");
-  });
-
-  it("counts a clip as ten photos", async () => {
-    await addEvent("guests_25", 1989);
-    await addClip();
-    expect((await upload()).status).toBe(201);
-    expect(roomEmails()).toHaveLength(1);
   });
 
   it("offers no upgrade on the biggest plan", async () => {
@@ -253,6 +241,6 @@ describe("the email about running out of room", () => {
 it("says how many photos an event holds in the questions on the landing page", () => {
   const answer = questions("usd").find(([question]) => question === "Is there a limit on uploads?")?.[1];
   expect(answer).toBe(
-    "Each photo can be up to 25 MB, and each video up to 100 MB and 30 seconds. An event holds up to 2,000 photos if it’s free or 2,500 to 50,000 if it’s paid, depending on its plan, and one guest can add up to 500 photos an hour, with a video counting as 10.",
+    "Each photo can be up to 25 MB. An event holds up to 2,000 photos if it’s free or 2,500 to 50,000 if it’s paid, depending on its plan, and one guest can add up to 500 photos an hour.",
   );
 });

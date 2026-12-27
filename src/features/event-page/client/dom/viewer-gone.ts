@@ -1,4 +1,4 @@
-import { goneNotice, kindOf } from "../_media-words";
+import { GONE_NOTICE } from "../_photo-words";
 import { removeTiles } from "./viewer-delete";
 
 type GoneHost = {
@@ -11,7 +11,7 @@ type GoneHost = {
   closeWithNothingLeft(): void;
 };
 
-// Leaves a photo or video that someone else deleted. Sheets close first, so none of them acts on the one shown next.
+// Leaves a photo that someone else deleted. Sheets close first, so none of them acts on the one shown next.
 export function setUpGone({ host, viewer, current, nearest, dropComment, show, closeWithNothingLeft }: GoneHost): (tile: HTMLElement) => void {
   return (tile) => {
     const isAlreadyLeft = !tile.isConnected || current() !== tile;
@@ -20,7 +20,7 @@ export function setUpGone({ host, viewer, current, nearest, dropComment, show, c
     dropComment();
     const next = nearest(tile);
     removeTiles(tile);
-    host.showToast(goneNotice(kindOf(tile)));
+    host.showToast(GONE_NOTICE);
     // The viewer steps back off its own history entry, so a closed sheet's step back has to land first.
     const isSheetSteppingBack = history.state?.sheet === true;
     if (next) show(next);

@@ -2,7 +2,7 @@ import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { imageBytes, imageOfSize } from "./fake-images";
 import { signedGuestCookie } from "./guest-cookie";
-import { areDatesFixed, hasStarted, noTryOutRoomForClipMessage, startStage, startWords, TRY_OUT_PHOTOS, triedOutMessage } from "../src/core/event-start";
+import { areDatesFixed, hasStarted, startStage, startWords, TRY_OUT_PHOTOS, triedOutMessage } from "../src/core/event-start";
 import worker, { formatEventDate } from "../src/index";
 
 const ORIGIN = "https://example.com";
@@ -24,9 +24,9 @@ async function makeEvent(columns: Record<string, string | number | null> = {}): 
   return { id: row!.id, token, date: all.event_date, guest: `guest_name=Cleo; ${await signedGuestCookie(token, crypto.randomUUID())}` };
 }
 
-async function fill(event: TestEvent, count: number, durationMs: number | null = null): Promise<void> {
-  const add = env.DB.prepare("INSERT INTO photos (id, event_id, guest_name, content_type, created_at, duration_ms) VALUES (?, ?, 'Maya', 'image/jpeg', 1, ?)");
-  await env.DB.batch(Array.from({ length: count }, () => add.bind(crypto.randomUUID(), event.id, durationMs)));
+async function fill(event: TestEvent, count: number): Promise<void> {
+  const add = env.DB.prepare("INSERT INTO photos (id, event_id, guest_name, content_type, created_at) VALUES (?, ?, 'Maya', 'image/jpeg', 1)");
+  await env.DB.batch(Array.from({ length: count }, () => add.bind(crypto.randomUUID(), event.id)));
 }
 
 async function call(path: string, cookie: string, init: { method?: string; body?: BodyInit } = {}, withEnv: Env = env): Promise<Response> {
@@ -54,8 +54,6 @@ function fieldsForm(fields: Record<string, string | File>): FormData {
   return form;
 }
 const directForm = () => fieldsForm({ type: "image/png", original_bytes: "4", thumb_bytes: "1", display_bytes: "2", album: "", width: "40", height: "30" });
-const jpeg = (name: string) => new File([imageBytes("image/jpeg", [1])], name, { type: "image/jpeg" });
-const clipForm = () => fieldsForm({ type: "video/quicktime", original_bytes: "100", clip_bytes: "50", duration_ms: "12000", width: "1080", height: "1920", album: "", thumb: jpeg("thumb.jpg"), display: jpeg("display.jpg") });
 
 function saveDetails(event: TestEvent, fields: Record<string, string>): Promise<Response> {
   return call(`/host/events/${event.id}/details`, HOST, { method: "POST", body: new URLSearchParams({ name: "Lake trip", date: event.date, ...fields }) });
@@ -132,7 +130,6 @@ describe("a guest before the event starts", () => {
   it.each([
     { door: "a photo", path: "/photos", body: photoForm, message: () => triedOutMessage(dated(), false) },
     { door: "a photo straight to storage", path: "/photos/direct", body: directForm, message: () => triedOutMessage(dated(), false) },
-    { door: "a clip", path: "/clips", body: clipForm, message: () => noTryOutRoomForClipMessage(dated(), false) },
   ])("can send $door while there is room, but not once the 10 are used", async ({ path, body, message }) => {
     const send = () => call(`/e/${event.token}${path}`, event.guest, { method: "POST", body: body() }, DIRECT);
     await fill(event, 10);
@@ -278,18 +275,6 @@ describe("the host before the event starts", () => {
     expect(await refused.text()).toBe(triedOutMessage({ event_date: event.date, end_date: null }, true));
   });
 
-  it("tries out one clip, which counts as 10 photos, only while there are no photos", async () => {
-    const start = (event: TestEvent) => call(`/e/${event.token}/clips`, HOST, { method: "POST", body: clipForm() });
-    const empty = await makeEvent();
-    expect((await start(empty)).status).toBe(201);
-    const withPhoto = await makeEvent();
-    await fill(withPhoto, 1);
-    const refused = await start(withPhoto);
-    expect(refused.status).toBe(403);
-    expect(await refused.text()).toContain("A video counts as 10 photos, and this event holds up to 10 until it starts");
-    expect((await sendPhoto(withPhoto, HOST)).status).toBe(201);
-  });
-
   it("adds as many as the plan holds after changing the date to today, and so can guests", async () => {
     const event = await makeEvent();
     await fill(event, 10);
@@ -357,14 +342,6 @@ describe("the dates of an event with more than 100 photos", () => {
       expect((await saveDetails(event, { date: dateIn(start), end_date: dateIn(end) })).status).toBe(303);
       expect(await savedDetails(event)).toEqual({ name: "Lake trip", event_date: dateIn(start), end_date: dateIn(end) });
     }
-  });
-
-  it("count a clip as 10 photos", async () => {
-    const event = await makeEvent();
-    await fill(event, 10, 9000);
-    expect((await saveDetails(event, { date: dateIn(6) })).status).toBe(303);
-    await fill(event, 1);
-    expect(await (await saveDetails(event, { date: dateIn(7) })).text()).toBe(FIXED);
   });
 
   it("are shown as fixed on the form, which says why", async () => {

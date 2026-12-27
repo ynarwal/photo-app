@@ -1,11 +1,10 @@
-import { clipLength } from "../../core/clip-words";
 import { formatCount } from "../../core/html";
 import { SheetHeader } from "../../core/layout";
 import type { OwnedEvent } from "../../core/host-session";
 import type { PhotosRow } from "../../core/db-rows.generated";
 import { FLAG_LABELS, type Flag } from "../ai-check";
 
-export type HeldPhoto = Pick<PhotosRow, "id" | "guest_name" | "duration_ms">;
+export type HeldPhoto = Pick<PhotosRow, "id" | "guest_name">;
 export type PendingPhoto = HeldPhoto & { flag: Flag | null };
 export type ReportedPhoto = HeldPhoto & { reports: number };
 
@@ -31,14 +30,6 @@ export const PHOTO_REVIEW_CSS = `
 .held-photo .held-stamp { flex: none; display: inline-flex; align-items: center; height: 22px; padding: 0 7px; border-radius: var(--radius-button); background: var(--surface-2); color: var(--muted); font: 500 12px/1 var(--mono); }
 .held-photo span { flex: 1 1 0; }
 `;
-
-function kindOf(photo: HeldPhoto): "photo" | "video" {
-  return photo.duration_ms === null ? "photo" : "video";
-}
-
-function ClipLine({ durationMs }: { durationMs: number | null }) {
-  return durationMs === null ? null : <small>Video, {clipLength(durationMs)}</small>;
-}
 
 export function ReviewLink({ count }: { count: number }) {
   return (
@@ -70,16 +61,15 @@ export function ReviewCard({ event, pending }: { event: OwnedEvent; pending: Pen
       {isLeavingSomeOut ? <p class="note">Approve all leaves out photos that may be inappropriate. Approve those one at a time.</p> : null}
       {pending.map((p) => (
         <div class="pending-photo" data-review={`review/${p.id}`}>
-          <button type="button" class="view-pending" data-id={p.id} data-name={p.guest_name} data-clip={p.duration_ms ?? undefined} aria-label={`View ${kindOf(p)} by ${p.guest_name}`}>
+          <button type="button" class="view-pending" data-id={p.id} data-name={p.guest_name} aria-label={`View photo by ${p.guest_name}`}>
             <img src={`/e/${event.share_token}/photos/${p.id}/thumb`} alt="" loading="lazy" decoding="async" />
           </button>
           <span>
             {p.guest_name}
-            <ClipLine durationMs={p.duration_ms} />
             {p.flag ? <small>{FLAG_LABELS[p.flag]}</small> : null}
           </span>
           <form method="post" action={`/host/events/${event.id}/review/${p.id}/approve`}>
-            <button type="submit" class="secondary" aria-label={`Approve ${kindOf(p)} by ${p.guest_name}`}>
+            <button type="submit" class="secondary" aria-label={`Approve photo by ${p.guest_name}`}>
               Approve
             </button>
           </form>
@@ -88,9 +78,8 @@ export function ReviewCard({ event, pending }: { event: OwnedEvent; pending: Pen
             class="danger delete-pending"
             data-id={p.id}
             data-name={p.guest_name}
-            data-clip={p.duration_ms ?? undefined}
             data-action={`/host/events/${event.id}/review/${p.id}/delete`}
-            aria-label={`Delete ${kindOf(p)} by ${p.guest_name}`}
+            aria-label={`Delete photo by ${p.guest_name}`}
           >
             Delete
           </button>
@@ -111,10 +100,7 @@ export function HeldCard({ event, held, limit }: { event: OwnedEvent; held: Held
       {held.map((p) => (
         <div class="pending-photo held-photo">
           <img src={`/e/${event.share_token}/photos/${p.id}/thumb`} alt="" width="56" height="56" loading="lazy" decoding="async" />
-          <span>
-            {p.guest_name}
-            <ClipLine durationMs={p.duration_ms} />
-          </span>
+          <span>{p.guest_name}</span>
           <strong class="held-stamp">Held</strong>
         </div>
       ))}
@@ -133,30 +119,27 @@ export function ReportedCard({ event, reported }: { event: OwnedEvent; reported:
             class="view-pending"
             data-id={p.id}
             data-name={p.guest_name}
-            data-clip={p.duration_ms ?? undefined}
             data-list="reports"
-            aria-label={`View ${kindOf(p)} by ${p.guest_name}`}
+            aria-label={`View photo by ${p.guest_name}`}
           >
             <img src={`/e/${event.share_token}/photos/${p.id}/thumb`} alt="" width="56" height="56" loading="lazy" decoding="async" />
           </button>
           <span>
             {p.guest_name}
-            <ClipLine durationMs={p.duration_ms} />
             <small class="report-count">
               Reported by {formatCount(p.reports)} {p.reports === 1 ? "guest" : "guests"}
             </small>
           </span>
           <form method="post" action={`/host/events/${event.id}/reports/${p.id}/keep`}>
-            <button type="submit" class="secondary" aria-label={`Keep ${kindOf(p)} by ${p.guest_name}`}>
+            <button type="submit" class="secondary" aria-label={`Keep photo by ${p.guest_name}`}>
               Keep
             </button>
           </form>
           <button
             type="button"
             class="danger delete-pending"
-            data-clip={p.duration_ms ?? undefined}
             data-action={`/host/events/${event.id}/reports/${p.id}/delete`}
-            aria-label={`Delete ${kindOf(p)} by ${p.guest_name}`}
+            aria-label={`Delete photo by ${p.guest_name}`}
           >
             Delete
           </button>
@@ -173,7 +156,6 @@ export function ReviewSheet({ event }: { event: OwnedEvent }) {
         <h2 id="review-title">Photo to review</h2>
       </SheetHeader>
       <img id="review-photo" alt="" />
-      <video id="review-clip" controls playsinline preload="metadata" hidden></video>
       <form method="post" id="review-approve">
         <button type="submit">Approve</button>
       </form>

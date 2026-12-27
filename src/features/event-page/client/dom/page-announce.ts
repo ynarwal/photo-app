@@ -1,5 +1,5 @@
 import { byId } from "../../../../client/dom/find";
-import { ANNOUNCE_WAIT_MS } from "../_media-words";
+import { ANNOUNCE_WAIT_MS } from "../_photo-words";
 
 let timer: ReturnType<typeof setTimeout> | undefined;
 

@@ -77,7 +77,7 @@ describe("a host deleting an event", () => {
     expect(await filesOf(event.id)).toBe(0);
   });
 
-  it("says how many photos and videos go, and waits for the name before the button works", async () => {
+  it("says how many photos go, and waits for the name before the button works", async () => {
     const cookie = await signIn("delete-count@example.com");
     const { id } = await makeEvent("delete-count@example.com");
     const onePhoto = await settings(id, cookie);
@@ -85,15 +85,15 @@ describe("a host deleting an event", () => {
     expect(onePhoto).toMatch(/<input type="text" name="confirm_name" data-event-name="Party"[^>]*required/);
     expect(onePhoto).toMatch(/<button type="submit" id="delete-event-confirm" class="danger" disabled/);
 
-    const add = (contentType: string, approved: number) =>
-      env.DB.prepare("INSERT INTO photos (id, event_id, guest_name, content_type, created_at, approved) VALUES (?, ?, 'Bo', ?, ?, ?)").bind(crypto.randomUUID(), id, contentType, Date.now(), approved).run();
-    await add("image/jpeg", 0);
-    await add("video/mp4", 1);
-    await add("video/quicktime", 1);
-    expect(await settings(id, cookie)).toContain("<strong>2 photos and 2 videos</strong> will be deleted for good.");
+    const add = (approved: number) =>
+      env.DB.prepare("INSERT INTO photos (id, event_id, guest_name, content_type, created_at, approved) VALUES (?, ?, 'Bo', 'image/jpeg', ?, ?)").bind(crypto.randomUUID(), id, Date.now(), approved).run();
+    await add(0);
+    await add(1);
+    await add(1);
+    expect(await settings(id, cookie)).toContain("<strong>4 photos</strong> will be deleted for good.");
 
     const edit = await (await exports.default.fetch(`${ORIGIN}/host/events/${id}/edit`, { headers: { cookie } })).text();
-    expect(edit).toContain("<strong>2 photos and 2 videos</strong> will be deleted for good.");
+    expect(edit).toContain("<strong>4 photos</strong> will be deleted for good.");
 
     const empty = await makeEvent("delete-count@example.com");
     await env.DB.prepare("DELETE FROM photos WHERE event_id = ?").bind(empty.id).run();

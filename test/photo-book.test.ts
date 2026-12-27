@@ -191,8 +191,8 @@ describe("GET /e/:token/album", () => {
     expect(await album(token)).toContain("Add a few more and the app makes the album for you.");
     await env.DB.prepare("UPDATE events SET event_date = date('now', '+5 days') WHERE share_token = ?").bind(token).run();
     expect(await album(token)).toContain("Add a few more and the app makes the album for you.");
-    await env.DB.prepare("UPDATE photos SET duration_ms = 9000 WHERE id = ?").bind(photoId(500)).run();
-    await env.DB.prepare("DELETE FROM photos WHERE id > ? AND id < ?").bind(photoId(500), photoId(600)).run();
+    const waiting = env.DB.prepare("INSERT INTO photos (id, event_id, guest_name, content_type, created_at, approved) SELECT ?, event_id, 'Ann', 'image/jpeg', 1, 0 FROM photos WHERE id = ?");
+    await env.DB.batch([503, 504, 505, 506, 507, 508, 509].map((number) => waiting.bind(photoId(number), photoId(500))));
     expect(await album(token)).not.toMatch(/add (a few|photos)/i);
   });
 });

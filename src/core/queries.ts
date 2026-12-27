@@ -4,6 +4,7 @@ import type { EventsRow, SessionsRow } from "./db-rows.generated";
 import { dropEarlyFile, startEarlyFile } from "./early-files/queries";
 import { rememberGuestIdSecret } from "./guest-id";
 import { rememberEvent, seenEvent, type EarlyStart } from "./early-reads";
+import { IS_PHOTO_SQL } from "./photos";
 import { parseThemeJson, type SiteTheme, type Theme } from "./theme";
 
 const SHARE_TOKEN_PATTERN = /^[0-9a-f]{32}$/;
@@ -64,7 +65,7 @@ async function loadVisit(env: Env, token: string, { hostname, gid, inviteToken, 
        (SELECT site_id FROM site_hostnames WHERE hostname = ?2) AS request_site_id, invite_only AS is_invite_only, password_hash, password_salt, password_version,
        invite_only = 1 AND EXISTS (SELECT 1 FROM invites WHERE event_id = events.id AND token = ?3) AS is_invited,
        (SELECT json_object('approved', approved, 'held', held, 'guest_id', guest_id, 'content_type', content_type, 'awaiting_original', awaiting_original,
-          'is_co_uploader', ${isCoUploader}) FROM photos WHERE photos.id = ?5 AND photos.event_id = events.id) AS photo,
+          'is_co_uploader', ${isCoUploader}) FROM photos WHERE photos.id = ?5 AND photos.event_id = events.id AND ${IS_PHOTO_SQL}) AS photo,
        (SELECT secret FROM signing_keys WHERE name = 'guest_id') AS guest_id_secret
      FROM events WHERE share_token = ?1`,
   )
@@ -221,7 +222,7 @@ type SignedInHostRow = Omit<OwnedEvent, "site_theme" | "id"> & { site_theme: str
 export async function findSignedInHost(env: Env, tokenHash: string, eventId: string): Promise<SignedInHost | null> {
   const row = await env.DB.prepare(
     `WITH session AS (SELECT email AS signed_in_email, expires_at AS session_expires_at FROM sessions WHERE token_hash = ? AND expires_at > ?)
-     SELECT ${EVENT_COLUMNS}, extended, kit_line, faces_enabled, password_hash IS NOT NULL AS protected, cover_photo_id, welcome_note, welcome_signature, checklist_done, approval_required, flag_photos, photo_map, invite_only, just_me, likes_enabled, comments_enabled, reveal_mode, reveal_at, ${photosUpToSql(MOVABLE_PHOTOS)} AS photos_so_far, plan, signed_in_email, session_expires_at, ${EVENT_SITE_THEME}
+     SELECT ${EVENT_COLUMNS}, extended, kit_line, faces_enabled, password_hash IS NOT NULL AS protected, (SELECT id FROM photos WHERE id = events.cover_photo_id AND ${IS_PHOTO_SQL}) AS cover_photo_id, welcome_note, welcome_signature, checklist_done, approval_required, flag_photos, photo_map, invite_only, just_me, likes_enabled, comments_enabled, reveal_mode, reveal_at, ${photosUpToSql(MOVABLE_PHOTOS)} AS photos_so_far, plan, signed_in_email, session_expires_at, ${EVENT_SITE_THEME}
      FROM session LEFT JOIN events ON events.id = ? AND (site_id IS NULL AND host_email = signed_in_email OR site_id IN (SELECT site_id FROM site_members WHERE email = signed_in_email))`,
   )
     .bind(tokenHash, Date.now(), eventId)
@@ -243,16 +244,14 @@ const SIGNED_IN = "SELECT email FROM sessions WHERE token_hash = ?1 AND expires_
 export async function findHostEvents(env: Env, tokenHash: string): Promise<HostEventListing[]> {
   const events = await env.DB.prepare(
     `SELECT ${EVENT_COLUMNS}, plan, created_at,
-      (SELECT COUNT(*) FROM photos WHERE event_id = events.id AND approved = 1) AS photo_count,
-      (SELECT COUNT(*) FROM photos WHERE event_id = events.id AND approved = 0) AS waiting_count,
+      (SELECT COUNT(*) FROM photos WHERE event_id = events.id AND approved = 1 AND ${IS_PHOTO_SQL}) AS photo_count,
+      (SELECT COUNT(*) FROM photos WHERE event_id = events.id AND approved = 0 AND ${IS_PHOTO_SQL}) AS waiting_count,
       COALESCE(
-        (SELECT id FROM photos WHERE id = events.cover_photo_id AND event_id = events.id AND approved = 1),
-        (SELECT id FROM photos WHERE event_id = events.id AND approved = 1 ORDER BY created_at DESC, rowid DESC LIMIT 1)
+        (SELECT id FROM photos WHERE id = events.cover_photo_id AND event_id = events.id AND approved = 1 AND ${IS_PHOTO_SQL}),
+        (SELECT id FROM photos WHERE event_id = events.id AND approved = 1 AND ${IS_PHOTO_SQL} ORDER BY created_at DESC, rowid DESC LIMIT 1)
       ) AS cover_id
     FROM events WHERE site_id IS NULL AND host_email = (${SIGNED_IN}) OR site_id IN (SELECT site_id FROM site_members WHERE email = (${SIGNED_IN})) ORDER BY created_at DESC, id DESC`,
-  )
-    .bind(tokenHash, Date.now())
-    .all<HostEventListing>();
+  ).bind(tokenHash, Date.now()).all<HostEventListing>();
   return events.results;
 }
 

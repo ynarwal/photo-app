@@ -1,8 +1,7 @@
-import { countedMedia } from "../../../core/clip-words";
+import { countedPhotos } from "../../../core/counted-photos";
 import { checkDelayMs } from "./_check-delay";
 
-// `ms` is how long a video plays; a photo has none.
-export type WaitingPhoto = { id: string; name: string; album: string; ms?: number };
+export type WaitingPhoto = { id: string; name: string; album: string };
 
 export type CheckState = {
   hasChecked: boolean;
@@ -30,8 +29,7 @@ export type Listing = {
 };
 
 export function waitingLabel(waiting: WaitingPhoto[]): string {
-  const clips = waiting.filter((photo) => photo.ms !== undefined).length;
-  return countedMedia({ photos: waiting.length - clips, clips }, "new");
+  return countedPhotos(waiting.length, "new");
 }
 
 // The id a check asks for photos after: the newest any check has listed, else the newest the grid shows.

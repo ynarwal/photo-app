@@ -1,28 +1,15 @@
 import { byId } from "../../../../client/dom/find";
-import { saveWay, type SaveWay } from "../_save-way";
 import { fetchOriginal } from "./fetch-original";
 
-type SaveHost = { photoUrl(id: string): string; originalUrl(id: string): string; zipUrl(id: string): string; current(): HTMLElement | undefined };
+type SaveHost = { photoUrl(id: string): string; originalUrl(id: string): string; current(): HTMLElement | undefined };
 
-function canShare(name: string, type: string): boolean {
-  return "canShare" in navigator && "share" in navigator && navigator.canShare({ files: [new File([""], name, { type })] });
-}
-
-export function setUpSave({ photoUrl, originalUrl, zipUrl, current }: SaveHost): { showSave(tile: HTMLElement): void } {
-  const canSharePhotos = canShare("a.jpg", "image/jpeg");
-  const canShareVideos = canShare("a.mp4", "video/mp4");
-  const hasTouch = matchMedia("(pointer: coarse)").matches;
-  const isIphoneApp = "standalone" in navigator && navigator.standalone === true;
+export function setUpSave({ photoUrl, originalUrl, current }: SaveHost): { showSave(tile: HTMLElement): void } {
+  const canShareFiles = "canShare" in navigator && "share" in navigator && navigator.canShare({ files: [new File([""], "a.jpg", { type: "image/jpeg" })] });
   const downloadLink = byId("download", HTMLAnchorElement);
   let isSaving = false;
   let startedFetch: { id: string; response: Promise<Response> } | null = null;
 
   const servedOriginal = (id: string) => `${photoUrl(id)}/original`;
-
-  function wayFor({ dataset }: HTMLElement): SaveWay {
-    if (dataset.clip === undefined) return canSharePhotos ? "share" : "link";
-    return saveWay({ bytes: dataset.bytes === undefined ? null : Number(dataset.bytes), canShareFiles: canShareVideos, hasTouch, isIphoneApp });
-  }
 
   // Safari drops the tap's permission for the share sheet if the original takes too long, so start early.
   function startFetch(id: string): Promise<Response> {
@@ -42,14 +29,14 @@ export function setUpSave({ photoUrl, originalUrl, zipUrl, current }: SaveHost):
   }
 
   downloadLink.addEventListener("pointerdown", () => {
-    const tile = current();
-    if (tile?.dataset.id && !isSaving && wayFor(tile) === "share") startFetch(tile.dataset.id);
+    const id = current()?.dataset.id;
+    if (canShareFiles && id && !isSaving) startFetch(id);
   });
 
   downloadLink.addEventListener("click", async (e) => {
     const tile = current();
     const id = tile?.dataset.id;
-    if (!tile || !id || wayFor(tile) !== "share") return;
+    if (!canShareFiles || !tile || !id) return;
     e.preventDefault();
     if (isSaving) return;
     isSaving = true;
@@ -70,13 +57,8 @@ export function setUpSave({ photoUrl, originalUrl, zipUrl, current }: SaveHost):
 
   return {
     showSave(tile: HTMLElement): void {
-      const id = tile.dataset.id ?? "";
-      const isClip = tile.dataset.clip !== undefined;
-      const clipUrl = wayFor(tile) === "zip" ? zipUrl(id) : `${servedOriginal(id)}?download=1`;
-      for (const link of [downloadLink, byId("video-failed-save", HTMLAnchorElement)]) {
-        link.href = isClip ? clipUrl : originalUrl(id);
-        link.download = tile.dataset.saveName ?? "";
-      }
+      downloadLink.href = originalUrl(tile.dataset.id ?? "");
+      downloadLink.download = tile.dataset.saveName ?? "";
     },
   };
 }

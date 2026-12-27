@@ -123,8 +123,7 @@ export async function finishDirectUpload(request: Request, env: Env, ctx: Pick<E
     height: pending.height,
     takenAt: pending.taken_at,
     coordinates: pending.latitude === null || pending.longitude === null ? null : { latitude: pending.latitude, longitude: pending.longitude },
-    durationMs: null,
-    readCopies: () => readCopies(env, event.id, id, ["thumb", "display"]),
+    readCopies: () => readCopies(env, event.id, id),
   };
   if (checks.copy) await freeRoom(env, event.id, sender.existingGuestId, [id]);
   return recordPhoto(env, ctx, event, sender, guest, upload, checks, (photo) => recordPendingUpload(env, photo, roomFor(event)));

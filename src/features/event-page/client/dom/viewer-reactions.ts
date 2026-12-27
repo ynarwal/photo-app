@@ -1,7 +1,6 @@
 import { byId, closest, find } from "../../../../client/dom/find";
 import { onTapOutside } from "../../../../client/dom/tap-outside";
 import { readStored, writeStored } from "../../../../client/_stored";
-import { kindOf } from "../_media-words";
 import { postFailureMessage } from "../_comment-list";
 
 type ReactionsHost = {
@@ -75,8 +74,7 @@ export function setUpReactions({ host, photoUrl, current }: ReactionsHost) {
     showStar(figure, starred);
     const res = await fetch(`${photoUrl(id)}/star`, { method: starred ? "POST" : "DELETE" }).catch(() => null);
     starsInFlight.delete(id);
-    const kind = kindOf(buttonOf(figure));
-    const failure = starred ? `Couldn’t add the ${kind} to Highlights.` : `Couldn’t remove the ${kind} from Highlights.`;
+    const failure = starred ? "Couldn’t add the photo to Highlights." : "Couldn’t remove the photo from Highlights.";
     if (!res?.ok) {
       showStar(figure, !starred);
       host.showError(failure);
@@ -108,8 +106,7 @@ export function setUpReactions({ host, photoUrl, current }: ReactionsHost) {
       if (isCurrent(figure)) syncLike();
     };
     showLike(!wasLiked, LIKE_FORMAT.format(Math.max(0, Number(oldCount.replace(/,/g, "")) + (wasLiked ? -1 : 1))));
-    const kind = kindOf(buttonOf(figure));
-    const failure = wasLiked ? `Couldn’t remove your like from the ${kind}.` : `Couldn’t like the ${kind}.`;
+    const failure = wasLiked ? "Couldn’t remove your like from the photo." : "Couldn’t like the photo.";
     likesInFlight.add(id);
     button.setAttribute("data-saving", "");
     if (isCurrent(figure)) syncLike();
@@ -153,7 +150,7 @@ export function setUpReactions({ host, photoUrl, current }: ReactionsHost) {
     const tile = current()!;
     const names = await fetchLikers(tile.dataset.id!);
     if (current() !== tile) return;
-    const failure = `Couldn’t show who liked the ${kindOf(tile)}.`;
+    const failure = "Couldn’t show who liked the photo.";
     if (!names) {
       host.showError(failure);
       return;

@@ -4,7 +4,7 @@ import { guestIdSetCookie, signedGuestId } from "../../core/guest-id";
 import type { OpenEvent } from "../../core/queries";
 import { eventHost, actingName } from "../../core/host-session";
 import { badRequest } from "../../core/html";
-import { downloadName, roomNeeded } from "../../core/photos";
+import { downloadName } from "../../core/photos";
 import type { Emit } from "../../core/feature";
 import { checkPhoto, emailHostAboutFlag } from "../ai-check";
 import { savesLocations } from "../photo-map";
@@ -21,7 +21,7 @@ const TAKEN_AT_FUTURE_MS = 24 * 60 * 60 * 1000;
 const DEGREES_PATTERN = /^-?\d{1,3}(\.\d{1,10})?$/;
 export const UPLOAD_LIMIT = 500;
 const GIVEN_UP_MAX = 100;
-export const UPLOAD_LIMIT_WINDOW_MS = 60 * 60 * 1000;
+const UPLOAD_LIMIT_WINDOW_MS = 60 * 60 * 1000;
 export const THUMB_MAX_BYTES = 2 * 1024 * 1024;
 export const DISPLAY_MAX_BYTES = 5 * 1024 * 1024;
 export const FORM_OVERHEAD_BYTES = 64 * 1024;
@@ -38,7 +38,7 @@ function logLimitEmailFailure(error: unknown): void {
 
 export const NO_GUEST_ID_MESSAGE = "Reload the page to send your photos.";
 
-export type Sender = { isHost: boolean; name: string; existingGuestId: string | null };
+type Sender = { isHost: boolean; name: string; existingGuestId: string | null };
 
 // The person adding a photo, or the response that turns them away.
 export async function parseSender(request: Request, env: Env, event: OpenEvent): Promise<Sender | Response> {
@@ -59,9 +59,8 @@ export async function freeGivenUpRoom(env: Env, event: OpenEvent, sender: Sender
   if (sender.existingGuestId && ids.length > 0) await freeRoom(env, event.id, sender.existingGuestId, ids);
 }
 
-export function refuseOverLimit(checks: UploadChecks, needed = 1): Response | null {
-  if (checks.recent.n + needed <= UPLOAD_LIMIT) return null;
-  if (needed > 1) return badRequest("You’ve added a lot in the last hour, so there’s no room for another video yet. Please wait a little and try again.", 429);
+export function refuseOverLimit(checks: UploadChecks): Response | null {
+  if (checks.recent.n < UPLOAD_LIMIT) return null;
   return badRequest(`You’ve added ${UPLOAD_LIMIT} photos in the last hour. Please wait a little and try again.`, 429);
 }
 
@@ -130,19 +129,19 @@ export async function uploadPhoto(request: Request, env: Env, ctx: Pick<Executio
   const refusal = refuseOtherEventsAlbum(checks, event) ?? refuseFullEvent(checks, event, sender);
   if (refusal) return refusal;
 
-  const upload: Upload = { id: crypto.randomUUID(), contentType: original.type, originalBytes: original.size, contentHash, width, height, takenAt, coordinates, durationMs: null, readCopies: async () => [thumb, display ?? original] };
+  const upload: Upload = { id: crypto.randomUUID(), contentType: original.type, originalBytes: original.size, contentHash, width, height, takenAt, coordinates, readCopies: async () => [thumb, display ?? original] };
   const guest = countSender(env, event, sender);
   return recordPhoto(env, ctx, event, sender, guest, upload, checks, (photo) => storeNewPhoto(env, photo, { original, thumb, display }, roomFor(event)));
 }
 
 // Whether each file opens like the image type it was sent as. A missing file passes.
-export async function filesLookLikeImages(files: (Blob | null)[]): Promise<boolean> {
+async function filesLookLikeImages(files: (Blob | null)[]): Promise<boolean> {
   const checks = files.map(async (file) => file === null || looksLikeImage(new Uint8Array(await file.slice(0, OPENING_BYTES).arrayBuffer()), file.type));
   return (await Promise.all(checks)).every(Boolean);
 }
 
-export type Upload = Pick<NewPhoto, "id" | "contentType" | "originalBytes" | "contentHash" | "width" | "height" | "takenAt" | "coordinates" | "durationMs"> & {
-  // What the AI check looks at: the thumbnail and what opens full size, or a clip's still.
+export type Upload = Pick<NewPhoto, "id" | "contentType" | "originalBytes" | "contentHash" | "width" | "height" | "takenAt" | "coordinates"> & {
+  // What the AI check looks at: the thumbnail and what opens full size.
   readCopies: () => Promise<Blob[]>;
 };
 
@@ -195,7 +194,7 @@ export async function recordPhoto(
   const counted = await guest.counted;
   const visibility = counted?.visibility ?? "shown";
   if (stored === "full") return refuseLateArrival(event, sender);
-  if (!stored && isNearPhotoLimit(event.plan, checks.recent.eventPhotos + roomNeeded(upload.durationMs))) ctx.waitUntil(emailHostNearPhotoLimit(env, event.id, event.plan).catch(logLimitEmailFailure));
+  if (!stored && isNearPhotoLimit(event.plan, checks.recent.eventPhotos + 1)) ctx.waitUntil(emailHostNearPhotoLimit(env, event.id, event.plan).catch(logLimitEmailFailure));
   const filedIn = stored ? await addUploader(env, stored.id, event.id, gid, albumId) : albumId;
   const flag = stored ? null : await aiCheck;
   if (flag) ctx.waitUntil(emailHostAboutFlag(env, event.id, flag).catch(logFlagEmailFailure));

@@ -2,7 +2,7 @@ import type { CompanySite } from "../core/queries";
 import { EXTENSION_DAYS, FREE_KEPT_DAYS, PAID_KEPT_DAYS } from "../core/kept-days";
 import { infoPage } from "./info-page";
 
-export const PRIVACY_UPDATED = "26 Dec 2026";
+export const PRIVACY_UPDATED = "27 Dec 2026";
 export const PRIVACY_CONTACT = EMAIL_FROM;
 
 export function privacyPage(company: CompanySite | null = null, isHost = false): Promise<Response> {
@@ -21,7 +21,6 @@ export function privacyPage(company: CompanySite | null = null, isHost = false):
           <li>For each guest: the name they type in, which is shown next to what they add.</li>
           <li>A guest’s email address, if the host invites them by email or they ask to be emailed about new photos.</li>
           <li>The photos guests upload, and the thumbnails we make from them.</li>
-          <li>The videos guests add, kept as they were taken, with the smaller copy their phone makes for playback and the still picture shown in the grid.</li>
           <li>Where each photo was taken, if the host turns that on and the guest’s phone shares it.</li>
           <li>Likes, comments, and guestbook notes (written or voice).</li>
           <li>For each payment: the amount, what it was for and Stripe’s reference for it. Never a card number.</li>
@@ -42,10 +41,10 @@ export function privacyPage(company: CompanySite | null = null, isHost = false):
           the event invite-only, only invited guests get in.
         </p>
 
-        <h2>Details inside a photo or video</h2>
+        <h2>Details inside a photo</h2>
         <p>
-          Phones can save details inside a photo or video, such as when and where it was taken. We keep videos and most photos exactly as they were uploaded, so anyone who can download the original may be able to see
-          those details. To keep a place private, remove the location from the photo before you add it. The same goes for a video.
+          Phones can save details inside a photo, such as when and where it was taken. We keep most photos exactly as they were uploaded, so anyone who can download the original may be able to see
+          those details. To keep a place private, remove the location from the photo before you add it.
         </p>
 
         <h2>AI photo check</h2>

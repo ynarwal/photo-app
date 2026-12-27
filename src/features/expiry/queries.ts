@@ -2,7 +2,7 @@ import type { EventsRow, PhotosRow } from "../../core/db-rows.generated";
 import { newShareToken, randomToken, ATTEMPT_WINDOW_MS, DAY_MS, EVENT_COLUMNS, EVENT_SITE_THEME, eventSiteOrigin, eventSiteTheme, expiryForNewDatesSql, FALLBACK_LIFETIME_MS, KEPT_FOR_DATE_SQL, type EventRow, type Plan } from "../../core/event";
 import { EXTENSION_DAYS } from "../../core/kept-days";
 import { originFor } from "../../core/site";
-import { PHOTO_TABLES } from "../../core/photos";
+import { IS_PHOTO_SQL, PHOTO_TABLES } from "../../core/photos";
 import { REVEALED_SQL, SHARED_SQL } from "../../core/reveal";
 import { withSiteTheme } from "../../core/queries";
 import type { SiteTheme } from "../../core/theme";
@@ -161,7 +161,7 @@ export async function dueSummaries(env: Env, now: number, dueBy = now): Promise<
       COUNT(DISTINCT CASE WHEN e.plan = 'before_pricing' OR EXISTS (SELECT 1 FROM event_guests g WHERE g.event_id = e.id AND g.guest_id = p.guest_id)
         THEN COALESCE(p.guest_id, p.guest_name) END) AS guests,
       COALESCE(SUM(p.approved = 0), 0) AS waiting
-    FROM events e JOIN photos p ON p.event_id = e.id
+    FROM events e JOIN photos p ON p.event_id = e.id AND ${IS_PHOTO_SQL}
     WHERE e.summary_sent_at IS NULL
       AND strftime('%s', COALESCE(e.end_date, e.event_date)) * 1000 + ?1 <= ?2
       AND e.created_at < strftime('%s', COALESCE(e.end_date, e.event_date)) * 1000 + ?1

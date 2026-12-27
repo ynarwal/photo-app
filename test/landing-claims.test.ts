@@ -92,7 +92,6 @@ describe("landing claims match pricing", () => {
     const { free, paid } = await pricingLists();
     const paidFeatures = [
       "Slideshow: Put new photos on a big screen as they arrive.",
-      "Short videos: Guests add clips of up to 30 seconds.",
       "Guestbook: Guests leave a note or a voice message.",
       "Private: Add a password, or let in only the people you invite.",
       "You see it first: Approve photos yourself, or have AI check them.",

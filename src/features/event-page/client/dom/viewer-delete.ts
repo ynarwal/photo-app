@@ -1,7 +1,7 @@
 import { refocusAfterBusy, whileBusy } from "../../../../client/dom/busy";
 import { byId, closest } from "../../../../client/dom/find";
 import { onTapOutside } from "../../../../client/dom/tap-outside";
-import { deletedNotice, deleteQuestion, kindOf, mayBeGone } from "../_media-words";
+import { DELETED_NOTICE, deleteQuestion, mayBeGone } from "../_photo-words";
 import { announceOnPage } from "./page-announce";
 
 type DeleteHost = {
@@ -13,15 +13,12 @@ type DeleteHost = {
 };
 
 const SWIPE_DISTANCE = 50;
+const CANT_DELETE = "Couldn’t delete the photo.";
 
-// The same photo or video can also sit in another list, such as the photos a guest is in.
+// The same photo can also sit in another list, such as the photos a guest is in.
 export function removeTiles(tile: HTMLElement): void {
   const same = document.querySelectorAll<HTMLElement>(`button.open[data-id="${CSS.escape(tile.dataset.id ?? "")}"]`);
   for (const button of same) closest(button, "figure").remove();
-  if (kindOf(tile) === "video") {
-    const gridEnd = byId("grid-end");
-    gridEnd.dataset.clips = String(Math.max(0, Number(gridEnd.dataset.clips) - 1));
-  }
   window.viewerHost.photoDeleted();
 }
 
@@ -36,7 +33,7 @@ export function setUpDelete({ host, photoUrl, current, onDeleted, onGone }: Dele
   opener.addEventListener("click", () => {
     deleting = current();
     if (!deleting) return;
-    byId("delete-title").textContent = deleteQuestion(kindOf(deleting), host.isHost);
+    byId("delete-title").textContent = deleteQuestion(host.isHost);
     sheet.showModal();
   });
   byId("delete-cancel").addEventListener("click", () => sheet.close());
@@ -74,16 +71,15 @@ export function setUpDelete({ host, photoUrl, current, onDeleted, onGone }: Dele
       onGone(tile);
       return;
     }
-    const failure = `Couldn’t delete the ${kindOf(tile)}.`;
     if (answer !== 204) {
       refocusAfterBusy(button);
-      host.showError(failure);
+      host.showError(CANT_DELETE);
       return;
     }
-    host.hideToast(failure);
+    host.hideToast(CANT_DELETE);
     sheet.close();
     onDeleted(tile);
-    announceOnPage(deletedNotice(kindOf(tile)));
+    announceOnPage(DELETED_NOTICE);
   });
   return { closeDeleteSheet: () => sheet.close() };
 }

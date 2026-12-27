@@ -1,7 +1,6 @@
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { FREE_KEPT_DAYS, PAID_KEPT_DAYS } from "../src/core/kept-days";
-import { CLIP_MAX_SECONDS } from "../src/features/photo-files/clips/upload";
 import { PHOTO_LIMITS } from "../src/features/plans";
 import { CURRENCIES, FREE_LIMIT, PAID_TIERS, price } from "../src/features/plans/tiers";
 import { questions } from "../src/pages/landing-copy";
@@ -83,10 +82,9 @@ describe("the pricing page", () => {
     expect(page).toContain(`<h3>Every event, free or paid</h3><ul>${everyEvent}</ul>`);
     expect(page).toContain(`<h3>Paid events also get</h3><ul>${paidEvents}</ul>`);
     expect(PRICING_EVERY_EVENT.features).toEqual(["Uploads, likes and comments", "Albums and photo challenges", "Every photo in full size, or all of them in one zip", "Kept for at least 30 days"]);
-    expect(PRICING_PAID_EVENTS.features.map(({ name }) => name)).toEqual(["Slideshow", "Short videos", "Guestbook", "You see it first", "Private", "Surprise reveal", "Kept for 90 days"]);
+    expect(PRICING_PAID_EVENTS.features.map(({ name }) => name)).toEqual(["Slideshow", "Guestbook", "You see it first", "Private", "Surprise reveal", "Kept for 90 days"]);
     expect(paidEvents).toContain("Three times as long as a free event.");
     expect(PAID_KEPT_DAYS / FREE_KEPT_DAYS).toBe(3);
-    expect(paidEvents).toContain(`Guests add clips of up to ${CLIP_MAX_SECONDS} seconds.`);
     for (const { question, answer } of PRICING_NOTES) expect(page).toContain(`<p><b>${question}</b> ${answer}</p>`);
   });
 

@@ -21,7 +21,7 @@ export function secondsOf(specs: string[], known = SPEC_SECONDS): number {
   return specs.reduce((sum, spec) => sum + (known[spec] ?? typical), 0);
 }
 
-// Neighbours in the alphabet are often slow together (iPhone, Safari, video), so each group of neighbours is dealt one to a part, slowest to the part with least to do.
+// Neighbours in the alphabet are often slow together (iPhone, Safari, viewer), so each group of neighbours is dealt one to a part, slowest to the part with least to do.
 export function dealSpecs(parts: number, specs: string[], known = SPEC_SECONDS): string[][] {
   const seconds = (spec: string) => secondsOf([spec], known);
   const sorted = [...specs].sort();

@@ -1,38 +1,38 @@
-import { randomBytes } from "node:crypto";
 import { type Browser, expect, type Page } from "./test";
-import { createPaidEvent, signedInHost } from "./clips";
+import { hostEvent } from "./host-event";
 import { joinAs } from "./join";
+import { distinct } from "./worker";
 
-const RUN = randomBytes(3).toString("hex");
+const PNG = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+  "base64",
+);
 
 export type Point = { x: number; y: number };
 
 export async function joinedEvent(browser: Browser, page: Page, name: string): Promise<{ path: string; host: Page }> {
-  const host = await signedInHost(browser, `video-${name}-${RUN}@example.com`);
-  const path = await createPaidEvent(host, `Video ${name} ${RUN}`);
+  const { host, path } = await hostEvent(browser, { name });
   await page.goto(path);
   await joinAs(page, "Alma");
   return { path, host };
 }
 
+// Adds photos through the picker, one at a time so they keep their order, and returns their ids, oldest first.
+export async function addPhotos(page: Page, path: string, count: number): Promise<string[]> {
+  const ids: string[] = [];
+  for (let i = 0; i < count; i++) {
+    await page.goto(path);
+    const before = await page.locator("#grid button.open").count();
+    await page.locator("#pick").setInputFiles([{ name: "a.png", mimeType: "image/png", buffer: distinct(PNG) }]);
+    await expect(page.locator("#grid figure:not(.uploading) button.open")).toHaveCount(before + 1);
+    await page.goto(path);
+    ids.push((await page.locator("#grid button.open").first().getAttribute("data-id"))!);
+  }
+  return ids;
+}
+
 export const tile = (page: Page, id: string) => page.locator(`#grid button.open[data-id="${id}"]`);
 export const viewer = (page: Page) => page.locator("#viewer");
-export const video = (page: Page, id: string) => page.locator(`#slide-full video.shown[src$="/photos/${id}/clip"]`);
-const anyVideo = (page: Page, id: string) => page.locator(`#slide-full video[src$="/photos/${id}/clip"]`);
-
-export async function isPlaying(page: Page, id: string): Promise<boolean> {
-  return anyVideo(page, id).evaluateAll((videos) => videos.some((element) => element instanceof HTMLVideoElement && !element.paused));
-}
-
-const playedSeconds = (page: Page, id: string) => video(page, id).evaluate((el) => (el as HTMLVideoElement).currentTime);
-export const isMuted = (page: Page, id: string) => video(page, id).evaluate((el) => (el as HTMLVideoElement).muted);
-
-export async function expectPlaying(page: Page, id: string): Promise<void> {
-  await expect(video(page, id)).toHaveCount(1);
-  await expect.poll(() => isPlaying(page, id)).toBe(true);
-  const from = await playedSeconds(page, id);
-  await expect.poll(() => playedSeconds(page, id)).not.toBe(from);
-}
 
 // A real finger, moving in a straight line and lifting at the end unless told to stay.
 // Each touch says when it happened, or a busy machine would turn a flick into a slow drag.

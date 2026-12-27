@@ -8,7 +8,7 @@ type FlightHost = {
   tile(): HTMLElement | undefined;
   restingBox(): Rect;
   shownBox(): Rect;
-  shownPicture(): HTMLImageElement | HTMLVideoElement;
+  shownPicture(): HTMLImageElement;
 };
 
 const FADE_MS = 250;
@@ -38,16 +38,13 @@ function hasLanded(animation: Animation): Promise<boolean> {
   );
 }
 
-// The photo or video flying between its grid tile and the stage, or following a finger that pulls it down.
+// The photo flying between its grid tile and the stage, or following a finger that pulls it down.
 // While it flies, a lone copy (the flyer) stands in for the stage's centre slide.
 export function setUpFlight({ viewer, tile: currentTile, restingBox, shownBox, shownPicture }: FlightHost) {
-  const flyer = document.createElement("div");
-  const photo = document.createElement("img");
-  const frame = document.createElement("canvas");
+  const flyer = document.createElement("img");
   flyer.id = "flyer";
+  flyer.alt = "";
   flyer.hidden = true;
-  photo.alt = "";
-  flyer.append(photo, frame);
   viewer.prepend(flyer);
   const controls = find(viewer, ".col");
   let flight: Animation | null = null;
@@ -60,22 +57,9 @@ export function setUpFlight({ viewer, tile: currentTile, restingBox, shownBox, s
     if (tile) tile.style.visibility = "hidden";
   }
 
-  function draw(picture: HTMLImageElement | HTMLVideoElement, box: Rect): void {
-    const isVideo = picture instanceof HTMLVideoElement;
-    photo.hidden = isVideo;
-    frame.hidden = !isVideo;
-    if (!isVideo) {
-      photo.src = picture.currentSrc;
-      return;
-    }
-    frame.width = Math.round(box.width * devicePixelRatio);
-    frame.height = Math.round(box.height * devicePixelRatio);
-    frame.getContext("2d")?.drawImage(picture, 0, 0, frame.width, frame.height);
-  }
-
-  function takeOff(picture: HTMLImageElement | HTMLVideoElement, tile: HTMLElement | null, pose: Pose): void {
+  function takeOff(picture: HTMLImageElement, tile: HTMLElement | null, pose: Pose): void {
     const box = restingBox();
-    draw(picture, box);
+    flyer.src = picture.currentSrc;
     Object.assign(flyer.style, { left: `${box.x}px`, top: `${box.y}px`, width: `${box.width}px`, height: `${box.height}px` }, poseCss(pose));
     flyer.hidden = false;
     viewer.classList.add("flying");
@@ -92,7 +76,7 @@ export function setUpFlight({ viewer, tile: currentTile, restingBox, shownBox, s
     flight = null;
     replaceFades([]);
     flyer.hidden = true;
-    photo.removeAttribute("src");
+    flyer.removeAttribute("src");
     viewer.classList.remove("flying");
     hideTile(null);
   }

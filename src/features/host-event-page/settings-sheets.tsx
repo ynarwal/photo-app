@@ -3,11 +3,9 @@ import { SheetHeader } from "../../core/layout";
 import type { OwnedEvent } from "../../core/host-session";
 import type { HostEventPageParts, HostEventPageSpots } from "../../core/feature";
 import { canExtend, hasPaidFeatures } from "../../core/event";
-import { formatCount, photoCount } from "../../core/html";
+import { photoCount } from "../../core/html";
 import { CONFIRM_NAME_FIELD } from "../../core/host-pages";
 
-// Everything deleting the event takes with it, held and unapproved photos too.
-export type StoredFiles = { photos: number; videos: number };
 import { DetailsForm, ExtendForm, PasswordForm, SwitchForm, WelcomeForm, type CoverRow } from "./settings-forms";
 
 function SettingSheet({ id, title, describedBy, children }: { id: string; title: string; describedBy?: string; children: Child }) {
@@ -21,14 +19,9 @@ function SettingSheet({ id, title, describedBy, children }: { id: string; title:
   );
 }
 
-function lostFiles({ photos, videos }: StoredFiles): string {
-  const videoCount = `${formatCount(videos)} ${videos === 1 ? "video" : "videos"}`;
-  return videos === 0 ? photoCount(photos) : `${photoCount(photos)} and ${videoCount}`;
-}
-
-export function DeleteEventSheet({ event, stored }: { event: OwnedEvent; stored: StoredFiles }) {
+// The count is of everything deleting the event takes with it, held and unapproved photos too.
+export function DeleteEventSheet({ event, storedPhotos }: { event: OwnedEvent; storedPhotos: number }) {
   const hasPaid = event.plan !== "free" && event.plan !== "before_pricing";
-  const isEmpty = stored.photos + stored.videos === 0;
   const described = ["delete-event-count", "delete-event-hint", hasPaid ? "delete-event-refund" : ""].filter((id) => id !== "").join(" ");
   return (
     <dialog id="delete-event-sheet" class="sheet" aria-labelledby="delete-event-title" aria-describedby={described}>
@@ -36,11 +29,11 @@ export function DeleteEventSheet({ event, stored }: { event: OwnedEvent; stored:
         <h2 id="delete-event-title">Delete this event?</h2>
       </SheetHeader>
       <p id="delete-event-count" class="delete-count">
-        {isEmpty ? (
+        {storedPhotos === 0 ? (
           "No photos have been added yet."
         ) : (
           <>
-            <strong>{lostFiles(stored)}</strong> will be deleted for good.
+            <strong>{photoCount(storedPhotos)}</strong> will be deleted for good.
           </>
         )}
       </p>
@@ -134,9 +127,9 @@ export function RevokeSheet({ event }: { event: OwnedEvent }) {
   );
 }
 
-type SettingsSheetsProps = { event: OwnedEvent; hasPhotos: boolean; stored: StoredFiles; parts: HostEventPageParts[]; spots: HostEventPageSpots[] };
+type SettingsSheetsProps = { event: OwnedEvent; hasPhotos: boolean; storedPhotos: number; parts: HostEventPageParts[]; spots: HostEventPageSpots[] };
 
-export function SettingsSheets({ event, hasPhotos, stored, parts, spots }: SettingsSheetsProps) {
+export function SettingsSheets({ event, hasPhotos, storedPhotos, parts, spots }: SettingsSheetsProps) {
   const isEveryoneAdding = event.just_me !== 1;
   const hasHostControls = hasPaidFeatures(event.plan);
   return (
@@ -193,7 +186,7 @@ export function SettingsSheets({ event, hasPhotos, stored, parts, spots }: Setti
       </SettingSheet>
       <ExtendSheet event={event} />
       <RevokeSheet event={event} />
-      <DeleteEventSheet event={event} stored={stored} />
+      <DeleteEventSheet event={event} storedPhotos={storedPhotos} />
     </div>
   );
 }

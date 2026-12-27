@@ -1,7 +1,6 @@
 import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:test";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import worker from "../src/index";
-import { addPendingClip, type NewClip } from "../src/features/photo-files/clips/queries";
 import { clearPendingUploads } from "../src/features/photo-files/pending/queries";
 import { photoKeys, recordPendingUpload, type NewPhoto } from "../src/features/photo-files/queries";
 import { FOUND_MAX } from "../src/features/photo-files/routes";
@@ -25,7 +24,6 @@ const FLAGS_ON: Env = {
 const ORIGINAL = imageBytes("image/png", [1, 2, 3, 4]);
 const THUMB = imageBytes("image/jpeg", [5]);
 const DISPLAY = imageBytes("image/jpeg", [6, 7]);
-const COPY = new Uint8Array([8, 9, 10]);
 const FILE_KINDS = ["original", "thumb", "display"] as const;
 
 let token = "";
@@ -83,32 +81,6 @@ async function addPhoto() {
   return ((await response.json()) as { id: string }).id;
 }
 
-function clipForm(changes: Record<string, string> = {}) {
-  const fields = { type: "video/webm", original_bytes: String(ORIGINAL.length), clip_bytes: String(COPY.length), duration_ms: "12000", album: "", thumb: jpeg(THUMB), display: jpeg(DISPLAY) };
-  return formOf({ ...fields, ...changes });
-}
-
-async function startClip(changes: Record<string, string> = {}, withEnv: Env = env) {
-  const response = await call("POST", "/clips", { body: clipForm(changes), withEnv });
-  expect(response.status).toBe(201);
-  return ((await response.json()) as { id: string }).id;
-}
-
-async function sendPart(id: string, file: "original" | "clip", data: Uint8Array<ArrayBuffer>) {
-  const response = await call("PUT", `/clips/${id}/${file}/1`, { body: data });
-  expect(response.status).toBe(200);
-  return ((await response.json()) as { etag: string }).etag;
-}
-
-async function addClip(changes: Record<string, string> = {}, withEnv: Env = env) {
-  const id = await startClip(changes, withEnv);
-  const body = JSON.stringify({ original: [await sendPart(id, "original", ORIGINAL)], clip: [await sendPart(id, "clip", COPY)] });
-  const finish = () => call("POST", `/clips/${id}`, { body, withEnv });
-  const response = await finish();
-  expect(response.status).toBe(201);
-  return { id, response, finish };
-}
-
 async function addAlbum() {
   const row = await env.DB.prepare("INSERT INTO albums (event_id, name, created_at) VALUES (?, 'Dancing', 1) RETURNING id").bind(eventId).first<{ id: number }>();
   return row!.id;
@@ -155,8 +127,8 @@ function withPhotoInsert(insert: (save: () => ReturnType<Batch>) => ReturnType<B
   return Object.create(env, { DB: { value: db } });
 }
 
-async function startDirect() {
-  const fields = { type: "image/png", original_bytes: String(ORIGINAL.length), thumb_bytes: String(THUMB.length), display_bytes: String(DISPLAY.length) };
+async function startDirect(changes: Record<string, string> = {}) {
+  const fields = { type: "image/png", original_bytes: String(ORIGINAL.length), thumb_bytes: String(THUMB.length), display_bytes: String(DISPLAY.length), ...changes };
   const response = await call("POST", "/photos/direct", { body: formOf(fields), withEnv: FLAGS_ON });
   expect(response.status).toBe(201);
   return ((await response.json()) as { id: string }).id;
@@ -179,104 +151,34 @@ describe("what each stored file is labelled as", () => {
     expect(await contentType(id, "thumb")).toBe("image/jpeg");
     expect(await contentType(id, "display")).toBe("image/jpeg");
   });
-
-  it("labels a clip's original, compressed copy and still pictures", async () => {
-    const { id } = await addClip();
-    expect(await contentType(id, "original")).toBe("video/webm");
-    expect(await contentType(id, "clip")).toBe("video/mp4");
-    expect(await contentType(id, "thumb")).toBe("image/jpeg");
-    expect(await contentType(id, "display")).toBe("image/jpeg");
-  });
 });
 
-describe("a clip's details", () => {
-  it("reach the photo row", async () => {
+describe("a photo sent straight to storage", () => {
+  it("brings its details to the photo row", async () => {
     await addEvent({ photo_map: 1 });
     const albumId = await addAlbum();
     const takenAt = Date.UTC(2026, 5, 1, 18);
-    const details = { album: String(albumId), width: "1080", height: "1920", taken_at: String(takenAt), latitude: "-33.856800", longitude: "151.215300" };
-    const { id } = await addClip(details, FLAGS_ON);
+    const id = await startDirect({ album: String(albumId), width: "1080", height: "1920", taken_at: String(takenAt), latitude: "-33.856800", longitude: "151.215300" });
+    await arrive(id);
+    expect((await finishDirect(id)).status).toBe(201);
     const row = await env.DB.prepare("SELECT album_id, width, height, taken_at, latitude, longitude FROM photos WHERE id = ?").bind(id).first();
     expect(row).toEqual({ album_id: albumId, width: 1080, height: 1920, taken_at: takenAt, latitude: -33.8568, longitude: 151.2153 });
   });
 
-  it("gets the same answer twice for a clip waiting for approval in an album", async () => {
+  it("is answered with its album and that it waits for approval", async () => {
     await addEvent({ approval_required: 1 });
     const albumId = await addAlbum();
-    const { response, finish } = await addClip({ album: String(albumId) });
-    const first = await response.json();
-    expect(first).toMatchObject({ pending: true, album: String(albumId) });
-    const again = await finish();
-    expect(again.status).toBe(201);
-    expect(await again.json()).toEqual(first);
+    const id = await startDirect({ album: String(albumId) });
+    await arrive(id);
+    expect(await (await finishDirect(id)).json()).toMatchObject({ id, pending: true, album: String(albumId) });
   });
 
-  it("gets no album in either answer when it has none", async () => {
-    const { response, finish } = await addClip();
-    const first = await response.json();
-    expect(await (await finish()).json()).toEqual(first);
-    expect(first).not.toHaveProperty("album");
-  });
-});
-
-describe("a clip without a compressed copy", () => {
-  it("opens no upload for one", async () => {
-    const id = await startClip({ clip_bytes: "0" });
-    expect(await env.DB.prepare("SELECT clip_upload_id FROM pending_uploads WHERE id = ?").bind(id).first("clip_upload_id")).toBeNull();
-  });
-});
-
-describe("a clip that loses the last room while starting", () => {
-  it.each([
-    ["with a compressed copy", COPY.length, 2],
-    ["without a compressed copy", 0, 1],
-  ])("is turned away and its uploads are thrown away, %s", async (_, copyBytes, uploads) => {
-    await fillEvent(2_500);
-    const opened: R2MultipartUpload[] = [];
-    const aborted: string[] = [];
-    const watched = withPhotos({
-      createMultipartUpload: async (key, options) => {
-        const upload = await env.PHOTOS.createMultipartUpload(key, options);
-        opened.push(upload);
-        return wrap(upload, { abort: () => (aborted.push(key), upload.abort()) });
-      },
-    });
-    const clip: NewClip = {
-      id: crypto.randomUUID(),
-      event_id: eventId,
-      guest_id: ANN,
-      content_type: "video/webm",
-      album_id: null,
-      width: null,
-      height: null,
-      taken_at: null,
-      latitude: null,
-      longitude: null,
-      duration_ms: 1000,
-      sizes: { original: ORIGINAL.length, clip: copyBytes },
-    };
-    const added = await addPendingClip(watched, clip, { thumb: jpeg(THUMB), display: jpeg(DISPLAY) }, { limit: 2_500, since: 0 });
-    expect(added).toBe(false);
-    expect(opened).toHaveLength(uploads);
-    expect(aborted).toEqual(opened.map(({ key }) => key));
-    expect(await countRows("pending_uploads")).toBe(0);
-  });
-});
-
-describe("a clip whose files are gone", () => {
-  it("is not found when the player asks for a later part", async () => {
-    const { id } = await addClip();
-    await env.PHOTOS.delete(Object.values(photoKeys(eventId, id)));
-    expect((await call("GET", `/photos/${id}/clip`, { headers: { range: "bytes=2-" } })).status).toBe(404);
-  });
-});
-
-describe("a free event", () => {
-  it("says why a video can't be added", async () => {
-    await addEvent({ plan: "free" });
-    const response = await call("POST", "/clips", { body: clipForm() });
-    expect(response.status).toBe(403);
-    expect(await response.text()).toBe("Videos can’t be added to this event, only photos.");
+  it("is answered with no album when it has none", async () => {
+    const id = await startDirect();
+    await arrive(id);
+    const answer = await (await finishDirect(id)).json();
+    expect(answer).toMatchObject({ id, pending: false });
+    expect(answer).not.toHaveProperty("album");
   });
 });
 
@@ -366,7 +268,6 @@ describe("a direct upload", () => {
       height: null,
       takenAt: null,
       coordinates: null,
-      durationMs: null,
     };
     await expect(recordPendingUpload(env, photo, { limit: null, since: 0 })).rejects.toThrow("this upload was already finished");
     expect(await storedFiles()).toEqual(["display", "original", "thumb"]);
@@ -380,31 +281,11 @@ describe("clearing uploads that never finished", () => {
     await env.DB.prepare("DELETE FROM pending_uploads").run();
   });
 
-  it("throws away the parts of both a clip and its compressed copy", async () => {
-    const id = await startClip();
-    const row = await env.DB.prepare("SELECT original_upload_id, clip_upload_id FROM pending_uploads WHERE id = ?").bind(id).first<{ original_upload_id: string; clip_upload_id: string }>();
-    await clearAll();
-    const keys = photoKeys(eventId, id);
-    await expect(env.PHOTOS.resumeMultipartUpload(keys.original, row!.original_upload_id).uploadPart(1, ORIGINAL)).rejects.toThrow();
-    await expect(env.PHOTOS.resumeMultipartUpload(keys.clip, row!.clip_upload_id).uploadPart(1, COPY)).rejects.toThrow();
-  });
-
-  it("has no parts to throw away for a photo", async () => {
+  it("drops the held upload without a warning", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     await startDirect();
     await clearAll();
     expect(warn).not.toHaveBeenCalled();
-    expect(await countRows("pending_uploads")).toBe(0);
-  });
-
-  it("logs the file whose parts it couldn't throw away, and still clears the upload", async () => {
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    const id = await startClip({ clip_bytes: "0" });
-    const refusing = withPhotos({
-      resumeMultipartUpload: (key, uploadId) => wrap(env.PHOTOS.resumeMultipartUpload(key, uploadId), { abort: () => Promise.reject(new Error("no such upload")) }),
-    });
-    await clearAll(refusing);
-    expect(warn).toHaveBeenCalledWith(`could not abandon the parts of ${photoKeys(eventId, id).original}: Error: no such upload`);
     expect(await countRows("pending_uploads")).toBe(0);
   });
 });

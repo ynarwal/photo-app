@@ -1,5 +1,6 @@
 import type { Plan } from "../../../core/event";
 import type { PrepaidEvents } from "../../../core/feature";
+import { IS_PHOTO_SQL } from "../../../core/photos";
 import { sumOf } from "../queries";
 import { currentTier, PAID_TIERS, plansSoldAs, upgradeOffers } from "../tiers";
 
@@ -9,7 +10,7 @@ export function planPageStatement(env: Env, eventId: number, hostEmail: string, 
   const above = JSON.stringify(upgradeOffers(plan).flatMap(plansSoldAs));
   return env.DB.prepare(
     `SELECT stored.photos, credits.plan, credits.packs, credits.gifts
-      FROM (SELECT (SELECT COUNT(*) + 9 * COUNT(duration_ms) FROM photos WHERE event_id = ?3) AS photos) AS stored
+      FROM (SELECT COUNT(*) AS photos FROM photos WHERE event_id = ?3 AND ${IS_PHOTO_SQL}) AS stored
       LEFT JOIN (SELECT plan, COUNT(*) - COUNT(gifts.id) AS packs, COUNT(gifts.id) AS gifts
         FROM pack_credits LEFT JOIN gifts ON gifts.stripe_session_id = pack_credits.stripe_session_id
         WHERE buyer_email = ?1 AND used_at IS NULL AND plan IN (SELECT value FROM json_each(?2)) GROUP BY plan) AS credits ON 1`,

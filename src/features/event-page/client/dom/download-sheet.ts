@@ -1,5 +1,5 @@
 import { byId, find } from "../../../../client/dom/find";
-import { zipHint } from "../_save-way";
+import { zipHint } from "../_zip-hint";
 
 // Photos come and go after the page has loaded, and only the server knows how big they all are.
 async function showCurrentCount(sheet: HTMLDialogElement): Promise<void> {

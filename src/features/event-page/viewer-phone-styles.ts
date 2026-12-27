@@ -29,7 +29,6 @@ export const VIEWER_PHONE_CSS = `#viewer #more-btn { display: none; }
   #viewer .info { height: var(--actions-height); padding: 4px 8px calc(4px + env(safe-area-inset-bottom)); }
   #viewer .actions { flex: 1; max-width: 32rem; margin: 0 auto; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
   #viewer .step { top: auto; bottom: calc(var(--actions-height) + 12px); margin: 0; }
-  .video-playback { left: 0; right: 0; justify-content: center; }
   #viewer #highlight-note { bottom: calc(var(--actions-height) + 68px); }
 }
 @media ${SHORT_SCREEN} and (max-width: 899px) {

@@ -275,7 +275,7 @@ export function setUpComments({ host, photoUrl, current, viewer, wide }: Comment
     }
   });
 
-  // Words written about a photo or video that is gone must not be posted on the next one.
+  // Words written about a photo that is gone must not be posted on the next one.
   function dropComment() {
     closeComments();
     commentInput.value = "";

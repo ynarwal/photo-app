@@ -1,5 +1,6 @@
 import { DAY_MS, type EventRow } from "./event";
 import { formatEventDate, formatEventDates } from "./html";
+import { IS_PHOTO_SQL } from "./photos";
 
 // Counted back from midnight UTC, so the evening before is covered in every time zone.
 export const OPENS_BEFORE_MS = DAY_MS;
@@ -8,9 +9,9 @@ export const TRY_OUT_PHOTOS = 10;
 // The most photos an event can hold while its host can still change its dates.
 export const MOVABLE_PHOTOS = 100;
 
-// Counts a clip as 10 photos, like the plan's photo limit, but stops once there are more than `most`, as every request may ask.
+// Stops counting once there are more than `most`, as every request may ask.
 export function photosUpToSql(most: number): string {
-  return `(SELECT COUNT(*) + 9 * COUNT(duration_ms) FROM (SELECT duration_ms FROM photos WHERE event_id = events.id LIMIT ${most + 1}))`;
+  return `(SELECT COUNT(*) FROM (SELECT 1 FROM photos WHERE event_id = events.id AND ${IS_PHOTO_SQL} LIMIT ${most + 1}))`;
 }
 
 // photos_so_far is null when a guest's request didn't count, because the event's date has come.
@@ -50,10 +51,4 @@ const CHANGE_DATE_HINT = "To add more now, change the date to today in Edit even
 export function triedOutMessage(event: Dated, isHost: boolean, now = Date.now()): string {
   const starts = `This event hasn’t started, so it holds up to ${TRY_OUT_PHOTOS} photos. It starts ${formatEventDate(event.event_date, now)}`;
   return isHost ? `${starts}. ${CHANGE_DATE_HINT}` : `${starts}, and you can add photos from the day before.`;
-}
-
-// Begins differently, as there can still be room for a few photos.
-export function noTryOutRoomForClipMessage(event: Dated, isHost: boolean, now = Date.now()): string {
-  const limit = `A video counts as ${TRY_OUT_PHOTOS} photos, and this event holds up to ${TRY_OUT_PHOTOS} until it starts ${formatEventDate(event.event_date, now)}.`;
-  return `${limit} ${isHost ? CHANGE_DATE_HINT : "You can add videos from the day before."}`;
 }
