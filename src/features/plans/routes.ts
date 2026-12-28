@@ -129,13 +129,20 @@ async function buyPack(request: Request, env: Env): Promise<Response> {
   return toCheckout(checkoutUrl, BACK_TO_PACKS);
 }
 
+// The difference due from the plan before, at the prices the payment's Checkout was started with. Null when it is no upgrade.
+function upgradeDue({ tier, currency }: Payment, planBefore: Plan): number | null {
+  const isUpgrade = upgradeOffers(planBefore).some((offer) => offer.plan === tier.plan);
+  if (!isUpgrade) return null;
+  return tier.prices[currency] - (currentTier(planBefore)?.prices[currency] ?? 0);
+}
+
 // Says what went wrong with a payment the host made, so the owner can find it in the logs and refund it.
-function paymentProblem({ sessionId, eventId, tier, amount, currency }: Payment, planBefore: Plan | null): string | null {
+function paymentProblem(payment: Payment, planBefore: Plan | null): string | null {
+  const { sessionId, eventId, tier, amount, currency } = payment;
   const paid = `${sessionId} for event ${eventId} paid ${price(amount, currency)} for ${tier.plan}`;
   if (planBefore === null) return `payment ${paid}, but the event no longer exists`;
-  const offer = upgradeOffers(planBefore).find((candidate) => candidate.plan === tier.plan);
-  if (!offer) return `payment ${paid}, but the plan stayed ${planBefore}`;
-  const due = offer.due[currency];
+  const due = upgradeDue(payment, planBefore);
+  if (due === null) return `payment ${paid}, but the plan stayed ${planBefore}`;
   if (amount > due) return `payment ${paid}, more than the ${price(due, currency)} due from ${planBefore}`;
   return null;
 }
@@ -191,12 +198,13 @@ async function applyPack(env: Env, purchase: PackPurchase): Promise<void> {
 }
 
 // The whole payment when it bought nothing, or what it cost over the difference that was due.
-function centsOwedBack({ amount, tier, currency }: Payment, { planBefore, isApplied }: RecordedPayment): number {
+function centsOwedBack(payment: Payment, { planBefore, isApplied }: RecordedPayment): number {
+  const { amount } = payment;
   const boughtNothing = planBefore === null || isApplied === false;
   if (boughtNothing) return amount;
   if (isApplied === null) return 0;
-  const due = upgradeOffers(planBefore).find((offer) => offer.plan === tier.plan)?.due[currency];
-  return due === undefined ? 0 : Math.max(0, amount - due);
+  const due = upgradeDue(payment, planBefore);
+  return due === null ? 0 : Math.max(0, amount - due);
 }
 
 // Gives back money the host shouldn't have paid: a second payment for a plan the event already has, one for an event that is gone,

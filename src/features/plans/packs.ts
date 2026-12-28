@@ -1,4 +1,4 @@
-import { BIG_TIER, soldTier, type Currency, type Prices, type Tier } from "./tiers";
+import { BIG_TIER, oldSizePrices, soldTier, type Currency, type Prices, type Tier } from "./tiers";
 
 export const PACK_COUNTS = [3, 4, 5, 6, 7, 8, 9, 10, 15, 20, 30, 50] as const;
 export const PACK_DISCOUNTS = [
@@ -43,4 +43,21 @@ export type PackDue = { pack: Pack; due: number };
 
 export function oldPackDue(currency: Currency): PackDue {
   return { pack: OLD_PACK, due: OLD_PACK_PRICES[currency] };
+}
+
+const OLD_SIZE_DISCOUNTS = [
+  { from: 3, percent: 10 },
+  { from: 5, percent: 20 },
+  { from: 10, percent: 25 },
+  { from: 20, percent: 30 },
+];
+
+// A pack of an old 100 or 250 guest size, started before December 2026 at that time's prices and discounts. Its events count as the biggest size.
+export function oldSizePackDue(events: unknown, plan: unknown, currency: Currency): PackDue | null {
+  const prices = oldSizePrices(plan);
+  const count = PACK_COUNTS.find((candidate) => String(candidate) === events);
+  if (!prices || !count) return null;
+  const percent = Math.max(...OLD_SIZE_DISCOUNTS.filter(({ from }) => count >= from).map(({ percent }) => percent));
+  const each = Math.floor((prices[currency] * (100 - percent)) / 100);
+  return { pack: { events: count, tier: BIG_TIER }, due: each * count };
 }
