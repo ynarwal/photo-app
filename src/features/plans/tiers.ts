@@ -149,6 +149,22 @@ export function soldTier(plan: unknown): Tier | null {
   return PAID_TIERS.find((tier) => tier.plan === plan) ?? null;
 }
 
+// What the old sizes cost until December 2026. A Checkout started then can be confirmed days later, such as by a bank payment.
+const OLD_SIZE_PRICES: { plan: Plan; prices: Prices }[] = [
+  { plan: "guests_100", prices: { usd: 1749, gbp: 1399, eur: 1499, aud: 2699 } },
+  { plan: "guests_250", prices: { usd: 4499, gbp: 3499, eur: 3899, aud: 6999 } },
+];
+
+export function oldSizePrices(plan: unknown): Prices | null {
+  return OLD_SIZE_PRICES.find((size) => size.plan === plan)?.prices ?? null;
+}
+
+// The size a Checkout's metadata names. An old size counts as the biggest, at the price it was sold for.
+export function boughtTier(plan: unknown): Tier | null {
+  const oldPrices = oldSizePrices(plan);
+  return oldPrices ? { ...BIG_TIER, prices: oldPrices } : soldTier(plan);
+}
+
 // The size on sale that a stored plan counts as.
 export function currentTier(plan: unknown): Tier | null {
   const isLegacy = LEGACY_PLANS.some((legacy) => legacy === plan);
