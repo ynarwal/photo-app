@@ -1,5 +1,5 @@
 type Hits = Record<string, number>;
-type MutantCoverage = { static: Hits; perTest: Record<string, Hits> };
+export type MutantCoverage = { static: Hits; perTest: Record<string, Hits> };
 export type StrykerGlobal = { mutantCoverage?: MutantCoverage; liveCoverage?: MutantCoverage };
 
 // Test files share a worker, so the instrumented code keeps writing to one coverage object for the whole run.

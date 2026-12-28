@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import config from "../stryker.config.json";
 import strykerVitestConfig from "../vitest.stryker.config.ts?raw";
-import { type StrykerGlobal, takeFileCoverage } from "./stryker-coverage.ts";
+import { type MutantCoverage, type StrykerGlobal, takeFileCoverage } from "./stryker-coverage.ts";
 
 describe("the mutation run's config", () => {
   // The dry run collects coverage for every test in one process, which outgrows Node's default heap of about 4 GB.
@@ -18,7 +18,7 @@ describe("the mutation run's config", () => {
 
 describe("takeFileCoverage", () => {
   it("leaves Stryker only the hits since the last file, and keeps them after later writes", () => {
-    const live = { static: {}, perTest: { "a.test.ts#one": { "1": 1 } } };
+    const live: MutantCoverage = { static: {}, perTest: { "a.test.ts#one": { "1": 1 } } };
     const stryker: StrykerGlobal = { mutantCoverage: live };
 
     takeFileCoverage(stryker);
