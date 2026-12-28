@@ -22,6 +22,6 @@ const ORIGINAL_SOURCE_TEXT = {
 export default defineConfig(async () =>
   mergeConfig(await testConfig(), {
     plugins: [ORIGINAL_SOURCE_TEXT],
-    test: { exclude: ["test/path-pattern.test.ts", "test/crc32-speed.test.ts", "node_modules/**"] },
+    test: { setupFiles: ["./test/stryker-fresh-coverage.ts"], exclude:["test/path-pattern.test.ts", "test/crc32-speed.test.ts", "node_modules/**"] },
   }),
 );

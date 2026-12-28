@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import config from "../stryker.config.json";
+import strykerVitestConfig from "../vitest.stryker.config.ts?raw";
+import { type StrykerGlobal, takeFileCoverage } from "./stryker-coverage.ts";
 
 describe("the mutation run's config", () => {
   // The dry run collects coverage for every test in one process, which outgrows Node's default heap of about 4 GB.
@@ -7,5 +9,31 @@ describe("the mutation run's config", () => {
     const heapArg = config.testRunnerNodeArgs?.find((arg) => arg.startsWith("--max-old-space-size="));
     const heapMegabytes = Number(heapArg?.split("=")[1]);
     expect(heapMegabytes).toBeGreaterThanOrEqual(8192);
+  });
+
+  it("hands Stryker each test file's own coverage", () => {
+    expect(strykerVitestConfig).toContain("./test/stryker-fresh-coverage.ts");
+  });
+});
+
+describe("takeFileCoverage", () => {
+  it("leaves Stryker only the hits since the last file, and keeps them after later writes", () => {
+    const live = { static: {}, perTest: { "a.test.ts#one": { "1": 1 } } };
+    const stryker: StrykerGlobal = { mutantCoverage: live };
+
+    takeFileCoverage(stryker);
+    const firstFile = stryker.mutantCoverage;
+    live.perTest["b.test.ts#two"] = { "2": 1 };
+    takeFileCoverage(stryker);
+
+    expect(firstFile?.perTest).toEqual({ "a.test.ts#one": { "1": 1 } });
+    expect(stryker.mutantCoverage?.perTest).toEqual({ "b.test.ts#two": { "2": 1 } });
+    expect(live.perTest).toEqual({});
+  });
+
+  it("does nothing before any instrumented code ran", () => {
+    const stryker: StrykerGlobal = {};
+    takeFileCoverage(stryker);
+    expect(stryker).toEqual({});
   });
 });
