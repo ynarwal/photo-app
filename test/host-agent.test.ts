@@ -232,6 +232,36 @@ describe("what each tool does", () => {
     expect(await problemFor("/host/agent", "create_event", { name: "Party", date: "next Saturday" })).toContain("YYYY-MM-DD");
   });
 
+  async function createdDates(step: Step) {
+    const response = await run(step);
+    expect(response.status).toBe(303);
+    const id = Number(/\/host\/events\/(\d+)$/.exec(response.headers.get("location") ?? "")?.[1]);
+    return env.DB.prepare("SELECT event_date, end_date FROM events WHERE id = ?").bind(id).first();
+  }
+
+  it("creates an event that runs for several days in one step that names both dates", async () => {
+    const steps = await stepsFor("/host/agent", "create_event", { name: "Wedding weekend", date: "2027-06-04", end_date: "2027-06-06" });
+    expect(steps).toHaveLength(1);
+    expect(steps[0]!.label).toBe("Create Wedding weekend, 4 to 6 Jun 2027");
+    expect(await createdDates(steps[0]!)).toEqual({ event_date: "2027-06-04", end_date: "2027-06-06" });
+  });
+
+  it("creates an event on one day with no end date", async () => {
+    const [step] = await stepsFor("/host/agent", "create_event", { name: "Birthday", date: "2027-06-04" });
+    expect(step!.label).toBe("Create Birthday");
+    expect(await createdDates(step!)).toEqual({ event_date: "2027-06-04", end_date: null });
+  });
+
+  it("refuses an end date more than 14 days after the start, or before it, and creates nothing", async () => {
+    const before = await env.DB.prepare("SELECT COUNT(*) AS n FROM events").first("n");
+    const tooLate = await problemFor("/host/agent", "create_event", { name: "Trip", date: "2027-06-04", end_date: "2027-06-19" });
+    expect(tooLate).toContain("Nothing was created");
+    expect(tooLate).toContain("up to 14 days after it starts");
+    expect(await problemFor("/host/agent", "create_event", { name: "Trip", date: "2027-06-04", end_date: "2027-06-03" })).toContain("can’t end before it starts");
+    expect(await stepsFor("/host/agent", "create_event", { name: "Trip", date: "2027-06-04", end_date: "2027-06-18" })).toHaveLength(1);
+    expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM events").first("n")).toBe(before);
+  });
+
   describe("for a host in a company", () => {
     const forAcme = { name: "Acme summer party", date: "2027-06-01" };
     let companyCount = 0;
