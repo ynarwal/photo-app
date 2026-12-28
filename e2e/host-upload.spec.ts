@@ -30,6 +30,9 @@ test("the host uploads to their own event without typing a name", async ({ brows
   await expect(page.locator("button.open")).toHaveCount(1);
   await expect(page.locator(".uploading")).toHaveCount(0);
   await expect(page.locator("button.open")).toHaveAttribute("data-name", "Host");
+  // The phone's own copy shows until the server's thumbnail loads, and a reload never has it.
+  await expect(page.locator("button.open img.thumb")).toHaveClass(/\bloaded\b/);
+  await expect(page.locator("button.open[data-phone-copy]")).toHaveCount(0);
 
   const added = await dataAttributes(page);
   expect(added.button["data-save-name"]).toBeTruthy();
