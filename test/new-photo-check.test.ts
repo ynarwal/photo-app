@@ -77,6 +77,18 @@ describe("takeListing", () => {
       expect(fresh).toEqual([photo("p302")]);
     });
 
+    it("counts a photo the grid hasn't loaded as old even when it comes just before the last one it has", () => {
+      const onlyNewest = listing({ photos: [photo("p1"), photo("p2"), photo("p3")], after: "p0", isStartDeleted: true, seenIds: new Set(["p2"]), isWholeEventShown: false });
+      expect(takeListing(NO_CHECKS_YET, onlyNewest).fresh).toEqual([photo("p3")]);
+    });
+
+    it("keeps waiting for a new photo that is still listed", () => {
+      const waitingForP302 = takeListing(beforeDelete, listing({ photos: [photo("p302")], after: "p301", seenIds: firstPage, isWholeEventShown: false })).state;
+      const { fresh, state } = takeListing(waitingForP302, { ...partlyLoaded, photos: [...everyPhoto, photo("p302")] });
+      expect(fresh).toEqual([]);
+      expect(state.waiting).toEqual([photo("p302")]);
+    });
+
     it("finds every unseen photo when the page has shown the whole event", () => {
       const whole = listing({ photos: [photo("p1"), photo("p2"), photo("p3")], after: "p0", isStartDeleted: true, seenIds: new Set(["p1", "p3"]) });
       expect(takeListing(NO_CHECKS_YET, whole).fresh).toEqual([photo("p2")]);
