@@ -1,6 +1,7 @@
 import { FREE_KEPT_DAYS, PAID_KEPT_DAYS } from "../core/kept-days";
 import { capitalised } from "../core/html";
 import { FREE_LIMIT, guestRange, MOST_PHOTOS, namedPhotos, PACK_RANGE, priceList, type Currency } from "../features/plans";
+import { TRY_OUT_PHOTOS } from "../core/event-start";
 import { PRICING_TEXT, REFUND_QUESTION, UPLOADS_QUESTION } from "./landing-copy";
 
 export const PRICING_PAGE_TEXT = `${PRICING_TEXT} Guests never pay.`;
@@ -43,7 +44,7 @@ export const PRICING_PAID_EVENTS = {
 export const PRICING_NOTES = [
   { question: "More guests than you planned?", answer: "Nobody is stopped. New guests still get in, and their photos wait for you until you upgrade." },
   { question: "Who counts as a guest?", answer: "Someone who adds a photo or a guestbook note. Just looking never counts." },
-  { question: "Planning ahead?", answer: "Make the event up to two years ahead. The days it’s kept only start after its last day, on either plan." },
+  { question: "Planning ahead?", answer: `Make the event up to two years ahead. The days it’s kept only start after its last day, on either plan. Until the day before its date, it takes only ${TRY_OUT_PHOTOS} photos in all, to try it out (change the date to today to start sooner).` },
 ];
 
 export const PRICING_PACK = {

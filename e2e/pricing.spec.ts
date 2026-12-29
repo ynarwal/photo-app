@@ -269,6 +269,13 @@ test("with reduced motion a size changes at once, with nothing in between", asyn
   await expectChosen(page, UP_TO_50);
 });
 
+test("planning ahead says an early event takes only 10 photos until the day before", async ({ page }) => {
+  await openPricing(page);
+  const note = page.locator(".price-includes .notes p").filter({ hasText: "Planning ahead?" });
+  await expect(note).toContainText("Until the day before its date, it takes only 10 photos in all");
+  await expect(note).toContainText("change the date to today");
+});
+
 test("the sizes work when the photos can't load", async ({ page }) => {
   await page.route("**/photos/*/thumb", (route) => route.abort());
   await openPricing(page);

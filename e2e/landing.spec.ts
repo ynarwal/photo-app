@@ -110,6 +110,7 @@ test("the questions open on what the small-things tiles used to say, and the til
     ["Who can see the photos?", "make it invite-only"],
     ["Can I set it up early?", "a last call for the MC"],
     ["Can I set it up early?", "photos land in their own album"],
+    ["Can I set it up early?", "up to 10 photos in all until the day before its date"],
     ["Do guests need an app?", "nothing you do is saved"],
   ] as const;
   for (const [question, fact] of facts) {
