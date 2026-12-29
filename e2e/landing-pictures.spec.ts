@@ -6,7 +6,7 @@ async function openSection(page: Page, name: "guestbook" | "originals"): Promise
   await page.goto("/");
   const section = page.locator(`section.${name}`);
   await section.locator(".tray").scrollIntoViewIfNeeded();
-  await expect(section).toHaveAttribute("data-scripted");
+  await expect(section).toHaveAttribute("data-script-ready");
   return section;
 }
 
