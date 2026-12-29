@@ -13,3 +13,9 @@ export function takeFileCoverage(stryker: StrykerGlobal): void {
   live.static = {};
   live.perTest = {};
 }
+
+// Each instrumented module keeps whichever coverage object it finds the first time it runs.
+// A module that first runs in a later file must find the live one, not the last file's copy, or its hits are lost.
+export function useLiveCoverage(stryker: StrykerGlobal): void {
+  if (stryker.liveCoverage) stryker.mutantCoverage = stryker.liveCoverage;
+}
