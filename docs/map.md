@@ -529,7 +529,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/pages/landing-table-sketches.ts`: the thin drawings under the photos on the landing page's table.
 - `src/pages/landing-demo.ts`: what the landing page's sections share: the sample of the chosen kind of event and the words and photos that follow it, demo headings, a small event screen, and loading each demo's script when it comes near.
 - `src/pages/landing-demo-styles.ts`: the styles of the landing page's demos below the hero.
-- `src/pages/nearby-scripts.tsx`: the script that loads a section's own script when it comes near the screen, and hides its controls when it can't.
+- `src/pages/nearby-scripts.tsx`: the script that loads a section's own script when it comes near the screen, marks the section `data-script-ready` once it has run, and hides its controls when it can't.
 - `src/pages/table-sign.ts`: the sign with an event's name and QR code, and its styles.
 - `src/pages/landing-steps.ts`: the landing page's three steps: the sign on a table, a guest's phone that works, and everyone's photos.
 - `src/pages/landing-steps-styles.ts`: the steps' styles, and those of the sign, the crowd and a photo in flight that other sections share.
