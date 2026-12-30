@@ -49,6 +49,15 @@ describe("privacy page", () => {
     expect(page).toContain("remove the location from the photo before you add it");
   });
 
+  it("says a paid event's host can save where photos were taken, and how that is limited", async () => {
+    const page = await (await exports.default.fetch("https://example.com/privacy")).text();
+    const words = page.replace(/\s+/g, " ");
+    expect(page).toContain("<h2>Photo locations</h2>");
+    expect(words).toContain("The host of a paid event can save where new photos were taken, so they can go on a map.");
+    expect(words).toContain("It is off unless the host turns it on. When it is on, guests are told on the event page before they upload.");
+    expect(words).toContain("A photo’s location is saved only if the guest’s phone stored it in the photo. It is deleted with the event.");
+  });
+
   it("says what the phone keeps for Photos I'm in, and when it is deleted", async () => {
     const page = await (await exports.default.fetch("https://example.com/privacy")).text();
     expect(page).toContain("the phone keeps the numbers that describe the guest’s own face and which photos it has checked and found, for that event only");
