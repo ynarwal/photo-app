@@ -210,6 +210,43 @@ describe("what the model is told", () => {
     for (const secret of [GUEST_NAME, "COMMENT-TEXT", photo, token, HOST_EMAIL]) expect(sent).not.toContain(secret);
   });
 
+  const promptFor = async (agent: string) => {
+    const { aiEnv, model } = withModel(says("Hi"));
+    await ask(agent, aiEnv);
+    return (model.mock.calls[0]![1] as { messages: { role: string; content: string }[] }).messages[0]!.content;
+  };
+
+  it("tells it how long a free event is kept, that it can't be extended, and the try-out and fixed-dates rules", async () => {
+    const { agent } = await makeEvent({ plan: "free" });
+    const prompt = await promptFor(agent);
+    expect(prompt).toContain("is on the free plan, so it is kept for 30 days after its last day");
+    expect(prompt).toContain("This one is free, so never offer to extend it");
+    expect(prompt).not.toContain("from the extend screen");
+    expect(prompt).toContain("takes only 10 photos in all, from the host and guests, until the day before its date");
+    expect(prompt).toContain("Once it holds more than 100 photos, its dates are fixed");
+    expect(prompt).toMatch(/A paid plan brings the slideshow, the guestbook, .*saving photo locations/);
+  });
+
+  it("tells it a paid event is kept 90 days and can be extended once by 30, until it has been", async () => {
+    const paid = await makeEvent({ plan: "guests_25" });
+    const prompt = await promptFor(paid.agent);
+    expect(prompt).toContain("is on a paid plan, so it is kept for 90 days after its last day");
+    expect(prompt).toContain("The host can extend it once, by 30 days, from the extend screen.");
+    expect(prompt).not.toContain("never offer to extend");
+
+    const extended = await makeEvent({ plan: "guests_25", extended: 1 });
+    expect(await promptFor(extended.agent)).toContain("It has already been extended once, by 30 days, which is the limit, so never offer to extend it again.");
+  });
+
+  it("tells it an event with more than 100 photos has fixed dates", async () => {
+    const { id, agent } = await makeEvent();
+    const insert = env.DB.prepare("INSERT INTO photos (id, event_id, guest_name, created_at, content_type, guest_id) VALUES (?, ?, 'Ann', ?, 'image/jpeg', 'g1')");
+    await env.DB.batch(Array.from({ length: 101 }, () => insert.bind(crypto.randomUUID(), id, Date.now())));
+    const prompt = await promptFor(agent);
+    expect(prompt).toContain("This event has more than 100 photos, so its dates are fixed. Never offer to change its date or the day it ends.");
+    expect(prompt).not.toContain("Changing the date to today");
+  });
+
   it("is only offered create_event before there is an event", async () => {
     const { aiEnv, model } = withModel(says("When is it?"));
     await ask("/host/agent", aiEnv);
