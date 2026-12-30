@@ -1,7 +1,7 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { SHARE_ORIGIN } from "../src/core/html";
+import { CONTACT_ADDRESS, SHARE_ORIGIN } from "../src/core/html";
 import { giftEmail, parseGift } from "../src/features/plans/gift";
 import { PAID_TIERS, soldTier } from "../src/features/plans/tiers";
 
@@ -138,6 +138,12 @@ describe("the gift page", () => {
     expect(page).toContain("we email them about your gift, with your name and note.");
     expect(page).not.toContain("couple");
     expect(page).not.toContain('name="from_name"');
+  });
+
+  it("tells the gifter, on the form and after payment, to email the contact address for a refund of an unused gift", async () => {
+    const refundLine = `An unused gift is refunded on request: email <a href="mailto:${CONTACT_ADDRESS}">${CONTACT_ADDRESS}</a>.`;
+    expect(await pageText("/gift")).toContain(refundLine);
+    expect(await pageText("/gift?sent=1")).toContain(refundLine);
   });
 
   it("refuses bad input without calling Stripe, and keeps the form filled in", async () => {
