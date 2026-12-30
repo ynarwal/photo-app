@@ -1,5 +1,5 @@
 import { clientScriptUrl } from "../../core/client-scripts";
-import { ALUMNI_FONT_PRELOAD, SHARE_ORIGIN, capitalised, escapeHtml, previewTags, raw, safeHtml } from "../../core/html";
+import { ALUMNI_FONT_PRELOAD, CONTACT_ADDRESS, SHARE_ORIGIN, capitalised, escapeHtml, previewTags, raw, safeHtml } from "../../core/html";
 import { Layout, renderPage } from "../../core/layout";
 import { siteFooter } from "../../pages/landing";
 import { landingSample, samplePhotosIn } from "../../pages/landing-demo";
@@ -40,6 +40,14 @@ function GiftPresent({ from, title, note }: GiftPresent) {
   return <div dangerouslySetInnerHTML={{ __html: present({ shots, from: escapeHtml(from), title, note: escapeHtml(note) }) }} />;
 }
 
+function RefundLine() {
+  return (
+    <p class="small refund">
+      An unused gift is refunded on request: email <a href={`mailto:${CONTACT_ADDRESS}`}>{CONTACT_ADDRESS}</a>.
+    </p>
+  );
+}
+
 function GiftSent() {
   return (
     <section class="giving sent" aria-labelledby="gift-title" data-nearby-script={clientScriptUrl("gift-sent")}>
@@ -52,6 +60,7 @@ function GiftSent() {
         <a class="another" href="/gift">
           Give another event
         </a>
+        <RefundLine />
       </div>
     </section>
   );
@@ -122,7 +131,8 @@ function GiftForm({ values, refusal, currency }: { values: GiftValues; refusal: 
         </label>
         {errorFor("note") ? <FieldError id="note-error" error={errorFor("note")} /> : null}
         <button type="submit">Continue to payment</button>
-        <p class="small">You pay once, on Stripe, and type your own email there. The gift never expires, and an unused one is refunded on request.</p>
+        <p class="small">You pay once, on Stripe, and type your own email there. The gift never expires.</p>
+        <RefundLine />
       </form>
     </section>
   );
