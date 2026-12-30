@@ -2,6 +2,7 @@ import { EXTENSION_DAYS, FREE_KEPT_DAYS, PAID_KEPT_DAYS } from "../core/kept-day
 import { TRY_OUT_PHOTOS } from "../core/event-start";
 import { formatCount } from "../core/html";
 import type { SampleKind } from "../features/demo";
+import { END_DATE_MAX_DAYS_AFTER } from "../features/host-home";
 import { BIG_TIER, FREE_LIMIT, guestRoom, PACK_RANGE, PACK_REFUND_DAYS, paidPhotoLimits, PHOTO_LIMITS, priceList, type Currency } from "../features/plans";
 
 
@@ -244,6 +245,8 @@ export const UPLOADS_QUESTION = "Is there a limit on uploads?";
 export const REFUND_QUESTION = "Can I get a refund?";
 export const PRICING_ONLY_QUESTIONS = [UPLOADS_QUESTION, REFUND_QUESTION];
 
+export const MULTI_DAY_QUESTION = "Can it cover several days?";
+
 export function questions(currency: Currency): string[][] {
   const [freeTier, cheapestTier] = priceList(currency);
   const freeGuests = freeTier?.guests;
@@ -258,6 +261,7 @@ export function questions(currency: Currency): string[][] {
     ["Do I get the original files?", "Yes: downloads are the file the guest added, and iPhone HEIC photos are saved as full-size JPEGs so they open everywhere. Take every photo in one zip, or just the ones you like."],
     ["Can guests find photos they’re in?", "Yes, when the host turns it on. Each guest takes a selfie, and their own phone finds the photos they’re in."],
     ["Can I set it up early?", `Yes, up to two years ahead: the days an event is kept only start after its last day. Copy a ready-made invite, a day-of reminder and a last call for the MC, try it out with up to ${TRY_OUT_PHOTOS} photos in all until the day before its date (or change the date to today to start sooner), and add challenges like “the first dance”, whose photos land in their own album.`],
+    [MULTI_DAY_QUESTION, `Yes, for a wedding weekend or a trip: give the event an end date up to ${END_DATE_MAX_DAYS_AFTER} days after its first day, and it’s kept its usual ${FREE_KEPT_DAYS} or ${PAID_KEPT_DAYS} days from the last day.`],
     ["How long are photos kept?", `A free event and its photos are deleted ${FREE_KEPT_DAYS} days after its last day, and a paid event after ${PAID_KEPT_DAYS} days. The host gets warning emails first, with a link to download every photo as a zip, and can extend a paid event once by ${EXTENSION_DAYS} days.`],
     ["What if wifi is bad?", "Photos wait on the guest’s phone and try again when the signal comes back, so nothing is lost. Guests can keep taking photos meanwhile."],
     ["Do I need a photographer?", "This doesn’t replace one. It gathers the photos guests take from their seats, the moments a photographer can’t be at."],
