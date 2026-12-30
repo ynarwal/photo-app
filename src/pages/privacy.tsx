@@ -2,7 +2,7 @@ import type { CompanySite } from "../core/queries";
 import { EXTENSION_DAYS, FREE_KEPT_DAYS, PAID_KEPT_DAYS } from "../core/kept-days";
 import { infoPage } from "./info-page";
 
-export const PRIVACY_UPDATED = "27 Dec 2026";
+export const PRIVACY_UPDATED = "30 Dec 2026";
 export const PRIVACY_CONTACT = EMAIL_FROM;
 
 export function privacyPage(company: CompanySite | null = null, isHost = false): Promise<Response> {
@@ -45,6 +45,12 @@ export function privacyPage(company: CompanySite | null = null, isHost = false):
         <p>
           Phones can save details inside a photo, such as when and where it was taken. We keep most photos exactly as they were uploaded, so anyone who can download the original may be able to see
           those details. To keep a place private, remove the location from the photo before you add it.
+        </p>
+
+        <h2>Photo locations</h2>
+        <p>
+          The host of a paid event can save where new photos were taken, so they can go on a map. It is off unless the host turns it on. When it is on, guests are told on the event page before they
+          upload. A photo’s location is saved only if the guest’s phone stored it in the photo. It is deleted with the event.
         </p>
 
         <h2>AI photo check</h2>
