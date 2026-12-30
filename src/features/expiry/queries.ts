@@ -5,6 +5,7 @@ import { originFor } from "../../core/site";
 import { IS_PHOTO_SQL, PHOTO_TABLES } from "../../core/photos";
 import { REVEALED_SQL, SHARED_SQL } from "../../core/reveal";
 import { withSiteTheme } from "../../core/queries";
+import { EARLIEST_MORNING_MS, isSummaryDue, LATEST_MORNING_MS } from "./summary-time";
 import type { SiteTheme } from "../../core/theme";
 
 // The column names date from when every event lived 90 days: 30 days before expiry was day 60.
@@ -29,8 +30,6 @@ export const SUMMARY_SENT: SentColumn = { table: "events", column: "summary_sent
 
 const DIGEST_MIN_GAP_MS = 20 * 60 * 60 * 1000;
 const RECAP_DELAY_DAYS = 3;
-// The nightly run is at 03:00 UTC, so the first one past this is on the second night: the day after the event or later in every timezone.
-const SUMMARY_DELAY_MS = 1.5 * DAY_MS;
 const RECAP_THUMBS = 8;
 
 type SiteThemeJson = { site_id: number | null; site_theme: string | null };
@@ -39,7 +38,7 @@ type Themed = { site_id: number | null; site_theme: SiteTheme | null };
 export type Subscriber = Themed & { site_origin: string | null; id: number; email: string; token: string; last_sent_at: number; event_id: number; name: string; share_token: string; protected: number };
 export type RecapSubscriber = Themed & { site_origin: string | null; id: number; email: string; token: string; event_id: number; name: string; share_token: string; protected: number };
 export type ExpiringEvent = EventRow & Pick<EventsRow, "extended"> & { plan: Plan } & Themed;
-export type SummaryEvent = EventRow & Themed & { photos: number; guests: number; waiting: number };
+export type SummaryEvent = EventRow & Themed & Pick<EventsRow, "created_at" | "time_zone"> & { photos: number; guests: number; waiting: number };
 
 // Every table with an event_id column; deleting an event clears its rows in each.
 export const EVENT_TABLES = ["photos", "albums", "digest_subscribers", "face_optins", "upload_failures", "invites", "guest_opens", "event_guests", "guestbook", "password_attempts", "payments", "pending_uploads", "push_subscriptions", "guest_push_subscriptions", "zip_links", "like_attempts"];
@@ -151,26 +150,28 @@ export async function starredPhotos(env: Env, eventId: number): Promise<Pick<Pho
   return starred.results;
 }
 
-// Sent once, a day and a half after the event's last day starts in UTC, unless the event was created after that.
+// Sent once, when isSummaryDue says so.
 // Only guests are counted as they add photos, so the host's own photos have no row in event_guests. Events from before
 // pricing may have guests who were never counted, so everyone who added a photo counts there.
 export async function dueSummaries(env: Env, now: number, dueBy = now): Promise<SummaryEvent[]> {
-  const due = await env.DB.prepare(
+  const candidates = await env.DB.prepare(
     `SELECT e.id, e.host_email, e.name, e.event_date, e.end_date, e.share_token, COALESCE(e.expires_at, e.created_at + ${FALLBACK_LIFETIME_MS}) AS expires_at, ${eventSiteOrigin("e")}, e.site_id, ${eventSiteTheme("e")},
+      e.created_at, e.time_zone,
       COUNT(p.id) AS photos,
       COUNT(DISTINCT CASE WHEN e.plan = 'before_pricing' OR EXISTS (SELECT 1 FROM event_guests g WHERE g.event_id = e.id AND g.guest_id = p.guest_id)
         THEN COALESCE(p.guest_id, p.guest_name) END) AS guests,
       COALESCE(SUM(p.approved = 0), 0) AS waiting
     FROM events e JOIN photos p ON p.event_id = e.id AND ${IS_PHOTO_SQL}
     WHERE e.summary_sent_at IS NULL
-      AND strftime('%s', COALESCE(e.end_date, e.event_date)) * 1000 + ?1 <= ?2
-      AND e.created_at < strftime('%s', COALESCE(e.end_date, e.event_date)) * 1000 + ?1
+      AND strftime('%s', COALESCE(e.end_date, e.event_date)) * 1000 + ?1 <= ?3
+      AND e.created_at < strftime('%s', COALESCE(e.end_date, e.event_date)) * 1000 + ?2
       AND COALESCE(e.expires_at, e.created_at + ${FALLBACK_LIFETIME_MS}) > ?3
-    GROUP BY e.id ORDER BY e.id LIMIT ?4`,
+    GROUP BY e.id ORDER BY e.id`,
   )
-    .bind(SUMMARY_DELAY_MS, dueBy, now, EMAILS_PER_RUN)
+    .bind(EARLIEST_MORNING_MS, LATEST_MORNING_MS, now)
     .all<Omit<SummaryEvent, "site_theme"> & SiteThemeJson>();
-  return due.results.map(withSiteTheme);
+  const due = candidates.results.filter((event) => isSummaryDue(event, now, dueBy));
+  return due.slice(0, EMAILS_PER_RUN).map(withSiteTheme);
 }
 
 export async function expiredEventIds(env: Env, now: number): Promise<number[]> {

@@ -276,7 +276,8 @@ export function runNightly(env: Env, now = Date.now()): Promise<void> {
 }
 
 // Every five minutes: the emails that were due at the last nightly run and haven't gone out yet, a capped batch of each.
-// Nothing that became due since then, so warnings and the rest still go out on the nightly schedule.
+// Nothing that became due since then, so warnings and the rest still go out on the nightly schedule,
+// except a host summary timed to the morning in the host's own time zone.
 // A warning that failed is tried again only a few times, spaced over the hour after it failed.
 export async function runEmailCatchUp(env: Env, now = Date.now()): Promise<void> {
   const dueBy = await nightlyCleanupAt(env);

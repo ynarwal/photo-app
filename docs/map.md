@@ -495,6 +495,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/expiry/routes.ts`: extending or deleting an event, signing up for the new-photos digest and unsubscribing from it, on a page in the company's theme on its address.
 - `src/features/expiry/jobs.ts`: the nightly jobs: deleting expired events and old sign-ins, expiry warnings, guest digests, recaps and host summaries, and their emails, sent in capped batches that the five-minute job finishes, and a few more tries within the hour for a warning that failed.
 - `src/features/expiry/queries.ts`: the D1 rows and R2 files the expiry routes and nightly jobs read, write and delete, and the emailed zip link.
+- `src/features/expiry/summary-time.ts`: when the host's summary email is due: 08:00 the morning after the last day in the host's time zone, or the nightly run a day and a half after it when no time zone is known.
 - `src/features/expiry/views.tsx`: days left with the warning style for the last two weeks, the expiry date and the guest page's expiry sheet with its styles.
 - `src/features/photo-book/index.ts`: the made album feature: the album page the app composes from an event's photos.
 - `src/features/photo-book/routes.ts`: the album page for one guest.
