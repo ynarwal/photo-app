@@ -16,14 +16,14 @@ export async function findMemberSites(env: Env, tokenHash: string): Promise<Memb
   return sites.results.flatMap(parseMemberSite);
 }
 
-export async function insertEvent(env: Env, host: string, name: string, { date, endDate }: EventDates, justMe: boolean, site: MemberSite | null): Promise<number> {
+export async function insertEvent(env: Env, host: string, name: string, { date, endDate }: EventDates, justMe: boolean, site: MemberSite | null, timeZone: string | null): Promise<number> {
   const now = Date.now();
   const created = await env.DB.prepare(
-    `INSERT INTO events (host_email, name, event_date, share_token, created_at, expires_at, just_me, plan, site_id, end_date)
-      SELECT ?1, ?2, event_date, ?4, created_at, ${keptUntilSql("plan")}, ?6, plan, ?7, end_date
+    `INSERT INTO events (host_email, name, event_date, share_token, created_at, expires_at, just_me, plan, site_id, end_date, time_zone)
+      SELECT ?1, ?2, event_date, ?4, created_at, ${keptUntilSql("plan")}, ?6, plan, ?7, end_date, ?9
         FROM (SELECT ?3 AS event_date, ?8 AS end_date, ?5 AS created_at, 'free' AS plan, 0 AS expires_at) RETURNING id`,
   )
-    .bind(host, name, date, newShareToken(), now, justMe ? 1 : 0, site?.id ?? null, endDate)
+    .bind(host, name, date, newShareToken(), now, justMe ? 1 : 0, site?.id ?? null, endDate, timeZone)
     .first<Pick<EventsRow, "id">>();
   return created!.id;
 }

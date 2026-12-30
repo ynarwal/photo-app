@@ -40,7 +40,7 @@ What every feature shares. Core never imports a feature: `docs/architecture.md` 
 - `src/core/theme-css.ts`: the stylesheet a company's theme becomes: its colours, corners, filled or image header and fonts, and the file name it is kept under.
 - `src/core/https.ts`: which plain HTTP visits are sent to the same address over HTTPS.
 - `src/core/redirect-domain.ts`: which visits to the second address go to the site, and which stay because the visitor has used that address before.
-- `src/core/html.ts`: HTML escaping (re-exported from `safe-html.ts`), page responses including not-found and the error page, security headers, the QR code, the install head and manifest, the visitor's country from Cloudflare, and shared formatting.
+- `src/core/html.ts`: HTML escaping (re-exported from `safe-html.ts`), page responses including not-found and the error page, security headers, the QR code, the install head and manifest, the visitor’s country and time zone from Cloudflare, and shared formatting.
 - `src/core/toast.tsx`: the toast element pages include for short messages.
 - `src/core/join-screen.tsx`: the join screen layout shared by the name, password and invite-only screens, with the event's date, photo count and cover when the guest may see them.
 - `src/core/show-password.ts`: the Show button beside event password fields, for guests and hosts.

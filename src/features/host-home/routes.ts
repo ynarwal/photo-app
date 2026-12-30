@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import type { AppEnv, AssistantCards } from "../../core/feature";
-import { keepOutOfCache } from "../../core/html";
+import { keepOutOfCache, requestTimeZone } from "../../core/html";
 import { sessionEmail, sessionHash } from "../../core/host-session";
 import { findHostEvents } from "../../core/queries";
 import { findPackCredits, findUnusedGifts, prepaidLine } from "../plans";
@@ -69,7 +69,7 @@ async function createEvent(request: Request, env: Env): Promise<Response> {
   if ("error" in dates) return refuse(dates.error, dates.field);
   if (site === "refused") return refuse("You’re not a member of that company, so the event can only be personal.", "site");
 
-  const id = await insertEvent(env, email, name, dates, form.get("mode") === "just-me", site);
+  const id = await insertEvent(env, email, name, dates, form.get("mode") === "just-me", site, requestTimeZone(request));
   const flash = `event_created=1; Path=/host/events/${id}; Max-Age=60; Secure; SameSite=Lax`;
   return new Response(null, { status: 303, headers: { location: `/host/events/${id}`, "set-cookie": flash } });
 }

@@ -289,6 +289,15 @@ describe("what each tool does", () => {
     expect(await createdDates(step!)).toEqual({ event_date: "2027-06-04", end_date: null });
   });
 
+  it("saves the time zone of the host whose browser runs the create step", async () => {
+    const [step] = await stepsFor("/host/agent", "create_event", { name: "Birthday", date: "2027-06-04" });
+    if (step?.kind !== "create") throw new Error("Expected a create step");
+    const cf = { timezone: "Europe/London" } as IncomingRequestCfProperties;
+    const response = await call(step.path, { method: "POST", body: new URLSearchParams(step.fields), headers: { cookie: HOST }, cf });
+    const id = Number(/\/host\/events\/(\d+)$/.exec(response.headers.get("location") ?? "")?.[1]);
+    expect(await env.DB.prepare("SELECT time_zone FROM events WHERE id = ?").bind(id).first("time_zone")).toBe("Europe/London");
+  });
+
   it("refuses an end date more than 14 days after the start, or before it, and creates nothing", async () => {
     const before = await env.DB.prepare("SELECT COUNT(*) AS n FROM events").first("n");
     const tooLate = await problemFor("/host/agent", "create_event", { name: "Trip", date: "2027-06-04", end_date: "2027-06-19" });

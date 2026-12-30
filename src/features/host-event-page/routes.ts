@@ -2,7 +2,7 @@ import { Hono, type Context, type Next } from "hono";
 import type { AppEnv, AssistantCards, HostEventPageParts, HostEventPageSpots } from "../../core/feature";
 import { emailBody, emailCompany, sendEmail } from "../../core/email";
 import { findEmailCover } from "../../core/email-cover/queries";
-import { badRequest, requestCountry } from "../../core/html";
+import { badRequest, requestCountry, requestTimeZone } from "../../core/html";
 import { renderPage } from "../../core/layout";
 import { ownedEventGate, sessionEmail, type OwnedEvent } from "../../core/host-session";
 import { backToHostPage, parseHostPage, type HostPage } from "../../core/host-pages";
@@ -158,7 +158,7 @@ async function setDetails(request: Request, env: Env, event: OwnedEvent): Promis
   if (!name) return badRequest("Please enter an event name.");
   if (name.length > EVENT_NAME_MAX) return badRequest(`The event name must be ${EVENT_NAME_MAX} characters or fewer.`);
   if ("error" in dates) return badRequest(dates.error);
-  await saveDetails(env, event.id, name, dates);
+  await saveDetails(env, event.id, name, dates, requestTimeZone(request));
   return backToHostPage(request, event.id, "details");
 }
 
