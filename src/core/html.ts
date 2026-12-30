@@ -99,6 +99,17 @@ export function requestCountry(request: Request): string | undefined {
   return typeof cf.country === "string" ? cf.country : undefined;
 }
 
+// Cloudflare's guess at the visitor's IANA time zone, such as "Europe/London", or null when it has none this runtime knows.
+export function requestTimeZone(request: Request): string | null {
+  const cf = request.cf;
+  if (cf === undefined || !("timezone" in cf) || typeof cf.timezone !== "string" || cf.timezone === "") return null;
+  try {
+    return new Intl.DateTimeFormat("en", { timeZone: cf.timezone }).resolvedOptions().timeZone;
+  } catch {
+    return null;
+  }
+}
+
 const HTML_SECURITY_HEADERS: Record<string, string> = {
   "x-content-type-options": "nosniff",
   "x-frame-options": "DENY",

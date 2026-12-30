@@ -59,13 +59,15 @@ export async function saveApproval(env: Env, eventId: number, required: number):
 
 // Moving the event's last day to one still to come means the morning-after and recap emails went out too early,
 // so they are sent again after the new one.
-export async function saveDetails(env: Env, eventId: number, name: string, { date, endDate }: EventDates): Promise<void> {
+// New dates also take the host's time zone, when one was found; the old one stays otherwise.
+export async function saveDetails(env: Env, eventId: number, name: string, { date, endDate }: EventDates, timeZone: string | null): Promise<void> {
   const lastDay = endDate ?? date;
   await env.DB.batch([
     env.DB.prepare("UPDATE digest_subscribers SET recap_sent_at = NULL WHERE event_id = ?1 AND (SELECT COALESCE(end_date, event_date) FROM events WHERE id = ?1) IS NOT ?2 AND ?2 >= date('now')").bind(eventId, lastDay),
     env.DB.prepare("UPDATE events SET summary_sent_at = NULL WHERE id = ?1 AND COALESCE(end_date, event_date) IS NOT ?2 AND ?2 >= date('now')").bind(eventId, lastDay),
     keepForNewDates(env, eventId, { date, endDate }),
-    env.DB.prepare("UPDATE events SET name = ?, event_date = ?, end_date = ? WHERE id = ?").bind(name, date, endDate, eventId),
+    env.DB.prepare("UPDATE events SET name = ?1, event_date = ?2, end_date = ?3, time_zone = CASE WHEN event_date IS NOT ?2 OR end_date IS NOT ?3 THEN COALESCE(?4, time_zone) ELSE time_zone END WHERE id = ?5")
+      .bind(name, date, endDate, timeZone, eventId),
   ]);
 }
 

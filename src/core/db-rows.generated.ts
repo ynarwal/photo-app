@@ -91,6 +91,7 @@ export type EventsRow = {
   warning_failures: number;
   limit_email_failed_at: number | null;
   end_date: string | null;
+  time_zone: string | null;
 };
 
 export type FaceOptinsRow = {
