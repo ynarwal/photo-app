@@ -32,6 +32,21 @@ export const SWITCHES = {
     onQuestion: "Make this event invite-only? Only guests you invite by email will get in, each through their own link. The shared link and QR code will just ask for an email.",
     offQuestion: "Open this event up? Anyone with the link could get in.",
   },
+  photo_map: {
+    path: "photo-map",
+    field: "photo_map",
+    title: "saving photo locations",
+    isPaidOnly: true,
+    onQuestion: "Save where new photos were taken? Guests are told before they upload.",
+    offQuestion: "Stop saving where new photos were taken?",
+  },
 } satisfies Record<string, Switch>;
 
-export const SWITCH_NAMES = ["likes", "comments", "just_me", "approval", "flag_photos", "faces", "invite_only"] as const;
+type SwitchName = keyof typeof SWITCHES;
+
+const ALWAYS: SwitchName[] = ["likes", "comments", "just_me", "approval", "flag_photos", "faces", "invite_only"];
+
+// Photo locations only exist while their site flag is on.
+export function switchNames(hasPhotoLocations: boolean): SwitchName[] {
+  return hasPhotoLocations ? [...ALWAYS, "photo_map"] : ALWAYS;
+}

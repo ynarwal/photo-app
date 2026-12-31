@@ -599,6 +599,60 @@ describe("asking the host first", () => {
   });
 });
 
+describe("photo locations", () => {
+  const LOCATIONS_ON = { FEATURE_FLAG_PHOTO_LOCATION: "on" };
+
+  async function planWith(agent: string, flags: Record<string, string>, ...calls: [string, unknown][]) {
+    const { aiEnv, model } = withModel(callsTools(...calls));
+    const response = await ask(agent, { ...aiEnv, ...flags });
+    expect(response.status).toBe(200);
+    return { planned: ((await response.json()) as AgentReply).planned, sent: JSON.stringify(model.mock.calls[0]) };
+  }
+
+  it("asks first, then turns saving locations on and off through the host's own route", async () => {
+    const { id, agent } = await makeEvent();
+    for (const on of [true, false]) {
+      const { planned } = await planWith(agent, LOCATIONS_ON, ["set_switch", { setting: "photo_map", on }]);
+      const [first] = planned;
+      if (!first || !("steps" in first)) throw new Error(`photo_map was refused: ${JSON.stringify(first)}`);
+      expect(questionOf(first.steps)).toEqual([expect.any(String)]);
+      for (const step of first.steps) {
+        if (step.kind !== "save") throw new Error(`A ${step.kind} step has nothing to save`);
+        const response = await call(step.path, { method: "POST", body: new URLSearchParams(step.fields), headers: { cookie: HOST } }, { ...env, ...LOCATIONS_ON });
+        expect(response.status).toBe(303);
+      }
+      expect(await column(id, "photo_map")).toBe(on ? 1 : 0);
+    }
+  });
+
+  it("says a free event needs a paid plan, and changes nothing", async () => {
+    const { id, agent } = await makeEvent({ plan: "free" });
+    const { planned } = await planWith(agent, LOCATIONS_ON, ["set_switch", { setting: "photo_map", on: true }]);
+    expect(planned).toMatchObject([{ problem: expect.stringContaining("paid plan") }]);
+    expect(await column(id, "photo_map")).toBe(0);
+  });
+
+  it("isn't among the choices while the site's flag is off", async () => {
+    const { id, agent } = await makeEvent();
+    const { planned, sent } = await planWith(agent, {}, ["set_switch", { setting: "photo_map", on: true }]);
+    expect(planned).toMatchObject([{ problem: expect.stringContaining("must be one of") }]);
+    expect(sent).not.toContain("photo_map");
+    expect(await column(id, "photo_map")).toBe(0);
+  });
+
+  it("tells the model whether it is on, never where a photo was taken", async () => {
+    const { id, agent } = await makeEvent({ photo_map: 1 });
+    await env.DB.prepare("INSERT INTO photos (id, event_id, guest_name, created_at, content_type, latitude, longitude) VALUES (?, ?, 'Ann', 1, 'image/jpeg', 51.50731, -0.12765)")
+      .bind(crypto.randomUUID(), id)
+      .run();
+    const { aiEnv, model } = withModel(says("Hi"));
+    await ask(agent, { ...aiEnv, ...LOCATIONS_ON });
+    const sent = JSON.stringify(model.mock.calls[0]);
+    expect(sent).toContain(String.raw`\"photo_map\":true`);
+    for (const coordinate of ["51.507", "0.127"]) expect(sent).not.toContain(coordinate);
+  });
+});
+
 describe("a model that gets it wrong", () => {
   it("has a way to say no, which changes nothing", async () => {
     const { agent } = await makeEvent();

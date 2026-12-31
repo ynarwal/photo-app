@@ -9,6 +9,7 @@ import { eventTools } from "./event-tools";
 import { isAgentOn } from "./flag";
 import { askModel } from "./model";
 import { signedInMember } from "../host-home";
+import { isPhotoLocationOn } from "../photo-map";
 import { newEventTools } from "./new-event-tools";
 import { eventPrompt, newEventPrompt } from "./prompt";
 import { CONVERSATION_MAX, type AgentReply, type AgentRequest, type AssistantTurn } from "./protocol";
@@ -40,7 +41,9 @@ async function helpWithEvent(request: Request, env: Env, event: OwnedEvent): Pro
   const asked = await readRequest(request);
   if (asked instanceof Response) return asked;
   const [challenges, stats] = await Promise.all([eventChallenges(env, event.id), eventStats(env, event.id)]);
-  return reply(env, event.signed_in_email, asked, eventPrompt(event, challenges, stats, asked.today), eventTools(event, challenges));
+  const hasPhotoLocations = isPhotoLocationOn(env);
+  const system = eventPrompt(event, challenges, stats, asked.today, hasPhotoLocations);
+  return reply(env, event.signed_in_email, asked, system, eventTools(event, challenges, hasPhotoLocations));
 }
 
 async function readRequest(request: Request): Promise<AgentRequest | Response> {
