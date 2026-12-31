@@ -276,6 +276,15 @@ test("planning ahead says an early event takes only 10 photos until the day befo
   await expect(note).toContainText("change the date to today");
 });
 
+test("paid events list photo locations, off unless the host turns it on, before how long they are kept", async ({ page }) => {
+  await openPricing(page);
+  const paid = page.locator(".price-includes .paid-events li");
+  const locations = paid.filter({ hasText: "Photo locations" });
+  await expect(locations).toHaveText("Photo locations Save where new photos were taken, to see them on a map. Off unless you turn it on.");
+  await expect(paid.nth(-2)).toHaveText(/^Photo locations/);
+  await expect(paid.last()).toHaveText(/^Kept for 90 days/);
+});
+
 test("the sizes work when the photos can't load", async ({ page }) => {
   await page.route("**/photos/*/thumb", (route) => route.abort());
   await openPricing(page);

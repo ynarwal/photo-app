@@ -7,7 +7,7 @@ import { CLOSING_TITLE, FAQ_TITLE, PRICING_GIFT_LINK, PRICING_TITLE, questions }
 import { landingSample } from "./landing-demo";
 import { NearbyScripts } from "./nearby-scripts";
 import { packsHref } from "./landing-price";
-import { PRICING_EVERY_EVENT, PRICING_GIFT_TITLE, PRICING_INCLUDES_TITLE, PRICING_NOTES, PRICING_PACK, PRICING_PAGE_GIFT_TEXT, PRICING_PAGE_TEXT, PRICING_PAGE_TITLE, PRICING_PAID_EVENTS, PRICING_QUESTION, PRICING_QUESTIONS, PRICING_START, priceSizes, pricingDescription, type PriceSize } from "./pricing-copy";
+import { PRICING_EVERY_EVENT, PRICING_GIFT_TITLE, PRICING_INCLUDES_TITLE, PRICING_NOTES, PRICING_PACK, PRICING_PAGE_GIFT_TEXT, PRICING_PAGE_TEXT, PRICING_PAGE_TITLE, PRICING_PAID_EVENTS, PRICING_QUESTION, PRICING_QUESTIONS, PRICING_START, paidEventFeatures, priceSizes, pricingDescription, type PriceSize } from "./pricing-copy";
 import { CREATE_SIGN_IN, SIGNIN_SCRIPT, SIGNIN_SHEET } from "./signin-sheet";
 import { siteBar } from "./site-menu";
 import { marketingStylesheetLinks } from "./stylesheet";
@@ -42,9 +42,9 @@ function sizesSection(currency: Currency, createHref: string): string {
 </section>`;
 }
 
-function includesSection(): string {
+function includesSection(hasPhotoLocations: boolean): string {
   const every = PRICING_EVERY_EVENT.features.map((feature) => `<li>${feature}</li>`).join("");
-  const paid = PRICING_PAID_EVENTS.features.map(({ name, text }) => `<li><b>${name}</b> <span>${text}</span></li>`).join("");
+  const paid = paidEventFeatures(hasPhotoLocations).map(({ name, text }) => `<li><b>${name}</b> <span>${text}</span></li>`).join("");
   const notes = PRICING_NOTES.map(({ question, answer }) => `<p><b>${question}</b> ${answer}</p>`).join("");
   return `<section class="price-includes" aria-labelledby="includes-title">
 <h2 id="includes-title">${PRICING_INCLUDES_TITLE}</h2>
@@ -64,7 +64,7 @@ function offersSection(isHost: boolean): string {
 </section>`;
 }
 
-export function pricingPage(isHost: boolean, origin = SHARE_ORIGIN, currency: Currency = "usd"): string {
+export function pricingPage(isHost: boolean, origin = SHARE_ORIGIN, currency: Currency = "usd", hasPhotoLocations = false): string {
   const demo = demoPath("wedding");
   const createHref = isHost ? "/host/new" : CREATE_SIGN_IN;
   const description = pricingDescription(currency);
@@ -86,7 +86,7 @@ ${ALBERT_FONT_PRELOAD}${ALUMNI_FONT_PRELOAD}
 <header class="band">${siteBar({ isHost, current: "/pricing" })}</header>
 <main>
 ${sizesSection(currency, createHref)}
-${includesSection()}
+${includesSection(hasPhotoLocations)}
 ${offersSection(isHost)}
 <section class="faq" aria-labelledby="faq-title">
 <h2 id="faq-title">${FAQ_TITLE}</h2>

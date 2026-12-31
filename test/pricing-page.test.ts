@@ -1,4 +1,6 @@
 import { exports } from "cloudflare:workers";
+import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:test";
+import worker from "../src/index";
 import { describe, expect, it } from "vitest";
 import { FREE_KEPT_DAYS, PAID_KEPT_DAYS } from "../src/core/kept-days";
 import { PHOTO_LIMITS } from "../src/features/plans";
@@ -86,6 +88,22 @@ describe("the pricing page", () => {
     expect(paidEvents).toContain("Three times as long as a free event.");
     expect(PAID_KEPT_DAYS / FREE_KEPT_DAYS).toBe(3);
     for (const { question, answer } of PRICING_NOTES) expect(page).toContain(`<p><b>${question}</b> ${answer}</p>`);
+  });
+
+  it("lists photo locations among the paid features only while the site flag is on", async () => {
+    const line = "<li><b>Photo locations</b> <span>Save where new photos were taken, to see them on a map. Off unless you turn it on.</span></li>";
+    const visitWith = async (withEnv: Env) => {
+      const ctx = createExecutionContext();
+      const response = await worker.fetch(new Request(`${ORIGIN}/pricing`), withEnv, ctx);
+      await waitOnExecutionContext(ctx);
+      return response.text();
+    };
+    const on = await visitWith({ ...env, FEATURE_FLAG_PHOTO_LOCATION: "on" });
+    expect(on).toContain(`<li><b>Surprise reveal</b> <span>Pick when guests see each other’s photos.</span></li>${line}<li><b>Kept for 90 days</b>`);
+    for (const off of [await visitWith({ ...env, FEATURE_FLAG_PHOTO_LOCATION: "off" }), await visitWith(env)]) {
+      expect(off).not.toMatch(/photo locations|where new photos were taken|on a map/i);
+      expect(off).toBe(pricingPage(false, ORIGIN));
+    }
   });
 
   it("offers packs and gifts, and lets a signed-out visitor sign in on the page", async () => {

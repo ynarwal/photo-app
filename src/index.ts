@@ -50,6 +50,7 @@ import { passwordForm, refusedOrNotFound } from "./core/access";
 import { KIND_PATHS, SAMPLE_KINDS } from "./features/demo";
 import { startPageReads } from "./features/event-page";
 import { currencyFor } from "./features/plans";
+import { isPhotoLocationOn } from "./features/photo-map";
 import { FEATURES } from "./features";
 import type { AppEnv, Emit } from "./core/feature";
 import { nightlyFinishedAt, recordNightlyFinished } from "./features/expiry";
@@ -239,7 +240,7 @@ app.all("/", async (c) => {
 for (const kind of SAMPLE_KINDS) app.get(KIND_PATHS[kind], (c) => landingResponse(c.req.raw, c.env, kind));
 app.get("/pricing", async (c) => {
   const isHost = await isSignedIn(c.req.raw, c.env);
-  return html(pricingPage(isHost, new URL(c.req.url).origin, currencyFor(requestCountry(c.req.raw))));
+  return html(pricingPage(isHost, new URL(c.req.url).origin, currencyFor(requestCountry(c.req.raw)), isPhotoLocationOn(c.env)));
 });
 app.get("/organisers", async (c) => organisersPage({ currency: currencyFor(requestCountry(c.req.raw)), isHost: await isSignedIn(c.req.raw, c.env) }));
 for (const feature of FEATURES) {
