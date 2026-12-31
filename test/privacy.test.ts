@@ -49,6 +49,13 @@ describe("privacy page", () => {
     expect(page).toContain("remove the location from the photo before you add it");
   });
 
+  it("says each event keeps its dates and the host's time zone, what the time zone is for and when it goes", async () => {
+    const page = await (await exports.default.fetch("https://example.com/privacy")).text();
+    const words = page.replace(/\s+/g, " ");
+    expect(words).toContain("For each event: its name, its dates (including the last day, if the host set one) and the host’s time zone.");
+    expect(words).toContain("We use the time zone only to send the host’s emails at the right local time, and it is deleted with the event.");
+  });
+
   it("says a paid event's host can save where photos were taken, and how that is limited", async () => {
     const page = await (await exports.default.fetch("https://example.com/privacy")).text();
     const words = page.replace(/\s+/g, " ");
