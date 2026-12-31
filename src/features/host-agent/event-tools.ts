@@ -7,7 +7,7 @@ import { CHECKLIST_ITEMS, WELCOME_NOTE_MAX, WELCOME_SIGNATURE_MAX } from "../hos
 import { EVENT_NAME_MAX, isRealDate, parseNewDates } from "../host-home";
 import { KIT_LINE_MAX } from "../print-kit";
 import { SCREENS, screenStep } from "./screens";
-import { SWITCHES, SWITCH_NAMES, type Switch } from "./switches";
+import { SWITCHES, switchNames, type Switch } from "./switches";
 import { choiceArg, choiceSchema, needsPaidPlan, problem, save, textArg, textSchema, type Args, type Tool } from "./tools";
 
 const LOCAL_TIME = /^(\d{4}-\d{2}-\d{2})T([01]\d|2[0-3]):[0-5]\d$/;
@@ -19,9 +19,11 @@ function emailArg(args: Args): string | null {
   return email !== null && EMAIL_PATTERN.test(email) ? email : null;
 }
 
-export function eventTools(event: OwnedEvent, challenges: HostChallenge[]): Tool[] {
+export function eventTools(event: OwnedEvent, challenges: HostChallenge[], hasPhotoLocations: boolean): Tool[] {
   const base = `/host/events/${event.id}`;
   const isPaid = hasPaidFeatures(event.plan);
+  const switches = switchNames(hasPhotoLocations);
+  const photoMapLine = hasPhotoLocations ? " photo_map: save where new photos were taken, and guests are told before they upload." : "";
   const challengeNamed = (name: string | null) => challenges.find((challenge) => challenge.name.toLowerCase() === name?.toLowerCase());
   const noSuchChallenge = problem(`There is no challenge with that name. The challenges are: ${challenges.map((challenge) => challenge.name).join("; ") || "none"}.`);
 
@@ -116,14 +118,13 @@ export function eventTools(event: OwnedEvent, challenges: HostChallenge[]): Tool
     },
     {
       name: "set_switch",
-      description:
-        "Turn one setting on or off. likes and comments: guests can like or comment on photos. just_me: only the host adds photos. approval: the host approves each photo before guests see it. flag_photos: AI hides photos that look inappropriate until the host approves them. faces: guests can find the photos they are in with a selfie. invite_only: only guests invited by email get in. These do nothing else: none of them stops downloads, deletes photos or sets a password. Use show_screen for the password and cannot_do for anything missing here.",
-      properties: { setting: choiceSchema("Which setting.", SWITCH_NAMES), on: { type: "boolean" } },
+      description: `Turn one setting on or off. likes and comments: guests can like or comment on photos. just_me: only the host adds photos. approval: the host approves each photo before guests see it. flag_photos: AI hides photos that look inappropriate until the host approves them. faces: guests can find the photos they are in with a selfie. invite_only: only guests invited by email get in.${photoMapLine} These do nothing else: none of them stops downloads, deletes photos or sets a password. Use show_screen for the password and cannot_do for anything missing here.`,
+      properties: { setting: choiceSchema("Which setting.", switches), on: { type: "boolean" } },
       required: ["setting", "on"],
       plan: (args) => {
-        const setting = choiceArg(args, "setting", SWITCH_NAMES);
+        const setting = choiceArg(args, "setting", switches);
         const { on } = args;
-        if (!setting) return problem(`The setting must be one of: ${SWITCH_NAMES.join(", ")}.`);
+        if (!setting) return problem(`The setting must be one of: ${switches.join(", ")}.`);
         if (typeof on !== "boolean") return problem("Say whether it is on, as true or false.");
         const { path, field, title, onQuestion, offQuestion, isPaidOnly }: Switch = SWITCHES[setting];
         const label = `Turn ${on ? "on" : "off"} ${title}`;

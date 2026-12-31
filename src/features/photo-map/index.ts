@@ -4,6 +4,8 @@ import type { OpenEvent } from "../../core/queries";
 import { isPhotoLocationOn } from "./flag";
 import { locatedPhotos, locatedPhotosStatement } from "./queries";
 import { routes } from "./routes";
+
+export { isPhotoLocationOn };
 import { LOCATION_NOTICE_CSS, LocationNotice, PhotoMapSheet, photoMapSetting } from "./views";
 
 export function savesLocations(env: Env, event: { photo_map: number; plan: Plan }): boolean {
