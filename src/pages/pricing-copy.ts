@@ -41,6 +41,15 @@ export const PRICING_PAID_EVENTS = {
   ],
 };
 
+export const PRICING_PHOTO_LOCATIONS = { name: "Photo locations", text: "Save where new photos were taken, to see them on a map. Off unless you turn it on." };
+
+// Photo locations are listed only while the site flag is on, just before how long the event is kept.
+export function paidEventFeatures(hasPhotoLocations: boolean): { name: string; text: string }[] {
+  const features = PRICING_PAID_EVENTS.features;
+  if (!hasPhotoLocations) return features;
+  return [...features.slice(0, -1), PRICING_PHOTO_LOCATIONS, ...features.slice(-1)];
+}
+
 export const PRICING_NOTES = [
   { question: "More guests than you planned?", answer: "Nobody is stopped. New guests still get in, and their photos wait for you until you upgrade." },
   { question: "Who counts as a guest?", answer: "Someone who adds a photo or a guestbook note. Just looking never counts." },
