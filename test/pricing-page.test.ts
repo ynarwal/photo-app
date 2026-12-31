@@ -92,15 +92,15 @@ describe("the pricing page", () => {
 
   it("lists photo locations among the paid features only while the site flag is on", async () => {
     const line = "<li><b>Photo locations</b> <span>Save where new photos were taken, to see them on a map. Off unless you turn it on.</span></li>";
-    const withFlag = async (flag: string | undefined) => {
+    const visitWith = async (withEnv: Env) => {
       const ctx = createExecutionContext();
-      const response = await worker.fetch(new Request(`${ORIGIN}/pricing`), { ...env, FEATURE_FLAG_PHOTO_LOCATION: flag }, ctx);
+      const response = await worker.fetch(new Request(`${ORIGIN}/pricing`), withEnv, ctx);
       await waitOnExecutionContext(ctx);
       return response.text();
     };
-    const on = await withFlag("on");
+    const on = await visitWith({ ...env, FEATURE_FLAG_PHOTO_LOCATION: "on" });
     expect(on).toContain(`<li><b>Surprise reveal</b> <span>Pick when guests see each other’s photos.</span></li>${line}<li><b>Kept for 90 days</b>`);
-    for (const off of [await withFlag("off"), await withFlag(undefined)]) {
+    for (const off of [await visitWith({ ...env, FEATURE_FLAG_PHOTO_LOCATION: "off" }), await visitWith(env)]) {
       expect(off).not.toMatch(/photo locations|where new photos were taken|on a map/i);
       expect(off).toBe(pricingPage(false, ORIGIN));
     }
