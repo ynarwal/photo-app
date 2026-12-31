@@ -2,7 +2,7 @@ import type { CompanySite } from "../core/queries";
 import { EXTENSION_DAYS, FREE_KEPT_DAYS, PAID_KEPT_DAYS } from "../core/kept-days";
 import { infoPage } from "./info-page";
 
-export const PRIVACY_UPDATED = "30 Dec 2026";
+export const PRIVACY_UPDATED = "31 Dec 2026";
 export const PRIVACY_CONTACT = EMAIL_FROM;
 
 export function privacyPage(company: CompanySite | null = null, isHost = false): Promise<Response> {
@@ -16,7 +16,10 @@ export function privacyPage(company: CompanySite | null = null, isHost = false):
       <>
         <h2>What we store</h2>
         <ul>
-          <li>For each event: its name and date.</li>
+          <li>
+            For each event: its name, its dates (including the last day, if the host set one) and the host’s time zone. We use the time zone only to send the host’s emails at the right local time,
+            and it is deleted with the event.
+          </li>
           <li>For each host: their email address.</li>
           <li>For each guest: the name they type in, which is shown next to what they add.</li>
           <li>A guest’s email address, if the host invites them by email or they ask to be emailed about new photos.</li>
