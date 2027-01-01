@@ -2,6 +2,7 @@ import { HOST_MANIFEST_PATH, installHead, raw } from "../../core/html";
 import { clientScriptUrl } from "../../core/client-scripts";
 import { Layout, renderPage, SheetHeader } from "../../core/layout";
 import { AppBar, BACK_TO_EVENTS, HOST_THEME_COLOUR, HostMain } from "../../core/host-layout";
+import { endDateRange } from "./event-dates";
 
 export const EVENT_NAME_MAX = 200;
 
@@ -73,6 +74,7 @@ function NewEventPage({ error, field, values, sites }: NewEventForm) {
               autocomplete="off"
               aria-invalid={endDateError ? "true" : undefined}
               aria-describedby={endDateError ? "end-date-error" : undefined}
+              {...endDateRange(values.date)}
             />
           </label>
           {endDateError ? (

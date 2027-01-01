@@ -599,6 +599,8 @@ Browser code that several features share, and `offline.ts`, the page script ever
 - `src/client/dom/show-view.ts`: how the albums view asks the guest page's grid for photos.
 - `src/client/dom/event-name-draft.ts`: keeps that name until the host has signed in, then fills the new event form with it.
 - `src/client/dom/copy-text.ts`: copies text, and says whether it worked.
+- `src/client/_end-date-range.ts`: the days an event may end on: from its date to 14 days after it.
+- `src/client/dom/end-date-range.ts`: keeps each "Ends on" picker to those days, moving them when the host changes the date.
 - `src/client/dom/busy.ts`: marks a button busy while its work runs, and gives its focus back.
 - `src/client/dom/find.ts`: finds an element the page must have, and throws an error naming it when it is missing or the wrong kind.
 - `src/client/_history-visit.ts`: whether Back opened the page, and whether from an old copy.
