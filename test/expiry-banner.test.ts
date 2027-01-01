@@ -40,7 +40,7 @@ describe("expiry sheet", () => {
     const page = await guestPage("b2".repeat(16), 15 * DAY);
     expect(page).not.toContain('id="expiry-sheet"');
     expect(page).not.toContain('id="days-left"');
-    expect(page).toContain('<p id="dateline">Mon 1 Jun</p>');
+    expect(page).toContain('<p id="dateline">Mon 1 Jun 2026</p>');
   });
 
   it("goes away when the event is extended", async () => {

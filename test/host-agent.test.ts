@@ -277,10 +277,11 @@ describe("what each tool does", () => {
   }
 
   it("creates an event that runs for several days in one step that names both dates", async () => {
-    const steps = await stepsFor("/host/agent", "create_event", { name: "Wedding weekend", date: "2027-06-04", end_date: "2027-06-06" });
+    // A year other than this one, so the label names it whatever day the tests run.
+    const steps = await stepsFor("/host/agent", "create_event", { name: "Wedding weekend", date: "2099-06-04", end_date: "2099-06-06" });
     expect(steps).toHaveLength(1);
-    expect(steps[0]!.label).toBe("Create Wedding weekend, 4 to 6 Jun 2027");
-    expect(await createdDates(steps[0]!)).toEqual({ event_date: "2027-06-04", end_date: "2027-06-06" });
+    expect(steps[0]!.label).toBe("Create Wedding weekend, 4 to 6 Jun 2099");
+    expect(await createdDates(steps[0]!)).toEqual({ event_date: "2099-06-04", end_date: "2099-06-06" });
   });
 
   it("creates an event on one day with no end date", async () => {
