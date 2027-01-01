@@ -114,13 +114,20 @@ export async function onlyMovedPhotosWait(page: Page, server: TestServer): Promi
     await route.continue();
   });
 
+  // The fade runs on real time, not the page's stopped clock, so a slow runner can miss it; note each one as it starts.
+  await page.evaluate(() => {
+    const started = new WeakMap<EventTarget, string[]>();
+    Object.assign(globalThis, { fadesStarted: started });
+    document.addEventListener("animationstart", (e) => started.set(e.target!, [...(started.get(e.target!) ?? []), e.animationName]), { capture: true });
+  });
+  const startedFades = (button: Locator) => button.evaluate((el) => (globalThis as unknown as { fadesStarted: WeakMap<EventTarget, string[]> }).fadesStarted.get(el) ?? []);
   await tapAt(page, approveButton(page, "Guest 04"));
   await expect(rowOf(page, "Guest 04")).toHaveCount(0);
   const moved = approveButton(page, "Guest 05");
   const fades = (button: Locator) => button.evaluate((el) => el.getAnimations().map((animation) => (animation as CSSAnimation).animationName));
-  expect(await fades(moved)).toContain("settle");
-  expect(await fades(approveButton(page, "Guest 02"))).not.toContain("settle");
-  expect(await fades(page.getByRole("button", { name: "View photo by Guest 05" }))).not.toContain("settle");
+  await expect.poll(() => startedFades(moved)).toContain("settle");
+  expect(await startedFades(approveButton(page, "Guest 02"))).not.toContain("settle");
+  expect(await startedFades(page.getByRole("button", { name: "View photo by Guest 05" }))).not.toContain("settle");
   await page.clock.runFor(200);
   await tapAt(page, moved);
   await page.clock.runFor(50);
