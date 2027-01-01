@@ -26,7 +26,7 @@ beforeEach(async () => {
 afterEach(() => vi.restoreAllMocks());
 
 async function makeEvent(): Promise<number> {
-  const id = await env.DB.prepare("INSERT INTO events (host_email, name, event_date, share_token, created_at, expires_at) VALUES ('host@example.com', 'Party', '2099-01-01', ?, ?, ?) RETURNING id")
+  const id = await env.DB.prepare("INSERT INTO events (host_email, name, event_date, share_token, created_at, expires_at, plan) VALUES ('host@example.com', 'Party', '2099-01-01', ?, ?, ?, 'guests_25') RETURNING id")
     .bind(crypto.randomUUID().replaceAll("-", ""), START - 70 * DAY, START + 20 * DAY)
     .first<number>("id");
   return id!;

@@ -34,7 +34,7 @@ function dateString(at: number): string {
 }
 
 async function makeEvent(host: string, { date = "2099-01-01", createdAt = Date.now() - 10 * DAY, expiresAt = Date.now() + 60 * DAY } = {}): Promise<number> {
-  const id = await env.DB.prepare("INSERT INTO events (host_email, name, event_date, share_token, created_at, expires_at) VALUES (?, 'Party', ?, ?, ?, ?) RETURNING id")
+  const id = await env.DB.prepare("INSERT INTO events (host_email, name, event_date, share_token, created_at, expires_at, plan) VALUES (?, 'Party', ?, ?, ?, ?, 'guests_25') RETURNING id")
     .bind(host, date, crypto.randomUUID().replaceAll("-", ""), createdAt, expiresAt)
     .first<number>("id");
   return id!;

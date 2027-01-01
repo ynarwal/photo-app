@@ -19,11 +19,11 @@ beforeEach(async () => {
   await env.DB.batch(["digest_subscribers", "photos", "events"].map((table) => env.DB.prepare(`DELETE FROM ${table}`)));
 });
 
-async function makeEvent(extended = 0): Promise<number> {
+async function makeEvent(extended = 0, plan = "before_pricing"): Promise<number> {
   const row = await env.DB.prepare(
-    "INSERT INTO events (host_email, name, event_date, share_token, created_at, expires_at, extended) VALUES ('h@example.com', 'Party', ?, ?, ?, ?, ?) RETURNING id",
+    "INSERT INTO events (host_email, name, event_date, share_token, created_at, expires_at, extended, plan) VALUES ('h@example.com', 'Party', ?, ?, ?, ?, ?, ?) RETURNING id",
   )
-    .bind(EVENT_DATE, SHARE_TOKEN, Date.parse(EVENT_DATE) - 30 * DAY, EXPIRES_AT, extended)
+    .bind(EVENT_DATE, SHARE_TOKEN, Date.parse(EVENT_DATE) - 30 * DAY, EXPIRES_AT, extended, plan)
     .first<{ id: number }>();
   return row!.id;
 }
@@ -60,7 +60,7 @@ describe("the email that an event is about to be deleted", () => {
   const warn = () => mailFrom(() => runExpiry(env, EXPIRES_AT - 30 * DAY));
 
   it("says when, and offers to extend or download", async () => {
-    const id = await makeEvent();
+    const id = await makeEvent(0, "guests_25");
     const mail = await warn();
     expect(mail.subject).toBe("Deleted on Sat 1 Aug: Party");
     expect(inboxPreview(mail)).toBe("Extend Party or download its photos before Sat 1 Aug");
@@ -76,7 +76,7 @@ describe("the email that an event is about to be deleted", () => {
   });
 
   it("offers only the download once the event has been extended", async () => {
-    await makeEvent(1);
+    await makeEvent(1, "guests_25");
     const mail = await warn();
     expect(inboxPreview(mail)).toBe("Download the photos from Party before Sat 1 Aug");
     expect(linkLabels(mail)).toEqual(["Download a zip"]);
@@ -143,7 +143,7 @@ describe("the host's summary email", () => {
 
 describe("when a nightly email can't be sent, the log says which one", () => {
   const JOBS = [
-    { kind: "expiry-warning", item: "expiry warnings", job: "expiry", run: () => runExpiry(env, EXPIRES_AT - 30 * DAY) },
+    { kind: "expiry-warning", item: "expiry warnings", job: "expiry", run: () => runExpiry(env, EXPIRES_AT - 7 * DAY) },
     { kind: "digest", item: "digests", job: "digests", run: () => runDigests(env, Date.parse(EVENT_DATE) + DAY) },
     { kind: "recap", item: "recaps", job: "recaps", run: () => runRecaps(env, Date.parse(EVENT_DATE) + 4 * DAY) },
     { kind: "host-summary", item: "host summaries", job: "host summaries", run: () => runHostSummaries(env, Date.parse(EVENT_DATE) + 1.5 * DAY) },

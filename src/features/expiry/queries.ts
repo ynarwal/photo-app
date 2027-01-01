@@ -9,7 +9,7 @@ import { EARLIEST_MORNING_MS, isSummaryDue, LATEST_MORNING_MS } from "./summary-
 import type { SiteTheme } from "../../core/theme";
 
 // The column names date from when every event lived 90 days: 30 days before expiry was day 60.
-// A free event is kept for 30 days, so its warnings come later.
+// A free event, or one made before pricing, is kept for 30 days, so its warnings come later.
 export const WARNINGS = [
   { daysBefore: 30, daysBeforeFree: 7, column: "warned_60_at" },
   { daysBefore: 10, daysBeforeFree: 2, column: "warned_80_at" },
@@ -222,7 +222,7 @@ export type WarningRun = "nightly" | "catch-up";
 // failures from before the last nightly run (dueBy) don't count, so each night starts a fresh set of tries.
 export async function dueWarnings(env: Env, { daysBefore, daysBeforeFree, column }: Warning, run: WarningRun, now: number, dueBy = now): Promise<ExpiringEvent[]> {
   const due = await env.DB.prepare(
-    `SELECT ${EVENT_COLUMNS}, extended, plan, ${EVENT_SITE_THEME} FROM events WHERE ${column} IS NULL AND COALESCE(expires_at, created_at + ${FALLBACK_LIFETIME_MS}) - (CASE WHEN plan = 'free' THEN ?6 ELSE ?1 END) <= ?2 AND COALESCE(expires_at, created_at + ${FALLBACK_LIFETIME_MS}) > ?3
+    `SELECT ${EVENT_COLUMNS}, extended, plan, ${EVENT_SITE_THEME} FROM events WHERE ${column} IS NULL AND COALESCE(expires_at, created_at + ${FALLBACK_LIFETIME_MS}) - (CASE WHEN plan IN ('free', 'before_pricing') THEN ?6 ELSE ?1 END) <= ?2 AND COALESCE(expires_at, created_at + ${FALLBACK_LIFETIME_MS}) > ?3
       AND (?5 = 'nightly' OR warning_failed_at IS NULL OR warning_failed_at < ?2 OR ${WARNING_RETRY_AT_SQL} <= ?3)
       ORDER BY id LIMIT ?4`,
   )
