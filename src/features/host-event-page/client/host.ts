@@ -15,6 +15,7 @@ import { holdForm, sendForm, type SentForm } from "./dom/send-form";
 import { setUpSettingForms } from "./dom/setting-forms";
 import { askForEventName } from "./dom/delete-confirm";
 import { TRY_AGAIN } from "./_save-answer";
+import { limitEndDates } from "../../../client/dom/end-date-range";
 
 const coverSheet = byId("cover-sheet", HTMLDialogElement);
 const EVENT_ID = coverSheet.dataset.eventId!;
@@ -22,6 +23,7 @@ const PAGE = pageAt(location.pathname);
 
 const movedPage = PAGE === "share" ? pageForOldHash(location.hash) : null;
 if (movedPage) location.replace(hostPagePath(EVENT_ID, movedPage));
+limitEndDates();
 
 const pageTabs = find(document, "#section-nav .tabs");
 const openTab = find(pageTabs, "a[aria-current]");

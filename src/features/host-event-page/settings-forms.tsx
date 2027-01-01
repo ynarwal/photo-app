@@ -4,7 +4,7 @@ import { areDatesFixed, DATES_FIXED_MESSAGE } from "../../core/event-start";
 import { EXTENSION_DAYS } from "../../core/kept-days";
 import { formatEventDate, raw } from "../../core/html";
 import { SHOW_PASSWORD_BUTTON } from "../../core/show-password";
-import { EVENT_NAME_MAX } from "../host-home";
+import { EVENT_NAME_MAX, endDateRange } from "../host-home";
 
 export const WELCOME_NOTE_MAX = 280;
 export const WELCOME_SIGNATURE_MAX = 40;
@@ -72,7 +72,7 @@ export function DetailsForm({ event }: { event: OwnedEvent }) {
         Date <input type="date" name="date" value={event.event_date} autocomplete="off" required readonly={isFixed} aria-describedby={describedBy} />
       </label>
       <label>
-        Ends on (optional) <input type="date" name="end_date" value={event.end_date ?? ""} autocomplete="off" readonly={isFixed} aria-describedby={describedBy} />
+        Ends on (optional) <input type="date" name="end_date" value={event.end_date ?? ""} autocomplete="off" readonly={isFixed} aria-describedby={describedBy} {...endDateRange(event.event_date)} />
       </label>
       {isFixed ? <p class="note" id="dates-fixed">{DATES_FIXED_MESSAGE}</p> : null}
       <p class="note">

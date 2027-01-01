@@ -1,6 +1,7 @@
 import { byId, find } from "../../../client/dom/find";
 import { fillEventName } from "../../../client/dom/event-name-draft";
 import { reloadWhenKept } from "../../../client/dom/kept-page";
+import { limitEndDates } from "../../../client/dom/end-date-range";
 import { openSheet } from "../../../client/dom/sheets";
 import { showToast } from "../../../client/dom/toast";
 
@@ -25,3 +26,4 @@ for (const opener of document.querySelectorAll("a.new-event, a.start")) {
 const newForm = newSheet.querySelector("form");
 if (newForm && fillEventName(newForm) === "new") openNewSheet();
 reloadWhenKept();
+limitEndDates();

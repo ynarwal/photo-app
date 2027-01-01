@@ -84,6 +84,11 @@ describe("creating an event that runs for several days", () => {
     expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM events").first("n")).toBe(0);
   });
 
+  it("offers only the days from the date typed to 14 days after it when the form comes back", async () => {
+    const page = await (await post("/host", { name: "Lake trip", date: "2031-06-10", end_date: "2031-06-30" })).text();
+    expect(page).toMatch(/<input type="date" name="end_date" value="2031-06-30"[^>]* min="2031-06-10" max="2031-06-24">/);
+  });
+
   it("offers the field on the page and in the sheet, and doesn't require it", async () => {
     expect(await get("/host/new")).toContain('Ends on (optional) <input type="date" name="end_date" value="" autocomplete="off">');
     expect(await get("/host")).toContain('Ends on (optional) <input type="date" name="end_date" autocomplete="off">');
@@ -95,7 +100,7 @@ describe("changing the days of an event", () => {
     const { id } = await makeEvent({ endDate: null });
     expect((await post(`/host/events/${id}/details`, { name: "Lake trip", date: "2031-03-12", end_date: "2031-03-14" })).status).toBe(303);
     expect(await datesOf(id)).toEqual({ event_date: "2031-03-12", end_date: "2031-03-14" });
-    expect(await get(`/host/events/${id}/settings`)).toContain('Ends on (optional) <input type="date" name="end_date" value="2031-03-14" autocomplete="off">');
+    expect(await get(`/host/events/${id}/settings`)).toContain('Ends on (optional) <input type="date" name="end_date" value="2031-03-14" autocomplete="off" min="2031-03-12" max="2031-03-26">');
 
     await post(`/host/events/${id}/details`, { name: "Lake trip", date: "2031-03-12", end_date: "" });
     expect(await datesOf(id)).toEqual({ event_date: "2031-03-12", end_date: null });

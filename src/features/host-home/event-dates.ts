@@ -25,6 +25,13 @@ export function parseEventDates(date: string, endDate: string): EventDates | Dat
   return { date, endDate };
 }
 
+// The days the "Ends on" picker offers for an event starting on `date`, none while the date isn't a real day.
+export function endDateRange(date: string): { min?: string; max?: string } {
+  if (!isRealDate(date)) return {};
+  const last = new Date(Date.parse(date) + END_DATE_MAX_DAYS_AFTER * DAY_MS);
+  return { min: date, max: last.toISOString().slice(0, 10) };
+}
+
 // The dates to move an event to, unless it holds so many photos that they are fixed.
 export function parseNewDates(event: OwnedEvent, date: string, endDate: string): EventDates | DateProblem {
   const dates = parseEventDates(date, endDate);
