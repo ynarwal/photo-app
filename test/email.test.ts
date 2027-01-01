@@ -30,7 +30,7 @@ const buttons = (html: string) => html.match(/border-radius:3px;background:#1b1b
 
 async function makeEvent(opts: { createdAt?: number; expiresAt?: number; wrapper?: string } = {}) {
   const row = await env.DB.prepare(
-    "INSERT INTO events (host_email, name, event_date, share_token, created_at, expires_at, wrapper) VALUES ('h@example.com', ?, ?, ?, ?, ?, ?) RETURNING id",
+    "INSERT INTO events (host_email, name, event_date, share_token, created_at, expires_at, wrapper, plan) VALUES ('h@example.com', ?, ?, ?, ?, ?, ?, 'guests_25') RETURNING id",
   )
     .bind(NAME, EVENT_DATE, TOKEN, opts.createdAt ?? RECAP_TIME - 50 * DAY, opts.expiresAt ?? RECAP_TIME + 30 * DAY, opts.wrapper ?? "plum")
     .first<{ id: number }>();

@@ -22,7 +22,7 @@ async function signIn(email: string, token: string) {
 
 async function makeEvent(host: string, token: string, createdAt: number) {
   const row = await env.DB.prepare(
-    "INSERT INTO events (host_email, name, event_date, share_token, created_at, expires_at) VALUES (?, 'Party', '2026-06-01', ?, ?, ?) RETURNING id",
+    "INSERT INTO events (host_email, name, event_date, share_token, created_at, expires_at, plan) VALUES (?, 'Party', '2026-06-01', ?, ?, ?, 'guests_25') RETURNING id",
   )
     .bind(host, token, createdAt, createdAt + 90 * DAY)
     .first<{ id: number }>();

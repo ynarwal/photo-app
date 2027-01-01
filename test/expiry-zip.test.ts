@@ -10,7 +10,7 @@ afterEach(() => vi.restoreAllMocks());
 describe("zip link in warning emails", () => {
   it("puts a working zip link for the event in both warnings", async () => {
     const now = Date.now();
-    const row = await env.DB.prepare("INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES (?, ?, ?, ?, ?) RETURNING id")
+    const row = await env.DB.prepare("INSERT INTO events (host_email, name, event_date, share_token, created_at, plan) VALUES (?, ?, ?, ?, ?, 'guests_25') RETURNING id")
       .bind("warnzip@example.com", "Warn zip", "2026-06-01", "w".repeat(32), now - 61 * DAY)
       .first<{ id: number }>();
     const photoId = "a1a1a1a1-0000-0000-0000-000000000009";

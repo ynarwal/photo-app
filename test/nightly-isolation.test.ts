@@ -11,7 +11,7 @@ beforeEach(async () => {
 
 async function makeEvent(hostEmail: string, expiresAt: number): Promise<number> {
   const row = await env.DB.prepare(
-    "INSERT INTO events (host_email, name, event_date, share_token, created_at, expires_at) VALUES (?, 'Isolated party', '2099-01-01', ?, ?, ?) RETURNING id",
+    "INSERT INTO events (host_email, name, event_date, share_token, created_at, expires_at, plan) VALUES (?, 'Isolated party', '2099-01-01', ?, ?, ?, 'guests_25') RETURNING id",
   )
     .bind(hostEmail, crypto.randomUUID().replace(/-/g, ""), Date.now() - 10 * DAY, expiresAt)
     .first<{ id: number }>();

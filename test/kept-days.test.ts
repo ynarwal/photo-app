@@ -257,10 +257,10 @@ describe("the warnings before an event expires", () => {
     return warned;
   }
 
-  it("go out 7 and 2 days before for a free event, and 30 and 10 days before for any other", async () => {
+  it("go out 7 and 2 days before for a free event or one made before pricing, and 30 and 10 days before for a paid one", async () => {
     expect(await daysWarned("free")).toEqual([7, 2]);
     expect(await daysWarned("guests_25")).toEqual([30, 10]);
-    expect(await daysWarned("before_pricing")).toEqual([30, 10]);
+    expect(await daysWarned("before_pricing")).toEqual([7, 2]);
   });
 
   it("offer a free host the upgrade, not an extension", async () => {
