@@ -91,7 +91,7 @@ describe("host event page", () => {
     const body = await (await page(row!.id, cookie, "/settings")).text();
     const stats = await (await page(row!.id, cookie, "/stats")).text();
     const everyPage = [await (await page(row!.id, cookie)).text(), ...(await Promise.all(SUBPAGES.map(async (path) => (await page(row!.id, cookie, path)).text())))].join("");
-    expect(body).toMatch(/Moves the expiry to Fri 1 May\. You can only do this once\./);
+    expect(body).toMatch(/Moves the expiry to Fri 1 May 2026\. You can only do this once\./);
     expect(stats).toContain("<span>12:00</span>");
     expect(stats).toContain('data-label="00:00: 0 photos"');
     expect(everyPage).not.toContain("Photos I'm in");

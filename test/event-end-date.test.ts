@@ -141,6 +141,14 @@ describe("where the days are shown", () => {
     expect(page).toContain(`<p id="dateline">${RANGE}</p>`);
   });
 
+  it("leaves out the year only for dates in the current year", () => {
+    const inJune2026 = Date.UTC(2026, 5, 15);
+    expect(formatEventDate("2026-06-01", inJune2026)).toBe("Mon 1 Jun");
+    expect(formatEventDate("2026-06-01", Date.UTC(2027, 0, 1))).toBe("Mon 1 Jun 2026");
+    expect(formatEventDates({ event_date: "2026-06-04", end_date: "2026-06-06" }, inJune2026)).toBe("4 to 6 Jun");
+    expect(formatEventDates({ event_date: "2026-06-04", end_date: "2026-06-06" }, Date.UTC(2027, 0, 1))).toBe("4 to 6 Jun 2026");
+  });
+
   it("has the sample event on one day", () => {
     const sample = sampleEvent();
     expect(formatEventDates(sample)).toBe(formatEventDate(sample.event_date));

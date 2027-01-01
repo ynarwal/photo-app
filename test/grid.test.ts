@@ -168,7 +168,7 @@ describe("event header", () => {
     expect(page).toContain("backdrop-filter: blur");
     expect(page).toContain("env(safe-area-inset-top)");
     expect(page).toContain('<span id="counter" role="img" aria-label="2 photos">002</span>');
-    expect(page).toContain('<p id="dateline">Mon 1 Jun</p>');
+    expect(page).toContain('<p id="dateline">Mon 1 Jun 2026</p>');
     expect(page).toContain('<span class="live-dot" aria-hidden="true"></span><span id="counter"');
     expect(page).toContain('aria-label="2 photos">002</span><span class="count-word" aria-hidden="true">photos</span>');
     expect(page).not.toContain('href="/fonts/wrapper-800.woff2" as="font"');
