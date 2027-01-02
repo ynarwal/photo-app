@@ -98,6 +98,7 @@ function NotStartedCard({ event }: { event: OwnedEvent }) {
       <p class="note">
         Until the day before, {whoAdds} up to {TRY_OUT_PHOTOS} photos in all, to try it out.
       </p>
+      <p class="note" id="start-now">To start now, change the date to today in Edit event.</p>
     </div>
   );
 }
