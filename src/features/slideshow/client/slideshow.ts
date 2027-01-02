@@ -85,8 +85,11 @@ async function poll() {
     const query = isFull ? "" : "?after=" + encodeURIComponent(newest);
     const res = await fetch(BASE + "/slideshow/photos" + query, { cache: "no-cache" });
     if (!res.ok) return;
-    const feed = (await res.json()) as { ids: string[]; starred: string[]; photos: { id: string; name: string; album: string; w?: number; h?: number }[]; revealed: boolean };
+    const feed = (await res.json()) as { ids: string[]; starred: string[]; photos: { id: string; name: string; album: string; w?: number; h?: number }[]; revealed: boolean; beforeStart?: "trying" | "waiting" };
     if (!feed.revealed) return location.reload();
+    // The waiting screen's words follow the stage in CSS, so they change when the event fills its try-out photos or starts.
+    if (feed.beforeStart) document.documentElement.dataset.stage = feed.beforeStart;
+    else delete document.documentElement.dataset.stage;
     for (const p of feed.photos) {
       firstNames.set(p.id, p.name.trim().split(/\s+/)[0] ?? "");
       albumOf.set(p.id, p.album);

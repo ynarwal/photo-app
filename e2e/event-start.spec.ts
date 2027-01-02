@@ -3,7 +3,7 @@ import { addPhotosToEvent, hostEvent } from "./host-event";
 import { startEditing } from "./edit-event";
 import { goToHostPage } from "./host-pages";
 import { joinAs } from "./join";
-import { distinct, TODAY } from "./worker";
+import { distinct, runSql, TODAY } from "./worker";
 
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
 const IN_FIVE_DAYS = "event_date = date('now', '+5 days')";
@@ -161,4 +161,34 @@ test("an event's dates can change with 100 photos and are fixed with 101, while 
   await renamed.getByRole("button", { name: "Save" }).click();
   await expect(host.getByRole("heading", { level: 1 })).toHaveText("Very busy party");
   await expect(host.locator("#toast-message")).toHaveText("Name and date saved.");
+});
+
+test("the slideshow of an event that hasn't started says when it starts, until it starts", async ({ browser }) => {
+  test.setTimeout(60_000);
+  const { host, id, path } = await hostEvent(browser, { name: "Screen early", settings: IN_FIVE_DAYS });
+  await host.clock.install();
+  await host.goto(`${path}/slideshow`);
+  const waiting = host.locator("#empty");
+  await expect(waiting).toBeVisible();
+  await expect(waiting.locator(".starts")).toHaveText(/^Starts [A-Z][a-z]{2} \d{1,2} [A-Z][a-z]{2,3}( \d{4})?\.$/);
+  await expect(waiting.getByText("Be the first to add a photo")).toBeVisible();
+  await expect(waiting.getByText("Waiting for photos…")).toBeHidden();
+
+  runSql(`UPDATE events SET event_date = date('now') WHERE id = ${id}`);
+  await host.clock.fastForward(20_000);
+  await expect(waiting.getByText("Waiting for photos…")).toBeVisible({ timeout: 30_000 });
+  await expect(waiting.locator(".starts")).toBeHidden();
+});
+
+test("the slideshow of an event that has used its try-out photos stops asking for more", async ({ browser }) => {
+  const { host, id, path } = await hostEvent(browser, { name: "Screen full", settings: IN_FIVE_DAYS });
+  // Waiting for approval, so the screen has no photo to play and stays on its waiting screen.
+  runSql(`WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 10)
+    INSERT INTO photos (id, event_id, guest_name, content_type, created_at, approved) SELECT 'held-${id}-' || n.i, ${id}, 'Cleo', 'image/jpeg', ${Date.now()} - n.i, 0 FROM n`);
+  await host.goto(`${path}/slideshow`);
+  const waiting = host.locator("#empty");
+  await expect(waiting).toBeVisible();
+  await expect(waiting.locator(".starts")).toHaveText(/^Starts .+\.$/);
+  await expect(waiting).toContainText("Guests can add photos from the day before.");
+  await expect(waiting.getByText("Be the first to add a photo")).toBeHidden();
 });

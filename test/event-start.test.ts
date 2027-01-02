@@ -365,3 +365,27 @@ describe("the dates of an event with more than 100 photos", () => {
     expect(await page(`/host/events/${event.id}`, HOST)).toContain(FIXED);
   });
 });
+
+describe("the slideshow of an event", () => {
+  it("says when an event dated in the future starts, and drops the invite once its try-out photos are used", async () => {
+    const event = await makeEvent();
+    const trying = await page(`/e/${event.token}/slideshow`, HOST);
+    expect(trying).toContain(`<p class="starts">${startWords({ event_date: event.date, end_date: null })}</p>`);
+    expect(trying).toContain('data-stage="trying"');
+    await fill(event, 10);
+    expect(await page(`/e/${event.token}/slideshow`, HOST)).toContain('data-stage="waiting"');
+  });
+
+  it("says when an event over several days runs", async () => {
+    const event = await makeEvent({ end_date: dateIn(7) });
+    expect(await page(`/e/${event.token}/slideshow`, HOST)).toContain(`<p class="starts">${startWords({ event_date: event.date, end_date: dateIn(7) })}</p>`);
+  });
+
+  it("doesn't say when an event that has started starts", async () => {
+    const event = await makeEvent({ event_date: dateIn(0) });
+    const html = await page(`/e/${event.token}/slideshow`, HOST);
+    expect(html).toContain("Be the first to add a photo");
+    expect(html).not.toContain('class="starts"');
+    expect(html).not.toMatch(/<html[^>]* data-stage=/);
+  });
+});

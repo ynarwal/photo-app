@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import type { AppEnv } from "../../core/feature";
 import { eventGate, paidOnly } from "../../core/access";
 import { guestId } from "../../core/event";
-import { startStage } from "../../core/event-start";
+import { startStage, startWords } from "../../core/event-start";
 import { keepOutOfCache, notFound } from "../../core/html";
 import { originFor } from "../../core/site";
 import { guestIcon, guestTitle } from "../../core/layout";
@@ -78,5 +78,7 @@ async function slideshowPage(env: Env, event: OpenEvent): Promise<Response> {
   const look = screenLook(event);
   if (!isRevealed(reveal)) return revealWaitingPage(event, reveal, hint, look);
   const names = await albums.load(env, event.id);
-  return slideshowDocument({ name: event.name, ...look, base, joinUrl: `${originFor(event)}/e/${event.share_token}`, hint, samplePhotoIds: null, albums: names, logoSrc: companyLogoUrl(event) });
+  const stage = startStage(event);
+  const beforeStart = stage === "started" ? null : { stage, words: startWords(event) };
+  return slideshowDocument({ name: event.name, ...look, base, joinUrl: `${originFor(event)}/e/${event.share_token}`, hint, samplePhotoIds: null, albums: names, logoSrc: companyLogoUrl(event), beforeStart });
 }
