@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { backToHostPage, hostPagePath, parseHostPage } from "../src/core/host-pages";
-import { actionFrom, leavesPage, pageAt, pageForOldHash, reloadsAfterSave, saveBeforeReload, SAVED_MESSAGES } from "../src/features/host-event-page/client/_host-page";
+import { actionFrom, addressSaying, leavesPage, pageAt, pageForOldHash, reloadsAfterSave, saveBeforeReload, savedMessage, SAVED_MESSAGES } from "../src/features/host-event-page/client/_host-page";
 
 it("reads a page name, falling back to Share", () => {
   expect(parseHostPage("guest-page")).toBe("guest-page");
@@ -71,6 +71,14 @@ it("reads which save came before the reload", () => {
   expect(saveBeforeReload("host_saved=extend")).toBe("extend");
   expect(saveBeforeReload("host_saved=likes; xhost_saved=revoke")).toBeNull();
   expect(saveBeforeReload("")).toBeNull();
+});
+
+it("says what the save put in the address after the reload, or the usual words", () => {
+  const address = addressSaying("/host/events/7/settings", "Saved. Photos are now kept until Tue 14 Sep.");
+  expect(address).toBe("/host/events/7/settings?said=Saved.+Photos+are+now+kept+until+Tue+14+Sep.");
+  expect(savedMessage("details", new URL(address, "https://x.test").search)).toBe("Saved. Photos are now kept until Tue 14 Sep.");
+  expect(savedMessage("details", "")).toBe("Name and date saved.");
+  expect(savedMessage("details", "?said=")).toBe("Name and date saved.");
 });
 
 it("says how many days extending added", () => {

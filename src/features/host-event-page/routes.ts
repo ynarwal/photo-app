@@ -2,12 +2,12 @@ import { Hono, type Context, type Next } from "hono";
 import type { AppEnv, AssistantCards, HostEventPageParts, HostEventPageSpots } from "../../core/feature";
 import { emailBody, emailCompany, sendEmail } from "../../core/email";
 import { findEmailCover } from "../../core/email-cover/queries";
-import { badRequest, requestCountry, requestTimeZone } from "../../core/html";
+import { badRequest, formatEventDate, requestCountry, requestTimeZone } from "../../core/html";
 import { renderPage } from "../../core/layout";
 import { ownedEventGate, sessionEmail, type OwnedEvent } from "../../core/host-session";
-import { backToHostPage, parseHostPage, type HostPage } from "../../core/host-pages";
+import { backToHostPage, backToHostPageSaying, parseHostPage, type HostPage } from "../../core/host-pages";
 import { PASSWORD_MAX, PASSWORD_MIN, hasPaidFeatures, hashPassword, newShareToken, paidPlanOnly, randomToken } from "../../core/event";
-import { downloadLink } from "../expiry";
+import { downloadLink, expiryDate } from "../expiry";
 import { EVENT_NAME_MAX, parseNewDates } from "../host-home";
 import { eventStats, type EventCounts } from "../stats";
 import { CHECKLIST_ITEMS } from "./settings";
@@ -158,8 +158,11 @@ async function setDetails(request: Request, env: Env, event: OwnedEvent): Promis
   if (!name) return badRequest("Please enter an event name.");
   if (name.length > EVENT_NAME_MAX) return badRequest(`The event name must be ${EVENT_NAME_MAX} characters or fewer.`);
   if ("error" in dates) return badRequest(dates.error);
-  await saveDetails(env, event.id, name, dates, requestTimeZone(request));
-  return backToHostPage(request, event.id, "details");
+  const expiresAt = await saveDetails(env, event.id, name, dates, requestTimeZone(request));
+  const newExpiry = expiresAt === null ? null : expiryDate({ ...event, expires_at: expiresAt });
+  if (newExpiry === null || newExpiry === expiryDate(event)) return backToHostPage(request, event.id, "details");
+  const keptUntil = formatEventDate(newExpiry);
+  return backToHostPageSaying(request, event.id, `Saved. Photos are now kept until ${keptUntil}.`, "details");
 }
 
 async function setChecklist(request: Request, env: Env, event: OwnedEvent): Promise<Response> {

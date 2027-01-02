@@ -1,5 +1,5 @@
 import { EXTENSION_DAYS } from "../../../core/kept-days";
-import { HOST_PAGES, parseHostPage, RELOADING_SAVES, SAVED_COOKIE, type HostPage, type ReloadingSave, type SavedFrom } from "../../../core/host-pages";
+import { HOST_PAGES, parseHostPage, RELOADING_SAVES, SAID_PARAM, SAVED_COOKIE,type HostPage, type ReloadingSave, type SavedFrom } from "../../../core/host-pages";
 
 // `/host/events/7/settings` is Settings; the event's own address, and `/upgrade` on it, are Share.
 export function pageAt(pathname: string): HostPage {
@@ -39,4 +39,13 @@ export const SAVED_MESSAGES: Record<ReloadingSave, string> = {
 
 export function saveBeforeReload(cookies: string): ReloadingSave | null {
   return RELOADING_SAVES.find((save) => cookies.split("; ").includes(`${SAVED_COOKIE}=${save}`)) ?? null;
+}
+
+// A save with more to say, such as a new expiry date, puts its words in the address the page loads at.
+export function savedMessage(save: ReloadingSave, search: string): string {
+  return new URLSearchParams(search).get(SAID_PARAM) || SAVED_MESSAGES[save];
+}
+
+export function addressSaying(pathname: string, words: string): string {
+  return `${pathname}?${new URLSearchParams({ [SAID_PARAM]: words })}`;
 }
