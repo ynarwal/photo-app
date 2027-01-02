@@ -29,4 +29,6 @@ test("a host renames an event and changes its date", async ({ browser }) => {
 
   await expect(host.getByRole("heading", { level: 1 })).toHaveText(`Wedding ${RUN}`);
   await expect(host.locator(".dateline")).toContainText("20 Feb");
+  await expect(host.locator("#toast-message")).toHaveText(/^Saved\. Photos are now kept until Mon 22 Mar( 2027)?\.$/);
+  await expect(host).toHaveURL(/\/settings$/);
 });

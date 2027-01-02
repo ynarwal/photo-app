@@ -64,6 +64,6 @@ test("an event paid for when that bought a year keeps its year until its date ch
   await host.getByRole("button", { name: /^Name and date/ }).click();
   await host.locator("#details-sheet").getByLabel("Date", { exact: true }).fill(TODAY);
   await host.locator("#details-sheet").getByRole("button", { name: "Save" }).click();
-  await expect(host.locator("#toast-message")).toHaveText("Name and date saved.");
+  await expect(host.locator("#toast-message")).toHaveText(/^Saved\. Photos are now kept until [A-Z][a-z]{2} \d{1,2} [A-Z][a-z]{2}( \d{4})?\.$/);
   await expect(daysLeft(host)).toContainText(/(89|90) days left/);
 });

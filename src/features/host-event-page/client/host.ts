@@ -2,8 +2,8 @@ import { byId, find } from "../../../client/dom/find";
 import { openSheet, setUpSheet } from "../../../client/dom/sheets";
 import { reloadWhenKept } from "../../../client/dom/kept-page";
 import "../../../client/dom/reveal";
-import { actionFrom, leavesPage, pageAt, pageForOldHash, reloadsAfterSave, saveBeforeReload, SAVED_MESSAGES } from "./_host-page";
-import { hostPagePath, SAVED_COOKIE } from "../../../core/host-pages";
+import { actionFrom, addressSaying, leavesPage, pageAt, pageForOldHash, reloadsAfterSave, saveBeforeReload, savedMessage } from "./_host-page";
+import { hostPagePath, SAID_PARAM, SAVED_COOKIE } from "../../../core/host-pages";
 import { showError as showErrorToast, showNotice, showToast } from "../../../client/dom/toast";
 import { setUpCoverPicker } from "./dom/cover-picker";
 import { askBeforeDiscarding, hasDrafts, keepDrafts, keepDraftsForBack } from "./dom/drafts";
@@ -54,7 +54,8 @@ const forgetSave = () => { document.cookie = `${SAVED_COOKIE}=; Path=${hostPageP
 const justSaved = saveBeforeReload(document.cookie);
 if (justSaved) {
   forgetSave();
-  showToast(SAVED_MESSAGES[justSaved]);
+  showToast(savedMessage(justSaved, location.search));
+  if (new URLSearchParams(location.search).has(SAID_PARAM)) history.replaceState(null, "", location.pathname + location.hash);
   // An event is extended only once, so that row is gone.
   const row = document.querySelector<HTMLElement>(`[data-sheet="${justSaved}-sheet"]`) ?? document.querySelector<HTMLElement>('[data-sheet="details-sheet"]');
   (row ?? byId("main")).focus();
@@ -112,6 +113,7 @@ async function saveThenReload(form: HTMLFormElement, submitter: HTMLButtonElemen
   clearError(form);
   const held = holdForm(form, submitter);
   const sent = await held.send();
+  if (sent.isSaved && sent.said) return location.replace(addressSaying(location.pathname, sent.said));
   if (sent.isSaved) return location.reload();
   held.release(false);
   showNotSaved(form, sent);
