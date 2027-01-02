@@ -296,6 +296,16 @@ describe("the host before the event starts", () => {
     expect(await page(`/host/events/${event.id}`, HOST)).not.toContain('id="not-started"');
   });
 
+  it("is told on the event's page how to start now, until it starts", async () => {
+    const event = await makeEvent();
+    const before = await page(`/host/events/${event.id}`, HOST);
+    expect(before).toContain("To start now, change the date to today in Edit event.");
+    await saveDetails(event, { date: dateIn(0) });
+    const after = await page(`/host/events/${event.id}`, HOST);
+    expect(after).not.toContain('id="not-started"');
+    expect(after).not.toContain("To start now");
+  });
+
   it("isn't told about guests adding photos when only the host can", async () => {
     const event = await makeEvent({ just_me: 1 });
     expect(await page(`/host/events/${event.id}`, HOST)).toContain("Until the day before, you can add up to 10 photos in all, to try it out.");

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "./test";
 import { addPhotosToEvent, hostEvent } from "./host-event";
+import { startEditing } from "./edit-event";
 import { goToHostPage } from "./host-pages";
 import { joinAs } from "./join";
 import { distinct, TODAY } from "./worker";
@@ -99,6 +100,25 @@ test("a page left open since before the event hides the buttons by itself once t
   await expect(guest.locator("#try-out")).toBeHidden();
   await expect(addButton(guest)).toBeVisible();
   await expect(camera).toBeVisible();
+});
+
+test("the host of an event dated next month reads how to start now, changes the date to today in Edit event, and the card is gone", async ({ browser }) => {
+  const { host, id, path } = await hostEvent(browser, { name: "Next month", settings: "event_date = date('now', '+1 month')" });
+  await host.goto(`/host/events/${id}`);
+  await expect(host.locator("#start-now")).toHaveText("To start now, change the date to today in Edit event.");
+
+  await host.goto(path);
+  await startEditing(host);
+  await host.getByRole("button", { name: "Edit name and date" }).click();
+  const sheet = host.getByRole("dialog", { name: "Name and date" });
+  await sheet.getByLabel("Date", { exact: true }).fill(TODAY);
+  await sheet.getByRole("button", { name: "Save" }).click();
+  await expect(host.locator("#toast")).toHaveText("Saved. Guests see it now.");
+
+  await host.goto(`/host/events/${id}`);
+  await expect(host.getByRole("heading", { level: 1 })).toHaveText("Next month");
+  await expect(host.locator("#not-started")).toHaveCount(0);
+  await expect(host.locator("#start-now")).toHaveCount(0);
 });
 
 test("the host tries out 10 photos before the event starts, and the next one says how to add more", async ({ browser }) => {
