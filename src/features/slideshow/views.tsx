@@ -24,6 +24,10 @@ html, body { margin: 0; height: 100%; background: #000000; color: #e8e8e8; font-
 #empty .qr svg { width: 100%; height: 100%; }
 #empty .first { margin: 0; font-size: 4vh; font-weight: 600; letter-spacing: -0.02em; text-wrap: balance; }
 #empty .waiting { margin: 0; font-size: 2.4vh; font-weight: 400; color: #b4b4b4; }
+#empty .starts { margin: 0; font-size: 2.4vh; font-weight: 400; color: #b4b4b4; }
+:root:not([data-stage]) #empty .starts, :root[data-stage] #empty .waiting, :root:not([data-stage="waiting"]) #empty .later, :root[data-stage="waiting"] #empty .first { display: none; }
+:root[data-stage="waiting"] #empty .starts { font-size: 4vh; font-weight: 600; letter-spacing: -0.02em; color: inherit; text-wrap: balance; }
+:root[data-stage="waiting"] #empty .later { margin: 0; font-size: 2.4vh; color: #b4b4b4; }
 #highlights-fallback { margin: 0; padding: 1vh 2vh; background: rgba(58, 58, 58, 0.92); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); border-radius: 999px; color: #e8e8e8; font-size: 2vh; font-weight: 600; }
 #highlights-fallback[hidden] { display: none; }
 #corner { position: fixed; left: 4.4vh; bottom: 4.4vh; display: flex; flex-direction: column; align-items: flex-start; gap: 1.2vh; max-width: 45vw; }
@@ -84,6 +88,8 @@ export type SlideshowDocumentProps = {
   icon?: string | null;
   // A company's screen CSS, after ours.
   css?: string;
+  // Until the event starts, when it does, and whether it still takes try-out photos.
+  beforeStart?: { stage: "trying" | "waiting"; words: string } | null;
 };
 
 // The venue screen, the slideshow and the page before its reveal, in the company's dark colours, corners and fonts.
@@ -98,6 +104,8 @@ export function screenThemeCss(theme: Theme, siteId: number): string {
   return `${fonts.faces}html, body, #empty, #card { background: ${background}; color: ${text}; font-family: ${fonts.body}; }
 #empty .name, #join .name, #card .name, main .name { font-family: ${fonts.heading}; }
 #empty .waiting, #frame-counter, main .hint { color: ${mutedText}; }
+#empty :is(.starts, .later) { color: ${mutedText}; }
+:root[data-stage="waiting"] #empty .starts { color: ${text}; }
 #join { background: ${card}; border-radius: ${radii.sheet}; }
 #empty .qr, #join .qr, #card .qr, main .qr { border-radius: ${radii.control}; }
 ${pills} { color: ${text}; background: ${pill}; -webkit-backdrop-filter: none; backdrop-filter: none; border-color: color-mix(in srgb, ${text} 12%, transparent); border-radius: ${radii.button}; }
@@ -115,7 +123,7 @@ export function slideshowDocument(p: SlideshowDocumentProps): Promise<Response> 
   return renderPage(
     <>
       {raw(DOCTYPE)}
-      <html lang="en" data-base={p.base} data-sample-ids={p.samplePhotoIds?.join(",")}>
+      <html lang="en" data-base={p.base} data-sample-ids={p.samplePhotoIds?.join(",")} data-stage={p.beforeStart?.stage}>
         <head>
           <meta charset="utf-8" />
           {raw(VIEWPORT_META)}
@@ -137,6 +145,8 @@ export function slideshowDocument(p: SlideshowDocumentProps): Promise<Response> 
             <div class="qr">{raw(qrSvg(p.joinUrl))}</div>
             <p class="first">Be the first to add a photo</p>
             <p class="waiting">Waiting for photos…</p>
+            {p.beforeStart ? <p class="starts">{p.beforeStart.words}</p> : null}
+            {p.beforeStart ? <p class="later">Guests can add photos from the day before.</p> : null}
           </div>
           <div id="corner">
             <p id="credit" hidden></p>
