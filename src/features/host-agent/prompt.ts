@@ -1,4 +1,6 @@
-import { canExtend, hasPaidFeatures, keptDays } from "../../core/event";
+import { canExtend, hasPaidFeatures, keptDays, type Plan } from "../../core/event";
+import { formatCount, photoCount } from "../../core/html";
+import { GUEST_LIMITS, guestRange, HELD_PAST, PHOTO_LIMITS } from "../plans";
 import { areDatesFixed, DATES_FIXED_MESSAGE, MOVABLE_PHOTOS, TRY_OUT_PHOTOS } from "../../core/event-start";
 import { EXTENSION_DAYS } from "../../core/kept-days";
 import type { OwnedEvent } from "../../core/host-session";
@@ -47,7 +49,7 @@ function settings(event: OwnedEvent, challenges: HostChallenge[], stats: EventSt
     name: event.name,
     date: event.event_date,
     end_date: event.end_date,
-    plan: event.plan,
+    plan: planInWords(event.plan),
     has_paid_features: hasPaidFeatures(event.plan),
     expires: new Date(event.expires_at).toISOString().slice(0, 10),
     already_extended: isOn(event.extended),
@@ -86,10 +88,28 @@ function datesRule(event: OwnedEvent): string {
   return `Changing the date to today makes room for more photos now. Once it holds more than ${MOVABLE_PHOTOS} photos, its dates are fixed and can't be changed.`;
 }
 
+// The plan in plain words. Old 100 and 250 guest sizes count as the biggest, so their names never reach the model.
+function planInWords(plan: Plan): string {
+  const guests = GUEST_LIMITS[plan];
+  if (guests === null) return "made before pricing";
+  if (plan === "free") return "free";
+  return guestRange(guests);
+}
+
+function roomLine(plan: Plan): string {
+  const guests = HELD_PAST[plan];
+  const photos = PHOTO_LIMITS[plan];
+  const guestRoom = guests === null ? "any number of guests" : `${formatCount(guests)} guests`;
+  const photoRoom = photos === null ? "has no photo limit" : `holds up to ${photoCount(photos)}`;
+  const held = guests === null ? "" : " Photos from guests past that are held for the host until they upgrade.";
+  return `Its plan ("plan") is ${planInWords(plan)}: it takes ${guestRoom} and ${photoRoom}.${held}`;
+}
+
 // The plan's rules, so the model can answer how long the event is kept and when its dates can change.
 function planRules(event: OwnedEvent): string {
   const plan = event.plan === "before_pricing" ? "was made before pricing" : `is on ${hasPaidFeatures(event.plan) ? "a paid" : "the free"} plan`;
   return `How this event works:
+- ${roomLine(event.plan)}
 - It ${plan}, so it is kept for ${keptDays(event.plan)} days after its last day, or after the day it was made if that is later. Then it and its photos are deleted for good. Its expiry date is "expires", and changing its dates moves it with them.
 - ${extendRule(event)}
 - Before it starts, an event takes only ${TRY_OUT_PHOTOS} photos in all, from the host and guests, until the day before its date, so they can try it out.

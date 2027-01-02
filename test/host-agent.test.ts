@@ -238,6 +238,32 @@ describe("what the model is told", () => {
     expect(await promptFor(extended.agent)).toContain("It has already been extended once, by 30 days, which is the limit, so never offer to extend it again.");
   });
 
+  it("tells it the event's plan in plain words, with how many guests and photos it holds", async () => {
+    const free = await promptFor((await makeEvent({ plan: "free" })).agent);
+    expect(free).toContain(`Its plan ("plan") is free: it takes 10 guests and holds up to 2,000 photos.`);
+    expect(free).toContain(`"plan":"free"`);
+
+    const small = await promptFor((await makeEvent({ plan: "guests_25" })).agent);
+    expect(small).toContain(`Its plan ("plan") is up to 25 guests: it takes 25 guests and holds up to 2,500 photos.`);
+    expect(small).toContain(`"plan":"up to 25 guests"`);
+
+    const middle = await promptFor((await makeEvent({ plan: "guests_50" })).agent);
+    expect(middle).toContain(`Its plan ("plan") is up to 50 guests: it takes 50 guests and holds up to 5,000 photos.`);
+
+    const today = await promptFor((await makeEvent({ plan: "guests_500" })).agent);
+    const overFifty = `Its plan ("plan") is over 50 guests: it takes any number of guests and holds up to 50,000 photos.`;
+    expect(today).toContain(overFifty);
+    for (const old of ["guests_100", "guests_250"]) {
+      const prompt = await promptFor((await makeEvent({ plan: old })).agent);
+      expect(prompt).toContain(overFifty);
+      expect(prompt).toContain(`"plan":"over 50 guests"`);
+      expect(prompt).not.toMatch(/\b(100|250) guests|guests_(100|250)|\b250\b/);
+    }
+
+    const before = await promptFor((await makeEvent({ plan: "before_pricing" })).agent);
+    expect(before).toContain(`Its plan ("plan") is made before pricing: it takes any number of guests and has no photo limit.`);
+  });
+
   it("tells it an event with more than 100 photos has fixed dates", async () => {
     const { id, agent } = await makeEvent();
     const insert = env.DB.prepare("INSERT INTO photos (id, event_id, guest_name, created_at, content_type, guest_id) VALUES (?, ?, 'Ann', ?, 'image/jpeg', 'g1')");

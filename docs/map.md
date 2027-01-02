@@ -216,7 +216,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/host-agent/protocol.ts`: the types the browser and the Worker send each other, and the limits on a message and a conversation.
 - `src/features/host-agent/conversation.ts`: reads the conversation the browser sends and turns it into the model's chat messages.
 - `src/features/host-agent/model.ts`: asks the Workers AI model for its next reply and reads what it answers.
-- `src/features/host-agent/prompt.ts`: what the model is told: the rules, today's date, the event's settings and how long its plan keeps it and when its dates can change, with nothing guests wrote.
+- `src/features/host-agent/prompt.ts`: what the model is told: the rules, today's date, the event's settings, its plan in plain words with how many guests and photos it holds, how long it keeps the event and when its dates can change, with nothing guests wrote.
 - `src/features/host-agent/tools.ts`: what a tool is, reading its arguments, and planning the model's calls.
 - `src/features/host-agent/new-event-tools.ts`: the one tool for a host with no event open: creating it, for one of the host's companies or as a personal event.
 - `src/features/host-agent/event-tools.ts`: the tools for an event, each turned into posts to the host routes that already exist.
